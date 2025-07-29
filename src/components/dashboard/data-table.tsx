@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo } from 'react';
@@ -7,12 +8,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Label } from '../ui/label';
+
 
 const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number, codCharge: number } => {
     const sellPrice = Number(order.sellPrice) || 0;
@@ -41,6 +47,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
+    const [bulkEditValue, setBulkEditValue] = useState<string | number>('');
 
     const isAllSelected = useMemo(() => orders.length > 0 && selectedRows.length === orders.length, [orders, selectedRows]);
 
@@ -128,6 +136,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
+    const handleApplyBulkEdit = () => {
+        if (!bulkEditField || selectedRows.length === 0) return;
+
+        setOrders(prev =>
+            prev.map(order => {
+                if (selectedRows.includes(order.id)) {
+                    let updatedOrder = { ...order, [bulkEditField]: bulkEditValue };
+                    const derived = calculateDerivedFields(updatedOrder);
+                    return { ...updatedOrder, ...derived };
+                }
+                return order;
+            })
+        );
+        toast({ title: "Success", description: `Updated ${selectedRows.length} orders.` });
+        setBulkEditField('');
+        setBulkEditValue('');
+    };
+
     const handleImportWooCommerce = () => {
         if (!wooCommerceId.trim()) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
@@ -198,6 +224,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         reader.readAsArrayBuffer(file);
     };
 
+    const handleExportExcel = () => {
+        const worksheet = XLSX.utils.json_to_sheet(orders);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
+        XLSX.writeFile(workbook, 'orders.xlsx');
+    };
+
+    const handleExportPdf = () => {
+        const doc = new jsPDF();
+        (doc as any).autoTable({
+            head: [tableHeaders.map(h => h.label)],
+            body: orders.map(order => tableHeaders.map(h => {
+                 if (h.key === 'items') return order.items.map(item => item.name).join(', ');
+                 if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(h.key)) return `BDT ${Number(order[h.key as keyof Order]).toLocaleString('en-IN')}`;
+                 if (h.key === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
+                 if (h.key === 'delivered') return order.delivered ? 'Yes' : 'No';
+                 if (h.key === 'date') return new Date(order.date).toLocaleDateString('en-CA');
+                 return order[h.key as keyof Order];
+            }))
+        })
+        doc.save('orders.pdf');
+    };
+
     const renderCell = (order: Order, field: keyof Order) => {
         const isEditing = editingRowId === order.id;
         const value = isEditing && currentRowData ? currentRowData[field] : order[field];
@@ -263,6 +312,47 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const tableHeaders: { key: keyof Order; label: string }[] = [
         { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'delivered', label: 'Delivered' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
     ];
+    
+    const renderBulkEditModal = () => (
+         <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Bulk Edit</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Select a field and enter a new value to apply to all {selectedRows.length} selected orders.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="flex flex-col gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="bulk-edit-field" className="text-right">Field</Label>
+                    <Select onValueChange={(value) => setBulkEditField(value as keyof Order)}>
+                         <SelectTrigger id="bulk-edit-field" className="col-span-3">
+                             <SelectValue placeholder="Select a field" />
+                         </SelectTrigger>
+                         <SelectContent>
+                             <SelectItem value="purchasePrice">Purchase Price</SelectItem>
+                             <SelectItem value="adsCost">Ads Cost</SelectItem>
+                             <SelectItem value="supplierName">Supplier</SelectItem>
+                         </SelectContent>
+                     </Select>
+                </div>
+                 <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="bulk-edit-value" className="text-right">Value</Label>
+                    <Input
+                        id="bulk-edit-value"
+                        value={bulkEditValue}
+                        onChange={(e) => setBulkEditValue(e.target.value)}
+                        className="col-span-3"
+                        type={bulkEditField === 'purchasePrice' || bulkEditField === 'adsCost' ? 'number' : 'text'}
+                    />
+                </div>
+            </div>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setBulkEditField('')}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField}>Apply</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    )
+
 
     return (
         <>
@@ -274,15 +364,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
-                             {selectedRows.length > 0 && (
-                                <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete ({selectedRows.length})
-                                </Button>
-                            )}
                             <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
-                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap">Import</Button>
+                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap"><FileUp className="mr-2 h-4 w-4" />Import</Button>
                             </div>
                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
                             <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" />Upload Excel</Button>
@@ -291,6 +375,32 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                     </div>
                 </CardHeader>
                 <CardContent>
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                             {selectedRows.length > 0 && (
+                                <>
+                                 <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="outline" size="sm" >
+                                                <Edit className="mr-2 h-4 w-4" />
+                                                Bulk Edit ({selectedRows.length})
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        {renderBulkEditModal()}
+                                    </AlertDialog>
+
+                                    <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Delete ({selectedRows.length})
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={handleExportExcel}><FileSpreadsheet className="mr-2 h-4 w-4"/>Export Excel</Button>
+                            <Button variant="outline" size="sm" onClick={handleExportPdf}><Download className="mr-2 h-4 w-4"/>Export PDF</Button>
+                        </div>
+                    </div>
                     <div className="overflow-x-auto">
                         <Table className="min-w-max">
                             <TableHeader>
@@ -354,3 +464,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
+

@@ -23,7 +23,9 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
     orders.forEach(order => {
       const month = new Date(order.date).toLocaleString('default', { month: 'short' });
       monthlyProfit[month] = (monthlyProfit[month] || 0) + order.profit;
-      productProfit[order.productName] = (productProfit[order.productName] || 0) + order.profit;
+      order.items.forEach(item => {
+        productProfit[item.name] = (productProfit[item.name] || 0) + (item.price * item.quantity);
+      })
       sourceOrders[order.orderSource] = (sourceOrders[order.orderSource] || 0) + 1;
     });
 

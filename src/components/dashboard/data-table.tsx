@@ -1,27 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
+import * as XLSX from 'xlsx';
 
 const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number } => {
     const sellPrice = Number(order.sellPrice) || 0;
     const purchasePrice = Number(order.purchasePrice) || 0;
     const deliveryCost = Number(order.deliveryCost) || 0;
     const adsCost = Number(order.adsCost) || 0;
-    const codCharge = Number(order.codCharge) || 0;
+  
+    const codCharge = sellPrice * 0.01;
   
     const profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
-    return { profit, profitRatio };
+    return { profit, profitRatio, codCharge };
 };
 
 export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: React.Dispatch<React.SetStateAction<Order[]>> }) {
@@ -30,10 +32,11 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     const [wooCommerceId, setWooCommerceId] = useState('');
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleEdit = (order: Order) => {
         setEditingRowId(order.id);
-        setCurrentRowData(order);
+        setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
 
     const handleCancel = () => {
@@ -54,22 +57,22 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
 
     const handleChange = (field: keyof Order, value: any) => {
         if (!currentRowData) return;
-        const updatedData = { ...currentRowData, [field]: value };
+        let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['sellPrice', 'purchasePrice', 'deliveryCost', 'adsCost', 'codCharge'];
+        const numericFields = ['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
              updatedData[field as keyof Order] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
-        const { profit, profitRatio } = calculateDerivedFields(updatedData);
-        setCurrentRowData({ ...updatedData, profit, profitRatio });
+        const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
     };
     
     const handleAddNew = () => {
         const newId = `order-${Date.now()}`;
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], productName: '', orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
         };
         setOrders(prev => [newOrder, ...prev]);
         handleEdit(newOrder);
@@ -86,13 +89,66 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
             return;
         }
         const newId = `order-${Date.now()}`;
-        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100, codCharge: 50 };
+        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100 };
+        const derived = calculateDerivedFields(baseData);
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], productName: 'Imported Product', orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', ...baseData, ...calculateDerivedFields(baseData)
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', ...baseData, ...derived
         };
         setOrders(prev => [newOrder, ...prev]);
         setWooCommerceId('');
         toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
+    };
+    
+    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = new Uint8Array(e.target?.result as ArrayBuffer);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[sheetName];
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet);
+
+                const newOrders: Order[] = json.map((row, index) => {
+                    const sellPrice = Number(row['COD Amount']) || 0;
+                    const deliveryCost = Number(row['Shipping Charge']) || 0;
+                    const baseData = {
+                        sellPrice,
+                        deliveryCost,
+                        purchasePrice: 0, // Not in excel
+                        adsCost: 0, // Not in excel
+                    };
+
+                    const derived = calculateDerivedFields(baseData);
+                    
+                    return {
+                        id: `excel-order-${Date.now()}-${index}`,
+                        date: new Date().toISOString().split('T')[0],
+                        items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
+                        orderId: row['Order ID']?.toString() || '',
+                        customerContact: row['Recipient Phone']?.toString() || '',
+                        customerName: '', // Not in excel
+                        supplierName: '', // Not in excel
+                        orderSource: 'Excel',
+                        ...baseData,
+                        ...derived,
+                    };
+                });
+                setOrders(prev => [...newOrders, ...prev]);
+                toast({ title: "Success", description: `${newOrders.length} orders imported from Excel.` });
+            } catch (error) {
+                console.error("Error parsing Excel file", error);
+                toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });
+            } finally {
+                if(fileInputRef.current) {
+                    fileInputRef.current.value = '';
+                }
+            }
+        };
+        reader.readAsArrayBuffer(file);
     };
 
     const renderCell = (order: Order, field: keyof Order) => {
@@ -101,21 +157,36 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
 
         if (isEditing && currentRowData) {
             const commonInputClass = "h-8";
-            if (['productName', 'orderId', 'supplierName', 'customerContact', 'customerName'].includes(field)) {
+            if (field === 'items') {
+                return <Input value={(value as any)[0].name || ''} onChange={e => {
+                     const newItems = [...(currentRowData.items || [])];
+                     newItems[0] = {...newItems[0], name: e.target.value};
+                     handleChange('items', newItems);
+                }} className={commonInputClass} />;
+            }
+            if (['orderId', 'supplierName', 'customerContact', 'customerName'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
             }
-            if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge'].includes(field)) {
+            if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
             if (field === 'orderSource') return (
-                <Select value={value as 'WooCommerce' | 'Direct' | 'Other'} onValueChange={val => handleChange('orderSource', val)}>
+                <Select value={value as 'WooCommerce' | 'Direct' | 'Other' | 'Excel'} onValueChange={val => handleChange('orderSource', val)}>
                     <SelectTrigger className={commonInputClass}><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="WooCommerce">WooCommerce</SelectItem><SelectItem value="Direct">Direct</SelectItem><SelectItem value="Other">Other</SelectItem></SelectContent>
+                    <SelectContent>
+                        <SelectItem value="WooCommerce">WooCommerce</SelectItem>
+                        <SelectItem value="Direct">Direct</SelectItem>
+                        <SelectItem value="Excel">Excel</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
                 </Select>
             );
         }
 
+        if (field === 'items') {
+            return order.items.map(item => item.name).join(', ');
+        }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
             return `BDT ${Number(value).toLocaleString('en-IN')}`;
         }
@@ -125,7 +196,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     };
 
     const tableHeaders: { key: keyof Order; label: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'productName', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' },
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' },
     ];
 
     return (
@@ -137,9 +208,13 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                             <CardTitle>Unified Dashboard</CardTitle>
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
-                            <Input placeholder="WooCommerce ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
-                            <Button onClick={handleImportWooCommerce} variant="secondary">Import</Button>
+                        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                                <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
+                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap">Import</Button>
+                            </div>
+                            <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
+                            <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" />Upload Excel</Button>
                             <Button onClick={handleAddNew} className="whitespace-nowrap"><PlusCircle className="mr-2 h-4 w-4" />New</Button>
                         </div>
                     </div>
@@ -156,7 +231,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                             <TableBody>
                                 {orders.map(order => (
                                     <TableRow key={order.id} className={editingRowId === order.id ? 'bg-muted/50' : ''}>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2">{renderCell(order, h.key)}</TableCell>)}
+                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2">{renderCell(order, h.key as keyof Order)}</TableCell>)}
                                         <TableCell className="py-2">
                                             {editingRowId === order.id ? (
                                                 <div className="flex items-center gap-1">
@@ -184,7 +259,13 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                     </div>
                 </CardContent>
             </Card>
-            {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} />}
+            {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
+                if(!open) setInvoiceOrder(null);
+            }} 
+            onUpdate={(updatedOrder) => {
+                setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o))
+            }}
+            />}
         </>
     );
 }

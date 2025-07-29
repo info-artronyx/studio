@@ -1,13 +1,20 @@
+export type OrderItem = {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+};
+
 export type Order = {
   id: string;
   date: string;
-  productName: string;
+  items: OrderItem[];
   orderId: string;
   purchasePrice: number;
   sellPrice: number;
   deliveryCost: number;
   supplierName: string;
-  orderSource: 'WooCommerce' | 'Direct' | 'Other';
+  orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel';
   customerContact: string;
   customerName: string;
   adsCost: number;

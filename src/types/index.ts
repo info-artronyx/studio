@@ -1,3 +1,4 @@
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -23,4 +24,6 @@ export type Order = {
   codCharge: number;
   profit: number;
   profitRatio: number;
+  otherExpenses?: number;
 };
+

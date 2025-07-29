@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -8,6 +9,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
 import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
+import { Label } from '../ui/label';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -22,7 +24,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     useEffect(() => {
         if (initialOrder) {
-            setOrder(JSON.parse(JSON.stringify(initialOrder)));
+            // Deep copy to avoid mutating the original order object
+            const newOrder = JSON.parse(JSON.stringify(initialOrder));
+            // Ensure otherExpenses is a number, default to 0 if not present
+            if (typeof newOrder.otherExpenses !== 'number') {
+                newOrder.otherExpenses = 0;
+            }
+            setOrder(newOrder);
         }
     }, [initialOrder]);
     
@@ -145,7 +153,16 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     if (!order) return null;
 
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const total = subtotal + order.deliveryCost;
+    const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
+    const codCharge = isCodApplicable ? subtotal * 0.01 : 0;
+    const total = subtotal + order.deliveryCost + codCharge + (order.otherExpenses || 0);
+
+    const distributeExpense = (item: OrderItem) => {
+        if (subtotal === 0 || !order.otherExpenses) return '0.00';
+        const itemTotal = item.quantity * item.price;
+        const expense = (itemTotal / subtotal) * order.otherExpenses;
+        return expense.toFixed(2);
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -184,9 +201,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-red-600 hover:bg-red-600 text-white">
-                                        <TableHead className="w-[55%] font-semibold text-white uppercase tracking-wider text-xs">Description</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Qty</TableHead>
+                                        <TableHead className="w-[45%] font-semibold text-white uppercase tracking-wider text-xs">Description</TableHead>
+                                        <TableHead className="text-right w-[10%] font-semibold text-white uppercase tracking-wider text-xs">Qty</TableHead>
                                         <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Price</TableHead>
+                                        <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Added Cost</TableHead>
                                         <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Total</TableHead>
                                         <TableHead className="print:hidden"><span className="sr-only">Actions</span></TableHead>
                                     </TableRow>
@@ -197,6 +215,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <TableCell><Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
                                             <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
                                             <TableCell><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
+                                            <TableCell className="text-right text-xs text-muted-foreground">BDT {distributeExpense(item)}</TableCell>
                                             <TableCell className="text-right font-medium">BDT {(item.quantity * item.price).toLocaleString('en-IN')}</TableCell>
                                             <TableCell className="print:hidden">
                                                 <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={order.items.length <= 1}>
@@ -223,6 +242,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <Input type="number" value={order.deliveryCost} onChange={(e) => handleFieldChange('deliveryCost', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
                                     </div>
                                 </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-muted-foreground">Other Expenses</span>
+                                    <div className="flex items-center gap-1">
+                                        <span className="text-muted-foreground">BDT</span>
+                                        <Input type="number" value={order.otherExpenses} onChange={(e) => handleFieldChange('otherExpenses', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
+                                    </div>
+                                </div>
+                                {isCodApplicable && (
+                                     <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">COD (1%)</span>
+                                        <span className="font-medium">BDT {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                    </div>
+                                )}
                                  <div className="flex justify-between font-bold text-xl border-t-2 border-red-600 pt-2 mt-2 text-red-600 total">
                                     <span>Total</span>
                                     <span>BDT {total.toLocaleString('en-IN')}</span>
@@ -252,3 +284,4 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
+

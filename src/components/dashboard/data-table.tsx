@@ -25,8 +25,9 @@ const calculateDerivedFields = (order: Partial<Order>): { profit: number; profit
     const purchasePrice = Number(order.purchasePrice) || 0;
     const deliveryCost = order.delivered ? (Number(order.deliveryCost) || 0) : 0;
     const adsCost = Number(order.adsCost) || 0;
-  
-    const codCharge = sellPrice * 0.01;
+    
+    const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
+    const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
   
     const profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -119,7 +120,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const handleAddNew = () => {
         const newId = `order-${Date.now()}`;
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
         };
         setOrders(prev => [newOrder, ...prev]);
         handleEdit(newOrder);
@@ -160,7 +161,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
             return;
         }
         const newId = `order-${Date.now()}`;
-        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100, delivered: true };
+        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100, delivered: true, otherExpenses: 0 };
         const derived = calculateDerivedFields(baseData);
         const newOrder: Order = {
             id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...baseData, ...derived
@@ -194,6 +195,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             purchasePrice: 0,
                             adsCost: 0,
                             delivered: !!deliveryCost,
+                            otherExpenses: 0,
                         };
 
                         const derived = calculateDerivedFields(baseData);
@@ -466,3 +468,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
+

@@ -6,7 +6,8 @@ import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@
 import type { Order, OrderItem } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
+import { ArtronyxLogo } from '@/components/icons';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -145,8 +146,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div ref={invoiceRef} className="p-2 sm:p-6">
                     <header className="flex justify-between items-start mb-8 border-b pb-6">
                         <div>
-                            <h2 className="text-2xl font-bold font-headline text-primary">artronyx.com</h2>
-                            <p className="text-muted-foreground text-sm mt-1">
+                            <ArtronyxLogo className="h-10 text-black" />
+                            <p className="text-muted-foreground text-sm mt-2">
                                 Level 2, Concord Town Center,<br/>
                                 Khulshi, Chittagong
                             </p>
@@ -222,7 +223,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                     <div className="mt-12 pt-6 border-t text-center text-xs text-muted-foreground">
                         <p className="font-semibold">Thank you for purchasing from ARTRONYX! 🎉</p>
-                        <p>Please film your unboxing and share it with our community: [Community Group Link]</p>
+                        <p>Please film your unboxing and share it with our community.</p>
+                         <div className="flex justify-center gap-4 mt-4">
+                            <Facebook className="h-5 w-5 text-black" />
+                            <Instagram className="h-5 w-5 text-black" />
+                            <Youtube className="h-5 w-5 text-black" />
+                        </div>
                     </div>
                 </div>
                 <DialogFooter className="mt-6 print:hidden sm:justify-between px-6 pb-6">
@@ -236,3 +242,5 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
+
+    

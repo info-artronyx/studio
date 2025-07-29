@@ -27,3 +27,17 @@ export type Order = {
   otherExpenses?: number;
 };
 
+export type Expense = {
+  id: string;
+  date: string;
+  amount: number;
+  description: string;
+};
+
+export type CashTransaction = {
+  id: string;
+  date: string;
+  amount: number;
+  type: 'reserve' | 'withdraw';
+  memo: string;
+};

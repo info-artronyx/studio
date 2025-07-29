@@ -1,5 +1,5 @@
 
-import type { Order } from '@/types';
+import type { Order, Expense, CashTransaction } from '@/types';
 
 const calculateDerivedFields = (order: Omit<Order, 'profit' | 'profitRatio' | 'id'>): Pick<Order, 'profit' | 'profitRatio' | 'codCharge'> => {
   const deliveryCost = order.delivered ? order.deliveryCost : 0;
@@ -26,3 +26,15 @@ export const initialOrders: Order[] = baseOrders.map((order, index) => ({
   id: `order-${index + 1}`,
   ...calculateDerivedFields(order),
 }));
+
+export const initialExpenses: Expense[] = [
+    { id: 'exp-1', date: '2024-07-01', amount: 5000, description: 'Office Rent' },
+    { id: 'exp-2', date: '2024-07-05', amount: 1200, description: 'Utilities' },
+    { id: 'exp-3', date: '2024-07-15', amount: 800, description: 'Office Supplies' },
+];
+
+export const initialCashTransactions: CashTransaction[] = [
+    { id: 'ct-1', date: '2024-07-01', amount: 50000, type: 'reserve', memo: 'Initial capital' },
+    { id: 'ct-2', date: '2024-07-10', amount: 10000, type: 'withdraw', memo: 'Purchase of new equipment' },
+    { id: 'ct-3', date: '2024-07-20', amount: 20000, type: 'reserve', memo: 'From sales' },
+];

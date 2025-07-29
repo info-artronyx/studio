@@ -1,13 +1,13 @@
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, LineChartIcon, PieChart, ShoppingBag, TrendingUp, TrendingDown, DollarSign, Users, Activity } from 'lucide-react';
+import { BarChart, LineChartIcon, PieChart, ShoppingBag, TrendingUp, TrendingDown, DollarSign, Users, Activity, Banknote, Landmark } from 'lucide-react';
 import type { Order } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, Line, LineChart as RechartsLineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid, Area, AreaChart } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export default function AnalyticsSection({ orders }: { orders: Order[] }) {
+export default function AnalyticsSection({ orders, totalExpenses, cashBalance }: { orders: Order[], totalExpenses: number, cashBalance: number }) {
   const isMobile = useIsMobile();
   const stats = useMemo(() => {
     const totalOrders = orders.length;
@@ -52,7 +52,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
@@ -65,16 +65,6 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
         </Card>
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-            <ShoppingBag className="h-5 w-5 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalOrders}</div>
-             <p className="text-xs text-muted-foreground">+180.1% from last month</p>
-          </CardContent>
-        </Card>
-        <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Profit</CardTitle>
             <TrendingUp className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
@@ -83,14 +73,34 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
              <p className="text-xs text-muted-foreground">+19% from last month</p>
           </CardContent>
         </Card>
-        <Card className="bg-primary text-primary-foreground shadow-lg hover:shadow-2xl transition-shadow duration-300">
+        <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Spend</CardTitle>
-            <TrendingDown className="h-5 w-5 text-primary-foreground/80" />
+            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+            <TrendingDown className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">BDT {stats.totalSpend.toLocaleString()}</div>
-            <p className="text-xs text-primary-foreground/80">All operational costs</p>
+            <div className="text-2xl font-bold">BDT {totalExpenses.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">All operational costs</p>
+          </CardContent>
+        </Card>
+         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Cash Balance</CardTitle>
+            <Landmark className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">BDT {cashBalance.toLocaleString()}</div>
+             <p className="text-xs text-muted-foreground">Available cash on hand</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-primary text-primary-foreground shadow-lg hover:shadow-2xl transition-shadow duration-300">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <ShoppingBag className="h-5 w-5 text-primary-foreground/80" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalOrders}</div>
+            <p className="text-xs text-primary-foreground/80">+180.1% from last month</p>
           </CardContent>
         </Card>
       </div>

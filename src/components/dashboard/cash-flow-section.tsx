@@ -1,0 +1,165 @@
+'use client';
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { PlusCircle, Trash2, Edit, Save, XCircle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { CashTransaction } from '@/types';
+import { useToast } from "@/hooks/use-toast";
+
+type CashFlowSectionProps = {
+  transactions: CashTransaction[];
+  setTransactions: React.Dispatch<React.SetStateAction<CashTransaction[]>>;
+};
+
+export default function CashFlowSection({ transactions, setTransactions }: CashFlowSectionProps) {
+  const [newTransaction, setNewTransaction] = useState({ amount: '', memo: '', type: 'reserve' as 'reserve' | 'withdraw' });
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
+  const { toast } = useToast();
+
+  const handleAddTransaction = () => {
+    const amount = parseFloat(newTransaction.amount);
+    if (!amount || isNaN(amount)) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount.' });
+      return;
+    }
+    const newId = `transaction-${Date.now()}`;
+    setTransactions(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, memo: newTransaction.memo, type: newTransaction.type }]);
+    setNewTransaction({ amount: '', memo: '', type: 'reserve' });
+    toast({ title: 'Success', description: 'Transaction added successfully.' });
+  };
+  
+  const handleDelete = (id: string) => {
+    setTransactions(prev => prev.filter(e => e.id !== id));
+    toast({ variant: 'destructive', title: "Deleted", description: "Transaction has been removed." });
+  };
+
+  const handleEdit = (transaction: CashTransaction) => {
+    setEditingRowId(transaction.id);
+    setCurrentRowData(transaction);
+  };
+
+  const handleCancel = () => {
+    setEditingRowId(null);
+    setCurrentRowData(null);
+  };
+
+  const handleSave = () => {
+      if (!currentRowData || !editingRowId) return;
+      setTransactions(prev => prev.map(e => e.id === editingRowId ? (currentRowData as CashTransaction) : e));
+      setEditingRowId(null);
+      setCurrentRowData(null);
+      toast({ title: "Success", description: "Transaction updated successfully." });
+  };
+
+  const handleChange = (field: keyof CashTransaction, value: any) => {
+      if (!currentRowData) return;
+      setCurrentRowData({ ...currentRowData, [field]: value });
+  };
+  
+  const renderCell = (transaction: CashTransaction, field: keyof CashTransaction) => {
+    const isEditing = editingRowId === transaction.id;
+    const value = isEditing && currentRowData ? currentRowData[field] : transaction[field];
+
+    if (isEditing) {
+        if (field === 'amount') return <Input type="number" value={value as number} onChange={(e) => handleChange('amount', parseFloat(e.target.value) || 0)} className="h-8" />;
+        if (field === 'memo') return <Input value={value as string} onChange={(e) => handleChange('memo', e.target.value)} className="h-8" />;
+        if (field === 'date') return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
+        if (field === 'type') return (
+            <Select value={value as any} onValueChange={val => handleChange('type', val)}>
+                <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="reserve">Reserve</SelectItem>
+                    <SelectItem value="withdraw">Withdraw</SelectItem>
+                </SelectContent>
+            </Select>
+        );
+    }
+
+    if (field === 'amount') return `BDT ${Number(value).toLocaleString()}`;
+    if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
+    if (field === 'type') return (
+        <span className={`capitalize px-2 py-1 text-xs font-medium rounded-full ${value === 'reserve' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+            {value}
+        </span>
+    );
+    return value;
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cash Balance Transactions</CardTitle>
+        <CardDescription>Manage reserve and withdraw transactions for your cash balance.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 p-4 border rounded-lg">
+          <Select value={newTransaction.type} onValueChange={(val: 'reserve' | 'withdraw') => setNewTransaction({ ...newTransaction, type: val })}>
+              <SelectTrigger className="w-full sm:w-[180px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                  <SelectItem value="reserve">Reserve</SelectItem>
+                  <SelectItem value="withdraw">Withdraw</SelectItem>
+              </SelectContent>
+          </Select>
+          <Input
+            type="number"
+            placeholder="Amount"
+            value={newTransaction.amount}
+            onChange={(e) => setNewTransaction({ ...newTransaction, amount: e.target.value })}
+            className="flex-grow"
+          />
+          <Textarea
+            placeholder="Memo (optional)"
+            value={newTransaction.memo}
+            onChange={(e) => setNewTransaction({ ...newTransaction, memo: e.target.value })}
+            className="flex-grow min-h-[40px]"
+            rows={1}
+          />
+          <Button onClick={handleAddTransaction} className="w-full sm:w-auto">
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
+          </Button>
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Memo</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {transactions.map((transaction) => (
+                <TableRow key={transaction.id}>
+                  <TableCell>{renderCell(transaction, 'date')}</TableCell>
+                  <TableCell>{renderCell(transaction, 'type')}</TableCell>
+                  <TableCell>{renderCell(transaction, 'memo')}</TableCell>
+                  <TableCell className="text-right">{renderCell(transaction, 'amount')}</TableCell>
+                  <TableCell className="text-right">
+                     {editingRowId === transaction.id ? (
+                        <div className="flex items-center gap-1 justify-end">
+                            <Button variant="ghost" size="icon" onClick={handleSave}><Save className="h-4 w-4 text-green-600" /></Button>
+                            <Button variant="ghost" size="icon" onClick={handleCancel}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                        </div>
+                    ) : (
+                        <div className="flex items-center gap-1 justify-end">
+                            <Button variant="ghost" size="icon" onClick={() => handleEdit(transaction)}><Edit className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(transaction.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

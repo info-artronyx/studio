@@ -32,13 +32,13 @@ export default function Header({ orders }: { orders: Order[] }) {
           <h1 className="text-xl font-semibold font-headline">Artronyx Vision</h1>
         </div>
         <div className="ml-auto flex items-center gap-4">
-          <Button onClick={() => setIsDrawerOpen(true)} className="hidden sm:flex">
+          <Button onClick={() => setIsDrawerOpen(true)} className="hidden sm:flex bg-primary hover:bg-primary/90">
             <BrainCircuit className="mr-2 h-4 w-4" />
             Generate Smart Insights
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
+              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary">
                 <Avatar>
                   <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user" />
                   <AvatarFallback>AD</AvatarFallback>

@@ -5,8 +5,10 @@ import type { Order } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, Line, LineChart as RechartsLineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid, Area, AreaChart } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function AnalyticsSection({ orders }: { orders: Order[] }) {
+  const isMobile = useIsMobile();
   const stats = useMemo(() => {
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
@@ -46,6 +48,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
   }, [orders]);
   
   const PIE_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+  const chartHeight = isMobile ? '250px' : '300px';
 
   return (
     <>
@@ -98,7 +101,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <CardTitle>Monthly Profit Trend</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--accent))" } }} className="h-[300px] w-full">
+            <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--accent))" } }} className="w-full" style={{ height: chartHeight }}>
               <AreaChart data={chartData.monthlyProfit} accessibilityLayer margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                     <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
@@ -132,7 +135,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
               <CardTitle>Sales Channel</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ orders: { label: "Orders", color: 'hsl(var(--chart-2))' } }} className="h-[300px] w-full">
+              <ChartContainer config={{ orders: { label: "Orders", color: 'hsl(var(--chart-2))' } }} className="w-full" style={{ height: chartHeight }}>
                 <RechartsBarChart data={chartData.sourceOrders} layout="vertical" margin={{ right: 20 }}>
                    <CartesianGrid horizontal={false} />
                   <XAxis type="number" dataKey="orders" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} />
@@ -162,7 +165,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
               <CardTitle>Best Selling Products</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
-               <ChartContainer config={chartData.productProfit.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="h-[300px] w-full">
+               <ChartContainer config={chartData.productProfit.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="w-full" style={{ height: chartHeight }}>
                     <RechartsPieChart>
                         <Tooltip
                             contentStyle={{
@@ -192,7 +195,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
               <CardTitle>Profit by Product</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ value: { label: "Profit", color: 'hsl(var(--accent))' } }} className="h-[300px] w-full">
+              <ChartContainer config={{ value: { label: "Profit", color: 'hsl(var(--accent))' } }} className="w-full" style={{ height: chartHeight }}>
                 <RechartsBarChart data={chartData.productProfit} layout="vertical" margin={{ left: 10, right: 10 }}>
                    <CartesianGrid horizontal={false} />
                   <XAxis type="number" dataKey="value" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${value/1000}k`}/>
@@ -207,8 +210,8 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
                     content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
                    />
                   <Bar dataKey="value" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={16}>
-                    {chartData.productProfit.map((entry) => (
-                        <Cell key={`cell-${entry.name}`} fill={`hsl(var(--chart-${Math.floor(Math.random() * 5) + 1}))`} />
+                    {chartData.productProfit.map((entry, index) => (
+                        <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                     ))}
                   </Bar>
                 </RechartsBarChart>

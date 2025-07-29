@@ -17,6 +17,7 @@ export type Order = {
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel';
   customerContact: string;
   customerName: string;
+  customerAddress: string;
   adsCost: number;
   codCharge: number;
   profit: number;

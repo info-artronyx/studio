@@ -7,6 +7,7 @@ import type { Order, OrderItem } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
 import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
+import { Textarea } from '../ui/textarea';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -68,12 +69,16 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             printableElement.querySelectorAll('.print\\:hidden').forEach(el => el.remove());
 
             // Get rid of input borders for print
-            printableElement.querySelectorAll('input').forEach(input => {
-                const value = input.value;
+            printableElement.querySelectorAll('input, textarea').forEach(input => {
+                const value = (input as HTMLInputElement | HTMLTextAreaElement).value;
                 const parent = input.parentNode;
                 const textNode = document.createTextNode(value);
-                if(parent) {
-                    parent.replaceChild(textNode, input);
+                 if(input.tagName.toLowerCase() === 'textarea') {
+                    const p = document.createElement('p');
+                    p.innerHTML = value.replace(/\n/g, '<br>');
+                    if(parent) parent.replaceChild(p, input);
+                } else {
+                     if(parent) parent.replaceChild(textNode, input);
                 }
             });
 
@@ -172,6 +177,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <h4 className="font-semibold mb-2 text-muted-foreground uppercase tracking-wider text-sm">Bill To</h4>
                             <Input placeholder="Customer Name" value={order.customerName} onChange={e => handleFieldChange('customerName', e.target.value)} className="font-semibold text-lg h-9 mb-1 p-1 border-0 border-b rounded-none focus-visible:ring-0" />
                             <Input placeholder="Customer Contact" value={order.customerContact} onChange={e => handleFieldChange('customerContact', e.target.value)} className="text-sm h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0" />
+                             <Textarea placeholder="Customer Address" value={order.customerAddress} onChange={e => handleFieldChange('customerAddress', e.target.value)} className="text-sm h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0 min-h-[auto] resize-none" rows={2}/>
                         </div>
                         
                         <div className="overflow-x-auto print-table">

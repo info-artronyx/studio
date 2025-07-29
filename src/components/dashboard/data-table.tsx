@@ -72,7 +72,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     const handleAddNew = () => {
         const newId = `order-${Date.now()}`;
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
         };
         setOrders(prev => [newOrder, ...prev]);
         handleEdit(newOrder);
@@ -92,7 +92,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
         const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100 };
         const derived = calculateDerivedFields(baseData);
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', ...baseData, ...derived
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...baseData, ...derived
         };
         setOrders(prev => [newOrder, ...prev]);
         setWooCommerceId('');
@@ -130,7 +130,8 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                         items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
                         orderId: row['Order ID']?.toString() || '',
                         customerContact: row['Recipient Phone']?.toString() || '',
-                        customerName: '', // Not in excel
+                        customerName: row['Recipient Name'] || '',
+                        customerAddress: row['Recipient Address'] || '',
                         supplierName: '', // Not in excel
                         orderSource: 'Excel',
                         ...baseData,
@@ -164,7 +165,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                      handleChange('items', newItems);
                 }} className={commonInputClass} />;
             }
-            if (['orderId', 'supplierName', 'customerContact', 'customerName'].includes(field)) {
+            if (['orderId', 'supplierName', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
             }
             if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost'].includes(field)) {
@@ -196,7 +197,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     };
 
     const tableHeaders: { key: keyof Order; label: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' },
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
     ];
 
     return (

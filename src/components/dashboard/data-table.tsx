@@ -49,7 +49,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
-    const [bulkEditValue, setBulkEditValue] = useState<string | number>('');
+    const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
 
     const isAllSelected = useMemo(() => orders.length > 0 && selectedRows.length === orders.length, [orders, selectedRows]);
 
@@ -143,7 +143,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         setOrders(prev =>
             prev.map(order => {
                 if (selectedRows.includes(order.id)) {
-                    let updatedOrder = { ...order, [bulkEditField]: bulkEditValue };
+                    let valueToApply = bulkEditValue;
+                    if(bulkEditField === 'delivered') {
+                        valueToApply = bulkEditValue === 'true'
+                    } else if (typeof order[bulkEditField] === 'number') {
+                        valueToApply = Number(bulkEditValue)
+                    }
+
+                    const updatedOrder = { ...order, [bulkEditField]: valueToApply };
                     const derived = calculateDerivedFields(updatedOrder);
                     return { ...updatedOrder, ...derived };
                 }
@@ -336,18 +343,31 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                              <SelectItem value="purchasePrice">Purchase Price</SelectItem>
                              <SelectItem value="adsCost">Ads Cost</SelectItem>
                              <SelectItem value="supplierName">Supplier</SelectItem>
+                             <SelectItem value="delivered">Delivered Status</SelectItem>
                          </SelectContent>
                      </Select>
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="bulk-edit-value" className="text-right">Value</Label>
-                    <Input
-                        id="bulk-edit-value"
-                        value={bulkEditValue}
-                        onChange={(e) => setBulkEditValue(e.target.value)}
-                        className="col-span-3"
-                        type={bulkEditField === 'purchasePrice' || bulkEditField === 'adsCost' ? 'number' : 'text'}
-                    />
+                    { bulkEditField === 'delivered' ? (
+                        <Select onValueChange={(value) => setBulkEditValue(value)}>
+                            <SelectTrigger id="bulk-edit-value" className="col-span-3">
+                                <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="true">Delivered</SelectItem>
+                                <SelectItem value="false">Not Delivered</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    ) : (
+                        <Input
+                            id="bulk-edit-value"
+                            value={bulkEditValue as string}
+                            onChange={(e) => setBulkEditValue(e.target.value)}
+                            className="col-span-3"
+                            type={bulkEditField === 'purchasePrice' || bulkEditField === 'adsCost' ? 'number' : 'text'}
+                        />
+                    )}
                 </div>
             </div>
             <AlertDialogFooter>
@@ -468,4 +488,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
-

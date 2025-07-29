@@ -9,7 +9,6 @@ import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
 import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
-import { Label } from '../ui/label';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -24,9 +23,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     useEffect(() => {
         if (initialOrder) {
-            // Deep copy to avoid mutating the original order object
             const newOrder = JSON.parse(JSON.stringify(initialOrder));
-            // Ensure otherExpenses is a number, default to 0 if not present
             if (typeof newOrder.otherExpenses !== 'number') {
                 newOrder.otherExpenses = 0;
             }
@@ -42,7 +39,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             const printWindow = window.open('', '', 'height=800,width=1000');
             printWindow?.document.write('<html><head><title>Print Invoice</title>');
             printWindow?.document.write(headContent);
-            // Inject styles for printing
             printWindow?.document.write(`
                 <style>
                     body { font-family: 'Poppins', sans-serif; background-color: #fff; color: #1f2937; }
@@ -57,12 +53,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     .print-bill-to { margin-bottom: 2rem; }
                     .print-bill-to h4 { font-weight: 600; margin-bottom: 0.5rem; color: #6b7280; }
                     .print-table { width: 100%; border-collapse: collapse; }
-                    .print-table th { text-align: left; padding: 0.75rem; border-bottom: 2px solid #dc2626; background-color: #dc2626; color: white; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+                    .print-table th { text-align: left; padding: 0.75rem; border-bottom: 2px solid #e5e7eb; background-color: #f9fafb; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
                     .print-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
                     .print-totals { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
                     .print-totals-table { width: 100%; max-width: 24rem; }
                     .print-totals-table td { padding: 0.5rem 0; }
-                    .print-totals-table .total { font-weight: 700; font-size: 1.25rem; border-top: 2px solid #dc2626; padding-top: 0.75rem; color: #dc2626;}
+                    .print-totals-table .total { font-weight: 700; font-size: 1.25rem; border-top: 2px solid #000; padding-top: 0.75rem; }
                     .print-footer { text-align: center; margin-top: 3rem; font-size: 0.75rem; color: #6b7280; }
                     .print-footer p:first-child { font-weight: 600; }
                     .no-print { display: none; }
@@ -73,10 +69,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             const printableElement = document.createElement('div');
             printableElement.innerHTML = printContent.innerHTML;
             
-            // Remove non-printable elements
             printableElement.querySelectorAll('.print\\:hidden').forEach(el => el.remove());
 
-            // Get rid of input borders for print
             printableElement.querySelectorAll('input, textarea').forEach(input => {
                 const value = (input as HTMLInputElement | HTMLTextAreaElement).value;
                 const parent = input.parentNode;
@@ -200,12 +194,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <div className="overflow-x-auto print-table">
                             <Table>
                                 <TableHeader>
-                                    <TableRow className="bg-red-600 hover:bg-red-600 text-white">
-                                        <TableHead className="w-[45%] font-semibold text-white uppercase tracking-wider text-xs">Description</TableHead>
-                                        <TableHead className="text-right w-[10%] font-semibold text-white uppercase tracking-wider text-xs">Qty</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Price</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Added Cost</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Total</TableHead>
+                                    <TableRow className="bg-gray-50 hover:bg-gray-100">
+                                        <TableHead className="w-[45%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Description</TableHead>
+                                        <TableHead className="text-right w-[10%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Qty</TableHead>
+                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Price</TableHead>
+                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Added Cost</TableHead>
+                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Total</TableHead>
                                         <TableHead className="print:hidden"><span className="sr-only">Actions</span></TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -227,7 +221,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </TableBody>
                             </Table>
                         </div>
-                        <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 print:hidden text-red-600 border-red-600 hover:bg-red-600 hover:text-white"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
+                        <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 print:hidden"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
                         
                         <div className="flex justify-end mt-6 print-totals">
                             <div className="w-full max-w-sm space-y-2 text-sm print-totals-table">
@@ -246,7 +240,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <span className="text-muted-foreground">Other Expenses</span>
                                     <div className="flex items-center gap-1">
                                         <span className="text-muted-foreground">BDT</span>
-                                        <Input type="number" value={order.otherExpenses} onChange={(e) => handleFieldChange('otherExpenses', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
+                                        <Input type="number" value={order.otherExpenses || 0} onChange={(e) => handleFieldChange('otherExpenses', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
                                     </div>
                                 </div>
                                 {isCodApplicable && (
@@ -255,9 +249,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <span className="font-medium">BDT {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                     </div>
                                 )}
-                                 <div className="flex justify-between font-bold text-xl border-t-2 border-red-600 pt-2 mt-2 text-red-600 total">
+                                 <div className="flex justify-between font-bold text-xl border-t-2 border-black pt-2 mt-2 total">
                                     <span>Total</span>
-                                    <span>BDT {total.toLocaleString('en-IN')}</span>
+                                    <span>BDT {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                 </div>
                             </div>
                         </div>
@@ -284,4 +278,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-

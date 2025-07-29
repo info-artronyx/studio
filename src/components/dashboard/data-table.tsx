@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -50,12 +50,26 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
+    const [searchQuery, setSearchQuery] = useState('');
 
-    const isAllSelected = useMemo(() => orders.length > 0 && selectedRows.length === orders.length, [orders, selectedRows]);
+    const filteredOrders = useMemo(() => {
+        if (!searchQuery) {
+            return orders;
+        }
+        const lowercasedQuery = searchQuery.toLowerCase();
+        return orders.filter(order =>
+            order.orderId.toLowerCase().includes(lowercasedQuery) ||
+            order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
+            order.supplierName.toLowerCase().includes(lowercasedQuery)
+        );
+    }, [orders, searchQuery]);
+
+
+    const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) {
-            setSelectedRows(orders.map(o => o.id));
+            setSelectedRows(filteredOrders.map(o => o.id));
         } else {
             setSelectedRows([]);
         }
@@ -426,6 +440,16 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                         </Button>
                     </div>
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                        <div className="relative w-full max-w-sm">
+                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                             <Input
+                                type="search"
+                                placeholder="Search by Order ID, Product, or Supplier..."
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="pl-8 w-full"
+                            />
+                        </div>
                         <div className="flex items-center gap-2">
                              {selectedRows.length > 0 && (
                                 <>
@@ -463,7 +487,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {orders.map(order => (
+                                {filteredOrders.map(order => (
                                     <TableRow key={order.id} className={editingRowId === order.id ? 'bg-muted/50' : ''} data-state={selectedRows.includes(order.id) ? 'selected' : ''}>
                                         <TableCell padding="checkbox">
                                             <Checkbox

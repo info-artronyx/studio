@@ -244,18 +244,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
 
     const handleExportPdf = () => {
         const doc = new jsPDF();
+        const pdfHeaders = ['Order ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
+        const body = orders.map(order => [
+            order.orderId,
+            order.items.map(item => item.name).join(', '),
+            `BDT ${order.purchasePrice.toLocaleString()}`,
+            `BDT ${order.sellPrice.toLocaleString()}`,
+            `BDT ${order.profit.toLocaleString()}`,
+        ]);
+
         (doc as any).autoTable({
-            head: [tableHeaders.map(h => h.label)],
-            body: orders.map(order => tableHeaders.map(h => {
-                 if (h.key === 'items') return order.items.map(item => item.name).join(', ');
-                 if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(h.key)) return `BDT ${Number(order[h.key as keyof Order]).toLocaleString('en-IN')}`;
-                 if (h.key === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
-                 if (h.key === 'delivered') return order.delivered ? 'Yes' : 'No';
-                 if (h.key === 'date') return new Date(order.date).toLocaleDateString('en-CA');
-                 return order[h.key as keyof Order];
-            }))
-        })
-        doc.save('orders.pdf');
+            head: [pdfHeaders],
+            body: body,
+        });
+        doc.save('orders_summary.pdf');
     };
 
     const renderCell = (order: Order, field: keyof Order) => {
@@ -511,4 +513,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
 
     
 
+    
     

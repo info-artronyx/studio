@@ -402,9 +402,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onSelect={handleAddNew}>
-                                        <PlusCircle className="mr-2 h-4 w-4" /> New Order
-                                    </DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
                                         <Upload className="mr-2 h-4 w-4" /> Import from Excel
                                     </DropdownMenuItem>
@@ -421,6 +418,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                     </div>
                 </CardHeader>
                 <CardContent>
+                    <div className="mb-4 border-b pb-4">
+                        <Button onClick={handleAddNew} className="w-full">
+                            <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
+                        </Button>
+                    </div>
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                         <div className="flex items-center gap-2">
                              {selectedRows.length > 0 && (
@@ -506,5 +508,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
+
+    
 
     

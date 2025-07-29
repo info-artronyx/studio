@@ -7,7 +7,6 @@ import type { Order, OrderItem } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
 import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
-import { ArtronyxLogo } from '@/components/icons';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -37,21 +36,21 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             // Inject styles for printing
             printWindow?.document.write(`
                 <style>
-                    body { font-family: 'Poppins', sans-serif; }
+                    body { font-family: 'Poppins', sans-serif; background-color: #fff; color: #1f2937; }
                     .print-invoice { padding: 2rem; }
                     .print-invoice-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 1rem;}
-                    .print-invoice-header > div:first-child h2 { font-size: 1.5rem; font-weight: 700; }
+                    .print-invoice-header h2 { font-size: 1.5rem; font-weight: 700; color: #dc2626; }
                     .print-invoice-header > div:last-child { text-align: right; }
                     .print-invoice-header > div:last-child h3 { font-size: 2.25rem; font-weight: 800; color: #111827; margin-bottom: 0.5rem; }
                     .print-bill-to { margin-bottom: 2rem; }
                     .print-bill-to h4 { font-weight: 600; margin-bottom: 0.5rem; color: #6b7280; }
                     .print-table { width: 100%; border-collapse: collapse; }
-                    .print-table th, .print-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
-                    .print-table th { font-weight: 600; color: #374151; }
+                    .print-table th { text-align: left; padding: 0.75rem; border-bottom: 2px solid #dc2626; background-color: #dc2626; color: white; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+                    .print-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
                     .print-totals { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
                     .print-totals-table { width: 100%; max-width: 24rem; }
                     .print-totals-table td { padding: 0.5rem 0; }
-                    .print-totals-table .total { font-weight: 700; font-size: 1.125rem; border-top: 2px solid #e5e7eb; padding-top: 0.5rem; }
+                    .print-totals-table .total { font-weight: 700; font-size: 1.25rem; border-top: 2px solid #dc2626; padding-top: 0.75rem; color: #dc2626;}
                     .print-footer { text-align: center; margin-top: 3rem; font-size: 0.75rem; color: #6b7280; }
                     .print-footer p:first-child { font-weight: 600; }
                     .no-print { display: none; }
@@ -143,10 +142,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-4xl font-body">
-                <div ref={invoiceRef} className="p-2 sm:p-6">
+                <div ref={invoiceRef} className="p-2 sm:p-6 bg-white text-gray-800">
                     <header className="flex justify-between items-start mb-8 border-b pb-6">
                         <div>
-                            <ArtronyxLogo className="h-10 text-black" />
+                             <h2 className="text-2xl font-bold text-red-600">artronyx.com</h2>
                             <p className="text-muted-foreground text-sm mt-2">
                                 Level 2, Concord Town Center,<br/>
                                 Khulshi, Chittagong
@@ -174,17 +173,17 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
-                                <TableRow className="bg-muted/50">
-                                    <TableHead className="w-[55%] font-semibold text-foreground">DESCRIPTION</TableHead>
-                                    <TableHead className="text-right w-[15%] font-semibold text-foreground">QTY</TableHead>
-                                    <TableHead className="text-right w-[15%] font-semibold text-foreground">PRICE</TableHead>
-                                    <TableHead className="text-right w-[15%] font-semibold text-foreground">TOTAL</TableHead>
+                                <TableRow className="bg-red-600 hover:bg-red-600 text-white">
+                                    <TableHead className="w-[55%] font-semibold text-white uppercase tracking-wider text-xs">Description</TableHead>
+                                    <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Qty</TableHead>
+                                    <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Price</TableHead>
+                                    <TableHead className="text-right w-[15%] font-semibold text-white uppercase tracking-wider text-xs">Total</TableHead>
                                     <TableHead className="print:hidden"><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {order.items.map((item) => (
-                                    <TableRow key={item.id}>
+                                    <TableRow key={item.id} className="border-b-gray-200">
                                         <TableCell><Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
                                         <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
                                         <TableCell><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
@@ -199,7 +198,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </TableBody>
                         </Table>
                     </div>
-                    <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 print:hidden"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
+                    <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 print:hidden text-red-600 border-red-600 hover:bg-red-600 hover:text-white"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
                     
                     <div className="flex justify-end mt-6">
                         <div className="w-full max-w-sm space-y-2 text-sm">
@@ -214,7 +213,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <Input type="number" value={order.deliveryCost} onChange={(e) => handleFieldChange('deliveryCost', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
                                 </div>
                             </div>
-                             <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
+                             <div className="flex justify-between font-bold text-xl border-t-2 border-red-600 pt-2 mt-2 text-red-600">
                                 <span>Total</span>
                                 <span>BDT {total.toLocaleString('en-IN')}</span>
                             </div>
@@ -242,5 +241,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-
-    

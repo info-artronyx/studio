@@ -183,33 +183,35 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                 const worksheet = workbook.Sheets[sheetName];
                 const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
-                const newOrders: Order[] = json.map((row, index) => {
-                    const sellPrice = Number(row['COD Amount']) || 0;
-                    const deliveryCost = Number(row['Shipping Charge']) || 0;
-                    const baseData = {
-                        sellPrice,
-                        deliveryCost,
-                        purchasePrice: 0, // Not in excel
-                        adsCost: 0, // Not in excel
-                        delivered: !!deliveryCost,
-                    };
+                const newOrders: Order[] = json
+                    .filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled')
+                    .map((row, index) => {
+                        const sellPrice = Number(row['COD Amount']) || 0;
+                        const deliveryCost = Number(row['Shipping Charge']) || 0;
+                        const baseData = {
+                            sellPrice,
+                            deliveryCost,
+                            purchasePrice: 0, // Not in excel
+                            adsCost: 0, // Not in excel
+                            delivered: !!deliveryCost,
+                        };
 
-                    const derived = calculateDerivedFields(baseData);
-                    
-                    return {
-                        id: `excel-order-${Date.now()}-${index}`,
-                        date: new Date().toISOString().split('T')[0],
-                        items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
-                        orderId: row['Order ID']?.toString() || '',
-                        customerContact: row['Recipient Phone']?.toString() || '',
-                        customerName: row['Recipient Name'] || '',
-                        customerAddress: row['Recipient Address'] || '',
-                        supplierName: '', // Not in excel
-                        orderSource: 'Excel',
-                        ...baseData,
-                        ...derived,
-                    };
-                });
+                        const derived = calculateDerivedFields(baseData);
+                        
+                        return {
+                            id: `excel-order-${Date.now()}-${index}`,
+                            date: new Date().toISOString().split('T')[0],
+                            items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
+                            orderId: row['Order ID']?.toString() || '',
+                            customerContact: row['Recipient Phone']?.toString() || '',
+                            customerName: row['Recipient Name'] || '',
+                            customerAddress: row['Recipient Address'] || '',
+                            supplierName: '', // Not in excel
+                            orderSource: 'Excel',
+                            ...baseData,
+                            ...derived,
+                        };
+                    });
                 setOrders(prev => [...newOrders, ...prev]);
                 toast({ title: "Success", description: `${newOrders.length} orders imported from Excel.` });
             } catch (error) {

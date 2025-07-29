@@ -15,27 +15,49 @@ import { BrainCircuit } from 'lucide-react';
 import type { Order } from '@/types';
 import InsightsDrawer from './insights-drawer';
 import { useState } from 'react';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
+import { useIsMobile } from '@/hooks/use-mobile';
+
 
 export default function Header({ orders }: { orders: Order[] }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const isMobile = useIsMobile();
   
   return (
     <>
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold md:text-base" prefetch={false}>
+          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold" prefetch={false}>
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <ArtronyxVisionIcon className="h-5 w-5" />
             </div>
             <span className="sr-only">Artronyx Vision</span>
           </Link>
-          <h1 className="text-xl font-semibold font-headline">Artronyx Vision</h1>
+          <h1 className="text-lg font-semibold font-headline md:text-xl">Artronyx Vision</h1>
         </div>
-        <div className="ml-auto flex items-center gap-4">
-          <Button onClick={() => setIsDrawerOpen(true)} className="hidden sm:flex bg-primary hover:bg-primary/90">
-            <BrainCircuit className="mr-2 h-4 w-4" />
-            Generate Smart Insights
-          </Button>
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+           {isMobile ? (
+             <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+              <DrawerTrigger asChild>
+                <Button size="icon" variant="outline">
+                    <BrainCircuit className="h-4 w-4" />
+                    <span className="sr-only">Generate Insights</span>
+                </Button>
+              </DrawerTrigger>
+              <DrawerContent>
+                 <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
+              </DrawerContent>
+            </Drawer>
+           ) : (
+            <Button onClick={() => setIsDrawerOpen(true)} className="hidden sm:flex bg-primary hover:bg-primary/90">
+              <BrainCircuit className="mr-2 h-4 w-4" />
+              Generate Smart Insights
+            </Button>
+           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary">
@@ -58,7 +80,7 @@ export default function Header({ orders }: { orders: Order[] }) {
           </DropdownMenu>
         </div>
       </header>
-      <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
+       {!isMobile && <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />}
     </>
   );
 }

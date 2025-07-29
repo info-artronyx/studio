@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
@@ -191,8 +191,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                         const baseData = {
                             sellPrice,
                             deliveryCost,
-                            purchasePrice: 0, // Not in excel
-                            adsCost: 0, // Not in excel
+                            purchasePrice: 0,
+                            adsCost: 0,
                             delivered: !!deliveryCost,
                         };
 
@@ -206,7 +206,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             customerContact: row['Recipient Phone']?.toString() || '',
                             customerName: row['Recipient Name'] || '',
                             customerAddress: row['Recipient Address'] || '',
-                            supplierName: '', // Not in excel
+                            supplierName: '',
                             orderSource: 'Excel',
                             ...baseData,
                             ...derived,
@@ -366,18 +366,18 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                             <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
                                 <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap"><FileUp className="mr-2 h-4 w-4" />Import</Button>
                             </div>
                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
-                            <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" />Upload Excel</Button>
+                            <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" />Excel</Button>
                             <Button onClick={handleAddNew} className="whitespace-nowrap"><PlusCircle className="mr-2 h-4 w-4" />New</Button>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                         <div className="flex items-center gap-2">
                              {selectedRows.length > 0 && (
                                 <>
@@ -399,12 +399,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             )}
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={handleExportExcel}><FileSpreadsheet className="mr-2 h-4 w-4"/>Export Excel</Button>
-                            <Button variant="outline" size="sm" onClick={handleExportPdf}><Download className="mr-2 h-4 w-4"/>Export PDF</Button>
+                            <Button variant="outline" size="sm" onClick={handleExportExcel}><FileSpreadsheet className="mr-2 h-4 w-4"/>Export</Button>
+                            <Button variant="outline" size="sm" onClick={handleExportPdf}><Download className="mr-2 h-4 w-4"/>PDF</Button>
                         </div>
                     </div>
                     <div className="overflow-x-auto">
-                        <Table className="min-w-max">
+                        <Table className="min-w-[1800px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead padding="checkbox">
@@ -466,4 +466,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
-

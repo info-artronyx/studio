@@ -6,7 +6,9 @@ import { Loader2, Zap } from 'lucide-react';
 import type { Order } from '@/types';
 import { generateMarketingInsights } from '@/ai/flows/marketing-insights-generator';
 import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useIsMobile } from '@/hooks/use-mobile';
+import { DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from '../ui/drawer';
 
 type InsightsDrawerProps = {
   isOpen: boolean;
@@ -18,6 +20,7 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
   const [isLoading, setIsLoading] = useState(false);
   const [insights, setInsights] = useState('');
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const handleGenerate = async () => {
     setIsLoading(true);
@@ -41,17 +44,10 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
       setIsLoading(false);
     }
   };
-  
-  return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent className="sm:max-w-lg w-[90vw]">
-        <SheetHeader>
-          <SheetTitle>Smart Insights Generator</SheetTitle>
-          <SheetDescription>
-            Use AI to analyze your current business data and get actionable marketing suggestions.
-          </SheetDescription>
-        </SheetHeader>
-        <div className="py-8 min-h-[60vh]">
+
+  const Content = () => (
+     <>
+        <div className="py-8 min-h-[50vh] px-4 sm:px-0">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center gap-4 h-full">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -72,6 +68,41 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
             </div>
           )}
         </div>
+        
+     </>
+  )
+
+  if(isMobile) {
+    return (
+      <>
+        <DrawerHeader>
+          <DrawerTitle>Smart Insights Generator</DrawerTitle>
+          <DrawerDescription>
+            Use AI to analyze your current business data and get actionable marketing suggestions.
+          </DrawerDescription>
+        </DrawerHeader>
+        <Content />
+         <DrawerFooter>
+          <Button onClick={handleGenerate} disabled={isLoading} className="w-full">
+             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {isLoading ? 'Generating...' : 'Generate Insights'}
+          </Button>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+        </DrawerFooter>
+      </>
+    )
+  }
+  
+  return (
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetContent className="sm:max-w-lg w-[90vw]">
+        <SheetHeader>
+          <SheetTitle>Smart Insights Generator</SheetTitle>
+          <SheetDescription>
+            Use AI to analyze your current business data and get actionable marketing suggestions.
+          </SheetDescription>
+        </SheetHeader>
+        <Content />
         <SheetFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
           <Button onClick={handleGenerate} disabled={isLoading} className="w-36">

@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -387,14 +387,36 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                             <CardTitle>Unified Dashboard</CardTitle>
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
-                             <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <div className="flex items-center gap-2 flex-grow">
                                 <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
                                 <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap"><FileUp className="mr-2 h-4 w-4" />Import</Button>
                             </div>
+
                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
-                            <Button onClick={() => fileInputRef.current?.click()} variant="outline"><Upload className="mr-2 h-4 w-4" />Excel</Button>
-                            <Button onClick={handleAddNew} className="whitespace-nowrap"><PlusCircle className="mr-2 h-4 w-4" />New</Button>
+                            
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" className="whitespace-nowrap">
+                                        Actions <ChevronDown className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onSelect={handleAddNew}>
+                                        <PlusCircle className="mr-2 h-4 w-4" /> New Order
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                                        <Upload className="mr-2 h-4 w-4" /> Import from Excel
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onSelect={handleExportExcel}>
+                                        <FileSpreadsheet className="mr-2 h-4 w-4"/> Export to Excel
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={handleExportPdf}>
+                                        <Download className="mr-2 h-4 w-4"/> Export to PDF
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </div>
                 </CardHeader>
@@ -419,10 +441,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                                     </Button>
                                 </>
                             )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={handleExportExcel}><FileSpreadsheet className="mr-2 h-4 w-4"/>Export</Button>
-                            <Button variant="outline" size="sm" onClick={handleExportPdf}><Download className="mr-2 h-4 w-4"/>PDF</Button>
                         </div>
                     </div>
                     <div className="overflow-x-auto">
@@ -488,3 +506,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         </>
     );
 }
+
+    

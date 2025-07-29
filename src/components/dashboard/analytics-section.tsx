@@ -54,7 +54,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">BDT {stats.totalRevenue.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
@@ -63,7 +63,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.totalSpend.toLocaleString()}</div>
+            <div className="text-2xl font-bold">BDT {stats.totalSpend.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card className="bg-primary text-primary-foreground">
@@ -72,7 +72,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <TrendingUp className="h-4 w-4 text-primary-foreground/70" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{stats.totalProfit.toLocaleString()}</div>
+            <div className="text-2xl font-bold">BDT {stats.totalProfit.toLocaleString()}</div>
           </CardContent>
         </Card>
       </div>
@@ -86,8 +86,8 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--primary))" } }} className="h-[300px] w-full">
               <RechartsLineChart data={chartData.monthlyProfit} accessibilityLayer>
                 <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `₹${value/1000}k`} />
-                <ChartTooltip cursor={true} content={<ChartTooltipContent indicator="line" formatter={(value) => `₹${Number(value).toLocaleString()}`} />} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `BDT ${value/1000}k`} />
+                <ChartTooltip cursor={true} content={<ChartTooltipContent indicator="line" formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
                 <Line type="monotone" dataKey="profit" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
               </RechartsLineChart>
             </ChartContainer>
@@ -101,7 +101,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <CardContent>
                 <ChartContainer config={{}} className="h-[150px] w-full">
                     <RechartsPieChart>
-                        <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value) => `₹${Number(value).toLocaleString()}`}/>} />
+                        <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value) => `BDT ${Number(value).toLocaleString()}`}/>} />
                         <Pie data={chartData.productProfit} dataKey="value" nameKey="name" innerRadius={40} strokeWidth={5}>
                             {chartData.productProfit.map((_, index) => (
                                 <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />

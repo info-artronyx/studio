@@ -117,7 +117,7 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
         }
 
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
-            return `₹${Number(value).toLocaleString('en-IN')}`;
+            return `BDT ${Number(value).toLocaleString('en-IN')}`;
         }
         if (field === 'profitRatio') return `${Number(value).toFixed(2)}%`;
         if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');

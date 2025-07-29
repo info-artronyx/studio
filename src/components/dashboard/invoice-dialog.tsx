@@ -75,7 +75,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order }: InvoiceDi
                         <TableBody>
                             <TableRow>
                                 <TableCell className="font-medium">{order.productName}</TableCell>
-                                <TableCell className="text-right font-medium">₹{order.sellPrice.toLocaleString('en-IN')}</TableCell>
+                                <TableCell className="text-right font-medium">BDT {order.sellPrice.toLocaleString('en-IN')}</TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>
@@ -84,15 +84,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order }: InvoiceDi
                         <div className="w-full max-w-sm space-y-2">
                              <div className="flex justify-between">
                                 <span className="text-muted-foreground">Subtotal</span>
-                                <span>₹{order.sellPrice.toLocaleString('en-IN')}</span>
+                                <span>BDT {order.sellPrice.toLocaleString('en-IN')}</span>
                             </div>
                              <div className="flex justify-between">
                                 <span className="text-muted-foreground">Delivery Cost</span>
-                                <span>₹{order.deliveryCost.toLocaleString('en-IN')}</span>
+                                <span>BDT {order.deliveryCost.toLocaleString('en-IN')}</span>
                             </div>
                              <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
                                 <span>Total</span>
-                                <span>₹{(order.sellPrice + order.deliveryCost).toLocaleString('en-IN')}</span>
+                                <span>BDT {(order.sellPrice + order.deliveryCost).toLocaleString('en-IN')}</span>
                             </div>
                         </div>
                     </div>

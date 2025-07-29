@@ -17,7 +17,7 @@ import * as XLSX from 'xlsx';
 const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number, codCharge: number } => {
     const sellPrice = Number(order.sellPrice) || 0;
     const purchasePrice = Number(order.purchasePrice) || 0;
-    const deliveryCost = Number(order.deliveryCost) || 0;
+    const deliveryCost = order.delivered ? (Number(order.deliveryCost) || 0) : 0;
     const adsCost = Number(order.adsCost) || 0;
   
     const codCharge = sellPrice * 0.01;
@@ -94,11 +94,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
         const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
     };
+
+    const handleDeliveredChange = (orderId: string, checked: boolean) => {
+        setOrders(prevOrders => 
+            prevOrders.map(order => {
+                if (order.id === orderId) {
+                    const updatedOrder = { ...order, delivered: checked };
+                    const derived = calculateDerivedFields(updatedOrder);
+                    return { ...updatedOrder, ...derived };
+                }
+                return order;
+            })
+        );
+    };
     
     const handleAddNew = () => {
         const newId = `order-${Date.now()}`;
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0
         };
         setOrders(prev => [newOrder, ...prev]);
         handleEdit(newOrder);
@@ -121,7 +134,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
             return;
         }
         const newId = `order-${Date.now()}`;
-        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100 };
+        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100, delivered: true };
         const derived = calculateDerivedFields(baseData);
         const newOrder: Order = {
             id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...baseData, ...derived
@@ -152,6 +165,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                         deliveryCost,
                         purchasePrice: 0, // Not in excel
                         adsCost: 0, // Not in excel
+                        delivered: !!deliveryCost,
                     };
 
                     const derived = calculateDerivedFields(baseData);
@@ -204,13 +218,23 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                 return <Input type="number" value={value as number} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
+            if (field === 'delivered') return (
+                <Checkbox
+                    checked={Boolean(value)}
+                    onCheckedChange={(checked) => handleChange('delivered', Boolean(checked))}
+                />
+            );
             if (field === 'orderSource') return (
-                <Select value={value as 'WooCommerce' | 'Direct' | 'Other' | 'Excel'} onValueChange={val => handleChange('orderSource', val)}>
+                <Select value={value as any} onValueChange={val => handleChange('orderSource', val)}>
                     <SelectTrigger className={commonInputClass}><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="WooCommerce">WooCommerce</SelectItem>
                         <SelectItem value="Direct">Direct</SelectItem>
                         <SelectItem value="Excel">Excel</SelectItem>
+                        <SelectItem value="Facebook">Facebook</SelectItem>
+                        <SelectItem value="Instagram">Instagram</SelectItem>
+                        <SelectItem value="Website">Website</SelectItem>
+                        <SelectItem value="Store">Store</SelectItem>
                         <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                 </Select>
@@ -219,6 +243,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
 
         if (field === 'items') {
             return order.items.map(item => item.name).join(', ');
+        }
+        if (field === 'delivered') {
+            return (
+                <Checkbox
+                    checked={order.delivered}
+                    onCheckedChange={(checked) => handleDeliveredChange(order.id, Boolean(checked))}
+                />
+            );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
             return `BDT ${Number(value).toLocaleString('en-IN')}`;
@@ -229,7 +261,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     };
 
     const tableHeaders: { key: keyof Order; label: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'delivered', label: 'Delivered' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
     ];
 
     return (

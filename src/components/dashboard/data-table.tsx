@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload } from 'lucide-react';
@@ -13,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
 
-const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number } => {
+const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number, codCharge: number } => {
     const sellPrice = Number(order.sellPrice) || 0;
     const purchasePrice = Number(order.purchasePrice) || 0;
     const deliveryCost = Number(order.deliveryCost) || 0;
@@ -26,7 +27,14 @@ const calculateDerivedFields = (order: Partial<Order>): { profit: number; profit
     return { profit, profitRatio, codCharge };
 };
 
-export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: React.Dispatch<React.SetStateAction<Order[]>> }) {
+type DataTableProps = {
+    orders: Order[];
+    setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+};
+
+export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -34,6 +42,24 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const isAllSelected = useMemo(() => orders.length > 0 && selectedRows.length === orders.length, [orders, selectedRows]);
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedRows(orders.map(o => o.id));
+        } else {
+            setSelectedRows([]);
+        }
+    };
+
+    const handleRowSelect = (id: string, checked: boolean) => {
+        if (checked) {
+            setSelectedRows(prev => [...prev, id]);
+        } else {
+            setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+        }
+    };
+    
     const handleEdit = (order: Order) => {
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
@@ -81,6 +107,12 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
     const handleDelete = (id: string) => {
         setOrders(prev => prev.filter(o => o.id !== id));
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
+    };
+
+    const handleBulkDelete = () => {
+        setOrders(prev => prev.filter(o => !selectedRows.includes(o.id)));
+        setSelectedRows([]);
+        toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
     const handleImportWooCommerce = () => {
@@ -210,6 +242,12 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap justify-end">
+                             {selectedRows.length > 0 && (
+                                <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete ({selectedRows.length})
+                                </Button>
+                            )}
                             <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
                                 <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap">Import</Button>
@@ -225,13 +263,27 @@ export function DataTable({ orders, setOrders }: { orders: Order[]; setOrders: R
                         <Table className="min-w-max">
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead padding="checkbox">
+                                        <Checkbox
+                                            checked={isAllSelected}
+                                            onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                                            aria-label="Select all"
+                                        />
+                                    </TableHead>
                                     {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap">{h.label}</TableHead>)}
                                     <TableHead><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {orders.map(order => (
-                                    <TableRow key={order.id} className={editingRowId === order.id ? 'bg-muted/50' : ''}>
+                                    <TableRow key={order.id} className={editingRowId === order.id ? 'bg-muted/50' : ''} data-state={selectedRows.includes(order.id) ? 'selected' : ''}>
+                                        <TableCell padding="checkbox">
+                                            <Checkbox
+                                                checked={selectedRows.includes(order.id)}
+                                                onCheckedChange={(checked) => handleRowSelect(order.id, Boolean(checked))}
+                                                aria-label="Select row"
+                                            />
+                                        </TableCell>
                                         {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2">{renderCell(order, h.key as keyof Order)}</TableCell>)}
                                         <TableCell className="py-2">
                                             {editingRowId === order.id ? (

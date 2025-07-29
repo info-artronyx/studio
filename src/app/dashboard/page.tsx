@@ -9,6 +9,7 @@ import { DataTable } from '@/components/dashboard/data-table';
 
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -18,6 +19,8 @@ export default function DashboardPage() {
         <DataTable
           orders={orders}
           setOrders={setOrders}
+          selectedRows={selectedRows}
+          setSelectedRows={setSelectedRows}
         />
       </main>
     </div>

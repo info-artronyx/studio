@@ -36,7 +36,7 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
     };
   }, [orders]);
   
-  const PIE_COLORS = ["#000000", "#63666A", "#A9AAAB", "#D1D2D2"];
+  const PIE_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
   return (
     <>
@@ -85,12 +85,12 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
             <CardTitle>Monthly Profit Trend</CardTitle>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--primary))" } }} className="h-[300px] w-full">
+            <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-1))" } }} className="h-[300px] w-full">
               <RechartsLineChart data={chartData.monthlyProfit} accessibilityLayer>
                 <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `BDT ${value/1000}k`} />
                 <ChartTooltip cursor={true} content={<ChartTooltipContent indicator="line" formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
-                <Line type="monotone" dataKey="profit" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="profit" stroke="var(--color-profit)" strokeWidth={2} dot={false} />
               </RechartsLineChart>
             </ChartContainer>
           </CardContent>
@@ -101,12 +101,12 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
               <CardTitle>Profit Distribution by Product</CardTitle>
             </CardHeader>
             <CardContent>
-                <ChartContainer config={{}} className="h-[150px] w-full">
+                <ChartContainer config={chartData.productProfit.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="h-[150px] w-full">
                     <RechartsPieChart>
                         <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value) => `BDT ${Number(value).toLocaleString()}`}/>} />
                         <Pie data={chartData.productProfit} dataKey="value" nameKey="name" innerRadius={40} strokeWidth={5}>
-                            {chartData.productProfit.map((_, index) => (
-                                <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                            {chartData.productProfit.map((entry) => (
+                                <Cell key={`cell-${entry.name}`} fill={`var(--color-${entry.name})`} />
                             ))}
                         </Pie>
                     </RechartsPieChart>
@@ -118,12 +118,12 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
               <CardTitle>Source-wise Order Stats</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ orders: { label: "Orders" } }} className="h-[150px] w-full">
+              <ChartContainer config={{ orders: { label: "Orders", color: 'hsl(var(--chart-2))' } }} className="h-[150px] w-full">
                 <RechartsBarChart data={chartData.sourceOrders} layout="vertical" margin={{ left: 10 }}>
                   <XAxis type="number" hide />
                   <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={80} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                   <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
-                  <Bar dataKey="orders" fill="hsl(var(--primary))" radius={4} barSize={20} />
+                  <Bar dataKey="orders" fill="var(--color-orders)" radius={4} barSize={20} />
                 </RechartsBarChart>
               </ChartContainer>
             </CardContent>

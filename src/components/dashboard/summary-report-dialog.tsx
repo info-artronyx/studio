@@ -115,7 +115,7 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Summarized Data Report</DialogTitle>
           <DialogDescription>

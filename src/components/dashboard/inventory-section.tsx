@@ -179,7 +179,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <TableHead className="hidden lg:table-cell">Barcode</TableHead>
                 <TableHead className="hidden lg:table-cell">Website</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Purchase Price</TableHead>
+                <TableHead className="text-right">Purchase Price</TableHead>
                 <TableHead className="text-right">Sell Price</TableHead>
                 <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
@@ -193,7 +193,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                   <TableCell className="hidden lg:table-cell">{renderCell(item, 'barcode')}</TableCell>
                   <TableCell className="hidden lg:table-cell">{renderCell(item, 'websiteUrl')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'quantity')}</TableCell>
-                  <TableCell className="text-right hidden sm:table-cell">{renderCell(item, 'purchasePrice')}</TableCell>
+                  <TableCell className="text-right">{renderCell(item, 'purchasePrice')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'sellPrice')}</TableCell>
                   <TableCell className="text-right">
                      {editingRowId === item.id ? (

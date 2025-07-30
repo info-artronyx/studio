@@ -1,5 +1,5 @@
 
-import type { Order, Expense, CashTransaction } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem } from '@/types';
 
 const calculateDerivedFields = (order: Omit<Order, 'profit' | 'profitRatio' | 'id'>): Pick<Order, 'profit' | 'profitRatio' | 'codCharge'> => {
   const deliveryCost = order.delivered ? order.deliveryCost : 0;
@@ -37,4 +37,11 @@ export const initialCashTransactions: CashTransaction[] = [
     { id: 'ct-1', date: '2024-07-01', amount: 50000, type: 'reserve', memo: 'Initial capital' },
     { id: 'ct-2', date: '2024-07-10', amount: 10000, type: 'withdraw', memo: 'Purchase of new equipment' },
     { id: 'ct-3', date: '2024-07-20', amount: 20000, type: 'reserve', memo: 'From sales' },
+];
+
+export const initialInventory: InventoryItem[] = [
+    { id: 'inv-1', name: 'QuantumGlow Lamp', sku: 'QGL-001', barcode: '1234567890123', quantity: 50, purchasePrice: 500, sellPrice: 1000 },
+    { id: 'inv-2', name: 'Nebula-Noise Cans', sku: 'NNC-002', barcode: '2345678901234', quantity: 30, purchasePrice: 1200, sellPrice: 2000 },
+    { id: 'inv-3', name: 'Astro-Glide Mouse', sku: 'AGM-003', barcode: '3456789012345', quantity: 75, purchasePrice: 300, sellPrice: 650 },
+    { id: 'inv-4', name: 'Starlight Projector', sku: 'SLP-004', barcode: '4567890123456', quantity: 25, purchasePrice: 800, sellPrice: 1500 },
 ];

@@ -1,19 +1,21 @@
 'use client';
 import { useState } from 'react';
-import type { Order, Expense, CashTransaction } from '@/types';
-import { initialOrders, initialExpenses, initialCashTransactions } from '@/lib/data';
+import type { Order, Expense, CashTransaction, InventoryItem } from '@/types';
+import { initialOrders, initialExpenses, initialCashTransactions, initialInventory } from '@/lib/data';
 
 import Header from '@/components/dashboard/header';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import { DataTable } from '@/components/dashboard/data-table';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
+import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>(initialCashTransactions);
+  const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
@@ -26,8 +28,9 @@ export default function DashboardPage() {
         <AnalyticsSection orders={orders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
 
         <Tabs defaultValue="orders">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="orders">Orders</TabsTrigger>
+            <TabsTrigger value="inventory">Inventory</TabsTrigger>
             <TabsTrigger value="expenses">Expenses</TabsTrigger>
             <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>
           </TabsList>
@@ -39,6 +42,9 @@ export default function DashboardPage() {
               setSelectedRows={setSelectedRows}
               expenses={expenses}
             />
+          </TabsContent>
+          <TabsContent value="inventory">
+            <InventorySection inventory={inventory} setInventory={setInventory} />
           </TabsContent>
           <TabsContent value="expenses">
             <ExpensesSection expenses={expenses} setExpenses={setExpenses} />

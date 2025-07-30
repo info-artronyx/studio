@@ -133,130 +133,134 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="lg:col-span-2 shadow-lg">
-          <CardHeader>
-            <CardTitle>Monthly Profit Trend</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--accent))" } }} className="w-full" style={{ height: chartHeight }}>
-              <AreaChart data={chartData.monthlyProfit} accessibilityLayer margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                <defs>
-                    <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
-                    </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `BDT ${value/1000}k`} />
-                <Tooltip
-                    contentStyle={{
-                        backgroundColor: 'hsl(var(--background))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 'var(--radius)',
-                    }}
-                    cursor={{
-                        stroke: 'hsl(var(--accent))',
-                        strokeWidth: 2,
-                        strokeDasharray: '5 5',
-                    }}
-                    content={<ChartTooltipContent indicator="dot" formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />}
-                />
-                <Area type="monotone" dataKey="profit" stroke="hsl(var(--accent))" strokeWidth={3} fillOpacity={1} fill="url(#colorProfit)" />
-              </AreaChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-        <Card className="shadow-lg">
+      {!isMobile && (
+      <>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="lg:col-span-2 shadow-lg">
             <CardHeader>
-              <CardTitle>Sales Channel</CardTitle>
+                <CardTitle>Monthly Profit Trend</CardTitle>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ orders: { label: "Orders", color: 'hsl(var(--chart-2))' } }} className="w-full" style={{ height: chartHeight }}>
-                <RechartsBarChart data={chartData.sourceOrders} layout="vertical" margin={{ right: 20 }}>
-                   <CartesianGrid horizontal={false} />
-                  <XAxis type="number" dataKey="orders" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={80} tick={{ fill: 'hsl(var(--foreground))', fontSize: 14 }} />
-                  <Tooltip
-                    cursor={{ fill: 'hsl(var(--muted))' }}
-                    contentStyle={{
-                        backgroundColor: 'hsl(var(--background))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 'var(--radius)',
-                    }}
-                    content={<ChartTooltipContent hideLabel />} 
-                   />
-                  <Bar dataKey="orders" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={24}>
-                     {chartData.sourceOrders.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </RechartsBarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-      </div>
-       <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2 mt-4">
-        <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle>Best Selling Products</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-               <ChartContainer config={chartData.productProfit.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="w-full" style={{ height: chartHeight }}>
-                    <RechartsPieChart>
-                        <Tooltip
-                            contentStyle={{
-                                backgroundColor: 'hsl(var(--background))',
-                                border: '1px solid hsl(var(--border))',
-                                borderRadius: 'var(--radius)',
-                            }}
-                            content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value, name, props) => (
-                                <div className="flex flex-col">
-                                    <span>{name}: BDT {Number(value).toLocaleString()}</span>
-                                    <span className="text-muted-foreground text-xs">Units Sold: {props.payload.units}</span>
-                                </div>
-                            )} />} 
-                        />
-                        <Pie data={chartData.productProfit} dataKey="value" nameKey="name" innerRadius={50} strokeWidth={5} paddingAngle={5}>
-                            {chartData.productProfit.map((entry, index) => (
-                                <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                            ))}
-                        </Pie>
-                        <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-                    </RechartsPieChart>
+                <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--accent))" } }} className="w-full" style={{ height: chartHeight }}>
+                <AreaChart data={chartData.monthlyProfit} accessibilityLayer margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <defs>
+                        <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.8}/>
+                        <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
+                        </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `BDT ${value/1000}k`} />
+                    <Tooltip
+                        contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: 'var(--radius)',
+                        }}
+                        cursor={{
+                            stroke: 'hsl(var(--accent))',
+                            strokeWidth: 2,
+                            strokeDasharray: '5 5',
+                        }}
+                        content={<ChartTooltipContent indicator="dot" formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />}
+                    />
+                    <Area type="monotone" dataKey="profit" stroke="hsl(var(--accent))" strokeWidth={3} fillOpacity={1} fill="url(#colorProfit)" />
+                </AreaChart>
                 </ChartContainer>
             </CardContent>
-          </Card>
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle>Profit by Product</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={{ value: { label: "Profit", color: 'hsl(var(--accent))' } }} className="w-full" style={{ height: chartHeight }}>
-                <RechartsBarChart data={chartData.productProfit} layout="vertical" margin={{ left: 10, right: 10 }}>
-                   <CartesianGrid horizontal={false} />
-                  <XAxis type="number" dataKey="value" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${value/1000}k`}/>
-                  <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={100} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                  <Tooltip
-                    cursor={{ fill: 'hsl(var(--muted))' }}
-                    contentStyle={{
-                        backgroundColor: 'hsl(var(--background))',
-                        border: '1px solid hsl(var(--border))',
-                        borderRadius: 'var(--radius)',
-                    }}
-                    content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
-                   />
-                  <Bar dataKey="value" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={16}>
-                    {chartData.productProfit.map((entry, index) => (
-                        <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </RechartsBarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-      </div>
+            </Card>
+            <Card className="shadow-lg">
+                <CardHeader>
+                <CardTitle>Sales Channel</CardTitle>
+                </CardHeader>
+                <CardContent>
+                <ChartContainer config={{ orders: { label: "Orders", color: 'hsl(var(--chart-2))' } }} className="w-full" style={{ height: chartHeight }}>
+                    <RechartsBarChart data={chartData.sourceOrders} layout="vertical" margin={{ right: 20 }}>
+                    <CartesianGrid horizontal={false} />
+                    <XAxis type="number" dataKey="orders" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={80} tick={{ fill: 'hsl(var(--foreground))', fontSize: 14 }} />
+                    <Tooltip
+                        cursor={{ fill: 'hsl(var(--muted))' }}
+                        contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: 'var(--radius)',
+                        }}
+                        content={<ChartTooltipContent hideLabel />} 
+                    />
+                    <Bar dataKey="orders" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={24}>
+                        {chartData.sourceOrders.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                        ))}
+                    </Bar>
+                    </RechartsBarChart>
+                </ChartContainer>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2 mt-4">
+            <Card className="shadow-lg">
+                <CardHeader>
+                <CardTitle>Best Selling Products</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                <ChartContainer config={chartData.productProfit.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="w-full" style={{ height: chartHeight }}>
+                        <RechartsPieChart>
+                            <Tooltip
+                                contentStyle={{
+                                    backgroundColor: 'hsl(var(--background))',
+                                    border: '1px solid hsl(var(--border))',
+                                    borderRadius: 'var(--radius)',
+                                }}
+                                content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value, name, props) => (
+                                    <div className="flex flex-col">
+                                        <span>{name}: BDT {Number(value).toLocaleString()}</span>
+                                        <span className="text-muted-foreground text-xs">Units Sold: {props.payload.units}</span>
+                                    </div>
+                                )} />} 
+                            />
+                            <Pie data={chartData.productProfit} dataKey="value" nameKey="name" innerRadius={50} strokeWidth={5} paddingAngle={5}>
+                                {chartData.productProfit.map((entry, index) => (
+                                    <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                ))}
+                            </Pie>
+                            <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+                        </RechartsPieChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+            <Card className="shadow-lg">
+                <CardHeader>
+                <CardTitle>Profit by Product</CardTitle>
+                </CardHeader>
+                <CardContent>
+                <ChartContainer config={{ value: { label: "Profit", color: 'hsl(var(--accent))' } }} className="w-full" style={{ height: chartHeight }}>
+                    <RechartsBarChart data={chartData.productProfit} layout="vertical" margin={{ left: 10, right: 10 }}>
+                    <CartesianGrid horizontal={false} />
+                    <XAxis type="number" dataKey="value" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${value/1000}k`}/>
+                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={100} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                    <Tooltip
+                        cursor={{ fill: 'hsl(var(--muted))' }}
+                        contentStyle={{
+                            backgroundColor: 'hsl(var(--background))',
+                            border: '1px solid hsl(var(--border))',
+                            borderRadius: 'var(--radius)',
+                        }}
+                        content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
+                    />
+                    <Bar dataKey="value" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={16}>
+                        {chartData.productProfit.map((entry, index) => (
+                            <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                        ))}
+                    </Bar>
+                    </RechartsBarChart>
+                </ChartContainer>
+                </CardContent>
+            </Card>
+        </div>
+      </>
+    )}
     </>
   );
 }

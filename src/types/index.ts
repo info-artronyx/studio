@@ -41,3 +41,13 @@ export type CashTransaction = {
   type: 'reserve' | 'withdraw';
   memo: string;
 };
+
+export type InventoryItem = {
+  id: string;
+  name: string;
+  sku: string;
+  barcode: string;
+  quantity: number;
+  purchasePrice: number;
+  sellPrice: number;
+};

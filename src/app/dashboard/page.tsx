@@ -41,6 +41,7 @@ export default function DashboardPage() {
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
               expenses={expenses}
+              inventory={inventory}
             />
           </TabsContent>
           <TabsContent value="inventory">
@@ -50,7 +51,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={cashTransactions} setTransactions={setTransactions} />
           </TabsContent>
         </Tabs>
       </main>

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense } from '@/types';
+import type { Order, Expense, InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -19,6 +19,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '../ui/label';
+import { ProductSearchCombobox } from './product-search-combobox';
 
 
 const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number, codCharge: number } => {
@@ -41,9 +42,10 @@ type DataTableProps = {
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
+    inventory: InventoryItem[];
 };
 
-export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses }: DataTableProps) {
+export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -120,6 +122,28 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
     };
+    
+    const handleProductSelect = (product: InventoryItem) => {
+        if (!currentRowData) return;
+        
+        const newItems = [{
+            id: `item-${Date.now()}`,
+            name: product.name,
+            quantity: 1,
+            price: product.sellPrice
+        }];
+        
+        let updatedData = { 
+            ...currentRowData, 
+            items: newItems,
+            purchasePrice: product.purchasePrice,
+            sellPrice: product.sellPrice
+        };
+        
+        const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
+    };
+
 
     const handleDeliveredChange = (orderId: string, checked: boolean) => {
         setOrders(prevOrders => 
@@ -293,11 +317,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (isEditing && currentRowData) {
             const commonInputClass = "h-8";
             if (field === 'items') {
-                return <Input value={(value as any)[0].name || ''} onChange={e => {
-                     const newItems = [...(currentRowData.items || [])];
-                     newItems[0] = {...newItems[0], name: e.target.value};
-                     handleChange('items', newItems);
-                }} className={commonInputClass} />;
+                return <ProductSearchCombobox 
+                    inventory={inventory}
+                    onSelect={handleProductSelect}
+                    value={(value as any)[0].name || ''}
+                />
             }
             if (['orderId', 'supplierName', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
@@ -555,9 +579,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
-
-    
-
-    
-    
-

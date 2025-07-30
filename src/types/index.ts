@@ -50,4 +50,6 @@ export type InventoryItem = {
   quantity: number;
   purchasePrice: number;
   sellPrice: number;
+  imageUrl?: string;
+  websiteUrl?: string;
 };

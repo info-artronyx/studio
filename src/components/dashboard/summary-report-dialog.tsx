@@ -81,6 +81,15 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
     return Object.values(monthlyData).sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
   }, [orders, expenses, dateRange]);
+  
+  const totals = useMemo(() => {
+    return {
+      sales: summaryData.reduce((sum, d) => sum + d.totalSales, 0),
+      items: summaryData.reduce((sum, d) => sum + d.itemCount, 0),
+      expenses: summaryData.reduce((sum, d) => sum + d.totalExpenses, 0),
+      profit: summaryData.reduce((sum, d) => sum + d.totalProfit, 0),
+    }
+  }, [summaryData]);
 
   const handleDownloadPdf = async () => {
     const reportElement = reportRef.current;
@@ -193,6 +202,28 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
                         <Bar yAxisId="right" dataKey="totalExpenses" name="Expenses" fill="#387908" />
                     </BarChart>
                 </ChartContainer>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-gray-300">
+                <h4 className="font-semibold mb-4 text-center text-base text-black">Overall Summary</h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                  <div className="p-4 bg-gray-100 rounded-lg">
+                    <p className="text-sm text-gray-600">Total Sales</p>
+                    <p className="text-xl font-bold text-black">BDT {totals.sales.toLocaleString()}</p>
+                  </div>
+                  <div className="p-4 bg-gray-100 rounded-lg">
+                    <p className="text-sm text-gray-600">Total Profit</p>
+                    <p className="text-xl font-bold text-black">BDT {totals.profit.toLocaleString()}</p>
+                  </div>
+                   <div className="p-4 bg-gray-100 rounded-lg">
+                    <p className="text-sm text-gray-600">Total Expenses</p>
+                    <p className="text-xl font-bold text-black">BDT {totals.expenses.toLocaleString()}</p>
+                  </div>
+                  <div className="p-4 bg-gray-100 rounded-lg">
+                    <p className="text-sm text-gray-600">Total Items Sold</p>
+                    <p className="text-xl font-bold text-black">{totals.items}</p>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (

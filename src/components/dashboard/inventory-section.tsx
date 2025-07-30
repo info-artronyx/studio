@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2 } from 
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
+import * as XLSX from 'xlsx';
 
 type InventorySectionProps = {
   inventory: InventoryItem[];
@@ -20,6 +21,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<InventoryItem> | null>(null);
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAddProduct = () => {
     const quantity = parseInt(newProduct.quantity, 10);
@@ -73,6 +75,54 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       if (!currentRowData) return;
       setCurrentRowData({ ...currentRowData, [field]: value });
   };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const data = new Uint8Array(e.target?.result as ArrayBuffer);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            const json: any[] = XLSX.utils.sheet_to_json(worksheet);
+
+            const lastSkuNumber = inventory
+                .map(item => parseInt(item.sku.replace('ART', ''), 10))
+                .filter(num => !isNaN(num))
+                .sort((a,b) => b-a)[0] || 0;
+
+            const newProducts: InventoryItem[] = json.map((row, index) => {
+                const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular Price']) || 0;
+                
+                return {
+                    id: `imported-inv-${Date.now()}-${index}`,
+                    name: row['Product Name'] || '',
+                    sku: row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
+                    quantity: parseInt(row['Stock'], 10) || 0,
+                    purchasePrice: parseFloat(row['Cost Price']) || 0,
+                    sellPrice: sellPrice,
+                    imageUrl: row['Images']?.split(',')[0] || 'https://placehold.co/400x400.png',
+                    barcode: row['Barcode'] || '',
+                    websiteUrl: row['Website URL'] || '',
+                };
+            }).filter(product => product.name);
+
+            setInventory(prev => [...prev, ...newProducts]);
+            toast({ title: "Success", description: `${newProducts.length} products imported successfully.` });
+        } catch (error) {
+            console.error("Error parsing Excel file", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });
+        } finally {
+            if(fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }
+    };
+    reader.readAsArrayBuffer(file);
+  };
   
   const renderCell = (item: InventoryItem, field: keyof InventoryItem) => {
     const isEditing = editingRowId === item.id;
@@ -94,25 +144,27 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <CardTitle>Inventory Management</CardTitle>
-            <CardDescription>Track and manage your product stock. You can import from WooCommerce.</CardDescription>
+            <CardDescription>Track and manage your product stock. You can import from Excel/CSV.</CardDescription>
           </div>
-          <Button variant="outline"><Upload className="mr-2 h-4 w-4"/> Import from WooCommerce</Button>
+          <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4"/> Import Products</Button>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 p-4 border rounded-lg">
-           <Input placeholder="Product Name" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 p-4 border rounded-lg">
+           <Input placeholder="Product Name" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="lg:col-span-2" />
            <Input placeholder="SKU" value={newProduct.sku} onChange={e => setNewProduct({...newProduct, sku: e.target.value})} />
+           <Input placeholder="Barcode (Optional)" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
            <Input type="number" placeholder="Quantity" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} />
            <Input type="number" placeholder="Purchase Price" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} />
            <Input type="number" placeholder="Sell Price" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} />
-           <Input placeholder="Barcode (Optional)" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
            <Input placeholder="Image URL (Optional)" value={newProduct.imageUrl} onChange={e => setNewProduct({...newProduct, imageUrl: e.target.value})} />
-           <Input placeholder="Website URL (Optional)" value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} />
-           <Button onClick={handleAddProduct} className="col-span-1 sm:col-span-2 lg:col-span-3">
+           <Input placeholder="Website URL (Optional)" value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} className="lg:col-span-2" />
+           
+           <Button onClick={handleAddProduct} className="col-span-1 sm:col-span-2 lg:col-span-4">
             <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
           </Button>
         </div>
@@ -122,11 +174,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
               <TableRow>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product Name</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead>Barcode</TableHead>
-                <TableHead>Website</TableHead>
+                <TableHead className="hidden md:table-cell">SKU</TableHead>
+                <TableHead className="hidden lg:table-cell">Barcode</TableHead>
+                <TableHead className="hidden lg:table-cell">Website</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Purchase Price</TableHead>
+                <TableHead className="text-right hidden sm:table-cell">Purchase Price</TableHead>
                 <TableHead className="text-right">Sell Price</TableHead>
                 <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
@@ -136,11 +188,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <TableRow key={item.id}>
                   <TableCell>{renderCell(item, 'imageUrl')}</TableCell>
                   <TableCell className="font-medium">{renderCell(item, 'name')}</TableCell>
-                  <TableCell>{renderCell(item, 'sku')}</TableCell>
-                  <TableCell>{renderCell(item, 'barcode')}</TableCell>
-                  <TableCell>{renderCell(item, 'websiteUrl')}</TableCell>
+                  <TableCell className="hidden md:table-cell">{renderCell(item, 'sku')}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{renderCell(item, 'barcode')}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{renderCell(item, 'websiteUrl')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'quantity')}</TableCell>
-                  <TableCell className="text-right">{renderCell(item, 'purchasePrice')}</TableCell>
+                  <TableCell className="text-right hidden sm:table-cell">{renderCell(item, 'purchasePrice')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'sellPrice')}</TableCell>
                   <TableCell className="text-right">
                      {editingRowId === item.id ? (

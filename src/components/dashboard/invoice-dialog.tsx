@@ -177,25 +177,25 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-4xl font-body p-0 border-0">
-                <div ref={invoiceRef} className="bg-white text-gray-800 p-8">
-                    <div className="flex justify-between items-start mb-8">
-                        <h1 className="text-4xl font-bold text-gray-800">INVOICE</h1>
-                        <div className="text-right">
-                             <div className="flex items-center justify-end gap-2">
+            <DialogContent className="max-w-4xl font-body p-0 border-0 w-[95vw] max-h-[90vh] flex flex-col">
+                <div ref={invoiceRef} className="bg-white text-gray-800 p-4 sm:p-8 overflow-y-auto">
+                    <div className="flex justify-between items-start mb-8 flex-col sm:flex-row gap-4">
+                        <h1 className="text-3xl sm:text-4xl font-bold text-gray-800">INVOICE</h1>
+                        <div className="text-left sm:text-right w-full sm:w-auto">
+                             <div className="flex items-center justify-start sm:justify-end gap-2">
                                 <span className="font-semibold text-muted-foreground">#</span>
-                                {renderInput(order.orderId, e => handleFieldChange('orderId', e.target.value), 'Invoice No', 'text', 'text-right')}
+                                {renderInput(order.orderId, e => handleFieldChange('orderId', e.target.value), 'Invoice No', 'text', 'text-left sm:text-right')}
                             </div>
-                            <div className="flex items-center justify-end gap-2 mt-1">
+                            <div className="flex items-center justify-start sm:justify-end gap-2 mt-1">
                                  <span className="font-semibold text-muted-foreground">Date:</span>
-                                {renderInput(order.date, e => handleFieldChange('date', e.target.value), 'Date', 'date', 'text-right')}
+                                {renderInput(order.date, e => handleFieldChange('date', e.target.value), 'Date', 'date', 'text-left sm:text-right')}
                             </div>
                         </div>
                     </div>
 
                     <Separator className="my-8" />
                     
-                    <div className="grid grid-cols-2 gap-8 mb-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 mb-8">
                         <div>
                             <h3 className="font-semibold text-muted-foreground mb-2">BILL TO</h3>
                             <div className="space-y-1">
@@ -204,9 +204,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 {renderInput(order.customerContact, e => handleFieldChange('customerContact', e.target.value), 'Customer Phone', 'text')}
                             </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-left sm:text-right">
                              <h3 className="font-semibold text-muted-foreground mb-2">FROM</h3>
-                             <div className="space-y-1 flex flex-col items-end">
+                             <div className="space-y-1 flex flex-col items-start sm:items-end">
                                 <p className="text-lg font-semibold">ARTRONYX.COM</p>
                                 <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
                                 <p>info.artronyx@gmail.com</p>
@@ -281,13 +281,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
                     </div>
                 </div>
-                <DialogFooter className="no-print sm:justify-end px-8 pb-6 bg-gray-50 border-t">
-                    <div className="flex gap-2">
-                        <Button variant="outline" onClick={handlePrint}>
+                <DialogFooter className="no-print sm:justify-end px-4 sm:px-8 pb-4 sm:pb-6 bg-gray-50 border-t mt-auto">
+                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <Button variant="outline" onClick={handlePrint} className="w-full">
                             <Printer className="mr-2 h-4 w-4" />
                             Print Invoice
                         </Button>
-                        <Button onClick={handleSave}>
+                        <Button onClick={handleSave} className="w-full">
                             <Save className="mr-2 h-4 w-4" />
                             Save Changes
                         </Button>

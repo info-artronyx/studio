@@ -1,12 +1,13 @@
 
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, LineChartIcon, PieChart, ShoppingBag, TrendingUp, TrendingDown, DollarSign, Users, Activity, Banknote, Landmark } from 'lucide-react';
+import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles } from 'lucide-react';
 import type { Order } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, Line, LineChart as RechartsLineChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid, Area, AreaChart } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
 
 export default function AnalyticsSection({ orders, totalExpenses, cashBalance }: { orders: Order[], totalExpenses: number, cashBalance: number }) {
   const isMobile = useIsMobile();
@@ -15,7 +16,8 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
     const profitFromOrders = orders.reduce((sum, order) => sum + order.profit, 0);
     const totalProfit = profitFromOrders - totalExpenses;
-    return { totalOrders, totalRevenue, totalProfit };
+    const profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+    return { totalOrders, totalRevenue, totalProfit, profitMargin };
   }, [orders, totalExpenses]);
 
   const chartData = useMemo(() => {
@@ -51,6 +53,21 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
   const PIE_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
   const chartHeight = isMobile ? '250px' : '300px';
 
+  const profitCardClass = cn(
+    "shadow-lg hover:shadow-xl transition-all duration-300",
+    {
+      'bg-red-50 border-red-200 hover:bg-red-100': stats.profitMargin < 5,
+      'bg-yellow-50 border-yellow-200 hover:bg-yellow-100': stats.profitMargin >= 5 && stats.profitMargin < 20,
+      'bg-green-50 border-green-200 hover:bg-green-100': stats.profitMargin >= 20,
+    }
+   );
+
+   const profitCardIcon = useMemo(() => {
+    if (stats.profitMargin < 5) return <AlertTriangle className="h-5 w-5 text-red-500" />;
+    if (stats.profitMargin >= 20) return <Sparkles className="h-5 w-5 text-green-500" />;
+    return <TrendingUp className="h-5 w-5 text-yellow-500" />;
+  }, [stats.profitMargin]);
+
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
@@ -64,14 +81,24 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
             <p className="text-xs text-muted-foreground">+20.1% from last month</p>
           </CardContent>
         </Card>
-        <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <Card className={profitCardClass}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
-            <TrendingUp className="h-5 w-5 text-muted-foreground" />
+            {profitCardIcon}
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">BDT {stats.totalProfit.toLocaleString()}</div>
-             <p className="text-xs text-muted-foreground">+19% from last month</p>
+            <div className={cn("text-2xl font-bold", {
+                'text-red-600': stats.profitMargin < 5,
+                'text-yellow-600': stats.profitMargin >= 5 && stats.profitMargin < 20,
+                'text-green-600': stats.profitMargin >= 20,
+            })}>BDT {stats.totalProfit.toLocaleString()}</div>
+             <p className={cn("text-xs", {
+                'text-red-500': stats.profitMargin < 5,
+                'text-yellow-500': stats.profitMargin >= 5 && stats.profitMargin < 20,
+                'text-green-500': stats.profitMargin >= 20,
+            })}>
+                {stats.profitMargin.toFixed(2)}% profit margin
+             </p>
           </CardContent>
         </Card>
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">

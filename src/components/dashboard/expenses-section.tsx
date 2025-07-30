@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User } from 'lucide-react';
 import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,8 +14,10 @@ type ExpensesSectionProps = {
   setExpenses: React.Dispatch<React.SetStateAction<Expense[]>>;
 };
 
+const users = ['Admin', 'Shafin', 'Rakib'];
+
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
-  const [newExpense, setNewExpense] = useState({ amount: '', description: '' });
+  const [newExpense, setNewExpense] = useState({ amount: '', description: '', user: users[0] });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
@@ -26,8 +29,8 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       return;
     }
     const newId = `expense-${Date.now()}`;
-    setExpenses(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, description: newExpense.description }]);
-    setNewExpense({ amount: '', description: '' });
+    setExpenses(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, description: newExpense.description, user: newExpense.user }]);
+    setNewExpense({ amount: '', description: '', user: users[0] });
     toast({ title: 'Success', description: 'Expense added successfully.' });
   };
   
@@ -73,10 +76,21 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         if (field === 'date') {
             return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
         }
+        if (field === 'user') {
+            return (
+                 <Select value={value as string} onValueChange={val => handleChange('user', val)}>
+                    <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        {users.map(user => <SelectItem key={user} value={user}>{user}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            )
+        }
     }
 
     if (field === 'amount') return `BDT ${Number(value).toLocaleString()}`;
     if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
+    if (field === 'user') return <div className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" /> {value}</div>
     return value;
   };
 
@@ -101,6 +115,14 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
             className="flex-grow"
           />
+           <Select value={newExpense.user} onValueChange={val => setNewExpense({...newExpense, user: val})}>
+              <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectValue placeholder="Select User" />
+              </SelectTrigger>
+              <SelectContent>
+                  {users.map(user => <SelectItem key={user} value={user}>{user}</SelectItem>)}
+              </SelectContent>
+          </Select>
           <Button onClick={handleAddExpense} className="w-full sm:w-auto">
             <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
           </Button>
@@ -111,6 +133,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Description</TableHead>
+                <TableHead>User</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
@@ -120,6 +143,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                 <TableRow key={expense.id}>
                   <TableCell>{renderCell(expense, 'date')}</TableCell>
                   <TableCell>{renderCell(expense, 'description')}</TableCell>
+                  <TableCell>{renderCell(expense, 'user')}</TableCell>
                   <TableCell className="text-right">{renderCell(expense, 'amount')}</TableCell>
                   <TableCell className="text-right">
                      {editingRowId === expense.id ? (

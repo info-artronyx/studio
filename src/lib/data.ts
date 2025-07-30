@@ -28,9 +28,9 @@ export const initialOrders: Order[] = baseOrders.map((order, index) => ({
 }));
 
 export const initialExpenses: Expense[] = [
-    { id: 'exp-1', date: '2024-07-01', amount: 5000, description: 'Office Rent' },
-    { id: 'exp-2', date: '2024-07-05', amount: 1200, description: 'Utilities' },
-    { id: 'exp-3', date: '2024-07-15', amount: 800, description: 'Office Supplies' },
+    { id: 'exp-1', date: '2024-07-01', amount: 5000, description: 'Office Rent', user: 'Admin' },
+    { id: 'exp-2', date: '2024-07-05', amount: 1200, description: 'Utilities', user: 'Shafin' },
+    { id: 'exp-3', date: '2024-07-15', amount: 800, description: 'Office Supplies', user: 'Rakib' },
 ];
 
 export const initialCashTransactions: CashTransaction[] = [
@@ -43,5 +43,5 @@ export const initialInventory: InventoryItem[] = [
     { id: 'inv-1', name: 'QuantumGlow Lamp', sku: 'QGL-001', barcode: '1234567890123', quantity: 50, purchasePrice: 500, sellPrice: 1000, imageUrl: 'https://placehold.co/400x400.png', websiteUrl: 'https://example.com' },
     { id: 'inv-2', name: 'Nebula-Noise Cans', sku: 'NNC-002', barcode: '2345678901234', quantity: 30, purchasePrice: 1200, sellPrice: 2000, imageUrl: 'https://placehold.co/400x400.png', websiteUrl: 'https://example.com' },
     { id: 'inv-3', name: 'Astro-Glide Mouse', sku: 'AGM-003', barcode: '3456789012345', quantity: 75, purchasePrice: 300, sellPrice: 650, imageUrl: 'https://placehold.co/400x400.png', websiteUrl: 'https://example.com' },
-    { id: 'inv-4', name: 'Starlight Projector', sku: 'SLP-004', barcode: '4567890123456', quantity: 25, purchasePrice: 800, sellPrice: 1500, imageUrl: 'https://placehold.co/400x400.png', websiteUrl: 'https://example.com' },
+    { id: 'inv-4', name: 'Starlight Projector', sku: 'SLP-004', barcode: '4567890123456', quantity: 25, purchasePrice: 800, sellPrice: 1500, imageUrl: 'https://artronyx.com/wp-content/uploads/2023/09/1000048798-scaled.jpg', websiteUrl: 'https://example.com' },
 ];

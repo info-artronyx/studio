@@ -8,11 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order } from '@/types';
+import type { Order, Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
+import SummaryReportDialog from './summary-report-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -39,9 +40,10 @@ type DataTableProps = {
     setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    expenses: Expense[];
 };
 
-export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: DataTableProps) {
+export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -51,6 +53,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
+    const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
 
     const filteredOrders = useMemo(() => {
         if (!searchQuery) {
@@ -428,6 +431,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                                     <DropdownMenuItem onSelect={handleExportPdf}>
                                         <Download className="mr-2 h-4 w-4"/> Export to PDF
                                     </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => setIsSummaryDialogOpen(true)}>
+                                        <BarChartBig className="mr-2 h-4 w-4"/> Summarized Data
+                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -531,6 +537,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows }: 
                 setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o))
             }}
             />}
+            <SummaryReportDialog 
+                isOpen={isSummaryDialogOpen}
+                onOpenChange={setIsSummaryDialogOpen}
+                orders={orders}
+                expenses={expenses}
+            />
         </>
     );
 }

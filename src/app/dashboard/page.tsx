@@ -37,6 +37,7 @@ export default function DashboardPage() {
               setOrders={setOrders}
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
+              expenses={expenses}
             />
           </TabsContent>
           <TabsContent value="expenses">

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useRef } from 'react';
-import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -29,8 +29,8 @@ type MonthlySummary = {
 
 export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expenses }: SummaryReportDialogProps) {
   const [dateRange, setDateRange] = useState<{from: Date | undefined, to: Date | undefined}>({
-    from: startOfMonth(subMonths(new Date(), 5)),
-    to: endOfMonth(new Date()),
+    from: subDays(new Date(), 30),
+    to: new Date(),
   });
   const reportRef = useRef<HTMLDivElement>(null);
 
@@ -50,8 +50,8 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
     const monthlyData: { [key: string]: MonthlySummary } = {};
 
-    let currentDate = new Date(dateRange.from);
-    while(currentDate <= dateRange.to) {
+    let currentDate = startOfMonth(new Date(dateRange.from));
+    while(currentDate <= endOfMonth(new Date(dateRange.to))) {
       const month = format(currentDate, 'MMM yyyy');
       if (!monthlyData[month]) {
           monthlyData[month] = { month, totalSales: 0, itemCount: 0, totalExpenses: 0, totalProfit: 0 };
@@ -79,7 +79,7 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
         monthlyData[month].totalProfit -= monthlyData[month].totalExpenses;
     });
 
-    return Object.values(monthlyData).sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
+    return Object.values(monthlyData).sort((a, b) => new Date(`01 ${a.month}`).getTime() - new Date(`01 ${b.month}`).getTime());
   }, [orders, expenses, dateRange]);
   
   const totals = useMemo(() => {

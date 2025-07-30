@@ -4,6 +4,7 @@ export type OrderItem = {
   name: string;
   quantity: number;
   price: number;
+  discount?: number;
 };
 
 export type Order = {
@@ -36,7 +37,7 @@ export type Expense = {
 };
 
 export type CashTransaction = {
-  id: string;
+  id:string;
   date: string;
   amount: number;
   type: 'reserve' | 'withdraw';

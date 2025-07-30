@@ -1,14 +1,16 @@
 
 'use client';
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order, OrderItem } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Input } from '../ui/input';
-import { PlusCircle, Trash2, Facebook, Instagram, Youtube } from 'lucide-react';
+import { PlusCircle, Trash2, Mail, Phone, MapPin } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
+import { ArtronyxLogo } from '../icons';
+import Image from 'next/image';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -24,8 +26,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     useEffect(() => {
         if (initialOrder) {
             const newOrder = JSON.parse(JSON.stringify(initialOrder));
-            if (typeof newOrder.otherExpenses !== 'number') {
-                newOrder.otherExpenses = 0;
+            if (!newOrder.orderId.startsWith('ART:')) {
+                newOrder.orderId = `ART: ${Date.now()}`;
+            }
+            if(!newOrder.items.every(item => 'discount' in item)) {
+                newOrder.items.forEach((item: OrderItem) => item.discount = 0);
             }
             setOrder(newOrder);
         }
@@ -34,66 +39,59 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const handlePrint = () => {
         const printContent = invoiceRef.current;
         if (printContent) {
-            const headContent = document.head.innerHTML;
-            
-            const printWindow = window.open('', '', 'height=800,width=1000');
-            printWindow?.document.write('<html><head><title>Print Invoice</title>');
-            printWindow?.document.write(headContent);
-            printWindow?.document.write(`
-                <style>
-                    body { font-family: 'Poppins', sans-serif; background-color: #fff; color: #1f2937; }
-                    .print-invoice { padding: 0; }
-                    .print-invoice-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; padding: 2rem; background-color: #000 !important; color: #fff !important; }
-                    .print-invoice-header h2 { font-size: 1.5rem; font-weight: 700; color: #fff !important; }
-                    .print-invoice-header p { color: #e5e7eb !important; }
-                    .print-invoice-header > div:last-child { text-align: right; }
-                    .print-invoice-header > div:last-child h3 { font-size: 2.25rem; font-weight: 800; color: #fff !important; margin-bottom: 0.5rem; }
-                    .print-invoice-header .text-muted-foreground { color: #d1d5db !important; }
-                    .print-invoice-content { padding: 2rem; }
-                    .print-bill-to { margin-bottom: 2rem; }
-                    .print-bill-to h4 { font-weight: 600; margin-bottom: 0.5rem; color: #6b7280; }
-                    .print-table { width: 100%; border-collapse: collapse; }
-                    .print-table th { text-align: left; padding: 0.75rem; border-bottom: 2px solid #e5e7eb; background-color: #f9fafb; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
-                    .print-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
-                    .print-totals { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
-                    .print-totals-table { width: 100%; max-width: 24rem; }
-                    .print-totals-table td { padding: 0.5rem 0; }
-                    .print-totals-table .total { font-weight: 700; font-size: 1.25rem; border-top: 2px solid #000; padding-top: 0.75rem; }
-                    .print-footer { text-align: center; margin-top: 3rem; font-size: 0.75rem; color: #6b7280; }
-                    .print-footer p:first-child { font-weight: 600; }
-                    .no-print { display: none; }
-                </style>
-            `);
-            printWindow?.document.write('</head><body>');
-            
-            const printableElement = document.createElement('div');
-            printableElement.innerHTML = printContent.innerHTML;
-            
-            printableElement.querySelectorAll('.print\\:hidden').forEach(el => el.remove());
+            const printWindow = window.open('', '', 'height=800,width=1100');
+            if(!printWindow) return;
 
-            printableElement.querySelectorAll('input, textarea').forEach(input => {
-                const value = (input as HTMLInputElement | HTMLTextAreaElement).value;
-                const parent = input.parentNode;
-                const textNode = document.createTextNode(value);
-                 if(input.tagName.toLowerCase() === 'textarea') {
-                    const p = document.createElement('p');
-                    p.innerHTML = value.replace(/\n/g, '<br>');
-                    if(parent) parent.replaceChild(p, input);
-                } else {
-                     if(parent) parent.replaceChild(textNode, input);
+            const styles = `
+                <style>
+                    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+                    body { 
+                        font-family: 'Poppins', sans-serif;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    .invoice-container { background-color: white; }
+                    .invoice-header { background-color: black !important; color: white !important; }
+                    .invoice-title-v-bar { background-color: #ED1C24 !important; }
+                    .invoice-footer { background-color: black !important; color: white !important; }
+                    .no-print { display: none; }
+                    input, textarea { border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important; padding: 2px !important; width: 100%; }
+                    input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+                    .print-table th, .print-table td { padding: 8px; }
+                    .print-table th { background-color: #f9fafb !important; }
+                </style>
+            `;
+            
+            const contentToPrint = document.createElement('div');
+            contentToPrint.innerHTML = printContent.innerHTML;
+
+            // Replace inputs/textareas with their values
+            contentToPrint.querySelectorAll('input, textarea').forEach(el => {
+                const input = el as HTMLInputElement | HTMLTextAreaElement;
+                const parent = input.parentNode as HTMLElement;
+                if(parent) {
+                    const valueDiv = document.createElement('div');
+                    valueDiv.textContent = input.value;
+                    valueDiv.style.cssText = window.getComputedStyle(input).cssText;
+                    if(input.classList.contains('text-right')) {
+                        valueDiv.style.textAlign = 'right';
+                    }
+                    if(input.tagName === 'TEXTAREA') {
+                        valueDiv.innerHTML = input.value.replace(/\n/g, '<br>');
+                    }
+                    parent.replaceChild(valueDiv, input);
                 }
             });
 
-            const printHtml = `<div class="print-invoice">${printableElement.innerHTML}</div>`;
+            // remove action buttons
+            contentToPrint.querySelectorAll('.actions-cell').forEach(el => el.remove());
             
-            printWindow?.document.write(printHtml);
-            printWindow?.document.write('</body></html>');
+            printWindow.document.write(`<html><head><title>Invoice</title>${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.close();
 
-            printWindow?.document.close();
-            
             setTimeout(() => {
-                printWindow?.print();
-                printWindow?.close();
+                printWindow.print();
+                printWindow.close();
             }, 500);
         }
     };
@@ -108,15 +106,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         const newItems = order.items.map(item => {
             if (item.id === itemId) {
                 const updatedItem = { ...item, [field]: value };
-                if (field === 'quantity' || field === 'price') {
-                    updatedItem[field as 'quantity' | 'price'] = parseFloat(value) || 0;
+                if (['quantity', 'price', 'discount'].includes(field)) {
+                    updatedItem[field as 'quantity' | 'price' | 'discount'] = parseFloat(value) || 0;
                 }
                 return updatedItem;
             }
             return item;
         });
-        const newTotal = newItems.reduce((sum, item) => sum + item.quantity * item.price, 0);
-        setOrder(prev => prev ? { ...prev, items: newItems, sellPrice: newTotal } : null);
+        setOrder(prev => prev ? { ...prev, items: newItems } : null);
     };
 
     const handleAddItem = () => {
@@ -126,15 +123,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             name: 'New Product',
             quantity: 1,
             price: 0,
+            discount: 0
         };
         setOrder(prev => prev ? { ...prev, items: [...prev.items, newItem] } : null);
     };
 
     const handleRemoveItem = (itemId: string) => {
-        if (!order || order.items.length <= 1) return;
+        if (!order || order.items.length < 1) return;
         const newItems = order.items.filter(item => item.id !== itemId);
-        const newTotal = newItems.reduce((sum, item) => sum + item.quantity * item.price, 0);
-        setOrder(prev => prev ? { ...prev, items: newItems, sellPrice: newTotal } : null);
+        setOrder(prev => prev ? { ...prev, items: newItems } : null);
     };
 
     const handleSave = () => {
@@ -147,127 +144,159 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     if (!order) return null;
 
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+    const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const totalAfterDiscount = subtotal - totalDiscount;
     const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
-    const codCharge = isCodApplicable ? subtotal * 0.01 : 0;
-    const total = subtotal + order.deliveryCost + codCharge + (order.otherExpenses || 0);
+    const codCharge = isCodApplicable ? totalAfterDiscount * 0.01 : 0;
+    const total = totalAfterDiscount + order.deliveryCost + codCharge;
 
-    const distributeExpense = (item: OrderItem) => {
-        if (subtotal === 0 || !order.otherExpenses) return '0.00';
-        const itemTotal = item.quantity * item.price;
-        const expense = (itemTotal / subtotal) * order.otherExpenses;
-        return expense.toFixed(2);
-    };
+    const renderInput = (value: string | number, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void, placeholder: string, type = 'text', className = '') => (
+        <Input 
+            type={type}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            className={cn("h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0 bg-transparent", className)}
+        />
+    )
+    
+    const renderTextarea = (value: string, onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void, placeholder: string, className = '') => (
+        <Textarea 
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            className={cn("h-auto p-1 border-0 border-b rounded-none focus-visible:ring-0 bg-transparent min-h-[32px] resize-none", className)}
+            rows={1}
+        />
+    )
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-4xl font-body p-0">
-                <div ref={invoiceRef} className="bg-white text-gray-800">
-                    <header className="print-invoice-header flex justify-between items-start mb-8 p-8 bg-black text-white">
-                        <div>
-                             <h2 className="text-2xl font-bold">artronyx.com</h2>
-                            <p className="text-gray-300 text-sm mt-2">
-                                Level 2, Concord Town Center,<br/>
-                                Khulshi, Chittagong
-                            </p>
-                        </div>
-                        <div className="text-right">
-                            <h3 className="text-4xl font-extrabold mb-2">INVOICE</h3>
-                            <div className="flex gap-2 justify-end items-center">
-                                <span className="font-semibold text-gray-400">Order ID:</span>
-                                <Input value={order.orderId} onChange={(e) => handleFieldChange('orderId', e.target.value)} className="h-8 w-32 border-0 border-b border-gray-500 rounded-none px-1 text-right focus-visible:ring-0 bg-transparent text-white" />
+            <DialogContent className="sm:max-w-4xl font-body p-0 border-0">
+                <div ref={invoiceRef} className="bg-white text-gray-800 invoice-container">
+                    <header className="invoice-header flex justify-between items-start p-6 bg-black text-white relative">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-white p-1 w-20 h-20 flex items-center justify-center">
+                                <ArtronyxLogo className="w-full h-auto" />
                             </div>
-                            <div className="flex gap-2 justify-end items-center mt-1">
-                                <span className="font-semibold text-gray-400">Date:</span>
-                                <Input type="date" value={order.date} onChange={(e) => handleFieldChange('date', e.target.value)} className="h-8 w-32 border-0 border-b border-gray-500 rounded-none px-1 text-right focus-visible:ring-0 bg-transparent text-white" />
+                            <div>
+                                <h2 className="text-2xl font-bold -mb-1">ARTRONYX.COM</h2>
+                                <p className="text-gray-300 text-xs mt-1 leading-snug">
+                                    Level 2 (By Lift), Concord Town Center,<br/>
+                                    Khulshi, Chittagong
+                                </p>
+                            </div>
+                        </div>
+                        <div className="text-right text-sm w-1/3">
+                            <div className="flex items-center">
+                                <span className="font-semibold text-yellow-400 w-20">Name :</span>
+                                {renderInput(order.customerName, e => handleFieldChange('customerName', e.target.value), 'Customer Name', 'text', 'text-white')}
+                            </div>
+                            <div className="flex items-start mt-1">
+                                <span className="font-semibold text-yellow-400 w-20 pt-1">Address :</span>
+                                {renderTextarea(order.customerAddress, e => handleFieldChange('customerAddress', e.target.value), 'Customer Address', 'text-white')}
+                            </div>
+                            <div className="flex items-center mt-1">
+                                <span className="font-semibold text-yellow-400 w-20">Phone :</span>
+                                {renderInput(order.customerContact, e => handleFieldChange('customerContact', e.target.value), 'Customer Phone', 'text', 'text-white')}
                             </div>
                         </div>
                     </header>
 
-                    <div className="print-invoice-content px-8 pb-8">
-                        <div className="mb-8 print-bill-to">
-                            <h4 className="font-semibold mb-2 text-muted-foreground uppercase tracking-wider text-sm">Bill To</h4>
-                            <Input placeholder="Customer Name" value={order.customerName} onChange={e => handleFieldChange('customerName', e.target.value)} className="font-semibold text-lg h-9 mb-1 p-1 border-0 border-b rounded-none focus-visible:ring-0" />
-                            <Input placeholder="Customer Contact" value={order.customerContact} onChange={e => handleFieldChange('customerContact', e.target.value)} className="text-sm h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0" />
-                             <Textarea placeholder="Customer Address" value={order.customerAddress} onChange={e => handleFieldChange('customerAddress', e.target.value)} className="text-sm h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0 min-h-[auto] resize-none" rows={2}/>
+                    <main className="flex">
+                        <div className="invoice-title-v-bar w-20 bg-red-600 flex items-center justify-center -rotate-180 p-4">
+                            <h3 className="text-5xl font-extrabold text-white tracking-widest" style={{ writingMode: 'vertical-rl' }}>INVOICE</h3>
                         </div>
-                        
-                        <div className="overflow-x-auto print-table">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-gray-50 hover:bg-gray-100">
-                                        <TableHead className="w-[45%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Description</TableHead>
-                                        <TableHead className="text-right w-[10%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Qty</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Price</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Added Cost</TableHead>
-                                        <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Total</TableHead>
-                                        <TableHead className="print:hidden"><span className="sr-only">Actions</span></TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {order.items.map((item) => (
-                                        <TableRow key={item.id} className="border-b-gray-200">
-                                            <TableCell><Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8 p-1 border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
-                                            <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
-                                            <TableCell><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 p-1 text-right border-0 border-b rounded-none focus-visible:ring-0" /></TableCell>
-                                            <TableCell className="text-right text-xs text-muted-foreground">BDT {distributeExpense(item)}</TableCell>
-                                            <TableCell className="text-right font-medium">BDT {(item.quantity * item.price).toLocaleString('en-IN')}</TableCell>
-                                            <TableCell className="print:hidden">
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={order.items.length <= 1}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            </TableCell>
+                        <div className="flex-grow p-6">
+                            <div className="overflow-x-auto print-table">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow className="hover:bg-gray-50 border-b-2 border-gray-300">
+                                            <TableHead className="w-[40%] font-semibold text-gray-500 uppercase tracking-wider text-xs">Item</TableHead>
+                                            <TableHead className="text-right w-[10%] font-semibold text-gray-500 uppercase tracking-wider text-xs">Rate</TableHead>
+                                            <TableHead className="text-right w-[10%] font-semibold text-gray-500 uppercase tracking-wider text-xs">Qty</TableHead>
+                                            <TableHead className="text-right w-[15%] font-semibold text-gray-500 uppercase tracking-wider text-xs">Subtotal</TableHead>
+                                            <TableHead className="text-right w-[15%] font-semibold text-gray-500 uppercase tracking-wider text-xs">Discount</TableHead>
+                                            <TableHead className="actions-cell no-print"><span className="sr-only">Actions</span></TableHead>
                                         </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                        <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 print:hidden"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
-                        
-                        <div className="flex justify-end mt-6 print-totals">
-                            <div className="w-full max-w-sm space-y-2 text-sm print-totals-table">
-                                 <div className="flex justify-between items-center">
-                                    <span className="text-muted-foreground">Subtotal</span>
-                                    <span className="font-medium">BDT {subtotal.toLocaleString('en-IN')}</span>
-                                </div>
-                                 <div className="flex justify-between items-center">
-                                    <span className="text-muted-foreground">Delivery Cost</span>
-                                    <div className="flex items-center gap-1">
-                                        <span className="text-muted-foreground">BDT</span>
-                                        <Input type="number" value={order.deliveryCost} onChange={(e) => handleFieldChange('deliveryCost', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
+                                    </TableHeader>
+                                    <TableBody>
+                                        {order.items.map((item) => (
+                                            <TableRow key={item.id} className="border-b-gray-200">
+                                                <TableCell>{renderInput(item.name, e => handleItemChange(item.id, 'name', e.target.value), 'Item Name')}</TableCell>
+                                                <TableCell>{renderInput(item.price, e => handleItemChange(item.id, 'price', e.target.value), '0', 'number', 'text-right')}</TableCell>
+                                                <TableCell>{renderInput(item.quantity, e => handleItemChange(item.id, 'quantity', e.target.value), '0', 'number', 'text-right')}</TableCell>
+                                                <TableCell className="text-right font-medium">৳{(item.quantity * item.price).toLocaleString('en-IN')}</TableCell>
+                                                <TableCell>{renderInput(item.discount || 0, e => handleItemChange(item.id, 'discount', e.target.value), '0', 'number', 'text-right')}</TableCell>
+                                                <TableCell className="actions-cell no-print">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}>
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                            <Button onClick={handleAddItem} variant="outline" size="sm" className="mt-4 no-print"><PlusCircle className="mr-2 h-4 w-4" />Add Product</Button>
+                            
+                            <div className="grid grid-cols-2 gap-8 mt-6">
+                                <div>
+                                    <div className="flex items-center gap-4">
+                                        <div className="border p-2">
+                                            <p className="text-xs text-gray-500">Invoice Date:</p>
+                                            {renderInput(order.date, (e) => handleFieldChange('date', e.target.value), 'Date', 'date')}
+                                        </div>
+                                         <div className="border p-2">
+                                            <p className="text-xs text-gray-500">Invoice No:</p>
+                                            {renderInput(order.orderId, (e) => handleFieldChange('orderId', e.target.value), 'Invoice No')}
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="flex justify-between items-center">
-                                    <span className="text-muted-foreground">Other Expenses</span>
-                                    <div className="flex items-center gap-1">
-                                        <span className="text-muted-foreground">BDT</span>
-                                        <Input type="number" value={order.otherExpenses || 0} onChange={(e) => handleFieldChange('otherExpenses', parseFloat(e.target.value) || 0)} className="h-8 w-24 text-right p-1 border-0 border-b rounded-none focus-visible:ring-0" />
+                                <div className="w-full space-y-1 text-sm">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Total After Discount</span>
+                                        <span className="font-medium">৳ {totalAfterDiscount.toLocaleString('en-IN')}</span>
                                     </div>
-                                </div>
-                                {isCodApplicable && (
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">COD (1%)</span>
-                                        <span className="font-medium">BDT {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Delivery & COD Charge</span>
+                                        <div className="flex items-center gap-1">
+                                            <span className="text-muted-foreground text-xs">৳</span>
+                                            {renderInput(order.deliveryCost, (e) => handleFieldChange('deliveryCost', parseFloat(e.target.value) || 0), '0', 'number', 'w-24 text-right')}
+                                        </div>
                                     </div>
-                                )}
-                                 <div className="flex justify-between font-bold text-xl border-t-2 border-black pt-2 mt-2 total">
-                                    <span>Total</span>
-                                    <span>BDT {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                    <div className="flex justify-between font-bold text-xl border-t-2 border-dashed border-red-500 pt-2 mt-2">
+                                        <span>Total</span>
+                                        <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                    </div>
                                 </div>
                             </div>
+                             <div className="mt-8 pt-4 border-t text-center text-xs text-muted-foreground flex items-center gap-4">
+                               <Image src="https://placehold.co/80x80.png" alt="Unboxing icon" width={60} height={60} data-ai-hint="package delivery" />
+                                <div className="text-left">
+                                    <p className="font-semibold text-gray-600">Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
+                                </div>
+                                <Image src="https://placehold.co/120x40.png" alt="Artronyx Bengali Logo" width={100} height={30} data-ai-hint="logo signature" className="ml-auto"/>
+                            </div>
                         </div>
+                    </main>
 
-                        <div className="mt-12 pt-6 border-t text-center text-xs text-muted-foreground print-footer">
-                            <p className="font-semibold">Thank you for purchasing from ARTRONYX! 🎉</p>
-                            <p>Please film your unboxing and share it with our community.</p>
-                             <div className="flex justify-center gap-4 mt-4">
-                                <Facebook className="h-5 w-5 text-black" />
-                                <Instagram className="h-5 w-5 text-black" />
-                                <Youtube className="h-5 w-5 text-black" />
-                            </div>
+                     <footer className="invoice-footer bg-black text-white text-xs p-4 flex justify-around items-center">
+                        <div className="flex items-center gap-2">
+                            <Phone className="h-4 w-4 text-red-500" />
+                            <span>+880 1615923340</span>
                         </div>
-                    </div>
+                        <div className="flex items-center gap-2">
+                            <Mail className="h-4 w-4 text-red-500" />
+                            <span>info.artronyx@gmail.com</span>
+                        </div>
+                         <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4 text-red-500" />
+                            <span>Level 2(By lift) Concord Khulshi, Chittagong</span>
+                        </div>
+                    </footer>
                 </div>
-                <DialogFooter className="mt-0 print:hidden sm:justify-between px-6 pb-6 border-t pt-6">
+                <DialogFooter className="mt-0 no-print sm:justify-between px-6 pb-6 border-t pt-6">
                     <div></div>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={handlePrint}>Print Invoice</Button>

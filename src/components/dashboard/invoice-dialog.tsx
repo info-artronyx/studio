@@ -44,26 +44,25 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         background-color: white;
                         color: black;
                         margin: 0;
-                        padding: 2rem;
                     }
                     .no-print { display: none !important; }
                     .print-table th, .print-table td {
                       font-size: 10px;
                     }
-                    .print-table th { background-color: #f9fafb !important; }
                     .a4-container {
                       box-shadow: none !important;
                       border: none !important;
+                      transform: scale(1) !important;
                     }
                 </style>
             `;
             
             const contentToPrint = document.createElement('div');
-            contentToPrint.innerHTML = printContent.innerHTML;
+            contentToPrint.innerHTML = printContent.outerHTML;
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">${styles}</head><body><div class="a4-container">${contentToPrint.innerHTML}</div></body></html>`);
+            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -84,8 +83,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl font-body p-0 border-0 w-[95vw] sm:w-auto flex flex-col items-center justify-center bg-gray-200">
-                <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-8 w-[210mm] min-h-[297mm] overflow-hidden">
+            <DialogContent className="max-w-4xl font-body p-0 border-0 w-screen sm:w-auto h-screen sm:h-auto flex flex-col items-center justify-start sm:justify-center bg-gray-200 overflow-y-auto">
+                <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] sm:scale-75 md:scale-90 lg:scale-100">
                     <div className="flex justify-between items-start mb-8">
                         <div>
                            <h1 className="text-4xl font-bold text-gray-900">INVOICE</h1>
@@ -174,7 +173,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
                     </div>
                 </div>
-                <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full">
+                <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full sticky bottom-0">
                     <Button variant="outline" onClick={handlePrint} className="w-full sm:w-auto">
                         <Printer className="mr-2 h-4 w-4" />
                         Print Invoice

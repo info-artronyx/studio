@@ -203,16 +203,25 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         reader.onload = (e) => {
             try {
                 const data = new Uint8Array(e.target?.result as ArrayBuffer);
-                const workbook = XLSX.read(data, { type: 'array' });
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet);
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
 
                 const newOrders: Order[] = json
                     .filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled')
                     .map((row, index) => {
                         const sellPrice = Number(row['COD Amount']) || 0;
                         const deliveryCost = Number(row['Shipping Charge']) || 0;
+                        
+                        let orderDate = new Date();
+                        if (row['Date']) {
+                           const parsedDate = new Date(row['Date']);
+                           if (!isNaN(parsedDate.getTime())) {
+                               orderDate = parsedDate;
+                           }
+                        }
+
                         const baseData = {
                             sellPrice,
                             deliveryCost,
@@ -226,7 +235,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         
                         return {
                             id: `excel-order-${Date.now()}-${index}`,
-                            date: new Date().toISOString().split('T')[0],
+                            date: orderDate.toISOString().split('T')[0],
                             items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
                             orderId: row['Order ID']?.toString() || '',
                             customerContact: row['Recipient Phone']?.toString() || '',
@@ -551,3 +560,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     
     
+

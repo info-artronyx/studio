@@ -4,6 +4,7 @@ export type OrderItem = {
   name: string;
   quantity: number;
   price: number;
+  purchasePrice: number;
   discount?: number;
 };
 

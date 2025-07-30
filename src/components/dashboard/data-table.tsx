@@ -8,9 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -22,9 +22,11 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 
 
-const calculateDerivedFields = (order: Partial<Order>): { profit: number; profitRatio: number, codCharge: number } => {
-    const sellPrice = Number(order.sellPrice) || 0;
-    const purchasePrice = Number(order.purchasePrice) || 0;
+const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
+    const items = order.items || [];
+    const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+    const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
+    
     const deliveryCost = order.delivered ? (Number(order.deliveryCost) || 0) : 0;
     const adsCost = Number(order.adsCost) || 0;
     
@@ -33,7 +35,8 @@ const calculateDerivedFields = (order: Partial<Order>): { profit: number; profit
   
     const profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
-    return { profit, profitRatio, codCharge };
+    
+    return { purchasePrice, sellPrice, profit, profitRatio, codCharge };
 };
 
 type DataTableProps = {
@@ -108,7 +111,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         setOrders(prev => prev.map(o => o.id === editingRowId ? finalData : o));
 
-        // Deduct inventory only if it's a new order or being marked delivered
         if (!originalOrder || (finalData.delivered && !originalOrder.delivered)) {
             finalData.items.forEach(item => {
                 const quantityToDeduct = item.quantity;
@@ -132,37 +134,79 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost'];
+        const numericFields = ['deliveryCost', 'adsCost'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-             updatedData[field as keyof Order] = isNaN(parsedValue) ? 0 : parsedValue;
+             updatedData[field as 'deliveryCost' | 'adsCost'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
-        const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
-        setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
-    };
-    
-    const handleProductSelect = (product: InventoryItem) => {
-        if (!currentRowData) return;
-        
-        const newItems = [{
-            id: `item-${Date.now()}`,
-            name: product.name,
-            quantity: 1,
-            price: product.sellPrice
-        }];
-        
-        let updatedData = { 
-            ...currentRowData, 
-            items: newItems,
-            purchasePrice: product.purchasePrice,
-            sellPrice: product.sellPrice
-        };
-        
-        const { profit, profitRatio, codCharge } = calculateDerivedFields(updatedData);
-        setCurrentRowData({ ...updatedData, profit, profitRatio, codCharge });
+        const derivedFields = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, ...derivedFields });
     };
 
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+        if (!currentRowData || !currentRowData.items) return;
+        
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) {
+                const numericFields = ['quantity', 'price', 'discount', 'purchasePrice'];
+                let finalValue = value;
+                if(numericFields.includes(field)) {
+                    finalValue = parseFloat(value) || 0;
+                }
+                return { ...item, [field]: finalValue };
+            }
+            return item;
+        });
+
+        const updatedData = { ...currentRowData, items: updatedItems };
+        const derivedFields = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, ...derivedFields });
+    };
+    
+    const handleProductSelect = (itemId: string, product: InventoryItem) => {
+        if (!currentRowData || !currentRowData.items) return;
+        
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) {
+                return {
+                    ...item,
+                    name: product.name,
+                    price: product.sellPrice,
+                    purchasePrice: product.purchasePrice
+                };
+            }
+            return item;
+        });
+        
+        const updatedData = { ...currentRowData, items: updatedItems };
+        const derivedFields = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, ...derivedFields });
+    };
+
+    const handleAddItem = () => {
+        if (!currentRowData || !currentRowData.items) return;
+        const newItem: OrderItem = {
+            id: `item-${Date.now()}`,
+            name: '',
+            quantity: 1,
+            price: 0,
+            purchasePrice: 0,
+            discount: 0
+        };
+        setCurrentRowData(prev => ({
+            ...prev,
+            items: [...(prev?.items || []), newItem]
+        }));
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
+        const updatedData = { ...currentRowData, items: updatedItems };
+        const derivedFields = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, ...derivedFields });
+    };
 
     const handleDeliveredChange = (orderId: string, checked: boolean) => {
         const originalOrder = orders.find(o => o.id === orderId);
@@ -197,7 +241,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const handleAddNew = () => {
         const newId = `order-${Date.now()}`;
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
+            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
         };
         setOrders(prev => [newOrder, ...prev]);
         handleEdit(newOrder);
@@ -245,10 +289,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return;
         }
         const newId = `order-${Date.now()}`;
-        const baseData = { sellPrice: 2500, purchasePrice: 1500, deliveryCost: 200, adsCost: 100, delivered: true, otherExpenses: 0 };
-        const derived = calculateDerivedFields(baseData);
+        const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
+        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, delivered: true, otherExpenses: 0 };
+        const derived = calculateDerivedFields(orderData);
         const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: 'Imported Product', quantity: 1, price: 2500}], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...baseData, ...derived
+            id: newId, date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
         };
         setOrders(prev => [newOrder, ...prev]);
         setWooCommerceId('');
@@ -282,10 +327,18 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                            }
                         }
 
+                        const items: OrderItem[] = [{ 
+                            id: `excel-item-${Date.now()}-${index}`, 
+                            name: row['Invoice'] || 'N/A', 
+                            quantity: 1, 
+                            price: sellPrice,
+                            purchasePrice: 0, // Not in sheet
+                            discount: 0
+                        }];
+
                         const baseData = {
-                            sellPrice,
+                            items,
                             deliveryCost,
-                            purchasePrice: 0,
                             adsCost: 0,
                             delivered: !!deliveryCost,
                             otherExpenses: 0,
@@ -296,7 +349,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         return {
                             id: `excel-order-${Date.now()}-${index}`,
                             date: orderDate.toISOString().split('T')[0],
-                            items: [{ id: `excel-item-${Date.now()}-${index}`, name: row['Invoice'] || 'N/A', quantity: 1, price: sellPrice }],
                             orderId: row['Order ID']?.toString() || '',
                             customerContact: row['Recipient Phone']?.toString() || '',
                             customerName: row['Recipient Name'] || '',
@@ -353,17 +405,33 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (isEditing && currentRowData) {
             const commonInputClass = "h-8";
             if (field === 'items') {
-                return <ProductSearchCombobox 
-                    inventory={inventory}
-                    onSelect={handleProductSelect}
-                    value={(value as any)[0].name || ''}
-                />
+                return (
+                    <div className="space-y-2 w-[800px]">
+                        {currentRowData.items?.map((item, index) => (
+                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                <div className="col-span-4">
+                                    <ProductSearchCombobox 
+                                        inventory={inventory}
+                                        onSelect={(product) => handleProductSelect(item.id, product)}
+                                        value={item.name || ''}
+                                    />
+                                </div>
+                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className={commonInputClass + " col-span-1"} />
+                                <Input type="number" placeholder="Unit Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " col-span-2"} />
+                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className={commonInputClass + " col-span-2"} />
+                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className={commonInputClass + " col-span-2"} />
+                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                            </div>
+                        ))}
+                        <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                    </div>
+                )
             }
             if (['orderId', 'supplierName', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
-                return <Input value={value as string || ''} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
+                return <Input value={value as string || ''} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
-            if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost'].includes(field)) {
-                return <Input type="number" value={value as number} onChange={e => handleChange(field, e.target.value)} className={commonInputClass} />;
+            if (['deliveryCost', 'adsCost'].includes(field)) {
+                return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
             if (field === 'delivered') return (
@@ -390,7 +458,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
 
         if (field === 'items') {
-            return order.items.map(item => item.name).join(', ');
+            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
         if (field === 'delivered') {
             return (
@@ -408,8 +476,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return String(value);
     };
 
-    const tableHeaders: { key: keyof Order; label: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'delivered', label: 'Delivered' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
+    const tableHeaders: { key: keyof Order; label: string, minWidth?: string }[] = [
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'delivered', label: 'Delivered' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
     ];
     
     const renderBulkEditModal = () => (
@@ -557,7 +625,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap">{h.label}</TableHead>)}
+                                    {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap" style={{ minWidth: h.minWidth }}>{h.label}</TableHead>)}
                                     <TableHead><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -571,8 +639,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2">{renderCell(order, h.key as keyof Order)}</TableCell>)}
-                                        <TableCell className="py-2">
+                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key as keyof Order)}</TableCell>)}
+                                        <TableCell className="py-2 align-top">
                                             {editingRowId === order.id ? (
                                                 <div className="flex items-center gap-1">
                                                     <Button variant="ghost" size="icon" onClick={handleSave}><Save className="h-4 w-4 text-green-600" /></Button>
@@ -602,9 +670,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
-            onUpdate={(updatedOrder) => {
-                setOrders(prev => prev.map(o => o.id === updatedOrder.id ? updatedOrder : o))
-            }}
             />}
             <SummaryReportDialog 
                 isOpen={isSummaryDialogOpen}

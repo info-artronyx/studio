@@ -4,7 +4,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
-import type { Order, OrderItem } from '@/types';
+import type { Order } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Printer } from 'lucide-react';
 import { Separator } from '../ui/separator';
@@ -13,10 +13,9 @@ type InvoiceDialogProps = {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
     order: Order | null;
-    onUpdate: (order: Order) => void;
 };
 
-export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, onUpdate }: InvoiceDialogProps) {
+export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
 
@@ -62,7 +61,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.write(\`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">\${styles}</head><body>\${contentToPrint.innerHTML}</body></html>\`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -124,7 +123,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Rate</TableHead>
                                     <TableHead className="text-right w-[10%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Qty</TableHead>
                                     <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Discount</TableHead>
-                                    <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Total</TableHead>
+                                    <TableHead className="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs">Subtotal</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -174,7 +173,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </div>
                 </div>
                 <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full sticky bottom-0">
-                    <Button variant="outline" onClick={handlePrint} className="w-full sm:w-auto">
+                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+                    <Button onClick={handlePrint} className="w-full sm:w-auto">
                         <Printer className="mr-2 h-4 w-4" />
                         Print Invoice
                     </Button>

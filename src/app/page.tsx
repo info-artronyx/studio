@@ -32,9 +32,11 @@ export default function LoginPage() {
               </div>
               <Input id="password" type="password" required defaultValue="password" className="h-12 text-base" />
             </div>
-            <Button asChild className="w-full h-12 text-lg font-semibold" type="button">
-              <Link href="/dashboard">Login</Link>
-            </Button>
+            <Link href="/dashboard" className="w-full">
+              <Button className="w-full h-12 text-lg font-semibold" type="button">
+                Login
+              </Button>
+            </Link>
           </form>
         </CardContent>
       </Card>

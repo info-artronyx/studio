@@ -95,7 +95,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 .sort((a,b) => b-a)[0] || 0;
 
             const newProducts: InventoryItem[] = json.map((row, index) => {
-                const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular Price']) || 0;
+                const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular price']) || 0;
                 
                 return {
                     id: `imported-inv-${Date.now()}-${index}`,

@@ -28,13 +28,16 @@ type MonthlySummary = {
 };
 
 export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expenses }: SummaryReportDialogProps) {
-  const [dateRange, setDateRange] = useState({
-    from: startOfMonth(subMonths(new Date(), 5)), // Default to last 6 months
+  const [dateRange, setDateRange] = useState<{from: Date, to: Date}>({
+    from: startOfMonth(subMonths(new Date(), 5)),
     to: endOfMonth(new Date()),
   });
   const reportRef = useRef<HTMLDivElement>(null);
 
   const summaryData = useMemo(() => {
+    if (!dateRange.from || !dateRange.to) {
+        return [];
+    }
     const filteredOrders = orders.filter(order => {
       const orderDate = new Date(order.date);
       return orderDate >= dateRange.from && orderDate <= dateRange.to;
@@ -47,25 +50,31 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
     const monthlyData: { [key: string]: MonthlySummary } = {};
 
+    let currentDate = new Date(dateRange.from);
+    while(currentDate <= dateRange.to) {
+      const month = format(currentDate, 'MMM yyyy');
+      if (!monthlyData[month]) {
+          monthlyData[month] = { month, totalSales: 0, itemCount: 0, totalExpenses: 0, totalProfit: 0 };
+      }
+      currentDate.setMonth(currentDate.getMonth() + 1);
+    }
+
     filteredOrders.forEach(order => {
       const month = format(new Date(order.date), 'MMM yyyy');
-      if (!monthlyData[month]) {
-        monthlyData[month] = { month, totalSales: 0, itemCount: 0, totalExpenses: 0, totalProfit: 0 };
+      if (monthlyData[month]) {
+        monthlyData[month].totalSales += order.sellPrice;
+        monthlyData[month].itemCount += order.items.reduce((sum, item) => sum + item.quantity, 0);
+        monthlyData[month].totalProfit += order.profit;
       }
-      monthlyData[month].totalSales += order.sellPrice;
-      monthlyData[month].itemCount += order.items.reduce((sum, item) => sum + item.quantity, 0);
-      monthlyData[month].totalProfit += order.profit;
     });
 
     filteredExpenses.forEach(expense => {
       const month = format(new Date(expense.date), 'MMM yyyy');
-      if (!monthlyData[month]) {
-        monthlyData[month] = { month, totalSales: 0, itemCount: 0, totalExpenses: 0, totalProfit: 0 };
+      if (monthlyData[month]) {
+        monthlyData[month].totalExpenses += expense.amount;
       }
-      monthlyData[month].totalExpenses += expense.amount;
     });
-
-    // Adjust profit for expenses
+    
     Object.keys(monthlyData).forEach(month => {
         monthlyData[month].totalProfit -= monthlyData[month].totalExpenses;
     });
@@ -105,13 +114,13 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-4 py-4">
+        <div className="flex flex-col sm:flex-row items-center gap-4 py-4">
           <Popover>
             <PopoverTrigger asChild>
               <Button
                 id="date"
                 variant={"outline"}
-                className="w-[300px] justify-start text-left font-normal"
+                className="w-full sm:w-[300px] justify-start text-left font-normal"
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
                 {dateRange?.from ? (
@@ -134,12 +143,16 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
                 mode="range"
                 defaultMonth={dateRange?.from}
                 selected={dateRange}
-                onSelect={(range) => setDateRange(range || { from: new Date(), to: new Date() })}
+                onSelect={(range) => {
+                    if (range?.from && range?.to) {
+                        setDateRange(range as { from: Date; to: Date; });
+                    }
+                }}
                 numberOfMonths={2}
               />
             </PopoverContent>
           </Popover>
-          <Button onClick={handleDownloadPdf}>
+          <Button onClick={handleDownloadPdf} className="w-full sm:w-auto">
             <FileDown className="mr-2 h-4 w-4" />
             Download PDF
           </Button>
@@ -147,35 +160,35 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
         <div ref={reportRef} className="p-4 bg-white">
             <h3 className="text-lg font-semibold mb-4 text-center text-black">
-                Summary Report ({format(dateRange.from, "MMM dd, yyyy")} - {format(dateRange.to, "MMM dd, yyyy")})
+                Summary Report ({dateRange.from && dateRange.to ? `${format(dateRange.from, "MMM dd, yyyy")} - ${format(dateRange.to, "MMM dd, yyyy")}` : ''})
             </h3>
           {summaryData.length > 0 ? (
             <div className="space-y-8">
               <div>
-                <h4 className="font-semibold mb-2 text-center text-black">Sales & Profit</h4>
-                <ChartContainer config={{}} className="w-full h-[300px]">
+                <h4 className="font-semibold mb-2 text-center text-base text-black">Sales & Profit</h4>
+                <ChartContainer config={{}} className="w-full h-[250px] sm:h-[300px]">
                     <AreaChart data={summaryData}>
                         <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" tick={{ fill: '#000' }} />
-                        <YAxis tickFormatter={(value) => `BDT ${value/1000}k`} tick={{ fill: '#000' }} />
+                        <XAxis dataKey="month" tick={{ fill: '#000', fontSize: 12 }} />
+                        <YAxis tickFormatter={(value) => `BDT ${value/1000}k`} tick={{ fill: '#000', fontSize: 12 }} />
                         <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
-                        <Legend />
-                        <Area type="monotone" dataKey="totalSales" name="Total Sales" stackId="1" stroke="#8884d8" fill="#8884d8" />
-                        <Area type="monotone" dataKey="totalProfit" name="Total Profit" stackId="1" stroke="#82ca9d" fill="#82ca9d" />
+                        <Legend wrapperStyle={{fontSize: "12px"}}/>
+                        <Area type="monotone" dataKey="totalSales" name="Total Sales" stackId="1" stroke="hsl(var(--chart-1))" fill="hsl(var(--chart-1))" fillOpacity={0.6} />
+                        <Area type="monotone" dataKey="totalProfit" name="Total Profit" stackId="1" stroke="hsl(var(--chart-2))" fill="hsl(var(--chart-2))" fillOpacity={0.6} />
                     </AreaChart>
                 </ChartContainer>
               </div>
 
               <div>
-                <h4 className="font-semibold mb-2 text-center text-black">Items Sold & Expenses</h4>
-                 <ChartContainer config={{}} className="w-full h-[300px]">
+                <h4 className="font-semibold mb-2 text-center text-base text-black">Items Sold & Expenses</h4>
+                 <ChartContainer config={{}} className="w-full h-[250px] sm:h-[300px]">
                     <BarChart data={summaryData}>
                         <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" tick={{ fill: '#000' }} />
-                        <YAxis yAxisId="left" orientation="left" stroke="#ff7300" tickFormatter={(value) => `${value}`} tick={{ fill: '#000' }}/>
-                        <YAxis yAxisId="right" orientation="right" stroke="#387908" tickFormatter={(value) => `BDT ${value/1000}k`} tick={{ fill: '#000' }}/>
+                        <XAxis dataKey="month" tick={{ fill: '#000', fontSize: 12 }} />
+                        <YAxis yAxisId="left" orientation="left" stroke="#ff7300" tickFormatter={(value) => `${value}`} tick={{ fill: '#000', fontSize: 12 }}/>
+                        <YAxis yAxisId="right" orientation="right" stroke="#387908" tickFormatter={(value) => `BDT ${value/1000}k`} tick={{ fill: '#000', fontSize: 12 }}/>
                         <Tooltip content={<ChartTooltipContent formatter={(value, name) => name === 'itemCount' ? value : `BDT ${Number(value).toLocaleString()}`} />} />
-                        <Legend />
+                        <Legend wrapperStyle={{fontSize: "12px"}}/>
                         <Bar yAxisId="left" dataKey="itemCount" name="Items Sold" fill="#ff7300" />
                         <Bar yAxisId="right" dataKey="totalExpenses" name="Expenses" fill="#387908" />
                     </BarChart>

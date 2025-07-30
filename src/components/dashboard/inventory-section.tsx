@@ -96,13 +96,14 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
 
             const newProducts: InventoryItem[] = json.map((row, index) => {
                 const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular price']) || 0;
+                const purchasePrice = parseFloat(row['Purchase Price']) || parseFloat(row['Cost Price']) || 0;
                 
                 return {
                     id: `imported-inv-${Date.now()}-${index}`,
                     name: row['Name'] || row['Product Name'] || '',
                     sku: row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
                     quantity: parseInt(row['Stock'] || row['Quantity'], 10) || 0,
-                    purchasePrice: parseFloat(row['Cost Price']) || 0,
+                    purchasePrice: purchasePrice,
                     sellPrice: sellPrice,
                     imageUrl: row['Images']?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
                     barcode: row['Barcode'] || '',

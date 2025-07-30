@@ -1,3 +1,4 @@
+
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, LineChartIcon, PieChart, ShoppingBag, TrendingUp, TrendingDown, DollarSign, Users, Activity, Banknote, Landmark } from 'lucide-react';
@@ -12,10 +13,10 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
   const stats = useMemo(() => {
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
-    const totalSpend = orders.reduce((sum, order) => sum + order.purchasePrice + order.deliveryCost + order.adsCost, 0);
-    const totalProfit = orders.reduce((sum, order) => sum + order.profit, 0);
-    return { totalOrders, totalRevenue, totalSpend, totalProfit };
-  }, [orders]);
+    const profitFromOrders = orders.reduce((sum, order) => sum + order.profit, 0);
+    const totalProfit = profitFromOrders - totalExpenses;
+    return { totalOrders, totalRevenue, totalProfit };
+  }, [orders, totalExpenses]);
 
   const chartData = useMemo(() => {
     const monthlyProfit: { [key: string]: number } = {};
@@ -65,7 +66,7 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
         </Card>
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Profit</CardTitle>
+            <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
             <TrendingUp className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>

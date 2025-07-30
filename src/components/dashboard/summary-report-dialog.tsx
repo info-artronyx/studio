@@ -28,7 +28,7 @@ type MonthlySummary = {
 };
 
 export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expenses }: SummaryReportDialogProps) {
-  const [dateRange, setDateRange] = useState<{from: Date, to: Date}>({
+  const [dateRange, setDateRange] = useState<{from: Date | undefined, to: Date | undefined}>({
     from: startOfMonth(subMonths(new Date(), 5)),
     to: endOfMonth(new Date()),
   });
@@ -40,12 +40,12 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
     }
     const filteredOrders = orders.filter(order => {
       const orderDate = new Date(order.date);
-      return orderDate >= dateRange.from && orderDate <= dateRange.to;
+      return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
     });
 
     const filteredExpenses = expenses.filter(expense => {
       const expenseDate = new Date(expense.date);
-      return expenseDate >= dateRange.from && expenseDate <= dateRange.to;
+      return expenseDate >= (dateRange.from as Date) && expenseDate <= (dateRange.to as Date);
     });
 
     const monthlyData: { [key: string]: MonthlySummary } = {};
@@ -93,7 +93,7 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
 
   const handleDownloadPdf = async () => {
     const reportElement = reportRef.current;
-    if (!reportElement) return;
+    if (!reportElement || !dateRange.from || !dateRange.to) return;
 
     const canvas = await html2canvas(reportElement, {
       scale: 2,
@@ -152,11 +152,7 @@ export default function SummaryReportDialog({ isOpen, onOpenChange, orders, expe
                 mode="range"
                 defaultMonth={dateRange?.from}
                 selected={dateRange}
-                onSelect={(range) => {
-                    if (range?.from && range?.to) {
-                        setDateRange(range as { from: Date; to: Date; });
-                    }
-                }}
+                onSelect={setDateRange}
                 numberOfMonths={2}
               />
             </PopoverContent>

@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2 } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import * as XLSX from 'xlsx';
+import BarcodePrintDialog from './barcode-print-dialog';
 
 type InventorySectionProps = {
   inventory: InventoryItem[];
@@ -22,6 +23,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [currentRowData, setCurrentRowData] = useState<Partial<InventoryItem> | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
+
 
   const handleAddProduct = () => {
     const quantity = parseInt(newProduct.quantity, 10);
@@ -33,11 +36,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       return;
     }
     const newId = `inv-${Date.now()}`;
+    const barcode = newProduct.barcode || newProduct.sku;
+
     setInventory(prev => [...prev, { 
         id: newId, 
         name: newProduct.name,
         sku: newProduct.sku,
-        barcode: newProduct.barcode,
+        barcode: barcode,
         quantity,
         purchasePrice,
         sellPrice,
@@ -106,7 +111,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     purchasePrice: purchasePrice,
                     sellPrice: sellPrice,
                     imageUrl: row['Images']?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
-                    barcode: row['Barcode'] || '',
+                    barcode: row['Barcode'] || row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
                     websiteUrl: row['Website URL'] || '',
                 };
             }).filter(product => product.name);
@@ -143,6 +148,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -158,7 +164,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 p-4 border rounded-lg">
            <Input placeholder="Product Name" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="lg:col-span-2" />
            <Input placeholder="SKU" value={newProduct.sku} onChange={e => setNewProduct({...newProduct, sku: e.target.value})} />
-           <Input placeholder="Barcode (Optional)" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
+           <Input placeholder="Barcode (auto-generated from SKU)" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
            <Input type="number" placeholder="Quantity" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} />
            <Input type="number" placeholder="Purchase Price" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} />
            <Input type="number" placeholder="Sell Price" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} />
@@ -175,13 +181,12 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
               <TableRow>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product Name</TableHead>
-                <TableHead className="hidden md:table-cell">SKU</TableHead>
-                <TableHead className="hidden lg:table-cell">Barcode</TableHead>
-                <TableHead className="hidden lg:table-cell">Website</TableHead>
+                <TableHead>SKU</TableHead>
+                <TableHead>Barcode</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
                 <TableHead className="text-right">Purchase Price</TableHead>
                 <TableHead className="text-right">Sell Price</TableHead>
-                <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
+                <TableHead className="w-[100px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -189,9 +194,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <TableRow key={item.id}>
                   <TableCell>{renderCell(item, 'imageUrl')}</TableCell>
                   <TableCell className="font-medium">{renderCell(item, 'name')}</TableCell>
-                  <TableCell className="hidden md:table-cell">{renderCell(item, 'sku')}</TableCell>
-                  <TableCell className="hidden lg:table-cell">{renderCell(item, 'barcode')}</TableCell>
-                  <TableCell className="hidden lg:table-cell">{renderCell(item, 'websiteUrl')}</TableCell>
+                  <TableCell>{renderCell(item, 'sku')}</TableCell>
+                  <TableCell>{renderCell(item, 'barcode')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'quantity')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'purchasePrice')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'sellPrice')}</TableCell>
@@ -203,8 +207,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                         </div>
                     ) : (
                         <div className="flex items-center gap-1 justify-end">
-                            <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            <Button variant="ghost" size="icon" title="Print Barcode" onClick={() => setProductToPrint(item)}><Printer className="h-4 w-4 text-blue-600" /></Button>
+                            <Button variant="ghost" size="icon" title="Edit" onClick={() => handleEdit(item)}><Edit className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" title="Delete" onClick={() => handleDelete(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </div>
                     )}
                   </TableCell>
@@ -215,5 +220,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         </div>
       </CardContent>
     </Card>
+    {productToPrint && (
+        <BarcodePrintDialog
+            isOpen={!!productToPrint}
+            onOpenChange={(open) => !open && setProductToPrint(null)}
+            product={productToPrint}
+        />
+    )}
+    </>
   );
 }

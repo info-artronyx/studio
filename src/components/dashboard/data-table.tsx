@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +20,7 @@ import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
+import BarcodeScannerDialog from './barcode-scanner-dialog';
 
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
@@ -60,6 +61,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
     const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
+    const [isScannerOpen, setIsScannerOpen] = useState(false);
 
     const filteredOrders = useMemo(() => {
         if (!searchQuery) {
@@ -184,20 +186,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
 
-    const handleAddItem = () => {
+    const handleAddItem = (product: InventoryItem | null = null) => {
         if (!currentRowData || !currentRowData.items) return;
         const newItem: OrderItem = {
             id: `item-${Date.now()}`,
-            name: '',
+            name: product ? product.name : '',
             quantity: 1,
-            price: 0,
-            purchasePrice: 0,
+            price: product ? product.sellPrice : 0,
+            purchasePrice: product ? product.purchasePrice : 0,
             discount: 0
         };
-        setCurrentRowData(prev => ({
-            ...prev,
-            items: [...(prev?.items || []), newItem]
-        }));
+        
+        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
+        const derivedFields = calculateDerivedFields(updatedData);
+        setCurrentRowData({ ...updatedData, ...derivedFields });
     };
 
     const handleRemoveItem = (itemId: string) => {
@@ -398,6 +400,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         doc.save('orders_summary.pdf');
     };
 
+    const onBarcodeScanned = (barcode: string) => {
+        const product = inventory.find(item => item.barcode === barcode);
+        if (product) {
+            if (editingRowId) {
+                handleAddItem(product);
+                toast({ title: "Product Added", description: `${product.name} added to the current order.` });
+            } else {
+                toast({ variant: 'destructive', title: "No Order Selected", description: "Please add a new order or edit an existing one first." });
+            }
+        } else {
+            toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
+        }
+        setIsScannerOpen(false);
+    };
+
     const renderCell = (order: Order, field: keyof Order) => {
         const isEditing = editingRowId === order.id;
         const value = isEditing && currentRowData ? currentRowData[field] : order[field];
@@ -423,7 +440,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                             </div>
                         ))}
-                        <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                        <div className="flex gap-2">
+                             <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                             <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
+                        </div>
                     </div>
                 )
             }
@@ -577,9 +597,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 border-b pb-4">
-                        <Button onClick={handleAddNew} className="w-full">
+                    <div className="mb-4 border-b pb-4 flex gap-2">
+                        <Button onClick={handleAddNew} className="flex-grow">
                             <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
+                        </Button>
+                         <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order">
+                            <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
                         </Button>
                     </div>
                     <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -676,6 +699,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 onOpenChange={setIsSummaryDialogOpen}
                 orders={orders}
                 expenses={expenses}
+            />
+            <BarcodeScannerDialog 
+                isOpen={isScannerOpen}
+                onOpenChange={setIsScannerOpen}
+                onScan={onBarcodeScanned}
             />
         </>
     );

@@ -17,7 +17,7 @@ type ExpensesSectionProps = {
 const users = ['Admin', 'Shafin', 'Rakib'];
 
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
-  const [newExpense, setNewExpense] = useState({ amount: '', description: '', user: users[0] });
+  const [newExpense, setNewExpense] = useState({ amount: '', description: '', user: 'Admin' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
@@ -29,8 +29,8 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       return;
     }
     const newId = `expense-${Date.now()}`;
-    setExpenses(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, description: newExpense.description, user: newExpense.user }]);
-    setNewExpense({ amount: '', description: '', user: users[0] });
+    setExpenses(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, description: newExpense.description, user: newExpense.user || 'Admin' }]);
+    setNewExpense({ amount: '', description: '', user: 'Admin' });
     toast({ title: 'Success', description: 'Expense added successfully.' });
   };
   
@@ -77,14 +77,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
         }
         if (field === 'user') {
-            return (
-                 <Select value={value as string} onValueChange={val => handleChange('user', val)}>
-                    <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        {users.map(user => <SelectItem key={user} value={user}>{user}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-            )
+            return <Input value={value as string} onChange={(e) => handleChange('user', e.target.value)} className="h-8" />;
         }
     }
 
@@ -115,14 +108,12 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
             className="flex-grow"
           />
-           <Select value={newExpense.user} onValueChange={val => setNewExpense({...newExpense, user: val})}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue placeholder="Select User" />
-              </SelectTrigger>
-              <SelectContent>
-                  {users.map(user => <SelectItem key={user} value={user}>{user}</SelectItem>)}
-              </SelectContent>
-          </Select>
+           <Input
+            placeholder="Who is spending"
+            value={newExpense.user}
+            onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
+            className="w-full sm:w-[180px]"
+          />
           <Button onClick={handleAddExpense} className="w-full sm:w-auto">
             <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
           </Button>

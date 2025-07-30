@@ -101,7 +101,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     id: `imported-inv-${Date.now()}-${index}`,
                     name: row['Name'] || row['Product Name'] || '',
                     sku: row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
-                    quantity: parseInt(row['Stock'], 10) || 0,
+                    quantity: parseInt(row['Stock'] || row['Quantity'], 10) || 0,
                     purchasePrice: parseFloat(row['Cost Price']) || 0,
                     sellPrice: sellPrice,
                     imageUrl: row['Images']?.split(',')[0].trim() || 'https://placehold.co/400x400.png',

@@ -31,7 +31,7 @@ export default function Header({ orders }: { orders: Order[] }) {
     <>
       <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold" prefetch={false}>
+          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
               <ArtronyxVisionIcon className="h-5 w-5" />
             </div>

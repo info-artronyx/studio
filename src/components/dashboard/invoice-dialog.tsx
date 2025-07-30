@@ -11,6 +11,7 @@ import { PlusCircle, Trash2, Mail, Phone, MapPin } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { ArtronyxLogo } from '../icons';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 type InvoiceDialogProps = {
     isOpen: boolean;

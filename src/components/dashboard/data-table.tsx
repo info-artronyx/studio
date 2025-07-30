@@ -43,9 +43,10 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
+    setInventory: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
 };
 
-export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
+export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory, setInventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -100,10 +101,28 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     const handleSave = () => {
         if (!currentRowData || !editingRowId) return;
+
+        const originalOrder = orders.find(o => o.id === editingRowId);
         
         const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
         
         setOrders(prev => prev.map(o => o.id === editingRowId ? finalData : o));
+
+        // Deduct inventory only if it's a new order or being marked delivered
+        if (!originalOrder || (finalData.delivered && !originalOrder.delivered)) {
+            finalData.items.forEach(item => {
+                const quantityToDeduct = item.quantity;
+                setInventory(prevInventory => 
+                    prevInventory.map(invItem => {
+                        if(invItem.name === item.name) {
+                            return {...invItem, quantity: invItem.quantity - quantityToDeduct};
+                        }
+                        return invItem;
+                    })
+                );
+            });
+        }
+        
         setEditingRowId(null);
         setCurrentRowData(null);
         toast({ title: "Success", description: "Order updated successfully." });
@@ -146,6 +165,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
 
     const handleDeliveredChange = (orderId: string, checked: boolean) => {
+        const originalOrder = orders.find(o => o.id === orderId);
+
         setOrders(prevOrders => 
             prevOrders.map(order => {
                 if (order.id === orderId) {
@@ -156,6 +177,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 return order;
             })
         );
+        
+        if (checked && originalOrder && !originalOrder.delivered) {
+            originalOrder.items.forEach(item => {
+                const quantityToDeduct = item.quantity;
+                setInventory(prevInventory => 
+                    prevInventory.map(invItem => {
+                        if(invItem.name === item.name) {
+                            toast({ title: "Inventory Updated", description: `Deducted ${quantityToDeduct} from ${item.name} stock.`});
+                            return {...invItem, quantity: invItem.quantity - quantityToDeduct};
+                        }
+                        return invItem;
+                    })
+                );
+            });
+        }
     };
     
     const handleAddNew = () => {

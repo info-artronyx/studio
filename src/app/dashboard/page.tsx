@@ -51,7 +51,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={cashTransactions} setTransactions={setTransactions} />
+            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
           </TabsContent>
         </Tabs>
       </main>

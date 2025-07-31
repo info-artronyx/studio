@@ -485,7 +485,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const commonInputClass = "h-8";
             if (field === 'items') {
                 return (
-                    <div className="space-y-2 w-[800px]">
+                    <div className="space-y-4 w-[800px]">
+                         <div className="grid grid-cols-12 gap-2 items-end font-medium text-xs text-muted-foreground">
+                            <div className="col-span-4">Product Name</div>
+                            <div className="col-span-1">Qty</div>
+                            <div className="col-span-2">Sell Price</div>
+                            <div className="col-span-2">Purchase Price</div>
+                            <div className="col-span-2">Discount</div>
+                            <div className="col-span-1"></div>
+                        </div>
                         {currentRowData.items?.map((item, index) => (
                              <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                 <div className="col-span-4">
@@ -809,3 +817,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+
+    

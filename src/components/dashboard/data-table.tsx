@@ -496,7 +496,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     />
                                 </div>
                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className={commonInputClass + " col-span-1"} />
-                                <Input type="number" placeholder="Unit Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " col-span-2"} />
+                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " col-span-2"} />
                                 <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className={commonInputClass + " col-span-2"} />
                                 <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className={commonInputClass + " col-span-2"} />
                                 <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -809,3 +809,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+

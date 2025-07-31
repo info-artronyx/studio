@@ -30,18 +30,27 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock'>('all');
 
   const filteredInventory = useMemo(() => {
-    if (!searchQuery) {
-        return inventory;
+    let filtered = inventory;
+
+    if (stockFilter === 'inStock') {
+        filtered = filtered.filter(item => item.quantity > 0);
+    } else if (stockFilter === 'outOfStock') {
+        filtered = filtered.filter(item => item.quantity <= 0);
     }
-    const lowercasedQuery = searchQuery.toLowerCase();
-    return inventory.filter(item =>
-        item.name.toLowerCase().includes(lowercasedQuery) ||
-        item.sku.toLowerCase().includes(lowercasedQuery) ||
-        item.barcode.toLowerCase().includes(lowercasedQuery)
-    );
-  }, [inventory, searchQuery]);
+
+    if (searchQuery) {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        filtered = filtered.filter(item =>
+            item.name.toLowerCase().includes(lowercasedQuery) ||
+            item.sku.toLowerCase().includes(lowercasedQuery) ||
+            item.barcode.toLowerCase().includes(lowercasedQuery)
+        );
+    }
+    return filtered;
+  }, [inventory, searchQuery, stockFilter]);
 
 
   const handleAddProduct = async () => {
@@ -230,8 +239,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
             </Button>
         </div>
-        <div className="mb-4">
-            <div className="relative">
+        <div className="mb-4 flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-grow">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     type="search"
@@ -240,6 +249,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     onChange={e => setSearchQuery(e.target.value)}
                     className="pl-8 w-full"
                 />
+            </div>
+            <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
+                <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
+                <Button variant={stockFilter === 'inStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('inStock')} className="h-8 flex-shrink-0">In Stock</Button>
+                <Button variant={stockFilter === 'outOfStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('outOfStock')} className="h-8 flex-shrink-0">Out of Stock</Button>
             </div>
         </div>
         <div className="overflow-x-auto">

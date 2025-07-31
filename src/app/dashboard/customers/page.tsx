@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, UserPlus, Phone, MapPin, Tag, History, Mail } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
+import * as XLSX from 'xlsx';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,6 +84,23 @@ export default function CustomersPage() {
       setIsEditing({ ...isEditing, [field]: value });
     };
 
+    const handleExportExcel = () => {
+        const dataToExport = customers.map(c => ({
+            Name: c.name,
+            Phone: c.phone,
+            Email: c.email || '',
+            Address: c.address,
+            Tags: (c.tags || []).join(', '),
+            'Order Count': orders.filter(o => o.customerContact === c.phone).length,
+        }));
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
+        XLSX.writeFile(workbook, 'customers.xlsx');
+        toast({ title: 'Export Successful', description: 'Customer data has been exported to Excel.' });
+    };
+
+
     const renderCell = (customer: Customer, field: keyof Customer) => {
         const isCurrentEditing = isEditing?.id === customer.id;
         let value = isCurrentEditing && isEditing ? isEditing[field] : customer[field];
@@ -127,9 +145,15 @@ export default function CustomersPage() {
             </Card>
 
             <Card>
-                <CardHeader>
-                    <CardTitle>Manage Customers</CardTitle>
-                    <CardDescription>View, edit, or remove existing customers.</CardDescription>
+                <CardHeader className="flex flex-row justify-between items-center">
+                    <div>
+                        <CardTitle>Manage Customers</CardTitle>
+                        <CardDescription>View, edit, or remove existing customers.</CardDescription>
+                    </div>
+                    <Button variant="outline" onClick={handleExportExcel}>
+                        <FileSpreadsheet className="mr-2 h-4 w-4" />
+                        Export to Excel
+                    </Button>
                 </CardHeader>
                 <CardContent>
                     <Table>

@@ -1,12 +1,12 @@
 
 
 'use client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarDays } from 'lucide-react';
 import type { Order, SupplierPayment } from '@/types';
 import { useMemo } from 'react';
-import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid } from 'recharts';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
@@ -16,38 +16,37 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
     const profitFromOrders = orders.reduce((sum, order) => sum + order.profit, 0);
-    const totalSupplierPayments = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
-    const totalProfit = profitFromOrders - totalExpenses - totalSupplierPayments;
+    const totalProfit = profitFromOrders - totalExpenses;
     const profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
     return { totalOrders, totalRevenue, totalProfit, profitMargin };
-  }, [orders, totalExpenses, supplierPayments]);
+  }, [orders, totalExpenses]);
 
-  const supplierChartData = useMemo(() => {
-    const supplierProfit: { [key: string]: number } = {};
-    const supplierUnits: { [key: string]: number } = {};
+  const productPerformance = useMemo(() => {
+    const productData: { [key: string]: { quantity: number; profit: number } } = {};
 
     orders.forEach(order => {
-        if(order.supplierName){
-            supplierProfit[order.supplierName] = (supplierProfit[order.supplierName] || 0) + order.profit;
-            supplierUnits[order.supplierName] = (supplierUnits[order.supplierName] || 0) + order.items.reduce((sum, item) => sum + item.quantity, 0);
-        }
+        order.items.forEach(item => {
+            if (!productData[item.name]) {
+                productData[item.name] = { quantity: 0, profit: 0 };
+            }
+            productData[item.name].quantity += item.quantity;
+            // Assuming item-level profit can be derived. If not, we'll approximate.
+            // For simplicity, we'll distribute order profit over items by their price ratio.
+            const itemRevenue = item.price * item.quantity - (item.discount || 0);
+            const orderTotalRevenue = order.sellPrice > 0 ? order.sellPrice : 1;
+            const itemProfitShare = (itemRevenue / orderTotalRevenue) * order.profit;
+            productData[item.name].profit += itemProfitShare;
+        });
     });
     
+    const performanceArray = Object.entries(productData).map(([name, data]) => ({ name, ...data }));
+
     return {
-        profitBySupplier: Object.entries(supplierProfit)
-            .map(([name, value]) => ({ name, value }))
-            .sort((a,b) => b.value - a.value)
-            .slice(0,10),
-        unitsBySupplier: Object.entries(supplierUnits)
-            .map(([name, value]) => ({ name, value }))
-            .sort((a,b) => b.value - a.value)
-            .slice(0, 10),
+        topSellers: [...performanceArray].sort((a,b) => b.quantity - a.quantity).slice(0,10),
+        topProfitMakers: [...performanceArray].sort((a,b) => b.profit - a.profit).slice(0,10),
     };
   }, [orders]);
   
-  const PIE_COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
-  const chartHeight = isMobile ? '250px' : '300px';
-
   const profitCardClass = cn(
     "shadow-lg hover:shadow-xl transition-all duration-300",
     {
@@ -78,7 +77,7 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
         </Card>
         <Card className={profitCardClass}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Net Profit (All Time)</CardTitle>
+            <CardTitle className="text-sm font-medium">Net Profit (Delivered)</CardTitle>
             {profitCardIcon}
           </CardHeader>
           <CardContent>
@@ -127,6 +126,61 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
           </CardContent>
         </Card>
       </div>
+
+      {!isMobile && (
+        <div className="grid gap-6 md:grid-cols-2 mt-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Top 10 Best Selling Products</CardTitle>
+                    <CardDescription>Products with the highest number of units sold.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ChartContainer config={{}} className="w-full h-[350px]">
+                        <RechartsBarChart data={productPerformance.topSellers} layout="vertical" margin={{ left: 20, right: 20 }}>
+                            <CartesianGrid horizontal={false} />
+                            <XAxis type="number" dataKey="quantity" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                            <Tooltip
+                                cursor={{ fill: 'hsl(var(--muted))' }}
+                                contentStyle={{
+                                    backgroundColor: 'hsl(var(--background))',
+                                    border: '1px solid hsl(var(--border))',
+                                    borderRadius: 'var(--radius)',
+                                }}
+                                content={<ChartTooltipContent hideLabel />} 
+                            />
+                            <Bar dataKey="quantity" name="Units Sold" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} barSize={20} />
+                        </RechartsBarChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Top 10 Most Profitable Products</CardTitle>
+                    <CardDescription>Products generating the most profit.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <ChartContainer config={{}} className="w-full h-[350px]">
+                        <RechartsBarChart data={productPerformance.topProfitMakers} layout="vertical" margin={{ left: 20, right: 20 }}>
+                            <CartesianGrid horizontal={false} />
+                            <XAxis type="number" dataKey="profit" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${Number(value)/1000}k`} />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                            <Tooltip
+                                cursor={{ fill: 'hsl(var(--muted))' }}
+                                contentStyle={{
+                                    backgroundColor: 'hsl(var(--background))',
+                                    border: '1px solid hsl(var(--border))',
+                                    borderRadius: 'var(--radius)',
+                                }}
+                                content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
+                            />
+                            <Bar dataKey="profit" name="Profit" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} barSize={20} />
+                        </RechartsBarChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+        </div>
+      )}
     </>
   );
 }

@@ -13,9 +13,6 @@ import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays, format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { AlertCircle } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 
 // This would come from your authentication context in a real app
@@ -53,7 +50,6 @@ export default function DashboardPage() {
     return () => unsubscribes.forEach(unsub => unsub());
   }, []);
   
-  const lowStockItems = useMemo(() => inventory.filter(item => item.quantity < 5), [inventory]);
 
   const todaysSales = useMemo(() => {
       const today = format(new Date(), 'yyyy-MM-dd');
@@ -80,18 +76,16 @@ export default function DashboardPage() {
   }, [filteredData.orders]);
 
   const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const totalSupplierPayments = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
   
   const cashBalance = useMemo(() => {
-      let balance = 0;
-      cashTransactions.forEach(t => {
-          if (t.type === 'reserve') {
-              balance += t.amount;
-          } else if (t.type === 'withdraw' || t.type === 'supplier_payment') {
-              balance -= t.amount;
-          }
-      });
-      return balance;
+    return cashTransactions.reduce((balance, t) => {
+        if (t.type === 'reserve') {
+            return balance + t.amount;
+        } else if (t.type === 'withdraw' || t.type === 'supplier_payment') {
+            return balance - t.amount;
+        }
+        return balance;
+    }, 0);
   }, [cashTransactions]);
   
   if(loading) {
@@ -118,38 +112,6 @@ export default function DashboardPage() {
             />
         )}
         
-        {lowStockItems.length > 0 && (
-            <Card className="border-yellow-400 border-2">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-yellow-600">
-                        <AlertCircle />
-                        Low Stock Alerts
-                    </CardTitle>
-                    <CardDescription>The following items are running low on stock. Consider reordering soon.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Product</TableHead>
-                                <TableHead>SKU</TableHead>
-                                <TableHead className="text-right">Remaining Quantity</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {lowStockItems.map(item => (
-                                <TableRow key={item.id}>
-                                    <TableCell className="font-medium">{item.name}</TableCell>
-                                    <TableCell>{item.sku}</TableCell>
-                                    <TableCell className="text-right font-bold text-yellow-700">{item.quantity}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        )}
-
         <Tabs defaultValue="orders">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="orders">Orders</TabsTrigger>

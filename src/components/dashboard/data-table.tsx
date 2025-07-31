@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -23,7 +23,7 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 
@@ -135,16 +135,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setCurrentRowData(null);
     };
     
-    const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order) => {
+    const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
     
-        if (oldStatus === newStatus) return;
+        if (oldStatus === newStatus) return false;
     
-        const batch = writeBatch(db);
         let inventoryNeedsUpdate = false;
         
-        // If status changes TO Returned, add stock back.
         if (newStatus === 'Returned' && oldStatus !== 'Returned') {
              newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
@@ -156,7 +154,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 }
             });
         } 
-        // If status changes FROM Returned, remove stock again.
         else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
              newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
@@ -168,10 +165,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 }
             });
         }
+        return inventoryNeedsUpdate;
+    };
     
-        if(inventoryNeedsUpdate) {
-            await batch.commit();
-            toast({ title: "Inventory Updated", description: "Stock levels adjusted based on new delivery status." });
+    const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
+        const oldStatus = oldOrder.deliveryStatus;
+        const newStatus = newOrder.deliveryStatus;
+
+        if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: newOrder.sellPrice,
+                type: 'reserve',
+                memo: `Revenue from Order ID: ${newOrder.orderId}`,
+                orderId: newOrder.id,
+            };
+            const cashRef = doc(collection(db, 'cashTransactions'));
+            batch.set(cashRef, cashTransactionData);
+        } else if (oldStatus === 'Delivered' && newStatus !== 'Delivered') {
+            const q = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id), where("type", "==", "reserve"));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach(doc => {
+                batch.delete(doc.ref);
+            });
         }
     };
 
@@ -183,11 +199,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
         
-        await updateInventoryForStatusChange(originalOrder, finalData);
+        const batch = writeBatch(db);
+
+        const inventoryUpdated = await updateInventoryForStatusChange(originalOrder, finalData, batch);
+        if(inventoryUpdated) {
+            toast({ title: "Inventory Updated", description: "Stock levels adjusted based on new delivery status." });
+        }
+        
+        await updateCashFlowForStatusChange(originalOrder, finalData, batch);
         
         const { id, ...dataToSave } = finalData;
-        await setDoc(doc(db, "orders", id), dataToSave);
+        batch.set(doc(db, "orders", id), dataToSave);
         
+        await batch.commit();
+
         setEditingRowId(null);
         setCurrentRowData(null);
         toast({ title: "Success", description: "Order updated successfully." });
@@ -304,7 +329,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
              if (order) {
                  let valueToApply: any = bulkEditValue;
                  if (bulkEditField === 'deliveryStatus') {
-                    await updateInventoryForStatusChange(order, { ...order, deliveryStatus: valueToApply });
+                    const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
+                    await updateInventoryForStatusChange(order, updatedOrderForStatus, batch);
+                    await updateCashFlowForStatusChange(order, updatedOrderForStatus, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }

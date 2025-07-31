@@ -50,6 +50,7 @@ export type CashTransaction = {
   type: 'reserve' | 'withdraw' | 'supplier_payment';
   memo: string;
   supplierId?: string;
+  orderId?: string;
 };
 
 export type InventoryItem = {

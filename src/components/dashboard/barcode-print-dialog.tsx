@@ -136,7 +136,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md w-full">
         <DialogHeader>
           <DialogTitle>Print Barcodes for {product.name}</DialogTitle>
           <DialogDescription>
@@ -171,7 +171,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
         
         <DialogFooter className="flex-col sm:flex-row gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <div className="flex w-full sm:w-auto sm:justify-end gap-2">
+          <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
             <Button onClick={handleDownload} variant="secondary">
               <Download className="mr-2 h-4 w-4" /> Download
             </Button>

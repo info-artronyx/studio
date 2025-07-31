@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet';
@@ -73,7 +74,7 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
   )
 
   const ActionButton = () => (
-      <Button onClick={handleGenerate} disabled={isLoading} className="w-full sm:w-36">
+      <Button onClick={handleGenerate} disabled={isLoading} className="w-full sm:w-auto">
         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {isLoading ? 'Generating...' : 'Generate Insights'}
       </Button>
@@ -93,7 +94,7 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
   
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent className="sm:max-w-lg w-[90vw]">
+      <SheetContent className="sm:max-w-lg w-full sm:w-[90vw]">
         <SheetHeader>
           <SheetTitle>Smart Insights Generator</SheetTitle>
           <SheetDescription>

@@ -130,5 +130,3 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
     </>
   );
 }
-
-  

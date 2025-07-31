@@ -486,8 +486,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const commonInputClass = "h-8";
             if (field === 'items') {
                 return (
-                    <div className="space-y-4 w-[800px]">
-                         <div className="grid grid-cols-12 gap-2 items-end font-medium text-xs text-muted-foreground">
+                    <div className="space-y-4 w-full min-w-[600px] sm:min-w-[800px]">
+                         <div className="hidden sm:grid grid-cols-12 gap-2 items-end font-medium text-xs text-muted-foreground">
                             <div className="col-span-4">Product Name</div>
                             <div className="col-span-1">Qty</div>
                             <div className="col-span-2">Sell Price</div>
@@ -496,22 +496,22 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <div className="col-span-1"></div>
                         </div>
                         {currentRowData.items?.map((item, index) => (
-                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                <div className="col-span-4">
+                             <div key={item.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                <div className="sm:col-span-4 col-span-1">
                                     <ProductSearchCombobox 
                                         inventory={inventory}
                                         onSelect={(product) => handleProductSelect(item.id, product)}
                                         value={item.name || ''}
                                     />
                                 </div>
-                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className={commonInputClass + " col-span-1"} />
-                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " col-span-2"} />
-                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className={commonInputClass + " col-span-2"} />
-                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className={commonInputClass + " col-span-2"} />
-                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className={commonInputClass + " sm:col-span-1"} />
+                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
+                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
+                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
+                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="sm:col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                             </div>
                         ))}
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                              <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
                              <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
                         </div>
@@ -665,17 +665,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <CardTitle>Unified Dashboard</CardTitle>
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                             <div className="flex items-center gap-2 flex-grow">
                                 <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
-                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap"><FileUp className="mr-2 h-4 w-4" />Import</Button>
+                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap flex-shrink-0"><FileUp className="mr-2 h-4 w-4" />Import</Button>
                             </div>
 
                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
                             
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="outline" className="whitespace-nowrap">
+                                    <Button variant="outline" className="whitespace-nowrap w-full">
                                         Actions <ChevronDown className="ml-2 h-4 w-4" />
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -699,7 +699,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 border-b pb-4 flex gap-2">
+                    <div className="mb-4 border-b pb-4 flex flex-col sm:flex-row gap-2">
                         <Button onClick={handleAddNew} className="flex-grow">
                             <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
                         </Button>
@@ -750,7 +750,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         </div>
                     </div>
                     <div className="overflow-x-auto">
-                        <Table className="min-w-[1800px]">
+                        <Table className="min-w-max">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead padding="checkbox">
@@ -760,7 +760,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap" style={{ minWidth: h.minWidth }}>{h.label}</TableHead>)}
+                                    {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap" style={{ minWidth: h.minWidth }}>
+                                        <div className="flex items-center gap-2">
+                                            {h.icon && <h.icon className="h-4 w-4" />}
+                                            {h.label}
+                                        </div>
+                                    </TableHead>)}
                                     <TableHead><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
                             </TableHeader>

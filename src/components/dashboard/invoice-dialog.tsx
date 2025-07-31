@@ -154,7 +154,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl font-body p-0 border-0 w-screen sm:w-auto h-screen sm:h-auto flex flex-col items-center justify-start sm:justify-center bg-gray-200 overflow-y-auto">
-                <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] sm:scale-75 md:scale-90 lg:scale-100">
+                <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100">
                     <div className="flex justify-between items-start mb-8">
                         <div>
                            <h1 className="text-4xl font-bold text-gray-900">INVOICE</h1>
@@ -249,9 +249,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
                     </div>
                 </div>
-                <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full sticky bottom-0 flex-col sm:flex-row gap-2">
+                <DialogFooter className="no-print sm:justify-end px-4 sm:px-8 py-4 bg-gray-200 w-full sticky bottom-0 flex-col sm:flex-row gap-2">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-                     <div className="flex w-full sm:w-auto sm:justify-end gap-2">
+                     <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
                         <Button onClick={handleDownload} variant="secondary">
                            <Download className="mr-2 h-4 w-4" /> Download
                         </Button>

@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useRef, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -225,7 +226,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     <Input id="websiteUrl" placeholder="https://artronyx.com/product/..." value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} />
                 </div>
             </div>
-           <Button onClick={handleAddProduct} className="w-full">
+           <Button onClick={handleAddProduct} className="w-full sm:w-auto">
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
             </Button>
         </div>

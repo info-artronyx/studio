@@ -10,7 +10,7 @@ const firebaseConfig = {
   projectId: "artronyx-vision",
   storageBucket: "artronyx-vision.firebasestorage.app",
   messagingSenderId: "317244014855",
-  appId: "1:317244014855:web:dd554ef22f34a88a2d85a2",
+  appId: "1:317244014855:web:3f7f6f20492d66c42d85a2",
   measurementId: ""
 };
 
@@ -23,6 +23,3 @@ const db = getFirestore(app);
 let analytics;
 if (typeof window !== 'undefined') {
   analytics = getAnalytics(app);
-}
-
-export { app, auth, db, analytics };

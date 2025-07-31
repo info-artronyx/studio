@@ -15,6 +15,8 @@ import BarcodePrintDialog from './barcode-print-dialog';
 import { Label } from '../ui/label';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { Checkbox } from '../ui/checkbox';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
 type InventorySectionProps = {
@@ -31,6 +33,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock'>('all');
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   const filteredInventory = useMemo(() => {
     let filtered = inventory;
@@ -52,6 +55,23 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     return filtered;
   }, [inventory, searchQuery, stockFilter]);
 
+  const isAllSelected = useMemo(() => filteredInventory.length > 0 && selectedRows.length === filteredInventory.length, [filteredInventory, selectedRows]);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+        setSelectedRows(filteredInventory.map(o => o.id));
+    } else {
+        setSelectedRows([]);
+    }
+  };
+
+  const handleRowSelect = (id: string, checked: boolean) => {
+      if (checked) {
+          setSelectedRows(prev => [...prev, id]);
+      } else {
+          setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+      }
+  };
 
   const handleAddProduct = async () => {
     const quantity = parseInt(newProduct.quantity, 10);
@@ -84,6 +104,16 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const handleDelete = async (id: string) => {
     await deleteDoc(doc(db, "inventory", id));
     toast({ variant: 'destructive', title: "Deleted", description: "Product has been removed from inventory." });
+  };
+  
+  const handleBulkDelete = async () => {
+      const batch = writeBatch(db);
+      selectedRows.forEach(id => {
+          batch.delete(doc(db, "inventory", id));
+      });
+      await batch.commit();
+      setSelectedRows([]);
+      toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} products have been removed.` });
   };
 
   const handleEdit = (item: InventoryItem) => {
@@ -239,27 +269,63 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
             </Button>
         </div>
-        <div className="mb-4 flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-grow">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                    type="search"
-                    placeholder="Search by product name, SKU, or barcode..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="pl-8 w-full"
-                />
+        <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-center gap-4 flex-grow">
+                <div className="relative flex-grow w-full sm:w-auto">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder="Search by product name, SKU, or barcode..."
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        className="pl-8 w-full"
+                    />
+                </div>
+                <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
+                    <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
+                    <Button variant={stockFilter === 'inStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('inStock')} className="h-8 flex-shrink-0">In Stock</Button>
+                    <Button variant={stockFilter === 'outOfStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('outOfStock')} className="h-8 flex-shrink-0">Out of Stock</Button>
+                </div>
             </div>
-            <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
-                <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
-                <Button variant={stockFilter === 'inStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('inStock')} className="h-8 flex-shrink-0">In Stock</Button>
-                <Button variant={stockFilter === 'outOfStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('outOfStock')} className="h-8 flex-shrink-0">Out of Stock</Button>
-            </div>
+
+            {selectedRows.length > 0 && (
+                <div className="flex items-center gap-2">
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="sm">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete ({selectedRows.length})
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete {selectedRows.length} product(s).
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
+                                    Yes, delete
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </div>
+            )}
         </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
+                 <TableHead padding="checkbox">
+                    <Checkbox
+                        checked={isAllSelected}
+                        onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                        aria-label="Select all"
+                    />
+                </TableHead>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product Name</TableHead>
                 <TableHead>SKU</TableHead>
@@ -272,7 +338,14 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             </TableHeader>
             <TableBody>
               {filteredInventory.map((item) => (
-                <TableRow key={item.id}>
+                <TableRow key={item.id} data-state={selectedRows.includes(item.id) ? 'selected' : ''}>
+                  <TableCell padding="checkbox">
+                        <Checkbox
+                            checked={selectedRows.includes(item.id)}
+                            onCheckedChange={(checked) => handleRowSelect(item.id, Boolean(checked))}
+                            aria-label="Select row"
+                        />
+                    </TableCell>
                   <TableCell>{renderCell(item, 'imageUrl')}</TableCell>
                   <TableCell className="font-medium">{renderCell(item, 'name')}</TableCell>
                   <TableCell>{renderCell(item, 'sku')}</TableCell>

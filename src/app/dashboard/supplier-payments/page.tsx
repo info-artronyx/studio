@@ -27,6 +27,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 
 export default function SupplierPaymentsPage() {
@@ -35,6 +36,7 @@ export default function SupplierPaymentsPage() {
     const [payments, setPayments] = useState<SupplierPayment[]>([]);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
+    const isMobile = useIsMobile();
 
     const [newPayment, setNewPayment] = useState({
         supplierId: '',
@@ -290,37 +292,39 @@ export default function SupplierPaymentsPage() {
                         </Button>
                     </CardContent>
                 </Card>
-                 <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                           <AlertCircle className="h-5 w-5 text-destructive"/>
-                           Top Supplier Dues
-                        </CardTitle>
-                        <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ChartContainer config={{
-                            balance: {
-                                label: "Balance",
-                                color: "hsl(var(--destructive))",
-                            },
-                        }} className="w-full h-[300px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
-                                    <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                                    <ChartTooltip
-                                        cursor={{ fill: 'hsl(var(--muted))' }}
-                                        content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
-                                    />
-                                    <Legend />
-                                    <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-                                </RechartsBarChart>
-                            </ResponsiveContainer>
-                        </ChartContainer>
-                    </CardContent>
-                </Card>
+                 {!isMobile && (
+                    <Card className="lg:col-span-2">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                               <AlertCircle className="h-5 w-5 text-destructive"/>
+                               Top Supplier Dues
+                            </CardTitle>
+                            <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <ChartContainer config={{
+                                balance: {
+                                    label: "Balance",
+                                    color: "hsl(var(--destructive))",
+                                },
+                            }} className="w-full h-[300px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                        <CartesianGrid vertical={false} />
+                                        <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
+                                        <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                                        <ChartTooltip
+                                            cursor={{ fill: 'hsl(var(--muted))' }}
+                                            content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
+                                        />
+                                        <Legend />
+                                        <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                                    </RechartsBarChart>
+                                </ResponsiveContainer>
+                            </ChartContainer>
+                        </CardContent>
+                    </Card>
+                 )}
             </div>
             
             <Card>

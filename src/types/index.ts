@@ -56,3 +56,13 @@ export type InventoryItem = {
   imageUrl?: string;
   websiteUrl?: string;
 };
+
+export type UserRole = 'Admin' | 'Moderator';
+
+export type User = {
+    id: string;
+    name: string;
+    email: string;
+    role: UserRole;
+    avatarUrl?: string;
+};

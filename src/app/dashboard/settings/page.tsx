@@ -1,0 +1,183 @@
+'use client';
+import { useState } from 'react';
+import type { User, UserRole } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { MoreHorizontal, Trash2, Edit, PlusCircle, UserPlus, Send } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
+const initialUsers: User[] = [
+    { id: 'user-1', name: 'Admin', email: 'admin@artronyx.com', role: 'Admin', avatarUrl: 'https://placehold.co/32x32' },
+    { id: 'user-2', name: 'Shafin', email: 'shafin@example.com', role: 'Moderator', avatarUrl: 'https://placehold.co/32x32' },
+    { id: 'user-3', name: 'Rakib', email: 'rakib@example.com', role: 'Moderator', avatarUrl: 'https://placehold.co/32x32' },
+];
+
+export default function SettingsPage() {
+    const [users, setUsers] = useState<User[]>(initialUsers);
+    const [isEditing, setIsEditing] = useState<User | null>(null);
+    const [newUserEmail, setNewUserEmail] = useState('');
+    const [newUserRole, setNewUserRole] = useState<UserRole>('Moderator');
+    const { toast } = useToast();
+
+    const handleInviteUser = () => {
+        if (!newUserEmail) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter an email address to send an invitation.' });
+            return;
+        }
+        // In a real app, this would trigger a backend function to send an email invitation.
+        toast({ title: 'Invitation Sent', description: `An invitation has been sent to ${newUserEmail} for the role of ${newUserRole}.`});
+        setNewUserEmail('');
+        setNewUserRole('Moderator');
+    };
+
+    const handleUpdateRole = (userId: string, newRole: UserRole) => {
+        setUsers(users.map(user => user.id === userId ? { ...user, role: newRole } : user));
+        toast({ title: 'Role Updated', description: `User role has been successfully updated to ${newRole}.` });
+        setIsEditing(null);
+    };
+
+    const handleRemoveUser = (userId: string) => {
+        setUsers(users.filter(user => user.id !== userId));
+        toast({ variant: 'destructive', title: 'User Removed', description: 'The user has been removed from the system.' });
+    };
+
+    return (
+        <div className="flex-1 space-y-4 p-4 sm:p-8 pt-6">
+             <div className="flex items-center justify-between space-y-2">
+                <h2 className="text-3xl font-bold tracking-tight">User Management</h2>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Invite New User</CardTitle>
+                    <CardDescription>Send an invitation to a new user to join the platform.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                        <Input
+                            type="email"
+                            placeholder="user@example.com"
+                            value={newUserEmail}
+                            onChange={(e) => setNewUserEmail(e.target.value)}
+                            className="flex-grow"
+                        />
+                        <Select value={newUserRole} onValueChange={(role) => setNewUserRole(role as UserRole)}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Admin">Admin</SelectItem>
+                                <SelectItem value="Moderator">Moderator</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Button onClick={handleInviteUser} className="w-full sm:w-auto">
+                            <Send className="mr-2 h-4 w-4" /> Send Invitation
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Manage Users</CardTitle>
+                    <CardDescription>Edit roles or remove existing users from the system.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>User</TableHead>
+                                <TableHead>Email</TableHead>
+                                <TableHead>Role</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.map((user) => (
+                                <TableRow key={user.id}>
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <Avatar>
+                                                <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="avatar user"/>
+                                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <span className="font-medium">{user.name}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell>
+                                        {isEditing?.id === user.id ? (
+                                            <Select defaultValue={user.role} onValueChange={(role) => handleUpdateRole(user.id, role as UserRole)}>
+                                                <SelectTrigger className="w-[180px]">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="Admin">Admin</SelectItem>
+                                                    <SelectItem value="Moderator">Moderator</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : (
+                                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.role === 'Admin' ? 'bg-primary/20 text-primary' : 'bg-muted-foreground/20 text-muted-foreground'}`}>{user.role}</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                         <AlertDialog>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Open menu</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => setIsEditing(user)}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Edit Role
+                                                    </DropdownMenuItem>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove User
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This action cannot be undone. This will permanently remove the user from the system.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleRemoveUser(user.id)} className="bg-destructive hover:bg-destructive/90">
+                                                        Yes, remove user
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem } from '@/types';
+import { useState, useMemo } from 'react';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole } from '@/types';
 import { initialOrders, initialExpenses, initialCashTransactions, initialInventory } from '@/lib/data';
 
 import Header from '@/components/dashboard/header';
@@ -10,6 +10,10 @@ import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { subDays } from 'date-fns';
+
+// This would come from your authentication context in a real app
+const MOCK_USER_ROLE: UserRole = 'Admin'; 
 
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
@@ -18,14 +22,29 @@ export default function DashboardPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
-  const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const cashBalance = cashTransactions.reduce((balance, t) => balance + (t.type === 'reserve' ? t.amount : -t.amount), 0);
+  const filteredData = useMemo(() => {
+    if (MOCK_USER_ROLE === 'Moderator') {
+      const fifteenDaysAgo = subDays(new Date(), 15);
+      return {
+        orders: orders.filter(o => new Date(o.date) >= fifteenDaysAgo),
+        expenses: expenses.filter(e => new Date(e.date) >= fifteenDaysAgo),
+        cashTransactions: cashTransactions.filter(t => new Date(t.date) >= fifteenDaysAgo),
+      };
+    }
+    return { orders, expenses, cashTransactions };
+  }, [orders, expenses, cashTransactions]);
+
+
+  const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const cashBalance = filteredData.cashTransactions.reduce((balance, t) => balance + (t.type === 'reserve' ? t.amount : -t.amount), 0);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <Header orders={orders} />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        <AnalyticsSection orders={orders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
+        {MOCK_USER_ROLE === 'Admin' && (
+           <AnalyticsSection orders={filteredData.orders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
+        )}
 
         <Tabs defaultValue="orders">
           <TabsList className="grid w-full grid-cols-4">
@@ -36,11 +55,11 @@ export default function DashboardPage() {
           </TabsList>
           <TabsContent value="orders">
             <DataTable
-              orders={orders}
+              orders={filteredData.orders}
               setOrders={setOrders}
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
-              expenses={expenses}
+              expenses={filteredData.expenses}
               inventory={inventory}
               setInventory={setInventory}
             />
@@ -49,10 +68,10 @@ export default function DashboardPage() {
             <InventorySection inventory={inventory} setInventory={setInventory} />
           </TabsContent>
           <TabsContent value="expenses">
-            <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
+            <ExpensesSection expenses={filteredData.expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setCashTransactions} />
           </TabsContent>
         </Tabs>
       </main>

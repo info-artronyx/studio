@@ -23,14 +23,18 @@ const Barcode = ({ value }: { value: string }) => {
 
   useEffect(() => {
     if (ref.current) {
-      jsbarcode(ref.current, value, {
-        format: 'CODE128',
-        displayValue: true,
-        fontSize: 14,
-        width: 1.5,
-        height: 50,
-        margin: 10,
-      });
+      try {
+        jsbarcode(ref.current, value, {
+          format: 'CODE128',
+          displayValue: true,
+          fontSize: 14,
+          width: 1.5,
+          height: 50,
+          margin: 10,
+        });
+      } catch (e) {
+        console.error("JsBarcode error:", e);
+      }
     }
   }, [value]);
 
@@ -46,27 +50,39 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
       const sheet = printRef.current;
       if (!sheet) return null;
 
-      const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff' });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
-      const ratio = canvasWidth / canvasHeight;
-      let imgWidth = pdfWidth - 20; // with margin
-      let imgHeight = imgWidth / ratio;
-      
-      if (imgHeight > pdfHeight - 20) {
-        imgHeight = pdfHeight - 20;
-        imgWidth = imgHeight * ratio;
+      try {
+        const canvas = await html2canvas(sheet, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
+        const imgData = canvas.toDataURL('image/png');
+        
+        if (!imgData || imgData === 'data:,') {
+             toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'Could not capture barcode content as an image.' });
+             return null;
+        }
+
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / canvasHeight;
+        let imgWidth = pdfWidth - 20; // with margin
+        let imgHeight = imgWidth / ratio;
+        
+        if (imgHeight > pdfHeight - 20) {
+          imgHeight = pdfHeight - 20;
+          imgWidth = imgHeight * ratio;
+        }
+
+        const x = (pdfWidth - imgWidth) / 2;
+        const y = 10;
+
+        pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST');
+        return pdf.output('blob');
+      } catch(error) {
+        console.error("PDF generation failed", error);
+        toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'An unexpected error occurred while creating the PDF.' });
+        return null;
       }
-
-      const x = (pdfWidth - imgWidth) / 2;
-      const y = 10;
-
-      pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
-      return pdf.output('blob');
   };
 
   const handlePrint = async () => {
@@ -79,10 +95,16 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
       document.body.appendChild(iframe);
       iframe.onload = () => {
         setTimeout(() => {
-          iframe.contentWindow?.print();
-          document.body.removeChild(iframe);
-          URL.revokeObjectURL(url);
-        }, 1);
+          try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+          } catch(e) {
+             toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog.' });
+          } finally {
+            document.body.removeChild(iframe);
+            URL.revokeObjectURL(url);
+          }
+        }, 100);
       };
     } else {
         toast({ variant: 'destructive', title: 'Print Error', description: 'Could not generate print content.' });
@@ -115,7 +137,10 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                   });
               } catch (error) {
                   console.error('Error sharing:', error);
-                  toast({ variant: 'destructive', title: 'Share Error', description: 'Could not share the file.' });
+                  // Do not show toast for user-cancelled share action
+                  if ( (error as DOMException).name !== 'AbortError') {
+                    toast({ variant: 'destructive', title: 'Share Error', description: 'Could not share the file.' });
+                  }
               }
           } else {
               toast({ variant: 'destructive', title: 'Not Supported', description: 'Web Share API is not supported in your browser for files.' });
@@ -148,11 +173,11 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
             />
         </div>
 
-        <div className="hidden">
-             <div ref={printRef} style={{ padding: '10px', backgroundColor: 'white' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+        <div className="fixed -left-[9999px] top-0">
+             <div ref={printRef} style={{ padding: '20px', backgroundColor: 'white' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
                     {Array.from({ length: quantity }).map((_, i) => (
-                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '8px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif' }}>
+                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif', background: 'white' }}>
                             <p style={{ fontSize: '10px', fontWeight: 600, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: '4px' }}>{product.name}</p>
                             <p style={{ fontSize: '10px', fontFamily: 'monospace', color: '#555', marginBottom: '4px' }}>SKU: {product.sku}</p>
                             <Barcode value={product.barcode} />
@@ -183,4 +208,3 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
     </Dialog>
   );
 }
-

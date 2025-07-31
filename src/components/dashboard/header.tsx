@@ -25,7 +25,7 @@ import {
   DrawerDescription,
 } from "@/components/ui/drawer"
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Sheet, SheetTrigger, SheetContent } from '../ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 
@@ -53,6 +53,10 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="sm:max-w-xs">
+              <SheetHeader className="sr-only">
+                  <SheetTitle>Navigation Menu</SheetTitle>
+                  <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
+              </SheetHeader>
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"

@@ -464,6 +464,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             default: return 'bg-gray-100 text-gray-800';
         }
     };
+    
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        switch (status) {
+            case 'Delivered': return 'bg-green-600 text-white hover:bg-green-700';
+            case 'Processing': return 'bg-blue-600 text-white hover:bg-blue-700';
+            case 'Cancelled': return 'bg-red-600 text-white hover:bg-red-700';
+            case 'Returned': return 'bg-yellow-500 text-white hover:bg-yellow-600';
+            default: return 'bg-primary text-primary-foreground';
+        }
+    };
 
 
     const renderCell = (order: Order, field: keyof Order) => {
@@ -698,11 +709,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 />
                             </div>
                             <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
-                                <Button variant={statusFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('all')} className="h-8 flex-shrink-0">All</Button>
-                                <Button variant={statusFilter === 'Processing' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Processing')} className="h-8 flex-shrink-0">Processing</Button>
-                                <Button variant={statusFilter === 'Delivered' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Delivered')} className="h-8 flex-shrink-0">Delivered</Button>
-                                <Button variant={statusFilter === 'Returned' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Returned')} className="h-8 flex-shrink-0">Returned</Button>
-                                <Button variant={statusFilter === 'Cancelled' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Cancelled')} className="h-8 flex-shrink-0">Cancelled</Button>
+                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>All</Button>
+                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}>Processing</Button>
+                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}>Delivered</Button>
+                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}>Returned</Button>
+                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}>Cancelled</Button>
                             </div>
                         </div>
 
@@ -798,5 +809,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
-
-    

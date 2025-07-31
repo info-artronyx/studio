@@ -2,29 +2,21 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // By default, require users to be authenticated.
+    // Allow read/write access to all documents for any signed-in user.
+    // This is a common starting point for development.
+    // For production, you should implement more granular rules.
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
 
-    // Secure collections based on user roles
-    match /users/{userId} {
-      allow read, write: if request.auth.uid == userId;
-    }
+    // Example of more specific rules:
+    // match /users/{userId} {
+    //   allow read, write: if request.auth != null && request.auth.uid == userId;
+    // }
 
-    // Admins can read/write all orders, inventory, expenses, and cash transactions.
-    // Moderators can also read/write, but your application logic should enforce time-based restrictions.
-    match /orders/{orderId} {
-      allow read, write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Moderator'];
-    }
-    match /inventory/{itemId} {
-       allow read, write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Moderator'];
-    }
-    match /expenses/{expenseId} {
-       allow read, write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Moderator'];
-    }
-     match /cashTransactions/{transactionId} {
-       allow read, write: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Moderator'];
-    }
+    // match /orders/{orderId} {
+    //    allow read, create: if request.auth != null;
+    //    allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    // }
   }
 }

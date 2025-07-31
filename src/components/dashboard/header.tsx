@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArtronyxVisionIcon } from '@/components/icons';
-import { BrainCircuit, Menu } from 'lucide-react';
+import { BrainCircuit, Menu, type LucideIcon } from 'lucide-react';
 import type { Order } from '@/types';
 import InsightsDrawer from './insights-drawer';
 import { useState } from 'react';
@@ -29,19 +29,18 @@ import { Sheet, SheetTrigger, SheetContent } from '../ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+};
 
-export default function Header({ orders }: { orders: Order[] }) {
+export default function Header({ orders, navItems, settingsNav }: { orders: Order[], navItems: NavItem[], settingsNav: NavItem }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
   const pathname = usePathname();
 
-  const navItems = [
-    { href: '/dashboard', label: 'Dashboard' },
-    { href: '/dashboard/customers', label: 'Customers' },
-    { href: '/dashboard/profit-tracker', label: 'Profit Tracker' },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Payments' },
-    { href: '/dashboard/settings', label: 'Settings' },
-  ];
+  const allNavItems = [...navItems, settingsNav];
   
   return (
     <>
@@ -62,7 +61,7 @@ export default function Header({ orders }: { orders: Order[] }) {
                   <ArtronyxVisionIcon className="h-5 w-5 transition-all group-hover:scale-110" />
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
-                {navItems.map(item => (
+                {allNavItems.map(item => (
                   <Link
                     key={item.label}
                     href={item.href}
@@ -70,6 +69,7 @@ export default function Header({ orders }: { orders: Order[] }) {
                       "text-foreground": pathname === item.href
                     })}
                   >
+                    <item.icon className="h-5 w-5" />
                     {item.label}
                   </Link>
                 ))}

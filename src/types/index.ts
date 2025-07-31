@@ -25,11 +25,14 @@ export type Order = {
   customerContact: string;
   customerName: string;
   customerAddress: string;
+  customerId?: string;
   adsCost: number;
   codCharge: number;
   profit: number;
   profitRatio: number;
   otherExpenses?: number;
+  notes?: string;
+  courierInfo?: string;
 };
 
 export type Expense = {
@@ -76,4 +79,15 @@ export type Supplier = {
   contactNumber?: string;
   address?: string;
   whatsappLink?: string;
+  sourceType?: 'Local' | 'China';
+  notes?: string;
+};
+
+export type Customer = {
+    id: string;
+    name: string;
+    phone: string;
+    address: string;
+    tags?: string[];
+    orderHistory?: string[]; // Array of order IDs
 };

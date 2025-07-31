@@ -1,0 +1,204 @@
+
+'use client';
+import { useState, useEffect } from 'react';
+import type { Customer, Order } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, UserPlus, Phone, MapPin, Tag, History } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc } from 'firebase/firestore';
+
+export default function CustomersPage() {
+    const [customers, setCustomers] = useState<Customer[]>([]);
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [isEditing, setIsEditing] = useState<Customer | null>(null);
+    const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', address: '', tags: '' });
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
+            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
+        });
+        const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
+            setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
+        });
+        return () => {
+            unsubCustomers();
+            unsubOrders();
+        };
+    }, []);
+
+    const handleAddCustomer = async () => {
+        if (!newCustomer.name || !newCustomer.phone) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer name and phone are required.' });
+            return;
+        }
+        const newCustomerData: Omit<Customer, 'id'> = {
+            name: newCustomer.name,
+            phone: newCustomer.phone,
+            address: newCustomer.address,
+            tags: newCustomer.tags.split(',').map(tag => tag.trim()).filter(Boolean),
+            orderHistory: [],
+        };
+        await addDoc(collection(db, 'customers'), newCustomerData);
+        toast({ title: 'Success', description: 'Customer added successfully.' });
+        setNewCustomer({ name: '', phone: '', address: '', tags: '' });
+    };
+    
+    const handleUpdateCustomer = async () => {
+        if (!isEditing) return;
+        const { id, ...dataToSave } = isEditing;
+        if (typeof dataToSave.tags === 'string') {
+            dataToSave.tags = (dataToSave.tags as string).split(',').map(tag => tag.trim()).filter(Boolean);
+        }
+        await setDoc(doc(db, 'customers', id), dataToSave);
+        toast({ title: 'Success', description: 'Customer updated successfully.' });
+        setIsEditing(null);
+    };
+
+    const handleRemoveCustomer = async (customerId: string) => {
+        await deleteDoc(doc(db, 'customers', customerId));
+        toast({ variant: 'destructive', title: 'Customer Removed', description: 'The customer has been removed.' });
+    };
+
+    const handleEditingChange = (field: keyof Customer, value: any) => {
+      if (!isEditing) return;
+      setIsEditing({ ...isEditing, [field]: value });
+    };
+
+    const renderCell = (customer: Customer, field: keyof Customer) => {
+        const isCurrentEditing = isEditing?.id === customer.id;
+        let value = isCurrentEditing && isEditing ? isEditing[field] : customer[field];
+
+        if (isCurrentEditing) {
+            if (field === 'tags') {
+               return <Input value={Array.isArray(value) ? value.join(', ') : ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
+            }
+            return <Input value={value as string || ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
+        }
+        if (field === 'tags') {
+            return (Array.isArray(value) ? value : []).map(tag => <span key={tag} className="mr-1 inline-block bg-muted text-muted-foreground text-xs px-2 py-1 rounded-full">{tag}</span>);
+        }
+        if (field === 'orderHistory') {
+            const customerOrders = orders.filter(o => o.customerContact === customer.phone);
+            return `${customerOrders.length} Orders`;
+        }
+        return value as string;
+    }
+
+
+    return (
+        <div className="p-4 sm:p-8 pt-6 space-y-6">
+            <h2 className="text-3xl font-bold tracking-tight">Customer Book</h2>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Add New Customer</CardTitle>
+                    <CardDescription>Enter the details for a new customer.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Input placeholder="Customer Name*" value={newCustomer.name} onChange={e => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                        <Input placeholder="Phone Number*" value={newCustomer.phone} onChange={e => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                        <Textarea placeholder="Address" className="sm:col-span-2" value={newCustomer.address} onChange={e => setNewCustomer({ ...newCustomer, address: e.target.value })} rows={2}/>
+                        <Input placeholder="Tags (comma-separated, e.g., VIP, COD)" className="sm:col-span-2" value={newCustomer.tags} onChange={e => setNewCustomer({ ...newCustomer, tags: e.target.value })} />
+                    </div>
+                    <Button onClick={handleAddCustomer} className="w-full sm:w-auto">
+                        <UserPlus className="mr-2 h-4 w-4" /> Add Customer
+                    </Button>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Manage Customers</CardTitle>
+                    <CardDescription>View, edit, or remove existing customers.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead><div className="flex items-center gap-2"><UserPlus className="h-4 w-4" />Name</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><Phone className="h-4 w-4" />Phone</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><MapPin className="h-4 w-4" />Address</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><Tag className="h-4 w-4" />Tags</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><History className="h-4 w-4" />History</div></TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {customers.map((customer) => (
+                                <TableRow key={customer.id}>
+                                    <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
+                                    <TableCell>{renderCell(customer, 'phone')}</TableCell>
+                                    <TableCell>{renderCell(customer, 'address')}</TableCell>
+                                    <TableCell>{renderCell(customer, 'tags')}</TableCell>
+                                    <TableCell>{renderCell(customer, 'orderHistory')}</TableCell>
+                                    <TableCell className="text-right">
+                                         {isEditing?.id === customer.id ? (
+                                            <div className="flex items-center gap-1 justify-end">
+                                                <Button variant="ghost" size="icon" onClick={handleUpdateCustomer}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                            </div>
+                                        ) : (
+                                        <AlertDialog>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Open menu</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => setIsEditing(customer)}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Edit
+                                                    </DropdownMenuItem>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will permanently remove the customer. This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleRemoveCustomer(customer.id)} className="bg-destructive hover:bg-destructive/90">
+                                                        Yes, remove customer
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+

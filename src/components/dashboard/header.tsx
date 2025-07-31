@@ -1,3 +1,4 @@
+
 'use client';
 import Link from 'next/link';
 import {
@@ -11,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArtronyxVisionIcon } from '@/components/icons';
-import { BrainCircuit, Loader2 } from 'lucide-react';
+import { BrainCircuit, Menu } from 'lucide-react';
 import type { Order } from '@/types';
 import InsightsDrawer from './insights-drawer';
 import { useState } from 'react';
@@ -22,27 +23,59 @@ import {
   DrawerHeader,
   DrawerTitle,
   DrawerDescription,
-  DrawerFooter,
 } from "@/components/ui/drawer"
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Sheet, SheetTrigger, SheetContent } from '../ui/sheet';
+import { cn } from '@/lib/utils';
+import { usePathname } from 'next/navigation';
 
 
 export default function Header({ orders }: { orders: Order[] }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
+  const pathname = usePathname();
+
+  const navItems = [
+    { href: '/dashboard', label: 'Dashboard' },
+    { href: '/dashboard/customers', label: 'Customers' },
+    { href: '/dashboard/profit-tracker', label: 'Profit Tracker' },
+    { href: '/dashboard/settings', label: 'Settings' },
+  ];
   
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-              <ArtronyxVisionIcon className="h-5 w-5" />
-            </div>
-            <span className="sr-only">Artronyx Vision</span>
-          </Link>
-          <h1 className="text-lg font-semibold font-headline md:text-xl">Artronyx Vision</h1>
-        </div>
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button size="icon" variant="outline" className="sm:hidden">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle Menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="sm:max-w-xs">
+              <nav className="grid gap-6 text-lg font-medium">
+                <Link
+                  href="/dashboard"
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+                >
+                  <ArtronyxVisionIcon className="h-5 w-5 transition-all group-hover:scale-110" />
+                  <span className="sr-only">Artronyx Vision</span>
+                </Link>
+                {navItems.map(item => (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
+                      "text-foreground": pathname === item.href
+                    })}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </SheetContent>
+          </Sheet>
+
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
            {isMobile ? (
              <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>

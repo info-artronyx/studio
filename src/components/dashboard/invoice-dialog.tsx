@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -183,6 +184,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <p>{order.customerContact}</p>
                             </div>
                         </div>
+                         {order.notes && (
+                            <div>
+                                <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Notes</h3>
+                                <p className="text-sm text-gray-800">{order.notes}</p>
+                            </div>
+                         )}
                     </div>
 
                     <div className="overflow-x-auto print-table">

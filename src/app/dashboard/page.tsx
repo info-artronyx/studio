@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 
 import Header from '@/components/dashboard/header';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
@@ -12,8 +12,10 @@ import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { subDays } from 'date-fns';
+import { subDays, format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { AlertCircle } from 'lucide-react';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -45,6 +47,16 @@ export default function DashboardPage() {
 
     return () => unsubscribes.forEach(unsub => unsub());
   }, []);
+  
+  const lowStockItems = useMemo(() => inventory.filter(item => item.quantity < 5), [inventory]);
+
+  const todaysSales = useMemo(() => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      return orders
+          .filter(o => o.date === today && o.deliveryStatus === 'Delivered')
+          .reduce((sum, o) => sum + o.sellPrice, 0);
+  }, [orders]);
+
 
   const filteredData = useMemo(() => {
     if (MOCK_USER_ROLE === 'Moderator') {
@@ -77,10 +89,47 @@ export default function DashboardPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <Header orders={orders} />
+      
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
         {MOCK_USER_ROLE === 'Admin' && (
-           <AnalyticsSection orders={dashboardAnalyticsOrders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
+           <AnalyticsSection 
+              orders={dashboardAnalyticsOrders} 
+              totalExpenses={totalExpenses} 
+              cashBalance={cashBalance} 
+              todaysSales={todaysSales}
+            />
+        )}
+        
+        {lowStockItems.length > 0 && (
+            <Card className="border-yellow-400 border-2">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-yellow-600">
+                        <AlertCircle />
+                        Low Stock Alerts
+                    </CardTitle>
+                    <CardDescription>The following items are running low on stock. Consider reordering soon.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Product</TableHead>
+                                <TableHead>SKU</TableHead>
+                                <TableHead className="text-right">Remaining Quantity</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {lowStockItems.map(item => (
+                                <TableRow key={item.id}>
+                                    <TableCell className="font-medium">{item.name}</TableCell>
+                                    <TableCell>{item.sku}</TableCell>
+                                    <TableCell className="text-right font-bold text-yellow-700">{item.quantity}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
         )}
 
         <Tabs defaultValue="orders">

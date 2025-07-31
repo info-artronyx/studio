@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle } from 'lucide-react';
+import { Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, Globe, NotePencil } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -22,11 +22,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function SuppliersPage() {
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [isEditing, setIsEditing] = useState<Supplier | null>(null);
-    const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '' });
+    const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local' as 'Local' | 'China', notes: '' });
     const { toast } = useToast();
 
     useEffect(() => {
@@ -43,8 +45,7 @@ export default function SuppliersPage() {
     const handleEditingChange = (field: keyof Supplier, value: any) => {
       if (!isEditing) return;
       setIsEditing({ ...isEditing, [field]: value });
-  };
-
+    };
 
     const handleAddSupplier = async () => {
         if (!newSupplier.name) {
@@ -53,7 +54,7 @@ export default function SuppliersPage() {
         }
         await addDoc(collection(db, 'suppliers'), newSupplier);
         toast({ title: 'Success', description: 'Supplier added successfully.' });
-        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '' });
+        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local', notes: '' });
     };
 
     const handleUpdateSupplier = async () => {
@@ -74,6 +75,20 @@ export default function SuppliersPage() {
         const value = isCurrentEditing && isEditing ? isEditing[field] : supplier[field];
 
         if (isCurrentEditing) {
+             if (field === 'sourceType') {
+                return (
+                    <Select value={value as any} onValueChange={val => handleEditingChange('sourceType', val)}>
+                        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Local">Local</SelectItem>
+                            <SelectItem value="China">China</SelectItem>
+                        </SelectContent>
+                    </Select>
+                );
+            }
+            if (field === 'notes') {
+                return <Textarea value={value as string || ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
+            }
             return <Input value={value as string || ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
         }
         if (field === 'whatsappLink' && value) {
@@ -84,7 +99,6 @@ export default function SuppliersPage() {
                 </a>
             );
         }
-
         return value;
     }
 
@@ -99,8 +113,16 @@ export default function SuppliersPage() {
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input placeholder="Supplier Name*" value={newSupplier.name} onChange={e => handleInputChange('name', e.target.value)} />
                         <Input placeholder="Contact Number" value={newSupplier.contactNumber} onChange={e => handleInputChange('contactNumber', e.target.value)} />
-                        <Input placeholder="Store Address" className="sm:col-span-2" value={newSupplier.address} onChange={e => handleInputChange('address', e.target.value)} />
+                        <Select value={newSupplier.sourceType} onValueChange={(val: 'Local' | 'China') => setNewSupplier({ ...newSupplier, sourceType: val })}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="Local">Local</SelectItem>
+                              <SelectItem value="China">China</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Input placeholder="Store Address" value={newSupplier.address} onChange={e => handleInputChange('address', e.target.value)} />
                         <Input placeholder="WhatsApp Group Link" className="sm:col-span-2" value={newSupplier.whatsappLink} onChange={e => handleInputChange('whatsappLink', e.target.value)} />
+                        <Textarea placeholder="Notes (location, product type, usual prices)" className="sm:col-span-2" value={newSupplier.notes} onChange={e => handleInputChange('notes', e.target.value)} />
                     </div>
                     <Button onClick={handleAddSupplier} className="w-full sm:w-auto">
                         <PlusCircle className="mr-2 h-4 w-4" /> Add Supplier
@@ -118,8 +140,10 @@ export default function SuppliersPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Name</TableHead>
+                                <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
                                 <TableHead>Contact</TableHead>
                                 <TableHead>Address</TableHead>
+                                <TableHead><div className="flex items-center gap-2"><NotePencil className="h-4 w-4" />Notes</div></TableHead>
                                 <TableHead>WhatsApp</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
@@ -128,8 +152,10 @@ export default function SuppliersPage() {
                             {suppliers.map((supplier) => (
                                 <TableRow key={supplier.id}>
                                     <TableCell className="font-medium">{renderCell(supplier, 'name')}</TableCell>
+                                    <TableCell>{renderCell(supplier, 'sourceType')}</TableCell>
                                     <TableCell>{renderCell(supplier, 'contactNumber')}</TableCell>
                                     <TableCell>{renderCell(supplier, 'address')}</TableCell>
+                                    <TableCell>{renderCell(supplier, 'notes')}</TableCell>
                                     <TableCell>{renderCell(supplier, 'whatsappLink')}</TableCell>
                                     <TableCell className="text-right">
                                          {isEditing?.id === supplier.id ? (
@@ -183,3 +209,4 @@ export default function SuppliersPage() {
         </div>
     );
 }
+

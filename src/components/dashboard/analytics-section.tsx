@@ -2,7 +2,7 @@
 
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck } from 'lucide-react';
+import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarToday } from 'lucide-react';
 import type { Order } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid } from 'recharts';
@@ -10,7 +10,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLe
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
-export default function AnalyticsSection({ orders, totalExpenses, cashBalance }: { orders: Order[], totalExpenses: number, cashBalance: number }) {
+export default function AnalyticsSection({ orders, totalExpenses, cashBalance, todaysSales }: { orders: Order[], totalExpenses: number, cashBalance: number, todaysSales: number }) {
   const isMobile = useIsMobile();
   const stats = useMemo(() => {
     const totalOrders = orders.length;
@@ -67,17 +67,17 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-5 w-5 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Today's Sales</CardTitle>
+            <CalendarToday className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">BDT {stats.totalRevenue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+            <div className="text-2xl font-bold">BDT {todaysSales.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Total revenue from delivered orders today</p>
           </CardContent>
         </Card>
         <Card className={profitCardClass}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
+            <CardTitle className="text-sm font-medium">Net Profit (All Time)</CardTitle>
             {profitCardIcon}
           </CardHeader>
           <CardContent>
@@ -117,12 +117,12 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance }:
         </Card>
         <Card className="bg-primary text-primary-foreground shadow-lg hover:shadow-2xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Delivered Orders</CardTitle>
             <ShoppingBag className="h-5 w-5 text-primary-foreground/80" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalOrders}</div>
-            <p className="text-xs text-primary-foreground/80">+180.1% from last month</p>
+            <p className="text-xs text-primary-foreground/80">All time delivered orders</p>
           </CardContent>
         </Card>
       </div>

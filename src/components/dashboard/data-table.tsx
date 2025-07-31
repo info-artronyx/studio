@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +25,7 @@ import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { Textarea } from '../ui/textarea';
 
 
 const RETURN_CHARGE = 20;
@@ -102,7 +103,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             );
         }
         
-        return filtered;
+        return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [orders, searchQuery, statusFilter]);
 
 
@@ -533,6 +534,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (['deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
+             if (field === 'notes') return <Textarea placeholder="Notes / Facebook Caption" value={value as string || ''} onChange={e => handleChange('notes', e.target.value)} className={commonInputClass} />;
+            if (field === 'courierInfo') return <Input placeholder="Courier Info & Tracking Code" value={value as string || ''} onChange={e => handleChange('courierInfo', e.target.value)} className={commonInputClass} />;
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
             if (field === 'deliveryStatus') {
                 return (
@@ -584,8 +587,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return String(value);
     };
 
-    const tableHeaders: { key: keyof Order; label: string, minWidth?: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
+    const tableHeaders: { key: keyof Order; label: string, minWidth?: string, icon?: React.ElementType }[] = [
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' }, { key: 'notes', label: 'Notes', icon: MessageSquareQuote }, { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
     
     const renderBulkEditModal = () => (
@@ -817,5 +820,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
-
-    

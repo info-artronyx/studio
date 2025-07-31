@@ -1,11 +1,11 @@
 
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer, Search } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -28,6 +28,19 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredInventory = useMemo(() => {
+    if (!searchQuery) {
+        return inventory;
+    }
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return inventory.filter(item =>
+        item.name.toLowerCase().includes(lowercasedQuery) ||
+        item.sku.toLowerCase().includes(lowercasedQuery) ||
+        item.barcode.toLowerCase().includes(lowercasedQuery)
+    );
+  }, [inventory, searchQuery]);
 
 
   const handleAddProduct = async () => {
@@ -216,6 +229,18 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
             </Button>
         </div>
+        <div className="mb-4">
+            <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search by product name, SKU, or barcode..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="pl-8 w-full"
+                />
+            </div>
+        </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -231,7 +256,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
               </TableRow>
             </TableHeader>
             <TableBody>
-              {inventory.map((item) => (
+              {filteredInventory.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{renderCell(item, 'imageUrl')}</TableCell>
                   <TableCell className="font-medium">{renderCell(item, 'name')}</TableCell>

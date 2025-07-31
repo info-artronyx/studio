@@ -84,6 +84,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                 {Array.from({ length: quantity }).map((_, i) => (
                     <div key={i} className="flex flex-col items-center justify-center p-2 border border-dashed border-gray-400">
                         <p className="text-xs font-semibold truncate max-w-full mb-1">{product.name}</p>
+                        <p className="text-xs font-mono text-gray-600 mb-1">SKU: {product.sku}</p>
                         <Barcode value={product.barcode} />
                          <p className="text-xs font-semibold mt-1">BDT {product.sellPrice.toLocaleString()}</p>
                     </div>

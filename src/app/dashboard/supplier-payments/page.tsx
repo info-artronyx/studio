@@ -13,7 +13,7 @@ import { collection, onSnapshot, doc, addDoc, writeBatch, query, where, getDocs 
 import type { Order, Supplier, SupplierPayment, CashTransaction } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 export default function SupplierPaymentsPage() {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -272,4 +272,3 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
-

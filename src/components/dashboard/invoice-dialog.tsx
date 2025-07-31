@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order } from '@/types';
 import { useRef, useState, useEffect } from 'react';
-import { Printer } from 'lucide-react';
+import { Printer, Download, Share2 } from 'lucide-react';
 import { Separator } from '../ui/separator';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -18,6 +21,7 @@ type InvoiceDialogProps = {
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
+    const { toast } = useToast();
 
     useEffect(() => {
         if (initialOrder) {
@@ -26,6 +30,72 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
     }, [initialOrder]);
     
+    const generatePdf = async (): Promise<jsPDF | null> => {
+        const invoiceElement = invoiceRef.current;
+        if (!invoiceElement) return null;
+
+        const canvas = await html2canvas(invoiceElement, {
+            scale: 2, // Higher scale for better quality
+            useCORS: true,
+            backgroundColor: '#ffffff'
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / canvasHeight;
+        const imgWidth = pdfWidth;
+        const imgHeight = imgWidth / ratio;
+        
+        let heightLeft = imgHeight;
+        let position = 0;
+        
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pdfHeight;
+        }
+        
+        return pdf;
+    };
+    
+    const handleDownload = async () => {
+        const pdf = await generatePdf();
+        if (pdf && order) {
+            pdf.save(`invoice-${order.orderId}.pdf`);
+        }
+    };
+    
+    const handleShare = async () => {
+        const pdf = await generatePdf();
+        if (pdf && order) {
+            const pdfBlob = pdf.output('blob');
+            const file = new File([pdfBlob], `invoice-${order.orderId}.pdf`, { type: 'application/pdf' });
+            
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: `Invoice ${order.orderId}`,
+                        text: `Here is the invoice for order ${order.orderId}`,
+                        files: [file],
+                    });
+                } catch (error) {
+                    console.error('Share failed:', error);
+                    toast({ variant: "destructive", title: "Error", description: "Could not share the invoice." });
+                }
+            } else {
+                toast({ variant: "destructive", title: "Unsupported", description: "Web Share API is not supported in this browser." });
+            }
+        }
+    };
+
     const handlePrint = () => {
         const printContent = invoiceRef.current;
         if (printContent) {
@@ -61,7 +131,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">\${styles}</head><body>\${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -172,12 +242,22 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
                     </div>
                 </div>
-                <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full sticky bottom-0">
+                <DialogFooter className="no-print sm:justify-end px-8 py-4 bg-gray-200 w-full sticky bottom-0 flex-col sm:flex-row gap-2">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-                    <Button onClick={handlePrint} className="w-full sm:w-auto">
-                        <Printer className="mr-2 h-4 w-4" />
-                        Print Invoice
-                    </Button>
+                     <div className="flex w-full sm:w-auto sm:justify-end gap-2">
+                        <Button onClick={handleDownload} variant="secondary">
+                           <Download className="mr-2 h-4 w-4" /> Download
+                        </Button>
+                        {navigator.share && (
+                        <Button onClick={handleShare} variant="secondary">
+                            <Share2 className="mr-2 h-4 w-4" /> Share
+                        </Button>
+                        )}
+                        <Button onClick={handlePrint} className="w-full sm:w-auto">
+                            <Printer className="mr-2 h-4 w-4" />
+                            Print Invoice
+                        </Button>
+                     </div>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

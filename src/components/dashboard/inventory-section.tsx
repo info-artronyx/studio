@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import * as XLSX from 'xlsx';
 import BarcodePrintDialog from './barcode-print-dialog';
+import { Label } from '../ui/label';
 
 type InventorySectionProps = {
   inventory: InventoryItem[];
@@ -161,19 +162,44 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 p-4 border rounded-lg">
-           <Input placeholder="Product Name" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="lg:col-span-2" />
-           <Input placeholder="SKU" value={newProduct.sku} onChange={e => setNewProduct({...newProduct, sku: e.target.value})} />
-           <Input placeholder="Barcode (auto-generated from SKU)" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
-           <Input type="number" placeholder="Quantity" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} />
-           <Input type="number" placeholder="Purchase Price" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} />
-           <Input type="number" placeholder="Sell Price" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} />
-           <Input placeholder="Image URL (Optional)" value={newProduct.imageUrl} onChange={e => setNewProduct({...newProduct, imageUrl: e.target.value})} />
-           <Input placeholder="Website URL (Optional)" value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} className="lg:col-span-2" />
-           
-           <Button onClick={handleAddProduct} className="col-span-1 sm:col-span-2 lg:col-span-4">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
-          </Button>
+        <div className="space-y-4 mb-6 p-4 border rounded-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="lg:col-span-2 space-y-2">
+                    <Label htmlFor="productName">Product Name</Label>
+                    <Input id="productName" placeholder="e.g., QuantumGlow Lamp" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="sku">SKU</Label>
+                    <Input id="sku" placeholder="e.g., QGL-001" value={newProduct.sku} onChange={e => setNewProduct({...newProduct, sku: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="barcode">Barcode</Label>
+                    <Input id="barcode" placeholder="Auto-generates from SKU" value={newProduct.barcode} onChange={e => setNewProduct({...newProduct, barcode: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="quantity">Quantity</Label>
+                    <Input id="quantity" type="number" placeholder="e.g., 50" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="purchasePrice">Purchase Price (BDT)</Label>
+                    <Input id="purchasePrice" type="number" placeholder="e.g., 500" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="sellPrice">Sell Price (BDT)</Label>
+                    <Input id="sellPrice" type="number" placeholder="e.g., 1000" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="imageUrl">Image URL</Label>
+                    <Input id="imageUrl" placeholder="https://example.com/image.png" value={newProduct.imageUrl} onChange={e => setNewProduct({...newProduct, imageUrl: e.target.value})} />
+                </div>
+                <div className="lg:col-span-2 space-y-2">
+                    <Label htmlFor="websiteUrl">Website URL</Label>
+                    <Input id="websiteUrl" placeholder="https://artronyx.com/product/..." value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} />
+                </div>
+            </div>
+           <Button onClick={handleAddProduct} className="w-full">
+                <PlusCircle className="mr-2 h-4 w-4" /> Add Product to Listing
+            </Button>
         </div>
         <div className="overflow-x-auto">
           <Table>

@@ -171,7 +171,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
-
+    
         if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
                 date: new Date().toISOString().split('T')[0],

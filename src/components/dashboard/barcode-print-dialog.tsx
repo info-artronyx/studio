@@ -179,7 +179,6 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                     {Array.from({ length: quantity }).map((_, i) => (
                         <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif', background: 'white' }}>
                             <p style={{ fontSize: '12px', fontWeight: 600, maxWidth: '100%', textAlign: 'center', marginBottom: '2px', wordBreak: 'break-word' }}>{product.name}</p>
-                            <p style={{ fontSize: '10px', fontFamily: 'monospace', color: '#555', marginBottom: '2px' }}>SKU: {product.sku}</p>
                             <Barcode value={product.barcode} />
                             <p style={{ fontSize: '12px', fontWeight: 'bold', marginTop: '2px' }}>BDT {product.sellPrice.toLocaleString()}</p>
                         </div>

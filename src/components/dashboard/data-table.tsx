@@ -73,6 +73,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
     const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -86,16 +87,23 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     }, []);
 
     const filteredOrders = useMemo(() => {
-        if (!searchQuery) {
-            return orders;
+        let filtered = orders;
+
+        if (statusFilter !== 'all') {
+            filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
-        const lowercasedQuery = searchQuery.toLowerCase();
-        return orders.filter(order =>
-            order.orderId.toLowerCase().includes(lowercasedQuery) ||
-            order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
-            (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery))
-        );
-    }, [orders, searchQuery]);
+
+        if (searchQuery) {
+            const lowercasedQuery = searchQuery.toLowerCase();
+            filtered = filtered.filter(order =>
+                order.orderId.toLowerCase().includes(lowercasedQuery) ||
+                order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
+                (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery))
+            );
+        }
+        
+        return filtered;
+    }, [orders, searchQuery, statusFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -677,17 +685,27 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
                         </Button>
                     </div>
-                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                        <div className="relative w-full max-w-sm">
-                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                             <Input
-                                type="search"
-                                placeholder="Search by Order ID, Product, or Supplier..."
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                className="pl-8 w-full"
-                            />
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative w-full sm:w-auto sm:min-w-[300px]">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search by Order ID, Product, or Supplier..."
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    className="pl-8 w-full"
+                                />
+                            </div>
+                            <div className="flex items-center gap-1 rounded-md bg-muted p-1">
+                                <Button variant={statusFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('all')} className="h-8">All</Button>
+                                <Button variant={statusFilter === 'Processing' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Processing')} className="h-8">Processing</Button>
+                                <Button variant={statusFilter === 'Delivered' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Delivered')} className="h-8">Delivered</Button>
+                                <Button variant={statusFilter === 'Returned' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Returned')} className="h-8">Returned</Button>
+                                <Button variant={statusFilter === 'Cancelled' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStatusFilter('Cancelled')} className="h-8">Cancelled</Button>
+                            </div>
                         </div>
+
                         <div className="flex items-center gap-2">
                              {selectedRows.length > 0 && (
                                 <>

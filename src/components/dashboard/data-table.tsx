@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -190,6 +190,39 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             });
         }
     };
+    
+    const autoCreateCustomer = async (order: Order, batch: any) => {
+        if (!order.customerName || !order.customerContact) {
+            return;
+        }
+
+        const customersRef = collection(db, 'customers');
+        const q = query(customersRef, where("phone", "==", order.customerContact));
+        
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            // Customer doesn't exist, create them
+            const newCustomer: Omit<Customer, 'id'> = {
+                name: order.customerName,
+                phone: order.customerContact,
+                address: order.customerAddress,
+                tags: [],
+                orderHistory: [order.id],
+            };
+            const customerDocRef = doc(collection(db, 'customers'));
+            batch.set(customerDocRef, newCustomer);
+            toast({ title: 'New Customer Added', description: `${order.customerName} has been automatically added to the Customer Book.` });
+        } else {
+            // Optional: Update existing customer's order history
+            const customerDoc = querySnapshot.docs[0];
+            const customerData = customerDoc.data() as Customer;
+            if (!customerData.orderHistory?.includes(order.id)) {
+                const updatedHistory = [...(customerData.orderHistory || []), order.id];
+                batch.update(customerDoc.ref, { orderHistory: updatedHistory });
+            }
+        }
+    };
 
     const handleSave = async () => {
         if (!currentRowData || !editingRowId) return;
@@ -208,6 +241,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         await updateCashFlowForStatusChange(originalOrder, finalData, batch);
         
+        await autoCreateCustomer(finalData, batch);
+
         const { id, ...dataToSave } = finalData;
         batch.set(doc(db, "orders", id), dataToSave);
         
@@ -852,3 +887,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+

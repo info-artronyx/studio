@@ -8,7 +8,7 @@ import { generateMarketingInsights } from '@/ai/flows/marketing-insights-generat
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useIsMobile } from '@/hooks/use-mobile';
-import { DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from '../ui/drawer';
+import { DrawerFooter } from '../ui/drawer';
 
 type InsightsDrawerProps = {
   isOpen: boolean;
@@ -72,21 +72,19 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
      </>
   )
 
+  const ActionButton = () => (
+      <Button onClick={handleGenerate} disabled={isLoading} className="w-full sm:w-36">
+        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        {isLoading ? 'Generating...' : 'Generate Insights'}
+      </Button>
+  )
+
   if(isMobile) {
     return (
       <>
-        <DrawerHeader>
-          <DrawerTitle>Smart Insights Generator</DrawerTitle>
-          <DrawerDescription>
-            Use AI to analyze your current business data and get actionable marketing suggestions.
-          </DrawerDescription>
-        </DrawerHeader>
         <Content />
          <DrawerFooter>
-          <Button onClick={handleGenerate} disabled={isLoading} className="w-full">
-             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {isLoading ? 'Generating...' : 'Generate Insights'}
-          </Button>
+          <ActionButton />
           <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
         </DrawerFooter>
       </>
@@ -105,10 +103,7 @@ export default function InsightsDrawer({ isOpen, setIsOpen, orders }: InsightsDr
         <Content />
         <SheetFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
-          <Button onClick={handleGenerate} disabled={isLoading} className="w-36">
-             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {isLoading ? 'Generating...' : 'Generate Insights'}
-          </Button>
+          <ActionButton />
         </SheetFooter>
       </SheetContent>
     </Sheet>

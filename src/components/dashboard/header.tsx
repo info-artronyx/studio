@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ArtronyxVisionIcon } from '@/components/icons';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuit, Loader2 } from 'lucide-react';
 import type { Order } from '@/types';
 import InsightsDrawer from './insights-drawer';
 import { useState } from 'react';
@@ -19,6 +19,10 @@ import {
   Drawer,
   DrawerContent,
   DrawerTrigger,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerFooter,
 } from "@/components/ui/drawer"
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -49,7 +53,15 @@ export default function Header({ orders }: { orders: Order[] }) {
                 </Button>
               </DrawerTrigger>
               <DrawerContent>
-                 <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
+                 <DrawerHeader>
+                  <DrawerTitle>Smart Insights Generator</DrawerTitle>
+                  <DrawerDescription>
+                    Use AI to analyze your current business data and get actionable marketing suggestions.
+                  </DrawerDescription>
+                </DrawerHeader>
+                 <div className="p-4">
+                    <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
+                 </div>
               </DrawerContent>
             </Drawer>
            ) : (

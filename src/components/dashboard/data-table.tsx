@@ -146,8 +146,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
-    
-        if (oldStatus === newStatus) return false;
+
+        if (oldStatus === newStatus || newOrder.supplierName) {
+            return false; 
+        }
     
         let inventoryNeedsUpdate = false;
         
@@ -164,6 +166,16 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         } 
         else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
              newOrder.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = inventoryItem.quantity - item.quantity;
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { quantity: newQuantity });
+                    inventoryNeedsUpdate = true;
+                }
+            });
+        } else if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
+            newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
@@ -918,3 +930,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     );
 }
 
+
+
+    

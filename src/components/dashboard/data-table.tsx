@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,7 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
+import { Separator } from '../ui/separator';
 
 
 const RETURN_CHARGE = 20;
@@ -559,6 +560,154 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         setIsScannerOpen(false);
     };
+
+    const getInvoiceHTML = (order: Order) => {
+        const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+        const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+        const totalAfterDiscount = subtotal - totalDiscount;
+        const total = totalAfterDiscount + order.deliveryCost;
+
+        const itemsHtml = order.items.map(item => `
+            <tr class="border-b-gray-200 text-sm">
+                <td class="font-medium py-2 px-4">${item.name}</td>
+                <td class="text-right py-2 px-4">৳${item.price.toLocaleString()}</td>
+                <td class="text-right py-2 px-4">${item.quantity}</td>
+                <td class="text-right py-2 px-4">৳${(item.discount || 0).toLocaleString()}</td>
+                <td class="text-right font-medium py-2 px-4">৳${((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+            </tr>
+        `).join('');
+
+        return `
+            <div class="invoice-page bg-white text-gray-800 p-8 w-[210mm] min-h-[297mm]">
+                <div class="flex justify-between items-start mb-8">
+                    <div>
+                        <h1 class="text-4xl font-bold text-gray-900">INVOICE</h1>
+                        <div class="mt-2 text-gray-500 text-sm">
+                            <div><span class="font-semibold text-gray-700">Invoice #:</span> ${order.orderId}</div>
+                            <div><span class="font-semibold text-gray-700">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-2xl font-bold text-primary">ARTRONYX.COM</h2>
+                        <div class="text-xs text-gray-600 mt-1 space-y-0.5">
+                            <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
+                            <p>info.artronyx@gmail.com</p>
+                            <p>+880 1615923340</p>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-8" />
+                
+                <div class="grid grid-cols-2 gap-8 mb-8">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">BILL TO</h3>
+                        <div class="space-y-1 text-sm text-gray-800">
+                            <p class="font-bold text-base">${order.customerName}</p>
+                            <p>${order.customerAddress}</p>
+                            <p>${order.customerContact}</p>
+                        </div>
+                    </div>
+                    ${order.notes ? `
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Notes</h3>
+                        <p class="text-sm text-gray-800">${order.notes}</p>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-gray-50">
+                            <th class="w-[45%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Item</th>
+                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Rate</th>
+                            <th class="text-right w-[10%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Qty</th>
+                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Discount</th>
+                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>${itemsHtml}</tbody>
+                </table>
+                
+                <div class="flex justify-end mt-8">
+                    <div class="w-full max-w-xs space-y-2 text-sm">
+                        <div class="flex justify-between items-center"><span class="text-gray-500">Subtotal</span><span class="font-medium text-gray-800">৳ ${subtotal.toLocaleString()}</span></div>
+                        <div class="flex justify-between items-center"><span class="text-gray-500">Total Discount</span><span class="font-medium text-gray-800">- ৳ ${totalDiscount.toLocaleString()}</span></div>
+                        <hr />
+                        <div class="flex justify-between items-center font-medium"><span class="text-gray-500">Total After Discount</span><span class="text-gray-800">৳ ${totalAfterDiscount.toLocaleString()}</span></div>
+                        <div class="flex justify-between items-center"><span class="text-gray-500">Delivery Charge</span><span class="font-medium text-gray-800">৳ ${order.deliveryCost.toLocaleString()}</span></div>
+                        <hr class="bg-gray-800 my-2" />
+                        <div class="flex justify-between font-bold text-lg text-gray-900 pt-1"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-8 left-8 right-8 mt-12 pt-6 border-t text-center text-xs text-gray-500">
+                    <h4 class="font-semibold text-sm text-gray-700 mb-2">Thank you for your business!</h4>
+                    <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
+                </div>
+            </div>
+        `;
+    };
+    
+    const handleBulkPrint = () => {
+        const ordersToPrint = orders.filter(o => selectedRows.includes(o.id));
+        if (ordersToPrint.length === 0) {
+            toast({ variant: "destructive", title: "No orders selected", description: "Please select orders to print." });
+            return;
+        }
+
+        const printWindow = window.open('', '', 'height=1123,width=794');
+        if (!printWindow) {
+            toast({ variant: "destructive", title: "Popup Blocked", description: "Please allow popups to print invoices." });
+            return;
+        }
+
+        const allInvoicesHtml = ordersToPrint.map(order => getInvoiceHTML(order)).join('');
+
+        const styles = `
+            <style>
+                @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+                @page { size: A4; margin: 0; }
+                body { 
+                    font-family: 'Poppins', sans-serif;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                    background-color: white;
+                    color: black;
+                    margin: 0;
+                }
+                .invoice-page {
+                    page-break-after: always;
+                    position: relative;
+                }
+                .text-primary { color: #059669; }
+                hr { border-color: #e5e7eb; }
+                table { border-collapse: collapse; width: 100%; }
+                th, td { padding: 8px; text-align: left; }
+                thead th { background-color: #f9fafb; }
+            </style>
+        `;
+
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Invoices</title>
+                    <script src="https://cdn.tailwindcss.com"></script>
+                    ${styles}
+                </head>
+                <body>
+                    ${allInvoicesHtml}
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 500);
+
+    };
     
     const getStatusColor = (status: DeliveryStatus) => {
         switch (status) {
@@ -845,6 +994,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                         {renderBulkEditModal()}
                                     </AlertDialog>
 
+                                    <Button variant="outline" size="sm" onClick={handleBulkPrint}>
+                                        <Printer className="mr-2 h-4 w-4" />
+                                        Print Invoices ({selectedRows.length})
+                                    </Button>
+
                                     <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         Delete ({selectedRows.length})
@@ -929,7 +1083,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
-
-
-
-    

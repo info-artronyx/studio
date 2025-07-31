@@ -54,47 +54,39 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
       const canvasWidth = canvas.width;
       const canvasHeight = canvas.height;
       const ratio = canvasWidth / canvasHeight;
-      const imgWidth = pdfWidth - 20; // with margin
-      const imgHeight = imgWidth / ratio;
+      let imgWidth = pdfWidth - 20; // with margin
+      let imgHeight = imgWidth / ratio;
+      
+      if (imgHeight > pdfHeight - 20) {
+        imgHeight = pdfHeight - 20;
+        imgWidth = imgHeight * ratio;
+      }
 
-      pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+      const x = (pdfWidth - imgWidth) / 2;
+      const y = 10;
+
+      pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
       return pdf.output('blob');
   };
 
-  const handlePrint = () => {
-    const printContent = printRef.current;
-    if (!printContent) return;
-
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (!printWindow) {
-        alert("Please allow popups to print barcodes.");
-        return;
+  const handlePrint = async () => {
+    const blob = await getPdfBlob();
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      iframe.onload = () => {
+        setTimeout(() => {
+          iframe.contentWindow?.print();
+          document.body.removeChild(iframe);
+          URL.revokeObjectURL(url);
+        }, 1);
+      };
+    } else {
+        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not generate print content.' });
     }
-
-    printWindow.document.write('<html><head><title>Print Barcodes</title>');
-    printWindow.document.write(`
-        <style>
-            @page { size: A4; margin: 10mm; }
-            body { margin: 0; font-family: sans-serif; }
-            .print-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 4px; }
-            .barcode-item { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; border: 1px dashed #999; page-break-inside: avoid; }
-            .product-name { font-size: 10px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-            .product-sku { font-size: 10px; font-family: monospace; color: #555; margin-bottom: 4px; }
-            .product-price { font-size: 12px; font-weight: bold; margin-top: 4px; }
-            svg { max-width: 100%; height: auto; }
-        </style>
-    `);
-    printWindow.document.write('</head><body>');
-    printWindow.document.write('<div class="print-grid">');
-    printWindow.document.write(printContent.innerHTML);
-    printWindow.document.write('</div>');
-    printWindow.document.write('</body></html>');
-    printWindow.document.close();
-
-    setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-    }, 500);
   };
   
   const handleDownload = async () => {
@@ -115,7 +107,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
       const blob = await getPdfBlob();
       if (blob && product) {
           const file = new File([blob], `barcodes-${product.sku}.pdf`, { type: 'application/pdf' });
-          if (navigator.share) {
+          if (navigator.share && navigator.canShare({ files: [file] })) {
               try {
                   await navigator.share({
                       title: `Barcodes for ${product.name}`,
@@ -126,7 +118,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                   toast({ variant: 'destructive', title: 'Share Error', description: 'Could not share the file.' });
               }
           } else {
-              toast({ variant: 'destructive', title: 'Not Supported', description: 'Web Share API is not supported in your browser.' });
+              toast({ variant: 'destructive', title: 'Not Supported', description: 'Web Share API is not supported in your browser for files.' });
           }
       }
   };
@@ -157,15 +149,17 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
         </div>
 
         <div className="hidden">
-            <div ref={printRef} className="print-grid">
-                {Array.from({ length: quantity }).map((_, i) => (
-                    <div key={i} className="barcode-item">
-                        <p className="product-name">{product.name}</p>
-                        <p className="product-sku">SKU: {product.sku}</p>
-                        <Barcode value={product.barcode} />
-                        <p className="product-price">BDT {product.sellPrice.toLocaleString()}</p>
-                    </div>
-                ))}
+             <div ref={printRef} style={{ padding: '10px', backgroundColor: 'white' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                    {Array.from({ length: quantity }).map((_, i) => (
+                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '8px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif' }}>
+                            <p style={{ fontSize: '10px', fontWeight: 600, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: '4px' }}>{product.name}</p>
+                            <p style={{ fontSize: '10px', fontFamily: 'monospace', color: '#555', marginBottom: '4px' }}>SKU: {product.sku}</p>
+                            <Barcode value={product.barcode} />
+                            <p style={{ fontSize: '12px', fontWeight: 'bold', marginTop: '4px' }}>BDT {product.sellPrice.toLocaleString()}</p>
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
         
@@ -189,3 +183,4 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
     </Dialog>
   );
 }
+

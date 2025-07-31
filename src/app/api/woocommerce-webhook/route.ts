@@ -1,6 +1,7 @@
 
 import {NextRequest, NextResponse} from 'next/server';
 import type {Order} from '@/types';
+import crypto from 'crypto';
 
 // This is a placeholder for a real database or state management solution.
 // In a real application, you would use Firebase Firestore or another database
@@ -9,19 +10,22 @@ let orders: Order[] = [];
 
 export async function POST(req: NextRequest) {
   try {
-    // NOTE: For a production app, you MUST validate the webhook signature
-    // to ensure the request is genuinely from WooCommerce. This requires
-    // using a secret key configured in your WooCommerce webhook settings.
-    // Example:
-    // const signature = req.headers.get('x-wc-webhook-signature');
-    // const body = await req.text();
-    // const hash = crypto.createHmac('sha256', YOUR_SECRET_KEY).update(body, 'utf8').digest('base64');
-    // if (hash !== signature) {
-    //   return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-    // }
-    // const wooCommerceOrder = JSON.parse(body);
+    const signature = req.headers.get('x-wc-webhook-signature');
+    const body = await req.text();
+    const secret = process.env.WOOCOMMERCE_WEBHOOK_SECRET;
 
-    const wooCommerceOrder = await req.json();
+    if (!secret) {
+        console.error('WooCommerce webhook secret is not set.');
+        return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
+    }
+    
+    const hash = crypto.createHmac('sha256', secret).update(body, 'utf8').digest('base64');
+    
+    if (hash !== signature) {
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+    }
+    
+    const wooCommerceOrder = JSON.parse(body);
 
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 

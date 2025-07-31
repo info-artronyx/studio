@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -23,25 +23,35 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
+
+const RETURN_CHARGE = 20;
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
     const items = order.items || [];
     const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
     const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
     
-    const deliveryCost = order.delivered ? (Number(order.deliveryCost) || 0) : 0;
+    const deliveryCost = Number(order.deliveryCost) || 0;
     const adsCost = Number(order.adsCost) || 0;
     
     const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
-  
-    const profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
+    
+    let profit = 0;
+    if (order.deliveryStatus === 'Delivered') {
+        profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
+    } else if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
+        profit = -(deliveryCost + RETURN_CHARGE);
+    }
+    
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
     
     return { purchasePrice, sellPrice, profit, profitRatio, codCharge };
 };
+
 
 type DataTableProps = {
     orders: Order[];
@@ -69,7 +79,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     
     useEffect(() => {
         const unsubscribe = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
-            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+            const fetchedSuppliers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
+            setSuppliers(fetchedSuppliers);
         });
         return () => unsubscribe();
     }, []);
@@ -82,7 +93,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return orders.filter(order =>
             order.orderId.toLowerCase().includes(lowercasedQuery) ||
             order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
-            order.supplierName.toLowerCase().includes(lowercasedQuery)
+            (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery))
         );
     }, [orders, searchQuery]);
 
@@ -114,30 +125,59 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setEditingRowId(null);
         setCurrentRowData(null);
     };
-
-    const handleSave = async () => {
-        if (!currentRowData || !editingRowId) return;
-
-        const originalOrder = orders.find(o => o.id === editingRowId);
+    
+    const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order) => {
+        const oldStatus = oldOrder.deliveryStatus;
+        const newStatus = newOrder.deliveryStatus;
+    
+        if (oldStatus === newStatus) return;
+    
+        const batch = writeBatch(db);
+        let inventoryNeedsUpdate = false;
         
-        const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
-        
-        const { id, ...dataToSave } = finalData;
-        await setDoc(doc(db, "orders", id), dataToSave);
-
-        // Inventory update logic
-        if (!originalOrder || (finalData.delivered && !originalOrder.delivered)) {
-            const batch = writeBatch(db);
-            finalData.items.forEach(item => {
+        // If status changes TO Returned, add stock back.
+        if (newStatus === 'Returned' && oldStatus !== 'Returned') {
+             newOrder.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = inventoryItem.quantity + item.quantity;
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { quantity: newQuantity });
+                    inventoryNeedsUpdate = true;
+                }
+            });
+        } 
+        // If status changes FROM Returned, remove stock again.
+        else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
+             newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
                     const invRef = doc(db, "inventory", inventoryItem.id);
                     batch.update(invRef, { quantity: newQuantity });
+                    inventoryNeedsUpdate = true;
                 }
             });
-            await batch.commit();
         }
+    
+        if(inventoryNeedsUpdate) {
+            await batch.commit();
+            toast({ title: "Inventory Updated", description: "Stock levels adjusted based on new delivery status." });
+        }
+    };
+
+    const handleSave = async () => {
+        if (!currentRowData || !editingRowId) return;
+
+        const originalOrder = orders.find(o => o.id === editingRowId);
+        if (!originalOrder) return;
+        
+        const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
+        
+        await updateInventoryForStatusChange(originalOrder, finalData);
+        
+        const { id, ...dataToSave } = finalData;
+        await setDoc(doc(db, "orders", id), dataToSave);
         
         setEditingRowId(null);
         setCurrentRowData(null);
@@ -221,36 +261,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
-
-    const handleDeliveredChange = async (orderId: string, checked: boolean) => {
-        const order = orders.find(o => o.id === orderId);
-        if(!order) return;
-
-        const updatedOrder = { ...order, delivered: checked };
-        const derived = calculateDerivedFields(updatedOrder);
-        const finalOrder = { ...updatedOrder, ...derived };
-        
-        const { id, ...dataToSave } = finalOrder;
-        await setDoc(doc(db, "orders", id), dataToSave);
-        
-        if (checked && !order.delivered) {
-            const batch = writeBatch(db);
-            order.items.forEach(item => {
-                const inventoryItem = inventory.find(inv => inv.name === item.name);
-                if (inventoryItem) {
-                    const newQuantity = inventoryItem.quantity - item.quantity;
-                    const invRef = doc(db, "inventory", inventoryItem.id);
-                    batch.update(invRef, { quantity: newQuantity });
-                }
-            });
-            await batch.commit();
-            toast({ title: "Inventory Updated", description: `Stock updated for items in order ${order.orderId}.`});
-        }
-    };
     
     const handleAddNew = async () => {
         const newOrderData: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
+            date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, deliveryStatus: 'Processing', supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
         };
         const docRef = await addDoc(collection(db, "orders"), newOrderData);
         handleEdit({ id: docRef.id, ...newOrderData });
@@ -275,28 +289,31 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (!bulkEditField || selectedRows.length === 0) return;
         
         const batch = writeBatch(db);
-        selectedRows.forEach(id => {
-            const orderRef = doc(db, "orders", id);
-            const order = orders.find(o => o.id === id);
-            if(order) {
-                let valueToApply: any = bulkEditValue;
-                if(bulkEditField === 'delivered') {
-                    valueToApply = bulkEditValue === 'true';
-                } else if (typeof order[bulkEditField] === 'number') {
-                    valueToApply = Number(bulkEditValue);
-                }
-                const updatedOrder = { ...order, [bulkEditField]: valueToApply };
-                const derived = calculateDerivedFields(updatedOrder);
-                batch.update(orderRef, { ...derived, [bulkEditField]: valueToApply });
-            }
+        const promises = selectedRows.map(async (id) => {
+             const orderRef = doc(db, "orders", id);
+             const order = orders.find(o => o.id === id);
+             if (order) {
+                 let valueToApply: any = bulkEditValue;
+                 if (bulkEditField === 'deliveryStatus') {
+                    await updateInventoryForStatusChange(order, { ...order, deliveryStatus: valueToApply });
+                 } else if (typeof order[bulkEditField] === 'number') {
+                     valueToApply = Number(bulkEditValue);
+                 }
+                 const updatedOrder = { ...order, [bulkEditField]: valueToApply };
+                 const derived = calculateDerivedFields(updatedOrder);
+                 batch.update(orderRef, { ...derived, [bulkEditField]: valueToApply });
+             }
         });
-        
+
+        await Promise.all(promises);
         await batch.commit();
+        
         toast({ title: "Success", description: `Updated ${selectedRows.length} orders.` });
         setBulkEditField('');
         setBulkEditValue('');
         setSelectedRows([]);
     };
+
 
     const handleImportWooCommerce = async () => {
         if (!wooCommerceId.trim()) {
@@ -304,7 +321,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return;
         }
         const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, delivered: true, otherExpenses: 0 };
+        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, deliveryStatus: 'Delivered' as DeliveryStatus, otherExpenses: 0 };
         const derived = calculateDerivedFields(orderData);
         const newOrder: Omit<Order, 'id'> = {
             date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
@@ -353,7 +370,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
                         deliveryCost,
                         adsCost: 0,
-                        delivered: !!deliveryCost,
+                        deliveryStatus: 'Delivered' as DeliveryStatus,
                         otherExpenses: 0,
                     };
 
@@ -429,6 +446,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         setIsScannerOpen(false);
     };
+    
+    const getStatusColor = (status: DeliveryStatus) => {
+        switch (status) {
+            case 'Delivered': return 'bg-green-100 text-green-800';
+            case 'Processing': return 'bg-blue-100 text-blue-800';
+            case 'Cancelled': return 'bg-red-100 text-red-800';
+            case 'Returned': return 'bg-yellow-100 text-yellow-800';
+            default: return 'bg-gray-100 text-gray-800';
+        }
+    };
+
 
     const renderCell = (order: Order, field: keyof Order) => {
         const isEditing = editingRowId === order.id;
@@ -479,12 +507,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
-            if (field === 'delivered') return (
-                <Checkbox
-                    checked={Boolean(value)}
-                    onCheckedChange={(checked) => handleChange('delivered', Boolean(checked))}
-                />
-            );
+            if (field === 'deliveryStatus') {
+                return (
+                  <Select value={value as DeliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                    <SelectTrigger className={cn(commonInputClass, getStatusColor(value as DeliveryStatus))}>
+                      <SelectValue placeholder="Select Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Processing">Processing</SelectItem>
+                      <SelectItem value="Delivered">Delivered</SelectItem>
+                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                      <SelectItem value="Returned">Returned</SelectItem>
+                    </SelectContent>
+                  </Select>
+                );
+            }
             if (field === 'orderSource') return (
                 <Select value={value as any} onValueChange={val => handleChange('orderSource', val)}>
                     <SelectTrigger className={commonInputClass}><SelectValue /></SelectTrigger>
@@ -505,12 +542,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
-        if (field === 'delivered') {
+        if (field === 'deliveryStatus') {
             return (
-                <Checkbox
-                    checked={order.delivered}
-                    onCheckedChange={(checked) => handleDeliveredChange(order.id, Boolean(checked))}
-                />
+                <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
+                    {order.deliveryStatus}
+                </span>
             );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
@@ -522,7 +558,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
     const tableHeaders: { key: keyof Order; label: string, minWidth?: string }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'delivered', label: 'Delivered' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' },
     ];
     
     const renderBulkEditModal = () => (
@@ -544,20 +580,22 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                              <SelectItem value="purchasePrice">Purchase Price</SelectItem>
                              <SelectItem value="adsCost">Ads Cost</SelectItem>
                              <SelectItem value="supplierName">Supplier</SelectItem>
-                             <SelectItem value="delivered">Delivered Status</SelectItem>
+                             <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
                          </SelectContent>
                      </Select>
                 </div>
                  <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="bulk-edit-value" className="text-right">Value</Label>
-                    { bulkEditField === 'delivered' ? (
+                    { bulkEditField === 'deliveryStatus' ? (
                         <Select onValueChange={(value) => setBulkEditValue(value)}>
                             <SelectTrigger id="bulk-edit-value" className="col-span-3">
                                 <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="true">Delivered</SelectItem>
-                                <SelectItem value="false">Not Delivered</SelectItem>
+                                <SelectItem value="Processing">Processing</SelectItem>
+                                <SelectItem value="Delivered">Delivered</SelectItem>
+                                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                <SelectItem value="Returned">Returned</SelectItem>
                             </SelectContent>
                         </Select>
                     ) : bulkEditField === 'supplierName' ? (

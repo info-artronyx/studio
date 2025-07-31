@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, ShoppingCart, Package, DollarSign, Users, LineChart, Settings } from 'lucide-react';
+import { Home, ShoppingCart, Package, DollarSign, Users, LineChart, Settings, Truck } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ArtronyxVisionIcon } from '@/components/icons';
 import Header from '@/components/dashboard/header';
@@ -33,6 +33,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/dashboard/customers', label: 'Customers', icon: Users },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Payments', icon: Truck },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };

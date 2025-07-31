@@ -1,3 +1,4 @@
+
 'use client';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -82,7 +83,7 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
         if (field === 'memo') return <Input value={value as string} onChange={(e) => handleChange('memo', e.target.value)} className="h-8" />;
         if (field === 'date') return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
         if (field === 'type') return (
-            <Select value={value as any} onValueChange={val => handleChange('type', val)}>
+            <Select value={value as any} onValueChange={val => handleChange('type', val)} disabled={transaction.type === 'supplier_payment'}>
                 <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="reserve">Reserve</SelectItem>
@@ -94,11 +95,18 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
 
     if (field === 'amount') return `BDT ${Number(value).toLocaleString()}`;
     if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
-    if (field === 'type') return (
-        <span className={`capitalize px-2 py-1 text-xs font-medium rounded-full ${value === 'reserve' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-            {value}
+    if (field === 'type') {
+      let colorClass = '';
+      if (value === 'reserve') colorClass = 'bg-green-100 text-green-800';
+      else if (value === 'withdraw') colorClass = 'bg-red-100 text-red-800';
+      else if (value === 'supplier_payment') colorClass = 'bg-yellow-100 text-yellow-800';
+      
+      return (
+        <span className={`capitalize px-2 py-1 text-xs font-medium rounded-full ${colorClass}`}>
+            { (value as string).replace('_', ' ')}
         </span>
-    );
+      );
+    }
     return value;
   };
 
@@ -161,8 +169,12 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
                         </div>
                     ) : (
                         <div className="flex items-center gap-1 justify-end">
-                            <Button variant="ghost" size="icon" onClick={() => handleEdit(transaction)}><Edit className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(transaction.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                          {transaction.type !== 'supplier_payment' && (
+                            <>
+                              <Button variant="ghost" size="icon" onClick={() => handleEdit(transaction)}><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => handleDelete(transaction.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </>
+                          )}
                         </div>
                     )}
                   </TableCell>

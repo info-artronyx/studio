@@ -39,6 +39,7 @@ export default function Header({ orders }: { orders: Order[] }) {
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/dashboard/customers', label: 'Customers' },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker' },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Payments' },
     { href: '/dashboard/settings', label: 'Settings' },
   ];
   
@@ -107,7 +108,7 @@ export default function Header({ orders }: { orders: Order[] }) {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary">
                 <Avatar>
-                  <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user" />
+                  <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user"/>
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </Button>

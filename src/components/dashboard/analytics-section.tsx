@@ -3,23 +3,24 @@
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarDays } from 'lucide-react';
-import type { Order } from '@/types';
+import type { Order, SupplierPayment } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 
-export default function AnalyticsSection({ orders, totalExpenses, cashBalance, todaysSales }: { orders: Order[], totalExpenses: number, cashBalance: number, todaysSales: number }) {
+export default function AnalyticsSection({ orders, totalExpenses, cashBalance, todaysSales, supplierPayments }: { orders: Order[], totalExpenses: number, cashBalance: number, todaysSales: number, supplierPayments: SupplierPayment[] }) {
   const isMobile = useIsMobile();
   const stats = useMemo(() => {
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
     const profitFromOrders = orders.reduce((sum, order) => sum + order.profit, 0);
-    const totalProfit = profitFromOrders - totalExpenses;
+    const totalSupplierPayments = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
+    const totalProfit = profitFromOrders - totalExpenses - totalSupplierPayments;
     const profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
     return { totalOrders, totalRevenue, totalProfit, profitMargin };
-  }, [orders, totalExpenses]);
+  }, [orders, totalExpenses, supplierPayments]);
 
   const supplierChartData = useMemo(() => {
     const supplierProfit: { [key: string]: number } = {};
@@ -126,73 +127,6 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
           </CardContent>
         </Card>
       </div>
-
-      {!isMobile && (
-      <>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
-             <Card className="shadow-lg">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Truck className="h-5 w-5 text-primary" />
-                        Profit by Supplier
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--accent))" } }} className="w-full" style={{ height: chartHeight }}>
-                         <RechartsBarChart data={supplierChartData.profitBySupplier} layout="vertical" margin={{ left: 20, right: 20 }}>
-                            <CartesianGrid horizontal={false} />
-                            <XAxis type="number" dataKey="value" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${Number(value)/1000}k`} />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={80} tick={{ fill: 'hsl(var(--foreground))', fontSize: 14 }} />
-                            <Tooltip
-                                cursor={{ fill: 'hsl(var(--muted))' }}
-                                contentStyle={{
-                                    backgroundColor: 'hsl(var(--background))',
-                                    border: '1px solid hsl(var(--border))',
-                                    borderRadius: 'var(--radius)',
-                                }}
-                                content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
-                            />
-                            <Bar dataKey="value" fill="hsl(var(--accent))" radius={[0, 4, 4, 0]} barSize={24}>
-                                 {supplierChartData.profitBySupplier.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                ))}
-                            </Bar>
-                        </RechartsBarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
-            <Card className="shadow-lg">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ShoppingBag className="h-5 w-5 text-primary"/>
-                        Top Suppliers by Units Sold
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={supplierChartData.unitsBySupplier.reduce((acc, item, index) => ({...acc, [item.name]: {label: item.name, color: PIE_COLORS[index % PIE_COLORS.length]}}), {})} className="w-full" style={{ height: chartHeight }}>
-                        <RechartsPieChart>
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: 'hsl(var(--background))',
-                                    border: '1px solid hsl(var(--border))',
-                                    borderRadius: 'var(--radius)',
-                                }}
-                                content={<ChartTooltipContent hideLabel nameKey="name" formatter={(value, name) => `${name}: ${value} units`} />} 
-                            />
-                            <Pie data={supplierChartData.unitsBySupplier} dataKey="value" nameKey="name" innerRadius={50} strokeWidth={5} paddingAngle={5}>
-                                {supplierChartData.unitsBySupplier.map((entry, index) => (
-                                    <Cell key={`cell-${entry.name}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                ))}
-                            </Pie>
-                            <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-                        </RechartsPieChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
-        </div>
-        
-      </>
-    )}
     </>
   );
 }

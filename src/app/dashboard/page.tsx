@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, SupplierPayment } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 
@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
@@ -43,6 +44,9 @@ export default function DashboardPage() {
       }),
       onSnapshot(collection(db, 'inventory'), (snapshot) => {
         setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+      }),
+      onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
+        setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
       }),
     ];
 
@@ -76,7 +80,19 @@ export default function DashboardPage() {
   }, [filteredData.orders]);
 
   const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const cashBalance = filteredData.cashTransactions.reduce((balance, t) => balance + (t.type === 'reserve' ? t.amount : -t.amount), 0);
+  const totalSupplierPayments = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
+  
+  const cashBalance = useMemo(() => {
+      let balance = 0;
+      cashTransactions.forEach(t => {
+          if (t.type === 'reserve') {
+              balance += t.amount;
+          } else if (t.type === 'withdraw' || t.type === 'supplier_payment') {
+              balance -= t.amount;
+          }
+      });
+      return balance;
+  }, [cashTransactions]);
   
   if(loading) {
     return (
@@ -98,6 +114,7 @@ export default function DashboardPage() {
               totalExpenses={totalExpenses} 
               cashBalance={cashBalance} 
               todaysSales={todaysSales}
+              supplierPayments={supplierPayments}
             />
         )}
         

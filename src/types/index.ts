@@ -47,8 +47,9 @@ export type CashTransaction = {
   id:string;
   date: string;
   amount: number;
-  type: 'reserve' | 'withdraw';
+  type: 'reserve' | 'withdraw' | 'supplier_payment';
   memo: string;
+  supplierId?: string;
 };
 
 export type InventoryItem = {
@@ -91,3 +92,15 @@ export type Customer = {
     tags?: string[];
     orderHistory?: string[]; // Array of order IDs
 };
+
+export type SupplierPayment = {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  date: string;
+  amount: number;
+  method: 'Cash' | 'Bank' | 'Mobile' | 'Other';
+  transactionId?: string;
+  notes?: string;
+}
+

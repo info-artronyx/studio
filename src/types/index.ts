@@ -1,4 +1,5 @@
 
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -65,4 +66,12 @@ export type User = {
     email: string;
     role: UserRole;
     avatarUrl?: string;
+};
+
+export type Supplier = {
+  id: string;
+  name: string;
+  contactNumber?: string;
+  address?: string;
+  whatsappLink?: string;
 };

@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -22,7 +23,7 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot } from 'firebase/firestore';
 
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
@@ -64,6 +65,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [searchQuery, setSearchQuery] = useState('');
     const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
+    const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    
+    useEffect(() => {
+        const unsubscribe = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
+            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+        return () => unsubscribe();
+    }, []);
 
     const filteredOrders = useMemo(() => {
         if (!searchQuery) {
@@ -453,8 +462,18 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                 )
             }
-            if (['orderId', 'supplierName', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
+            if (['orderId', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
+            }
+             if (field === 'supplierName') {
+                return (
+                    <Select value={value as string} onValueChange={val => handleChange('supplierName', val)}>
+                        <SelectTrigger className={commonInputClass}><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                        <SelectContent>
+                            {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                );
             }
             if (['deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
@@ -539,6 +558,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <SelectContent>
                                 <SelectItem value="true">Delivered</SelectItem>
                                 <SelectItem value="false">Not Delivered</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    ) : bulkEditField === 'supplierName' ? (
+                         <Select onValueChange={(value) => setBulkEditValue(value)}>
+                            <SelectTrigger id="bulk-edit-value" className="col-span-3">
+                                <SelectValue placeholder="Select a supplier" />
+                            </SelectTrigger>
+                            <SelectContent>
+                               {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
                     ) : (

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, PlusCircle, UserPlus, Send } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Send } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -25,7 +25,7 @@ import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 
-export default function SettingsPage() {
+export default function UserSettingsPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [newUserEmail, setNewUserEmail] = useState('');
@@ -65,11 +65,7 @@ export default function SettingsPage() {
     };
 
     return (
-        <div className="flex-1 space-y-4 p-4 sm:p-8 pt-6">
-             <div className="flex items-center justify-between space-y-2">
-                <h2 className="text-3xl font-bold tracking-tight">User Management</h2>
-            </div>
-            
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Invite New User</CardTitle>

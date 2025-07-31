@@ -1,3 +1,4 @@
+
 {
   "hosting": {
     "source": ".",
@@ -5,7 +6,10 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
-    ]
+    ],
+    "frameworksBackend": {
+      "region": "us-central1"
+    }
   },
   "firestore": {
     "rules": "firestore.rules",

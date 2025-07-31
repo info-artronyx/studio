@@ -2,7 +2,7 @@
 
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarToday } from 'lucide-react';
+import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarDays } from 'lucide-react';
 import type { Order } from '@/types';
 import { useMemo } from 'react';
 import { Bar, BarChart as RechartsBarChart, Pie, PieChart as RechartsPieChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend, CartesianGrid } from 'recharts';
@@ -68,7 +68,7 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
         <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Today's Sales</CardTitle>
-            <CalendarToday className="h-5 w-5 text-muted-foreground" />
+            <CalendarDays className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">BDT {todaysSales.toLocaleString()}</div>
@@ -196,3 +196,5 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
     </>
   );
 }
+
+  

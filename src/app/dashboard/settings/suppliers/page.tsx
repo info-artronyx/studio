@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, Globe, NotePencil } from 'lucide-react';
+import { Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, Globe, Pencil } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -143,7 +143,7 @@ export default function SuppliersPage() {
                                 <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
                                 <TableHead>Contact</TableHead>
                                 <TableHead>Address</TableHead>
-                                <TableHead><div className="flex items-center gap-2"><NotePencil className="h-4 w-4" />Notes</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
                                 <TableHead>WhatsApp</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>

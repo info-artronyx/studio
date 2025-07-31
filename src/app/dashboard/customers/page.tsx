@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, UserPlus, Phone, MapPin, Tag, History } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, PlusCircle, UserPlus, Phone, MapPin, Tag, History, Mail } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -28,7 +28,7 @@ export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [orders, setOrders] = useState<Order[]>([]);
     const [isEditing, setIsEditing] = useState<Customer | null>(null);
-    const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', address: '', tags: '' });
+    const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', address: '', email: '', tags: '' });
     const { toast } = useToast();
 
     useEffect(() => {
@@ -53,12 +53,13 @@ export default function CustomersPage() {
             name: newCustomer.name,
             phone: newCustomer.phone,
             address: newCustomer.address,
+            email: newCustomer.email,
             tags: newCustomer.tags.split(',').map(tag => tag.trim()).filter(Boolean),
             orderHistory: [],
         };
         await addDoc(collection(db, 'customers'), newCustomerData);
         toast({ title: 'Success', description: 'Customer added successfully.' });
-        setNewCustomer({ name: '', phone: '', address: '', tags: '' });
+        setNewCustomer({ name: '', phone: '', address: '', email: '', tags: '' });
     };
     
     const handleUpdateCustomer = async () => {
@@ -115,6 +116,7 @@ export default function CustomersPage() {
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input placeholder="Customer Name*" value={newCustomer.name} onChange={e => setNewCustomer({ ...newCustomer, name: e.target.value })} />
                         <Input placeholder="Phone Number*" value={newCustomer.phone} onChange={e => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                        <Input placeholder="Email Address" value={newCustomer.email} onChange={e => setNewCustomer({ ...newCustomer, email: e.target.value })} className="sm:col-span-2" />
                         <Textarea placeholder="Address" className="sm:col-span-2" value={newCustomer.address} onChange={e => setNewCustomer({ ...newCustomer, address: e.target.value })} rows={2}/>
                         <Input placeholder="Tags (comma-separated, e.g., VIP, COD)" className="sm:col-span-2" value={newCustomer.tags} onChange={e => setNewCustomer({ ...newCustomer, tags: e.target.value })} />
                     </div>
@@ -135,6 +137,7 @@ export default function CustomersPage() {
                             <TableRow>
                                 <TableHead><div className="flex items-center gap-2"><UserPlus className="h-4 w-4" />Name</div></TableHead>
                                 <TableHead><div className="flex items-center gap-2"><Phone className="h-4 w-4" />Phone</div></TableHead>
+                                <TableHead><div className="flex items-center gap-2"><Mail className="h-4 w-4" />Email</div></TableHead>
                                 <TableHead><div className="flex items-center gap-2"><MapPin className="h-4 w-4" />Address</div></TableHead>
                                 <TableHead><div className="flex items-center gap-2"><Tag className="h-4 w-4" />Tags</div></TableHead>
                                 <TableHead><div className="flex items-center gap-2"><History className="h-4 w-4" />History</div></TableHead>
@@ -146,6 +149,7 @@ export default function CustomersPage() {
                                 <TableRow key={customer.id}>
                                     <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
                                     <TableCell>{renderCell(customer, 'phone')}</TableCell>
+                                    <TableCell>{renderCell(customer, 'email')}</TableCell>
                                     <TableCell>{renderCell(customer, 'address')}</TableCell>
                                     <TableCell>{renderCell(customer, 'tags')}</TableCell>
                                     <TableCell>{renderCell(customer, 'orderHistory')}</TableCell>
@@ -201,4 +205,3 @@ export default function CustomersPage() {
         </div>
     );
 }
-

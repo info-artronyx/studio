@@ -78,13 +78,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    const [customers, setCustomers] = useState<Customer[]>([]);
     
     useEffect(() => {
-        const unsubscribe = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
+        const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             const fetchedSuppliers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
             setSuppliers(fetchedSuppliers);
         });
-        return () => unsubscribe();
+        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
+            const fetchedCustomers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
+            setCustomers(fetchedCustomers);
+        });
+        return () => {
+            unsubSuppliers();
+            unsubCustomers();
+        };
     }, []);
 
     const filteredOrders = useMemo(() => {
@@ -191,7 +199,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
     
-    const autoCreateCustomer = async (order: Order, batch: any) => {
+    const autoCreateOrUpdateCustomer = async (order: Order, batch: any) => {
         if (!order.customerName || !order.customerContact) {
             return;
         }
@@ -207,6 +215,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 name: order.customerName,
                 phone: order.customerContact,
                 address: order.customerAddress,
+                email: order.customerEmail || '',
                 tags: [],
                 orderHistory: [order.id],
             };
@@ -214,12 +223,23 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             batch.set(customerDocRef, newCustomer);
             toast({ title: 'New Customer Added', description: `${order.customerName} has been automatically added to the Customer Book.` });
         } else {
-            // Optional: Update existing customer's order history
+            // Customer exists, update their order history
             const customerDoc = querySnapshot.docs[0];
             const customerData = customerDoc.data() as Customer;
+            const updatedData: Partial<Customer> = {};
+            
             if (!customerData.orderHistory?.includes(order.id)) {
-                const updatedHistory = [...(customerData.orderHistory || []), order.id];
-                batch.update(customerDoc.ref, { orderHistory: updatedHistory });
+                updatedData.orderHistory = [...(customerData.orderHistory || []), order.id];
+            }
+            if (order.customerAddress && customerData.address !== order.customerAddress) {
+                updatedData.address = order.customerAddress;
+            }
+             if (order.customerEmail && customerData.email !== order.customerEmail) {
+                updatedData.email = order.customerEmail;
+            }
+
+            if (Object.keys(updatedData).length > 0) {
+                 batch.update(customerDoc.ref, updatedData);
             }
         }
     };
@@ -241,7 +261,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         await updateCashFlowForStatusChange(originalOrder, finalData, batch);
         
-        await autoCreateCustomer(finalData, batch);
+        await autoCreateOrUpdateCustomer(finalData, batch);
 
         const { id, ...dataToSave } = finalData;
         batch.set(doc(db, "orders", id), dataToSave);
@@ -261,6 +281,16 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
              updatedData[field as 'deliveryCost' | 'adsCost'] = isNaN(parsedValue) ? 0 : parsedValue;
+        }
+
+        if (field === 'customerContact') {
+            const customer = customers.find(c => c.phone === value);
+            if (customer) {
+                updatedData.customerName = customer.name;
+                updatedData.customerAddress = customer.address;
+                updatedData.customerEmail = customer.email || '';
+                toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
+            }
         }
 
         const derivedFields = calculateDerivedFields(updatedData);
@@ -580,7 +610,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                 )
             }
-            if (['orderId', 'customerContact', 'customerName', 'customerAddress'].includes(field)) {
+            if (['orderId', 'customerContact', 'customerName', 'customerAddress', 'customerEmail'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
              if (field === 'supplierName') {
@@ -650,7 +680,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
     const tableHeaders: { key: keyof Order; label: string, minWidth?: string, icon?: React.ElementType }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerAddress', label: 'Address' }, { key: 'notes', label: 'Notes', icon: MessageSquareQuote }, { key: 'courierInfo', label: 'Courier', icon: Truck },
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerEmail', label: 'Email'}, { key: 'customerAddress', label: 'Address' }, { key: 'notes', label: 'Notes', icon: MessageSquareQuote }, { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
     
     const renderBulkEditModal = () => (

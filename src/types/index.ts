@@ -25,6 +25,7 @@ export type Order = {
   customerContact: string;
   customerName: string;
   customerAddress: string;
+  customerEmail?: string;
   customerId?: string;
   adsCost: number;
   codCharge: number;
@@ -90,6 +91,7 @@ export type Customer = {
     name: string;
     phone: string;
     address: string;
+    email?: string;
     tags?: string[];
     orderHistory?: string[]; // Array of order IDs
 };

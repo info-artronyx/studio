@@ -1,7 +1,6 @@
 
 'use client';
 import { useRef, useState, useEffect } from 'react';
-import { useReactToPrint } from 'react-to-print';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,21 +38,62 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
   const [quantity, setQuantity] = useState(1);
   const printRef = useRef<HTMLDivElement>(null);
 
-  const handlePrint = useReactToPrint({
-    content: () => printRef.current,
-    documentTitle: `${product?.name}-barcodes`,
-    pageStyle: `
-      @page {
-        size: A4;
-        margin: 10mm;
-      }
-      @media print {
-        body {
-          -webkit-print-color-adjust: exact;
-        }
-      }
-    `
-  });
+  const handlePrint = () => {
+    const printContent = printRef.current;
+    if (!printContent) return;
+
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (!printWindow) {
+        alert("Please allow popups to print barcodes.");
+        return;
+    }
+
+    printWindow.document.write('<html><head><title>Print Barcodes</title>');
+    printWindow.document.write(`
+        <style>
+            @page {
+                size: A4;
+                margin: 10mm;
+            }
+            body {
+                margin: 0;
+                font-family: sans-serif;
+            }
+            .print-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 16px;
+                padding: 4px;
+            }
+            .barcode-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 8px;
+                border: 1px dashed #999;
+                page-break-inside: avoid;
+            }
+             .product-name { font-size: 10px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+            .product-sku { font-size: 10px; font-family: monospace; color: #555; margin-bottom: 4px; }
+            .product-price { font-size: 12px; font-weight: bold; margin-top: 4px; }
+            svg { max-width: 100%; height: auto; }
+        </style>
+    `);
+    printWindow.document.write('</head><body>');
+    printWindow.document.write('<div class="print-grid">');
+    printWindow.document.write(printContent.innerHTML);
+    printWindow.document.write('</div>');
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+
+    // Use a timeout to ensure all content and styles are loaded
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+  };
+
 
   if (!product) return null;
 
@@ -80,13 +120,13 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
         </div>
 
         <div className="hidden">
-            <div ref={printRef} className="p-4 grid grid-cols-3 gap-4">
+            <div ref={printRef}>
                 {Array.from({ length: quantity }).map((_, i) => (
-                    <div key={i} className="flex flex-col items-center justify-center p-2 border border-dashed border-gray-400">
-                        <p className="text-xs font-semibold truncate max-w-full mb-1">{product.name}</p>
-                        <p className="text-xs font-mono text-gray-600 mb-1">SKU: {product.sku}</p>
+                    <div key={i} className="barcode-item">
+                        <p className="product-name">{product.name}</p>
+                        <p className="product-sku">SKU: {product.sku}</p>
                         <Barcode value={product.barcode} />
-                         <p className="text-sm font-bold mt-1">BDT {product.sellPrice.toLocaleString()}</p>
+                        <p className="product-price">BDT {product.sellPrice.toLocaleString()}</p>
                     </div>
                 ))}
             </div>

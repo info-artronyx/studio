@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier } from '@/types';
@@ -57,6 +58,9 @@ export default function DashboardPage() {
     return { orders, expenses, cashTransactions };
   }, [orders, expenses, cashTransactions]);
 
+  const dashboardAnalyticsOrders = useMemo(() => {
+    return filteredData.orders.filter(order => order.deliveryStatus === 'Delivered');
+  }, [filteredData.orders]);
 
   const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const cashBalance = filteredData.cashTransactions.reduce((balance, t) => balance + (t.type === 'reserve' ? t.amount : -t.amount), 0);
@@ -76,7 +80,7 @@ export default function DashboardPage() {
       <Header orders={orders} />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
         {MOCK_USER_ROLE === 'Admin' && (
-           <AnalyticsSection orders={filteredData.orders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
+           <AnalyticsSection orders={dashboardAnalyticsOrders} totalExpenses={totalExpenses} cashBalance={cashBalance} />
         )}
 
         <Tabs defaultValue="orders">

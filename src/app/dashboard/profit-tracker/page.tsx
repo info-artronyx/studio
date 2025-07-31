@@ -63,7 +63,7 @@ export default function ProfitTrackerPage() {
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-3xl font-bold tracking-tight">Profit Tracker</h2>
+                <h2 className="text-2xl font-bold tracking-tight">Profit Tracker</h2>
                  <Popover>
                     <PopoverTrigger asChild>
                       <Button id="date" variant={"outline"} className="w-[300px] justify-start text-left font-normal">
@@ -175,4 +175,3 @@ export default function ProfitTrackerPage() {
         </div>
     );
 }
-

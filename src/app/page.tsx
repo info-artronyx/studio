@@ -14,7 +14,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
             <ArtronyxVisionIcon className="h-10 w-10" />
           </div>
-          <CardTitle className="font-headline text-4xl font-bold tracking-tight">Artronyx Vision</CardTitle>
+          <CardTitle className="font-headline text-3xl font-bold tracking-tight">Artronyx Vision</CardTitle>
           <CardDescription className="text-base pt-1">Admin login to access your dashboard</CardDescription>
         </CardHeader>
         <CardContent className="px-8 pb-8">

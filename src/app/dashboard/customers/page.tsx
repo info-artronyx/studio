@@ -124,7 +124,7 @@ export default function CustomersPage() {
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <h2 className="text-3xl font-bold tracking-tight">Customer Book</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Customer Book</h2>
             <Card>
                 <CardHeader>
                     <CardTitle>Add New Customer</CardTitle>

@@ -23,7 +23,7 @@ export default function SettingsLayout({
   return (
     <div className="flex-1 p-4 sm:p-8 pt-6 space-y-6">
         <div className="flex items-center justify-between space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Settings</h2>
         </div>
         <div className="grid lg:grid-cols-5 gap-6">
             <nav className="lg:col-span-1">

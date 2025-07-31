@@ -198,7 +198,7 @@ export default function PartnersHubPage() {
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <h2 className="text-3xl font-bold tracking-tight">Partners & Investors Hub</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Partners & Investors Hub</h2>
             
             <Card>
                 <CardHeader>

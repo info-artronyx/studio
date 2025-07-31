@@ -92,7 +92,7 @@ export default function DashboardLayout({
         {renderDesktopNav()}
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
           <Header orders={orders} navItems={navItems} settingsNav={settingsNav} />
-          <main>{children}</main>
+          <main className="flex-1">{children}</main>
         </div>
       </div>
     </TooltipProvider>

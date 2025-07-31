@@ -158,7 +158,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={filteredData.expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setTransactions} />
+            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setCashTransactions} />
           </TabsContent>
         </Tabs>
       </main>

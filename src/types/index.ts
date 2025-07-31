@@ -1,5 +1,4 @@
 
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -107,3 +106,26 @@ export type SupplierPayment = {
   notes?: string;
   proofImageUrl?: string;
 }
+
+export type PartnerInvestor = {
+    id: string;
+    fullName: string;
+    phone: string;
+    nid: string;
+    address: string;
+    email: string;
+    role: 'Partner' | 'Investor';
+    equity: number; // Percentage
+    initialInvestment: number; // BDT
+    joinDate: string; // ISO String
+    notes?: string;
+    lastUpdated: string; // ISO String
+};
+
+export type PartnerWithdrawal = {
+    id: string;
+    partnerId: string;
+    date: string;
+    amount: number;
+    notes?: string;
+};

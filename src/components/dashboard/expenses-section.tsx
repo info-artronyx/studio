@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, Trash2, Edit, Save, XCircle, User } from 'lucide-react';
 import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
+import { db } from '@/lib/firebase';
+import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -22,20 +23,26 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
 
-  const handleAddExpense = () => {
+  const handleAddExpense = async () => {
     const amount = parseFloat(newExpense.amount);
     if (!amount || isNaN(amount) || !newExpense.description.trim()) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount and description.' });
       return;
     }
-    const newId = `expense-${Date.now()}`;
-    setExpenses(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, description: newExpense.description, user: newExpense.user || 'Admin' }]);
+    const newExpenseData: Omit<Expense, 'id'> = { 
+        date: new Date().toISOString().split('T')[0], 
+        amount, 
+        description: newExpense.description, 
+        user: newExpense.user || 'Admin' 
+    };
+    await addDoc(collection(db, "expenses"), newExpenseData);
+    
     setNewExpense({ amount: '', description: '', user: 'Admin' });
     toast({ title: 'Success', description: 'Expense added successfully.' });
   };
   
-  const handleDelete = (id: string) => {
-    setExpenses(prev => prev.filter(e => e.id !== id));
+  const handleDelete = async (id: string) => {
+    await deleteDoc(doc(db, "expenses", id));
     toast({ variant: 'destructive', title: "Deleted", description: "Expense has been removed." });
   };
 
@@ -49,9 +56,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     setCurrentRowData(null);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
       if (!currentRowData || !editingRowId) return;
-      setExpenses(prev => prev.map(e => e.id === editingRowId ? (currentRowData as Expense) : e));
+      const { id, ...dataToSave } = currentRowData as Expense;
+      await setDoc(doc(db, "expenses", id), dataToSave);
+      
       setEditingRowId(null);
       setCurrentRowData(null);
       toast({ title: "Success", description: "Expense updated successfully." });

@@ -12,6 +12,9 @@ import Image from 'next/image';
 import * as XLSX from 'xlsx';
 import BarcodePrintDialog from './barcode-print-dialog';
 import { Label } from '../ui/label';
+import { db } from '@/lib/firebase';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit } from 'firebase/firestore';
+
 
 type InventorySectionProps = {
   inventory: InventoryItem[];
@@ -27,7 +30,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
 
 
-  const handleAddProduct = () => {
+  const handleAddProduct = async () => {
     const quantity = parseInt(newProduct.quantity, 10);
     const purchasePrice = parseFloat(newProduct.purchasePrice);
     const sellPrice = parseFloat(newProduct.sellPrice);
@@ -36,11 +39,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields with valid data.' });
       return;
     }
-    const newId = `inv-${Date.now()}`;
     const barcode = newProduct.barcode || newProduct.sku;
 
-    setInventory(prev => [...prev, { 
-        id: newId, 
+    const newProductData: Omit<InventoryItem, 'id'> = { 
         name: newProduct.name,
         sku: newProduct.sku,
         barcode: barcode,
@@ -49,13 +50,16 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         sellPrice,
         imageUrl: newProduct.imageUrl || 'https://placehold.co/400x400.png',
         websiteUrl: newProduct.websiteUrl,
-    }]);
+    };
+    
+    await addDoc(collection(db, "inventory"), newProductData);
+
     setNewProduct({ name: '', sku: '', barcode: '', quantity: '', purchasePrice: '', sellPrice: '', imageUrl: '', websiteUrl: '' });
     toast({ title: 'Success', description: 'Product added to inventory.' });
   };
   
-  const handleDelete = (id: string) => {
-    setInventory(prev => prev.filter(e => e.id !== id));
+  const handleDelete = async (id: string) => {
+    await deleteDoc(doc(db, "inventory", id));
     toast({ variant: 'destructive', title: "Deleted", description: "Product has been removed from inventory." });
   };
 
@@ -69,9 +73,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     setCurrentRowData(null);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
       if (!currentRowData || !editingRowId) return;
-      setInventory(prev => prev.map(e => e.id === editingRowId ? (currentRowData as InventoryItem) : e));
+      const { id, ...dataToSave } = currentRowData as InventoryItem;
+      await setDoc(doc(db, "inventory", id), dataToSave);
+      
       setEditingRowId(null);
       setCurrentRowData(null);
       toast({ title: "Success", description: "Inventory item updated successfully." });
@@ -82,12 +88,12 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       setCurrentRowData({ ...currentRowData, [field]: value });
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
             const data = new Uint8Array(e.target?.result as ArrayBuffer);
             const workbook = XLSX.read(data, { type: 'array' });
@@ -95,17 +101,20 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             const worksheet = workbook.Sheets[sheetName];
             const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
-            const lastSkuNumber = inventory
-                .map(item => parseInt(item.sku.replace('ART', ''), 10))
-                .filter(num => !isNaN(num))
-                .sort((a,b) => b-a)[0] || 0;
+            const q = query(collection(db, "inventory"), orderBy("sku", "desc"), limit(1));
+            const querySnapshot = await getDocs(q);
+            let lastSkuNumber = 0;
+            if (!querySnapshot.empty) {
+                const lastSku = querySnapshot.docs[0].data().sku;
+                lastSkuNumber = parseInt(lastSku.replace('ART', ''), 10) || 0;
+            }
 
-            const newProducts: InventoryItem[] = json.map((row, index) => {
+            const batch = writeBatch(db);
+            json.forEach((row, index) => {
                 const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular price']) || 0;
                 const purchasePrice = parseFloat(row['Purchase Price']) || parseFloat(row['Cost Price']) || 0;
                 
-                return {
-                    id: `imported-inv-${Date.now()}-${index}`,
+                const productData: Omit<InventoryItem, 'id'> = {
                     name: row['Name'] || row['Product Name'] || '',
                     sku: row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
                     quantity: parseInt(row['Stock'] || row['Quantity'], 10) || 0,
@@ -115,10 +124,16 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     barcode: row['Barcode'] || row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
                     websiteUrl: row['Website URL'] || '',
                 };
-            }).filter(product => product.name);
 
-            setInventory(prev => [...prev, ...newProducts]);
-            toast({ title: "Success", description: `${newProducts.length} products imported successfully.` });
+                if (productData.name) {
+                    const docRef = doc(collection(db, "inventory"));
+                    batch.set(docRef, productData);
+                }
+            });
+
+            await batch.commit();
+
+            toast({ title: "Success", description: `${json.length} products processed.` });
         } catch (error) {
             console.error("Error parsing Excel file", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });

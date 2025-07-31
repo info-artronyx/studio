@@ -9,6 +9,9 @@ import { PlusCircle, Trash2, Edit, Save, XCircle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
+import { db } from '@/lib/firebase';
+import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
+
 
 type CashFlowSectionProps = {
   transactions: CashTransaction[];
@@ -21,20 +24,27 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
   const { toast } = useToast();
 
-  const handleAddTransaction = () => {
+  const handleAddTransaction = async () => {
     const amount = parseFloat(newTransaction.amount);
     if (!amount || isNaN(amount)) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount.' });
       return;
     }
-    const newId = `transaction-${Date.now()}`;
-    setTransactions(prev => [...prev, { id: newId, date: new Date().toISOString().split('T')[0], amount, memo: newTransaction.memo, type: newTransaction.type }]);
+    const newTransactionData: Omit<CashTransaction, 'id'> = { 
+        date: new Date().toISOString().split('T')[0], 
+        amount, 
+        memo: newTransaction.memo, 
+        type: newTransaction.type 
+    };
+
+    await addDoc(collection(db, "cashTransactions"), newTransactionData);
+
     setNewTransaction({ amount: '', memo: '', type: 'reserve' });
     toast({ title: 'Success', description: 'Transaction added successfully.' });
   };
   
-  const handleDelete = (id: string) => {
-    setTransactions(prev => prev.filter(e => e.id !== id));
+  const handleDelete = async (id: string) => {
+    await deleteDoc(doc(db, "cashTransactions", id));
     toast({ variant: 'destructive', title: "Deleted", description: "Transaction has been removed." });
   };
 
@@ -48,9 +58,11 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
     setCurrentRowData(null);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
       if (!currentRowData || !editingRowId) return;
-      setTransactions(prev => prev.map(e => e.id === editingRowId ? (currentRowData as CashTransaction) : e));
+      const { id, ...dataToSave } = currentRowData as CashTransaction;
+      await setDoc(doc(db, "cashTransactions", id), dataToSave);
+      
       setEditingRowId(null);
       setCurrentRowData(null);
       toast({ title: "Success", description: "Transaction updated successfully." });

@@ -21,6 +21,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
+import { db } from '@/lib/firebase';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
 
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
@@ -104,27 +106,28 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setCurrentRowData(null);
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!currentRowData || !editingRowId) return;
 
         const originalOrder = orders.find(o => o.id === editingRowId);
         
         const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
         
-        setOrders(prev => prev.map(o => o.id === editingRowId ? finalData : o));
+        const { id, ...dataToSave } = finalData;
+        await setDoc(doc(db, "orders", id), dataToSave);
 
+        // Inventory update logic
         if (!originalOrder || (finalData.delivered && !originalOrder.delivered)) {
+            const batch = writeBatch(db);
             finalData.items.forEach(item => {
-                const quantityToDeduct = item.quantity;
-                setInventory(prevInventory => 
-                    prevInventory.map(invItem => {
-                        if(invItem.name === item.name) {
-                            return {...invItem, quantity: invItem.quantity - quantityToDeduct};
-                        }
-                        return invItem;
-                    })
-                );
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = inventoryItem.quantity - item.quantity;
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { quantity: newQuantity });
+                }
             });
+            await batch.commit();
         }
         
         setEditingRowId(null);
@@ -210,94 +213,95 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
 
-    const handleDeliveredChange = (orderId: string, checked: boolean) => {
-        const originalOrder = orders.find(o => o.id === orderId);
+    const handleDeliveredChange = async (orderId: string, checked: boolean) => {
+        const order = orders.find(o => o.id === orderId);
+        if(!order) return;
 
-        setOrders(prevOrders => 
-            prevOrders.map(order => {
-                if (order.id === orderId) {
-                    const updatedOrder = { ...order, delivered: checked };
-                    const derived = calculateDerivedFields(updatedOrder);
-                    return { ...updatedOrder, ...derived };
-                }
-                return order;
-            })
-        );
+        const updatedOrder = { ...order, delivered: checked };
+        const derived = calculateDerivedFields(updatedOrder);
+        const finalOrder = { ...updatedOrder, ...derived };
         
-        if (checked && originalOrder && !originalOrder.delivered) {
-            originalOrder.items.forEach(item => {
-                const quantityToDeduct = item.quantity;
-                setInventory(prevInventory => 
-                    prevInventory.map(invItem => {
-                        if(invItem.name === item.name) {
-                            toast({ title: "Inventory Updated", description: `Deducted ${quantityToDeduct} from ${item.name} stock.`});
-                            return {...invItem, quantity: invItem.quantity - quantityToDeduct};
-                        }
-                        return invItem;
-                    })
-                );
+        const { id, ...dataToSave } = finalOrder;
+        await setDoc(doc(db, "orders", id), dataToSave);
+        
+        if (checked && !order.delivered) {
+            const batch = writeBatch(db);
+            order.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = inventoryItem.quantity - item.quantity;
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { quantity: newQuantity });
+                }
             });
+            await batch.commit();
+            toast({ title: "Inventory Updated", description: `Stock updated for items in order ${order.orderId}.`});
         }
     };
     
-    const handleAddNew = () => {
-        const newId = `order-${Date.now()}`;
-        const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
+    const handleAddNew = async () => {
+        const newOrderData: Omit<Order, 'id'> = {
+            date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, delivered: false, supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
         };
-        setOrders(prev => [newOrder, ...prev]);
-        handleEdit(newOrder);
+        const docRef = await addDoc(collection(db, "orders"), newOrderData);
+        handleEdit({ id: docRef.id, ...newOrderData });
     };
     
-    const handleDelete = (id: string) => {
-        setOrders(prev => prev.filter(o => o.id !== id));
+    const handleDelete = async (id: string) => {
+        await deleteDoc(doc(db, "orders", id));
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
-    const handleBulkDelete = () => {
-        setOrders(prev => prev.filter(o => !selectedRows.includes(o.id)));
+    const handleBulkDelete = async () => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            batch.delete(doc(db, "orders", id));
+        });
+        await batch.commit();
         setSelectedRows([]);
         toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
-    const handleApplyBulkEdit = () => {
+    const handleApplyBulkEdit = async () => {
         if (!bulkEditField || selectedRows.length === 0) return;
-
-        setOrders(prev =>
-            prev.map(order => {
-                if (selectedRows.includes(order.id)) {
-                    let valueToApply = bulkEditValue;
-                    if(bulkEditField === 'delivered') {
-                        valueToApply = bulkEditValue === 'true'
-                    } else if (typeof order[bulkEditField] === 'number') {
-                        valueToApply = Number(bulkEditValue)
-                    }
-
-                    const updatedOrder = { ...order, [bulkEditField]: valueToApply };
-                    const derived = calculateDerivedFields(updatedOrder);
-                    return { ...updatedOrder, ...derived };
+        
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const orderRef = doc(db, "orders", id);
+            const order = orders.find(o => o.id === id);
+            if(order) {
+                let valueToApply: any = bulkEditValue;
+                if(bulkEditField === 'delivered') {
+                    valueToApply = bulkEditValue === 'true';
+                } else if (typeof order[bulkEditField] === 'number') {
+                    valueToApply = Number(bulkEditValue);
                 }
-                return order;
-            })
-        );
+                const updatedOrder = { ...order, [bulkEditField]: valueToApply };
+                const derived = calculateDerivedFields(updatedOrder);
+                batch.update(orderRef, { ...derived, [bulkEditField]: valueToApply });
+            }
+        });
+        
+        await batch.commit();
         toast({ title: "Success", description: `Updated ${selectedRows.length} orders.` });
         setBulkEditField('');
         setBulkEditValue('');
+        setSelectedRows([]);
     };
 
-    const handleImportWooCommerce = () => {
+    const handleImportWooCommerce = async () => {
         if (!wooCommerceId.trim()) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
             return;
         }
-        const newId = `order-${Date.now()}`;
         const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
         const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, delivered: true, otherExpenses: 0 };
         const derived = calculateDerivedFields(orderData);
-        const newOrder: Order = {
-            id: newId, date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
+        const newOrder: Omit<Order, 'id'> = {
+            date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
         };
-        setOrders(prev => [newOrder, ...prev]);
+        
+        await addDoc(collection(db, "orders"), newOrder);
         setWooCommerceId('');
         toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
     };
@@ -307,7 +311,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (!file) return;
 
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const data = new Uint8Array(e.target?.result as ArrayBuffer);
                 const workbook = XLSX.read(data, { type: 'array', cellDates: true });
@@ -315,54 +319,56 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 const worksheet = workbook.Sheets[sheetName];
                 const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
 
-                const newOrders: Order[] = json
-                    .filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled')
-                    .map((row, index) => {
-                        const sellPrice = Number(row['COD Amount']) || 0;
-                        const deliveryCost = Number(row['Shipping Charge']) || 0;
-                        
-                        let orderDate = new Date();
-                        if (row['Date']) {
-                           const parsedDate = new Date(row['Date']);
-                           if (!isNaN(parsedDate.getTime())) {
-                               orderDate = parsedDate;
-                           }
-                        }
+                const batch = writeBatch(db);
+                json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled').forEach((row) => {
+                    const sellPrice = Number(row['COD Amount']) || 0;
+                    const deliveryCost = Number(row['Shipping Charge']) || 0;
+                    
+                    let orderDate = new Date();
+                    if (row['Date']) {
+                       const parsedDate = new Date(row['Date']);
+                       if (!isNaN(parsedDate.getTime())) {
+                           orderDate = parsedDate;
+                       }
+                    }
 
-                        const items: OrderItem[] = [{ 
-                            id: `excel-item-${Date.now()}-${index}`, 
-                            name: row['Invoice'] || 'N/A', 
-                            quantity: 1, 
-                            price: sellPrice,
-                            purchasePrice: 0, // Not in sheet
-                            discount: 0
-                        }];
+                    const items: Omit<OrderItem, 'id'>[] = [{ 
+                        name: row['Invoice'] || 'N/A', 
+                        quantity: 1, 
+                        price: sellPrice,
+                        purchasePrice: 0, // Not in sheet
+                        discount: 0
+                    }];
 
-                        const baseData = {
-                            items,
-                            deliveryCost,
-                            adsCost: 0,
-                            delivered: !!deliveryCost,
-                            otherExpenses: 0,
-                        };
+                    const baseData = {
+                        items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
+                        deliveryCost,
+                        adsCost: 0,
+                        delivered: !!deliveryCost,
+                        otherExpenses: 0,
+                    };
 
-                        const derived = calculateDerivedFields(baseData);
-                        
-                        return {
-                            id: `excel-order-${Date.now()}-${index}`,
-                            date: orderDate.toISOString().split('T')[0],
-                            orderId: row['Order ID']?.toString() || '',
-                            customerContact: row['Recipient Phone']?.toString() || '',
-                            customerName: row['Recipient Name'] || '',
-                            customerAddress: row['Recipient Address'] || '',
-                            supplierName: '',
-                            orderSource: 'Excel',
-                            ...baseData,
-                            ...derived,
-                        };
-                    });
-                setOrders(prev => [...newOrders, ...prev]);
-                toast({ title: "Success", description: `${newOrders.length} orders imported from Excel.` });
+                    const derived = calculateDerivedFields(baseData);
+                    
+                    const newOrder: Omit<Order, 'id'> = {
+                        date: orderDate.toISOString().split('T')[0],
+                        orderId: row['Order ID']?.toString() || '',
+                        customerContact: row['Recipient Phone']?.toString() || '',
+                        customerName: row['Recipient Name'] || '',
+                        customerAddress: row['Recipient Address'] || '',
+                        supplierName: '',
+                        orderSource: 'Excel',
+                        ...baseData,
+                        ...derived,
+                    };
+                    
+                    const orderRef = doc(collection(db, 'orders'));
+                    batch.set(orderRef, newOrder);
+                });
+
+                await batch.commit();
+                toast({ title: "Success", description: `Orders imported successfully.` });
+
             } catch (error) {
                 console.error("Error parsing Excel file", error);
                 toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });

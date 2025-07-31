@@ -1,7 +1,8 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole } from '@/types';
-import { initialOrders, initialExpenses, initialCashTransactions, initialInventory } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot } from 'firebase/firestore';
 
 import Header from '@/components/dashboard/header';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
@@ -11,16 +12,38 @@ import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
 
 export default function DashboardPage() {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
-  const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>(initialCashTransactions);
-  const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+
+  useEffect(() => {
+    const unsubscribes = [
+      onSnapshot(collection(db, 'orders'), (snapshot) => {
+        setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
+        setLoading(false);
+      }),
+      onSnapshot(collection(db, 'expenses'), (snapshot) => {
+        setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
+      }),
+      onSnapshot(collection(db, 'cashTransactions'), (snapshot) => {
+        setCashTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CashTransaction)));
+      }),
+      onSnapshot(collection(db, 'inventory'), (snapshot) => {
+        setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+      }),
+    ];
+
+    return () => unsubscribes.forEach(unsub => unsub());
+  }, []);
 
   const filteredData = useMemo(() => {
     if (MOCK_USER_ROLE === 'Moderator') {
@@ -37,6 +60,16 @@ export default function DashboardPage() {
 
   const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const cashBalance = filteredData.cashTransactions.reduce((balance, t) => balance + (t.type === 'reserve' ? t.amount : -t.amount), 0);
+  
+  if(loading) {
+    return (
+        <div className="flex min-h-screen w-full flex-col bg-muted/40 p-4 sm:p-6">
+            <Skeleton className="h-16 w-full mb-4" />
+            <Skeleton className="h-32 w-full mb-4" />
+            <Skeleton className="h-96 w-full" />
+        </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -56,12 +89,12 @@ export default function DashboardPage() {
           <TabsContent value="orders">
             <DataTable
               orders={filteredData.orders}
-              setOrders={setOrders}
+              setOrders={setOrders} // This prop might be removed if all mutations happen inside DataTable
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
               expenses={filteredData.expenses}
               inventory={inventory}
-              setInventory={setInventory}
+              setInventory={setInventory} // This prop might be removed if all mutations happen inside Inventory section
             />
           </TabsContent>
           <TabsContent value="inventory">

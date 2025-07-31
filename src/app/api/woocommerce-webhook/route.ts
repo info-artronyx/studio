@@ -2,11 +2,9 @@
 import {NextRequest, NextResponse} from 'next/server';
 import type {Order} from '@/types';
 import crypto from 'crypto';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
-// This is a placeholder for a real database or state management solution.
-// In a real application, you would use Firebase Firestore or another database
-// to store and retrieve orders globally.
-let orders: Order[] = []; 
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,10 +27,7 @@ export async function POST(req: NextRequest) {
 
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 
-    // This is a simplified transformation. You would need to map the
-    // detailed WooCommerce order structure to your application's Order type.
-    const newOrder: Order = {
-        id: `wc-${wooCommerceOrder.id}`,
+    const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created).toISOString().split('T')[0],
         orderId: wooCommerceOrder.id.toString(),
         customerName: `${wooCommerceOrder.billing.first_name} ${wooCommerceOrder.billing.last_name}`,
@@ -44,13 +39,12 @@ export async function POST(req: NextRequest) {
             name: item.name,
             quantity: item.quantity,
             price: parseFloat(item.price),
-            purchasePrice: 0, // This would need to come from your product meta or a separate system
+            purchasePrice: 0, 
             discount: parseFloat(item.total) - parseFloat(item.subtotal),
         })),
         sellPrice: parseFloat(wooCommerceOrder.total),
         deliveryCost: parseFloat(wooCommerceOrder.shipping_total),
-        delivered: false, // Default status
-        // These fields would need to be derived or set manually later
+        delivered: false, 
         purchasePrice: 0, 
         adsCost: 0,
         codCharge: 0,
@@ -59,18 +53,15 @@ export async function POST(req: NextRequest) {
         supplierName: 'WooCommerce',
     };
 
-    // Here, you would save the newOrder to your database.
-    // For now, we'll just log it and add to an in-memory array.
-    orders.push(newOrder);
+    const docRef = await addDoc(collection(db, 'orders'), newOrder);
 
-    return NextResponse.json({ message: 'Order received successfully', orderId: newOrder.id }, { status: 200 });
+    return NextResponse.json({ message: 'Order received successfully', orderId: docRef.id }, { status: 200 });
   } catch (error) {
     console.error('Error processing WooCommerce webhook:', error);
     return NextResponse.json({ error: 'Failed to process webhook' }, { status: 500 });
   }
 }
 
-// A simple endpoint to check the orders received (for debugging)
 export async function GET() {
-    return NextResponse.json(orders);
+    return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { User, UserRole } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,40 +20,47 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 
-const initialUsers: User[] = [
-    { id: 'user-1', name: 'Admin', email: 'admin@artronyx.com', role: 'Admin', avatarUrl: 'https://placehold.co/32x32' },
-    { id: 'user-2', name: 'Shafin', email: 'shafin@example.com', role: 'Moderator', avatarUrl: 'https://placehold.co/32x32' },
-    { id: 'user-3', name: 'Rakib', email: 'rakib@example.com', role: 'Moderator', avatarUrl: 'https://placehold.co/32x32' },
-];
 
 export default function SettingsPage() {
-    const [users, setUsers] = useState<User[]>(initialUsers);
+    const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [newUserEmail, setNewUserEmail] = useState('');
     const [newUserRole, setNewUserRole] = useState<UserRole>('Moderator');
     const { toast } = useToast();
+
+    useEffect(() => {
+        const unsubscribe = onSnapshot(collection(db, 'users'), (snapshot) => {
+            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+        });
+        return () => unsubscribe();
+    }, []);
 
     const handleInviteUser = () => {
         if (!newUserEmail) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter an email address to send an invitation.' });
             return;
         }
-        // In a real app, this would trigger a backend function to send an email invitation.
+        // In a real app, this would trigger a backend function to send an email invitation
+        // and create a user document in firestore. For now, we simulate.
+        console.log(`Inviting ${newUserEmail} as ${newUserRole}`);
         toast({ title: 'Invitation Sent', description: `An invitation has been sent to ${newUserEmail} for the role of ${newUserRole}.`});
         setNewUserEmail('');
         setNewUserRole('Moderator');
     };
 
-    const handleUpdateRole = (userId: string, newRole: UserRole) => {
-        setUsers(users.map(user => user.id === userId ? { ...user, role: newRole } : user));
+    const handleUpdateRole = async (userId: string, newRole: UserRole) => {
+        const userRef = doc(db, 'users', userId);
+        await updateDoc(userRef, { role: newRole });
         toast({ title: 'Role Updated', description: `User role has been successfully updated to ${newRole}.` });
         setIsEditing(null);
     };
 
-    const handleRemoveUser = (userId: string) => {
-        setUsers(users.filter(user => user.id !== userId));
+    const handleRemoveUser = async (userId: string) => {
+        await deleteDoc(doc(db, 'users', userId));
         toast({ variant: 'destructive', title: 'User Removed', description: 'The user has been removed from the system.' });
     };
 
@@ -115,7 +122,7 @@ export default function SettingsPage() {
                                         <div className="flex items-center gap-3">
                                             <Avatar>
                                                 <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="avatar user"/>
-                                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                                <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                                             </Avatar>
                                             <span className="font-medium">{user.name}</span>
                                         </div>

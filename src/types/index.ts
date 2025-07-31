@@ -100,8 +100,8 @@ export type SupplierPayment = {
   supplierName: string;
   date: string;
   amount: number;
-  method: 'Cash' | 'Bank' | 'Mobile' | 'Other';
+  method: 'Cash' | 'Bank' | 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'Other';
   transactionId?: string;
   notes?: string;
+  proofImageUrl?: string;
 }
-

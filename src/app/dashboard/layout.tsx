@@ -33,7 +33,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/dashboard/customers', label: 'Customers', icon: Users },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Payments', icon: Truck },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };

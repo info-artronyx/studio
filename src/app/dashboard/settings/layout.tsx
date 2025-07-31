@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { User, Truck } from 'lucide-react';
+import { User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 
@@ -18,7 +18,6 @@ export default function SettingsLayout({
 
   const navItems = [
     { href: '/dashboard/settings', label: 'Users', icon: User },
-    { href: '/dashboard/settings/suppliers', label: 'Suppliers', icon: Truck },
   ];
 
   return (

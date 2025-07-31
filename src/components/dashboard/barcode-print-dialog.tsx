@@ -86,7 +86,7 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                         <p className="text-xs font-semibold truncate max-w-full mb-1">{product.name}</p>
                         <p className="text-xs font-mono text-gray-600 mb-1">SKU: {product.sku}</p>
                         <Barcode value={product.barcode} />
-                         <p className="text-xs font-semibold mt-1">BDT {product.sellPrice.toLocaleString()}</p>
+                         <p className="text-sm font-bold mt-1">BDT {product.sellPrice.toLocaleString()}</p>
                     </div>
                 ))}
             </div>

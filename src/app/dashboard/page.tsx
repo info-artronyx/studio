@@ -5,7 +5,6 @@ import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 
-import Header from '@/components/dashboard/header';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import { DataTable } from '@/components/dashboard/data-table';
 import ExpensesSection from '@/components/dashboard/expenses-section';
@@ -16,6 +15,8 @@ import { subDays, format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -157,7 +158,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={filteredData.expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setTransactions} />
           </TabsContent>
         </Tabs>
       </main>

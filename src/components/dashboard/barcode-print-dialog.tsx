@@ -178,10 +178,10 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
                     {Array.from({ length: quantity }).map((_, i) => (
                         <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif', background: 'white' }}>
-                            <p style={{ fontSize: '10px', fontWeight: 600, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: '4px' }}>{product.name}</p>
-                            <p style={{ fontSize: '10px', fontFamily: 'monospace', color: '#555', marginBottom: '4px' }}>SKU: {product.sku}</p>
+                            <p style={{ fontSize: '12px', fontWeight: 600, maxWidth: '100%', textAlign: 'center', marginBottom: '2px', wordBreak: 'break-word' }}>{product.name}</p>
+                            <p style={{ fontSize: '10px', fontFamily: 'monospace', color: '#555', marginBottom: '2px' }}>SKU: {product.sku}</p>
                             <Barcode value={product.barcode} />
-                            <p style={{ fontSize: '12px', fontWeight: 'bold', marginTop: '4px' }}>BDT {product.sellPrice.toLocaleString()}</p>
+                            <p style={{ fontSize: '12px', fontWeight: 'bold', marginTop: '2px' }}>BDT {product.sellPrice.toLocaleString()}</p>
                         </div>
                     ))}
                 </div>

@@ -742,7 +742,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const commonInputClass = "h-8";
             if (field === 'items') {
                 return (
-                    <div className="space-y-4 w-full min-w-[600px] sm:min-w-[800px]">
+                    <div className="space-y-2 w-full min-w-[600px] sm:min-w-[800px]">
                          <div className="hidden sm:grid grid-cols-12 gap-2 items-end font-medium text-xs text-muted-foreground">
                             <div className="col-span-4">Product Name</div>
                             <div className="col-span-1">Qty</div>

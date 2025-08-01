@@ -1,10 +1,10 @@
 'use client';
-import { ArtronyxVisionIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function LoginPage() {
   return (
@@ -12,7 +12,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl border-t-4 border-primary">
         <CardHeader className="text-center p-8">
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
-            <ArtronyxVisionIcon className="h-10 w-10" />
+            <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={48} height={48} data-ai-hint="logo" />
           </div>
           <CardTitle className="font-headline text-3xl font-bold tracking-tight">Artronyx Vision</CardTitle>
           <CardDescription className="text-base pt-1">Admin login to access your dashboard</CardDescription>

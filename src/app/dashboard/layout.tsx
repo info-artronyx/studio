@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
-import { ArtronyxVisionIcon } from '@/components/icons';
 import Header from '@/components/dashboard/header';
 import { cn } from '@/lib/utils';
 import type { Order, UserRole } from '@/types';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import Image from 'next/image';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -52,7 +52,7 @@ export default function DashboardLayout({
           href="/dashboard"
           className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
         >
-          <ArtronyxVisionIcon className="h-4 w-4 transition-all group-hover:scale-110" />
+          <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={24} height={24} className="transition-all group-hover:scale-110" data-ai-hint="logo" />
           <span className="sr-only">Artronyx Vision</span>
         </Link>
         {visibleNavItems.map((item) => (

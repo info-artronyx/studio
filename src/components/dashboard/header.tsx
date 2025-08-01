@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ArtronyxVisionIcon } from '@/components/icons';
 import { BrainCircuit, Menu, type LucideIcon } from 'lucide-react';
 import type { Order } from '@/types';
 import InsightsDrawer from './insights-drawer';
@@ -28,6 +27,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
+import Image from 'next/image';
 
 type NavItem = {
   href: string;
@@ -62,7 +62,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
                   href="/dashboard"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                 >
-                  <ArtronyxVisionIcon className="h-5 w-5 transition-all group-hover:scale-110" />
+                  <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={28} height={28} className="transition-all group-hover:scale-110" data-ai-hint="logo" />
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
                 {allNavItems.map(item => (

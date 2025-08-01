@@ -361,9 +361,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             discount: 0
         };
         
-        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
-        const derivedFields = calculateDerivedFields(updatedData);
-        setCurrentRowData({ ...updatedData, ...derivedFields });
+        setCurrentRowData(prev => {
+            if (!prev || !prev.items) return prev;
+            const updatedData = { ...prev, items: [...prev.items, newItem] };
+            const derivedFields = calculateDerivedFields(updatedData);
+            return { ...updatedData, ...derivedFields };
+        });
     };
 
     const handleRemoveItem = (itemId: string) => {

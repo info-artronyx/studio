@@ -1,4 +1,5 @@
 
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -65,7 +66,7 @@ export type InventoryItem = {
   websiteUrl?: string;
 };
 
-export type UserRole = 'Admin' | 'Moderator';
+export type UserRole = 'Admin' | 'Moderator' | 'Supreme Admin' | 'CEO' | 'Staff' | 'Viewer';
 
 export type User = {
     id: string;

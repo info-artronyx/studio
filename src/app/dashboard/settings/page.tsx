@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import type { User, UserRole } from '@/types';
@@ -87,6 +88,8 @@ export default function UserSettingsPage() {
                             <SelectContent>
                                 <SelectItem value="Admin">Admin</SelectItem>
                                 <SelectItem value="Moderator">Moderator</SelectItem>
+                                <SelectItem value="Staff">Staff</SelectItem>
+                                <SelectItem value="Viewer">Viewer</SelectItem>
                             </SelectContent>
                         </Select>
                         <Button onClick={handleInviteUser} className="w-full sm:w-auto">
@@ -133,6 +136,8 @@ export default function UserSettingsPage() {
                                                 <SelectContent>
                                                     <SelectItem value="Admin">Admin</SelectItem>
                                                     <SelectItem value="Moderator">Moderator</SelectItem>
+                                                    <SelectItem value="Staff">Staff</SelectItem>
+                                                    <SelectItem value="Viewer">Viewer</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         ) : (

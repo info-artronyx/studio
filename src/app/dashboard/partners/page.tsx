@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, Partner, InventoryItem, CashTransaction, PartnerWithdrawal } from '@/types';
+import type { Order, Expense, Partner, InventoryItem, CashTransaction, PartnerWithdrawal, UserRole } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, MoreHorizontal, Trash2, Edit, Save, XCircle, HandCoins } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Trash2, Edit, Save, XCircle, HandCoins, ShieldBan } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +27,9 @@ import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, T
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
+const MOCK_USER_ROLE: UserRole = 'Admin';
 
 export default function PartnershipPage() {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -46,6 +49,10 @@ export default function PartnershipPage() {
     const [newWithdrawal, setNewWithdrawal] = useState({ partnerId: '', amount: '', notes: ''});
 
     useEffect(() => {
+        if (MOCK_USER_ROLE !== 'Admin') {
+            setLoading(false);
+            return;
+        }
         const unsubscribes = [
             onSnapshot(collection(db, 'orders'), snap => setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)))),
             onSnapshot(collection(db, 'expenses'), snap => setExpenses(snap.docs.map(d => ({id:d.id, ...d.data()} as Expense)))),
@@ -167,6 +174,24 @@ export default function PartnershipPage() {
         if (field === 'joinDate') return new Date(value as string).toLocaleDateString();
 
         return value as string;
+    }
+
+    if (MOCK_USER_ROLE !== 'Admin') {
+        return (
+            <div className="p-4 sm:p-8 pt-6 space-y-6 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
+                <Card className="max-w-md w-full text-center p-8">
+                     <CardHeader>
+                        <CardTitle className="flex items-center justify-center gap-2"><ShieldBan className="h-8 w-8 text-destructive" />Access Denied</CardTitle>
+                        <CardDescription>You do not have permission to view this page. Please contact the administrator if you believe this is an error.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild>
+                           <Link href="/dashboard">Return to Dashboard</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        );
     }
 
 

@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Partner, Investor } from '@/types';
+import type { Partner, Investor, UserRole } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, ShieldBan } from 'lucide-react';
+import Link from 'next/link';
+
+const MOCK_USER_ROLE: UserRole = 'Admin';
 
 export default function InvestorsPage() {
     const [partners, setPartners] = useState<Partner[]>([]);
@@ -22,6 +26,10 @@ export default function InvestorsPage() {
     const [preMoneyValuation, setPreMoneyValuation] = useState(1000000); // Example default
 
     useEffect(() => {
+        if (MOCK_USER_ROLE !== 'Admin') {
+            setLoading(false);
+            return;
+        }
         const unsubPartners = onSnapshot(collection(db, 'partners'), snap => setPartners(snap.docs.map(d => ({id:d.id, ...d.data()} as Partner))));
         const unsubInvestors = onSnapshot(collection(db, 'investors'), snap => {
             setInvestors(snap.docs.map(d => ({id:d.id, ...d.data()} as Investor)));
@@ -79,6 +87,24 @@ export default function InvestorsPage() {
         toast({ title: 'Success', description: `Investor added with ${investorEquity.toFixed(2)}% equity. Partners' equity has been diluted.`});
         setNewInvestor({ fullName: '', phone: '', nid: '', address: '', email: '', investment: '' });
     };
+
+    if (MOCK_USER_ROLE !== 'Admin') {
+        return (
+            <div className="p-4 sm:p-8 pt-6 space-y-6 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
+                <Card className="max-w-md w-full text-center p-8">
+                     <CardHeader>
+                        <CardTitle className="flex items-center justify-center gap-2"><ShieldBan className="h-8 w-8 text-destructive" />Access Denied</CardTitle>
+                        <CardDescription>You do not have permission to view this page. Please contact the administrator if you believe this is an error.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild>
+                           <Link href="/dashboard">Return to Dashboard</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">

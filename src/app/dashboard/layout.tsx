@@ -1,18 +1,21 @@
+
 'use client';
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Briefcase, PiggyBank } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, PiggyBank, Lock } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import { ArtronyxVisionIcon } from '@/components/icons';
 import Header from '@/components/dashboard/header';
 import { cn } from '@/lib/utils';
-import type { Order } from '@/types';
+import type { Order, UserRole } from '@/types';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
+// This would come from your authentication context in a real app
+const MOCK_USER_ROLE: UserRole = 'Admin'; 
 
 export default function DashboardLayout({
   children,
@@ -30,15 +33,17 @@ export default function DashboardLayout({
   }, []);
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
-    { href: '/dashboard/customers', label: 'Customers', icon: Users },
-    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck },
-    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake },
-    { href: '/dashboard/investors', label: 'Investors', icon: PiggyBank },
+    { href: '/dashboard', label: 'Dashboard', icon: Home, adminOnly: false },
+    { href: '/dashboard/customers', label: 'Customers', icon: Users, adminOnly: false },
+    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart, adminOnly: false },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, adminOnly: false },
+    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, adminOnly: true },
+    { href: '/dashboard/investors', label: 'Investors', icon: PiggyBank, adminOnly: true },
   ];
 
-  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };
+  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
+  
+  const visibleNavItems = navItems.filter(item => !item.adminOnly || MOCK_USER_ROLE === 'Admin');
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -50,7 +55,7 @@ export default function DashboardLayout({
           <ArtronyxVisionIcon className="h-4 w-4 transition-all group-hover:scale-110" />
           <span className="sr-only">Artronyx Vision</span>
         </Link>
-        {navItems.map((item) => (
+        {visibleNavItems.map((item) => (
           <Tooltip key={item.label}>
             <TooltipTrigger asChild>
               <Link
@@ -61,6 +66,7 @@ export default function DashboardLayout({
                 )}
               >
                 <item.icon className="h-5 w-5" />
+                {item.adminOnly && <Lock className="absolute h-3 w-3 -bottom-1 -right-1 text-yellow-500" />}
                 <span className="sr-only">{item.label}</span>
               </Link>
             </TooltipTrigger>
@@ -92,7 +98,7 @@ export default function DashboardLayout({
       <div className="flex min-h-screen w-full flex-col bg-muted/40">
         {renderDesktopNav()}
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-          <Header orders={orders} navItems={navItems} settingsNav={settingsNav} />
+          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} />
           <main className="flex-1">{children}</main>
         </div>
       </div>

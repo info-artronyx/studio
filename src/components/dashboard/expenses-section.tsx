@@ -4,11 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal } from 'lucide-react';
 import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
+import ExpenseVoucherDialog from './expense-voucher-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -22,6 +24,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
+  const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
 
   const handleAddExpense = async () => {
     const amount = parseFloat(newExpense.amount);
@@ -97,6 +100,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Manage Expenses</CardTitle>
@@ -135,7 +139,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                 <TableHead>Description</TableHead>
                 <TableHead>User</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
+                <TableHead className="w-[100px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -152,10 +156,25 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                             <Button variant="ghost" size="icon" onClick={handleCancel}><XCircle className="h-4 w-4 text-red-600" /></Button>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-1 justify-end">
-                            <Button variant="ghost" size="icon" onClick={() => handleEdit(expense)}><Edit className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(expense.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                        </div>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <span className="sr-only">Open menu</span>
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleEdit(expense)}>
+                                    <Edit className="mr-2 h-4 w-4" /> Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setVoucherExpense(expense)}>
+                                    <FileText className="mr-2 h-4 w-4" /> Download Voucher
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleDelete(expense.id)} className="text-destructive focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
                   </TableCell>
                 </TableRow>
@@ -165,5 +184,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         </div>
       </CardContent>
     </Card>
+    {voucherExpense && (
+        <ExpenseVoucherDialog 
+            isOpen={!!voucherExpense} 
+            onOpenChange={() => setVoucherExpense(null)} 
+            expense={voucherExpense} 
+        />
+    )}
+    </>
   );
 }

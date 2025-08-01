@@ -17,7 +17,7 @@ export default function SettingsLayout({
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/dashboard/settings', label: 'Users', icon: User },
+    { href: '/dashboard/settings', label: 'Profile', icon: User },
   ];
 
   return (

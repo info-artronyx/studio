@@ -154,6 +154,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl font-body p-0 border-0 w-screen sm:w-auto h-screen sm:h-auto flex flex-col items-center justify-start sm:justify-center bg-gray-200 overflow-y-auto">
+                 <DialogHeader className="sr-only">
+                    <DialogTitle>Invoice for Order {order.orderId}</DialogTitle>
+                    <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
+                </DialogHeader>
                 <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100">
                     <div className="flex justify-between items-start mb-8">
                         <div>

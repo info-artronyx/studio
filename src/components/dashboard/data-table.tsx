@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -734,9 +734,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
 
-    const renderCell = (order: Order, field: keyof Order | "notes_courier") => {
+    const renderCell = (order: Order, field: keyof Order) => {
         const isEditing = editingRowId === order.id;
-        const value = isEditing && currentRowData ? currentRowData[field as keyof Order] : order[field as keyof Order];
+        const value = isEditing && currentRowData ? currentRowData[field] : order[field];
 
         if (isEditing && currentRowData) {
             const commonInputClass = "h-8";
@@ -769,6 +769,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (['orderId', 'customerContact', 'customerName', 'customerAddress', 'customerEmail'].includes(field)) {
                 return <Input value={value as string || ''} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
+             if (field === 'notes') {
+                return <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} className={cn(commonInputClass, "min-h-[40px]")} />
+             }
              if (field === 'supplierName') {
                 return (
                     <Select value={value as string} onValueChange={val => handleChange('supplierName', val)}>
@@ -782,14 +785,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (['deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
-             if (field === 'notes_courier') {
-                return (
-                    <div className="space-y-2 min-w-[250px]">
-                        <Textarea placeholder="Notes / Facebook Caption" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} className={cn(commonInputClass, "min-h-[40px]")} />
-                        <Input placeholder="Courier Info & Tracking Code" value={currentRowData.courierInfo || ''} onChange={e => handleChange('courierInfo', e.target.value)} className={commonInputClass} />
-                    </div>
-                );
-             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
             if (field === 'deliveryStatus') {
                 return (
@@ -826,24 +821,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
-        if (field === 'notes_courier') {
-            return (
-                <div className="space-y-1 max-w-[250px] whitespace-pre-wrap">
-                    {order.notes && (
-                        <div className="flex items-start gap-1.5">
-                            <MessageSquareQuote className="h-3.5 w-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
-                            <span className="text-xs">{order.notes}</span>
-                        </div>
-                    )}
-                    {order.courierInfo && (
-                        <div className="flex items-start gap-1.5">
-                            <Truck className="h-3.5 w-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
-                             <span className="text-xs">{order.courierInfo}</span>
-                        </div>
-                    )}
-                </div>
-            );
-        }
         if (field === 'deliveryStatus') {
             return (
                 <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
@@ -860,8 +837,25 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return String(value);
     };
 
-    const tableHeaders: { key: keyof Order | "notes_courier"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerEmail', label: 'Email'}, { key: 'customerAddress', label: 'Address' }, { key: 'notes_courier', label: 'Info' }
+    const tableHeaders: { key: keyof Order | "notes"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
+        { key: 'date', label: 'Date', icon: Calendar },
+        { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
+        { key: 'orderId', label: 'Order ID', icon: Hash },
+        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
+        { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
+        { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
+        { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'adsCost', label: 'Ads Cost', icon: Radio },
+        { key: 'codCharge', label: 'COD (1%)', icon: Percent },
+        { key: 'profit', label: 'Profit', icon: DollarSign },
+        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
+        { key: 'supplierName', label: 'Supplier', icon: Factory },
+        { key: 'orderSource', label: 'Source', icon: Share2 },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'customerContact', label: 'Contact', icon: Phone },
+        { key: 'customerEmail', label: 'Email', icon: Mail },
+        { key: 'customerAddress', label: 'Address', icon: MapPin },
+        { key: 'notes', label: 'Notes', icon: MessageSquareQuote }
     ];
     
     const renderBulkEditModal = () => (
@@ -1057,7 +1051,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key)}</TableCell>)}
+                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key as keyof Order)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
                                             {editingRowId === order.id ? (
                                                 <div className="flex items-center gap-1">
@@ -1103,5 +1097,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+
 
 

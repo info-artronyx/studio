@@ -1,25 +1,44 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Partner, Investor, UserRole } from '@/types';
+import type { Partner, Investor, UserRole, Order, Expense, InventoryItem, CashTransaction } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, ShieldBan } from 'lucide-react';
+import { PlusCircle, ShieldBan, MoreHorizontal, Edit, Trash2, Save, XCircle } from 'lucide-react';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
 
 const MOCK_USER_ROLE: UserRole = 'Admin';
 
 export default function InvestorsPage() {
     const [partners, setPartners] = useState<Partner[]>([]);
     const [investors, setInvestors] = useState<Investor[]>([]);
+    const [orders, setOrders] = useState<Order[]>([]);
+    const [expenses, setExpenses] = useState<Expense[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
+
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
 
+    const [isEditing, setIsEditing] = useState<Investor | null>(null);
     const [newInvestor, setNewInvestor] = useState({
         fullName: '', phone: '', nid: '', address: '', email: '', investment: ''
     });
@@ -30,18 +49,34 @@ export default function InvestorsPage() {
             setLoading(false);
             return;
         }
-        const unsubPartners = onSnapshot(collection(db, 'partners'), snap => setPartners(snap.docs.map(d => ({id:d.id, ...d.data()} as Partner))));
-        const unsubInvestors = onSnapshot(collection(db, 'investors'), snap => {
-            setInvestors(snap.docs.map(d => ({id:d.id, ...d.data()} as Investor)));
-            setLoading(false);
-        });
-        return () => {
-            unsubPartners();
-            unsubInvestors();
-        };
+        const unsubscribes = [
+            onSnapshot(collection(db, 'partners'), snap => setPartners(snap.docs.map(d => ({id:d.id, ...d.data()} as Partner)))),
+            onSnapshot(collection(db, 'investors'), snap => {
+                setInvestors(snap.docs.map(d => ({id:d.id, ...d.data()} as Investor)));
+                setLoading(false);
+            }),
+            onSnapshot(collection(db, 'orders'), snap => setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)))),
+            onSnapshot(collection(db, 'expenses'), snap => setExpenses(snap.docs.map(d => ({id:d.id, ...d.data()} as Expense)))),
+            onSnapshot(collection(db, 'inventory'), snap => setInventory(snap.docs.map(d => ({id:d.id, ...d.data()} as InventoryItem)))),
+            onSnapshot(collection(db, 'cashTransactions'), snap => setCashTransactions(snap.docs.map(d => ({id:d.id, ...d.data()} as CashTransaction)))),
+        ];
+        return () => unsubscribes.forEach(unsub => unsub());
     }, []);
 
     const totalPartnerEquity = useMemo(() => partners.reduce((sum, p) => sum + p.equity, 0), [partners]);
+
+    const businessValuation = useMemo(() => {
+        const totalNetProfit = orders.reduce((sum, order) => sum + (order.deliveryStatus === 'Delivered' ? order.profit : 0), 0) - expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalInventoryValue = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+        const cashBalance = cashTransactions.reduce((balance, t) => {
+            if (t.type === 'reserve') return balance + t.amount;
+            if (t.type === 'withdraw' || t.type === 'supplier_payment') return balance - t.amount;
+            return balance;
+        }, 0);
+
+        return totalNetProfit + totalInventoryValue + cashBalance;
+    }, [orders, expenses, inventory, cashTransactions]);
+
 
     const handleAddInvestor = async () => {
         const investment = parseFloat(newInvestor.investment);
@@ -71,11 +106,9 @@ export default function InvestorsPage() {
 
         const batch = writeBatch(db);
         
-        // Add new investor
         const investorRef = doc(collection(db, 'investors'));
         batch.set(investorRef, investorData);
 
-        // Dilute existing partners' equity
         const dilutionFactor = 1 - (investorEquity / 100);
         partners.forEach(partner => {
             const partnerRef = doc(db, 'partners', partner.id);
@@ -87,6 +120,45 @@ export default function InvestorsPage() {
         toast({ title: 'Success', description: `Investor added with ${investorEquity.toFixed(2)}% equity. Partners' equity has been diluted.`});
         setNewInvestor({ fullName: '', phone: '', nid: '', address: '', email: '', investment: '' });
     };
+
+    const handleUpdateInvestor = async () => {
+        if (!isEditing) return;
+        const { id, ...dataToSave } = isEditing;
+
+        // Note: Editing an investor's equity post-investment would require complex recalculations
+        // of everyone else's shares, which is out of scope for a simple edit.
+        // We only allow editing of personal information here.
+        await setDoc(doc(db, 'investors', id), dataToSave);
+        toast({ title: 'Success', description: 'Investor details updated.' });
+        setIsEditing(null);
+    };
+
+    const handleRemoveInvestor = async (id: string) => {
+        // Note: Removing an investor should ideally involve a process to buy back
+        // their shares and re-distribute equity. This is a simplified removal.
+        await deleteDoc(doc(db, 'investors', id));
+        toast({ variant: 'destructive', title: 'Removed', description: 'Investor has been removed.' });
+    };
+
+    const handleEditingChange = (field: keyof Investor, value: any) => {
+        if (!isEditing) return;
+        setIsEditing({ ...isEditing, [field]: value });
+    };
+
+    const renderCell = (investor: Investor, field: keyof Investor) => {
+        const isCurrentEditing = isEditing?.id === investor.id;
+        const value = isCurrentEditing && isEditing ? isEditing[field] : investor[field];
+
+        if (isCurrentEditing) {
+            return <Input value={value as string || ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
+        }
+        
+        if (field === 'investment') return `BDT ${Number(value).toLocaleString()}`;
+        if (field === 'equityGranted') return `${Number(value).toFixed(2)}%`;
+        if (field === 'investmentDate') return new Date(value as string).toLocaleDateString();
+
+        return value as string;
+    }
 
     if (MOCK_USER_ROLE !== 'Admin') {
         return (
@@ -139,25 +211,71 @@ export default function InvestorsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Investor Summary</CardTitle>
-                    <CardDescription>Overview of all investors and their holdings.</CardDescription>
+                    <CardDescription>Overview of all investors and their holdings. Current business valuation: BDT {businessValuation.toLocaleString()}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Name</TableHead>
-                                <TableHead>Investment Date</TableHead>
+                                <TableHead>Contact</TableHead>
                                 <TableHead className="text-right">Investment</TableHead>
                                 <TableHead className="text-right">Equity Granted</TableHead>
+                                <TableHead className="text-right">Current Valuation of Share</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {investors.map(investor => (
                                 <TableRow key={investor.id}>
-                                    <TableCell className="font-medium">{investor.fullName}</TableCell>
-                                    <TableCell>{new Date(investor.investmentDate).toLocaleDateString()}</TableCell>
+                                    <TableCell className="font-medium">{isEditing?.id === investor.id ? <Input value={isEditing.fullName} onChange={(e) => handleEditingChange('fullName', e.target.value)} className="h-8"/> : investor.fullName}</TableCell>
+                                    <TableCell>{isEditing?.id === investor.id ? <Input value={isEditing.phone} onChange={(e) => handleEditingChange('phone', e.target.value)} className="h-8"/> : investor.phone}</TableCell>
                                     <TableCell className="text-right">BDT {investor.investment.toLocaleString()}</TableCell>
                                     <TableCell className="text-right">{investor.equityGranted.toFixed(2)}%</TableCell>
+                                    <TableCell className="text-right font-semibold text-primary">BDT {(businessValuation * (investor.equityGranted / 100)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                    <TableCell className="text-right">
+                                         {isEditing?.id === investor.id ? (
+                                            <div className="flex items-center gap-1 justify-end">
+                                                <Button variant="ghost" size="icon" onClick={handleUpdateInvestor}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                            </div>
+                                        ) : (
+                                         <AlertDialog>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Open menu</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => setIsEditing(investor)}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Edit
+                                                    </DropdownMenuItem>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will permanently remove this investor. This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleRemoveInvestor(investor.id)} className="bg-destructive hover:bg-destructive/90">
+                                                        Yes, remove
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                        )}
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -168,3 +286,5 @@ export default function InvestorsPage() {
         </div>
     );
 }
+
+    

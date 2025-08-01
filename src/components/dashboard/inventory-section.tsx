@@ -209,7 +209,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         if (['name', 'sku', 'barcode', 'imageUrl', 'websiteUrl'].includes(field)) return <Input value={value as string} onChange={(e) => handleChange(field as keyof InventoryItem, e.target.value)} className="h-8" />;
     }
     
-    if (field === 'imageUrl') return <Image src={value as string || 'https://placehold.co/400x400.png'} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="product image" />;
+    if (field === 'imageUrl') return <Image src={value as string || 'https://placehold.co/400x400.png'} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="product image"/>;
     if (field === 'purchasePrice' || field === 'sellPrice') return `BDT ${Number(value).toLocaleString()}`;
     if (field === 'barcode') return <div className="flex items-center gap-2"><Barcode className="h-4 w-4 text-muted-foreground" /><span>{value}</span></div>
     if (field === 'websiteUrl') return value ? <a href={value as string} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline"><Link2 className="inline h-4 w-4" /></a> : null;

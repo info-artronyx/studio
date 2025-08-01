@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -986,12 +986,13 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     className="pl-8 w-full"
                                 />
                             </div>
-                            <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
-                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>All</Button>
-                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}>Processing</Button>
-                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}>Delivered</Button>
-                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}>Returned</Button>
-                                <Button className={cn("h-8 flex-shrink-0", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}>Cancelled</Button>
+                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
+                                <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
                             </div>
                         </div>
 
@@ -1097,6 +1098,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+
 
 
 

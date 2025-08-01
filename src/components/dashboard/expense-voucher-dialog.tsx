@@ -7,6 +7,7 @@ import type { Expense } from '@/types';
 import { Printer, Download } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import Image from 'next/image';
 
 type ExpenseVoucherDialogProps = {
     isOpen: boolean;
@@ -34,34 +35,55 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
         const canvasWidth = canvas.width;
         const canvasHeight = canvas.height;
         const ratio = canvasWidth / canvasHeight;
-        const imgWidth = pdfWidth;
-        const imgHeight = imgWidth / ratio;
-        
-        pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-        pdf.save(`expense-voucher-${expense.id}.pdf`);
+        let imgWidth = pdfWidth - 20; 
+        let imgHeight = imgWidth / ratio;
+      
+        if (imgHeight > pdfHeight - 20) {
+            imgHeight = pdfHeight - 20;
+            imgWidth = imgHeight * ratio;
+        }
+
+        const x = (pdfWidth - imgWidth) / 2;
+        const y = 10;
+
+        pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
+        pdf.save(`ExpenseVoucher_ARTRONYX_${new Date().toISOString().split('T')[0]}_${expense.id}.pdf`);
     };
 
     if (!expense) return null;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl font-body p-0 border-0">
-                 <div ref={voucherRef} className="bg-white text-gray-900 p-8">
-                    <div className="text-center mb-8">
-                        <h1 className="text-2xl font-bold font-headline">ARTRONYX Expense Voucher</h1>
-                        <p className="text-sm">Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
-                        <p className="text-sm">info.artronyx@gmail.com | +880 1615923340</p>
-                    </div>
+            <DialogContent className="max-w-3xl font-body p-0 border-0">
+                 <div ref={voucherRef} className="bg-white text-gray-900 p-8 font-sans">
+                    <header className="flex justify-between items-center pb-4 border-b-2 border-gray-200">
+                         <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={50} height={50} data-ai-hint="logo" />
+                        <div className="text-center">
+                            <h1 className="text-xl font-bold text-red-600">EXPENSE VOUCHER – ARTRONYX.COM</h1>
+                            <p className="text-xs">Level 2 (By Lift), Concord Town Center, Khulshi, Chattogram</p>
+                        </div>
+                        <div className="w-12"></div>
+                    </header>
 
-                    <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm mb-8">
-                        <div><strong className="font-medium text-gray-600">Expense Purpose:</strong> {expense.description}</div>
-                        <div><strong className="font-medium text-gray-600">Category:</strong> Manual Expense</div>
-                        <div><strong className="font-medium text-gray-600">Expense Date:</strong> {new Date(expense.date).toLocaleDateString('en-CA')}</div>
-                        <div><strong className="font-medium text-gray-600">Added By:</strong> {expense.user}</div>
-                        <div className="col-span-2"><strong className="font-medium text-gray-600">Amount:</strong> <span className="font-bold text-lg">BDT {expense.amount.toLocaleString()}</span></div>
-                    </div>
+                    <main className="my-6">
+                        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> #EXP{new Date(expense.date).getFullYear()}{String(new Date(expense.date).getMonth()+1).padStart(2, '0')}-{expense.id.slice(-4)}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric'})}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Issued By:</strong> {expense.user}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Payment Method:</strong> {expense.paymentMethod || 'Cash'}</p>
+                        </div>
 
-                    <div className="mt-20 pt-10 grid grid-cols-2 gap-8 text-center text-sm">
+                         <div className="space-y-3 text-sm">
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Expense Title:</strong> {expense.description}</p>
+                            {expense.notes && <p><strong className="font-medium text-gray-600 w-28 inline-block">Description:</strong> {expense.notes}</p>}
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Amount:</strong> <span className="text-base font-bold">BDT {expense.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
+                            {expense.category && <p><strong className="font-medium text-gray-600 w-28 inline-block">Category:</strong> {expense.category}</p>}
+                            {expense.reference && <p><strong className="font-medium text-gray-600 w-28 inline-block">Reference:</strong> {expense.reference}</p>}
+                        </div>
+
+                    </main>
+                    
+                    <div className="mt-16 pt-10 grid grid-cols-2 gap-8 text-center text-sm">
                         <div>
                             <p className="border-t border-gray-400 pt-2">Paid By</p>
                         </div>
@@ -69,10 +91,11 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                              <p className="border-t border-gray-400 pt-2">Approved By</p>
                         </div>
                     </div>
-                     <p className="text-xs text-gray-500 text-center mt-8">
-                        Voucher generated on: {new Date().toLocaleString()}
-                    </p>
                 </div>
+                <footer className="mt-auto text-center px-8 py-4 bg-gray-50 border-t">
+                    <p className="text-xs text-gray-500">Thank you for managing finances professionally with ARTRONYX.</p>
+                    <p className="text-xs text-gray-400">This voucher is generated electronically and does not require physical signature.</p>
+                </footer>
                 <DialogFooter className="sm:justify-end px-6 py-4 bg-muted border-t">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
                      <Button onClick={handleDownload}>

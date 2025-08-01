@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,6 +14,8 @@ import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { Textarea } from '../ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -22,58 +25,19 @@ type ExpensesSectionProps = {
 const users = ['Admin', 'Shafin', 'Rakib'];
 
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
-  const [newExpense, setNewExpense] = useState({ amount: '', description: '', user: 'Admin' });
+  const [newExpense, setNewExpense] = useState<Partial<Omit<Expense, 'id' | 'date'>>>({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash', category: 'General' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
   const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
-  const voucherRef = useRef<HTMLDivElement>(null);
 
-  const generateAndDownloadVoucher = async (expense: Expense) => {
-      setVoucherExpense(expense);
-
-      // Allow time for the hidden voucher to render with the correct data
-      await new Promise(resolve => setTimeout(resolve, 50)); 
-      
-      const voucherElement = voucherRef.current;
-      if (!voucherElement) {
-          toast({ variant: 'destructive', title: 'Error', description: 'Could not find voucher element to render.' });
-          setVoucherExpense(null);
-          return;
-      }
-
-      try {
-        const canvas = await html2canvas(voucherElement, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff'
-        });
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        const ratio = canvasWidth / canvasHeight;
-        const imgWidth = pdfWidth;
-        const imgHeight = imgWidth / ratio;
-        
-        pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-        pdf.save(`expense-voucher-${expense.id}.pdf`);
-        toast({ title: "Voucher Downloaded", description: `Voucher for "${expense.description}" has been downloaded.` });
-      } catch (error) {
-        console.error("PDF Generation Error", error);
-        toast({ variant: 'destructive', title: 'PDF Error', description: 'Failed to generate PDF voucher.' });
-      } finally {
-        setVoucherExpense(null);
-      }
+  const handleOpenVoucher = (expense: Expense) => {
+    setVoucherExpense(expense);
   };
-
-
+  
   const handleAddExpense = async () => {
-    const amount = parseFloat(newExpense.amount);
-    if (!amount || isNaN(amount) || !newExpense.description.trim()) {
+    const amount = Number(newExpense.amount);
+    if (!amount || isNaN(amount) || !newExpense.description?.trim()) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount and description.' });
       return;
     }
@@ -81,17 +45,21 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         date: new Date().toISOString().split('T')[0], 
         amount, 
         description: newExpense.description, 
-        user: newExpense.user || 'Admin' 
+        user: newExpense.user || 'Admin',
+        paymentMethod: newExpense.paymentMethod || 'Cash',
+        transactionId: newExpense.transactionId || '',
+        category: newExpense.category || 'General',
+        reference: newExpense.reference || '',
+        notes: newExpense.notes || ''
     };
     
     try {
       const docRef = await addDoc(collection(db, "expenses"), newExpenseData);
       
-      setNewExpense({ amount: '', description: '', user: 'Admin' });
-      toast({ title: 'Success', description: 'Expense added successfully.' });
+      setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash' });
+      toast({ title: 'Success', description: 'Expense added successfully. Voucher is ready for download.' });
 
-      // Auto-download voucher
-      await generateAndDownloadVoucher({ id: docRef.id, ...newExpenseData });
+      handleOpenVoucher({ id: docRef.id, ...newExpenseData });
 
     } catch (error) {
       console.error("Error adding expense:", error);
@@ -151,7 +119,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     if (field === 'amount') return `BDT ${Number(value).toLocaleString()}`;
     if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
     if (field === 'user') return <div className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" /> {value}</div>
-    return value;
+    return value as string;
   };
 
   return (
@@ -159,31 +127,65 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     <Card>
       <CardHeader>
         <CardTitle>Manage Expenses</CardTitle>
-        <CardDescription>Add, edit, and track all your business expenses.</CardDescription>
+        <CardDescription>Add, edit, and track all your business expenses. A voucher will be generated automatically.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 p-4 border rounded-lg">
-          <Input
-            type="number"
-            placeholder="Amount"
-            value={newExpense.amount}
-            onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
-            className="flex-grow"
-          />
-          <Input
-            placeholder="Description"
-            value={newExpense.description}
-            onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
-            className="flex-grow"
-          />
-           <Input
-            placeholder="Who is spending"
-            value={newExpense.user}
-            onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
-            className="w-full sm:w-[180px]"
-          />
+        <div className="space-y-4 mb-6 p-4 border rounded-lg">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Input
+              placeholder="Expense Title / Purpose*"
+              value={newExpense.description || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+              className="lg:col-span-2"
+            />
+             <Input
+              type="number"
+              placeholder="Amount (BDT)*"
+              value={newExpense.amount || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })}
+            />
+             <Select value={newExpense.paymentMethod} onValueChange={(val: any) => setNewExpense({...newExpense, paymentMethod: val})}>
+                <SelectTrigger><SelectValue/></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Cash">Cash</SelectItem>
+                    <SelectItem value="Bank">Bank Transfer</SelectItem>
+                    <SelectItem value="bKash">bKash</SelectItem>
+                    <SelectItem value="Nagad">Nagad</SelectItem>
+                    <SelectItem value="Rocket">Rocket</SelectItem>
+                    <SelectItem value="Upay">Upay</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+            </Select>
+            <Input
+              placeholder="Transaction ID"
+              value={newExpense.transactionId || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, transactionId: e.target.value })}
+            />
+            <Input
+              placeholder="Spent By"
+              value={newExpense.user || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
+            />
+            <Input
+              placeholder="Category (e.g., Delivery)"
+              value={newExpense.category || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
+            />
+            <Input
+              placeholder="Reference (e.g., Order ID)"
+              value={newExpense.reference || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, reference: e.target.value })}
+            />
+             <Textarea
+              placeholder="Notes / Description"
+              value={newExpense.notes || ''}
+              onChange={(e) => setNewExpense({ ...newExpense, notes: e.target.value })}
+              className="lg:col-span-3"
+              rows={2}
+            />
+          </div>
           <Button onClick={handleAddExpense} className="w-full sm:w-auto">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Expense
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Expense & Get Voucher
           </Button>
         </div>
         <div className="overflow-x-auto">
@@ -222,7 +224,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 <DropdownMenuItem onClick={() => handleEdit(expense)}>
                                     <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => generateAndDownloadVoucher(expense)}>
+                                <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>
                                     <FileText className="mr-2 h-4 w-4" /> Download Voucher
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleDelete(expense.id)} className="text-destructive focus:text-destructive">
@@ -239,38 +241,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         </div>
       </CardContent>
     </Card>
-    {/* Hidden voucher for rendering */}
-    {voucherExpense && (
-        <div className="fixed -left-[9999px] top-0 opacity-0 pointer-events-none">
-            <div ref={voucherRef} className="bg-white text-gray-900 p-8 w-[210mm]">
-                <div className="text-center mb-8">
-                    <h1 className="text-2xl font-bold font-headline">ARTRONYX Expense Voucher</h1>
-                    <p className="text-sm">Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
-                    <p className="text-sm">info.artronyx@gmail.com | +880 1615923340</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm mb-8">
-                    <div><strong className="font-medium text-gray-600">Expense Purpose:</strong> {voucherExpense.description}</div>
-                    <div><strong className="font-medium text-gray-600">Category:</strong> Manual Expense</div>
-                    <div><strong className="font-medium text-gray-600">Expense Date:</strong> {new Date(voucherExpense.date).toLocaleDateString('en-CA')}</div>
-                    <div><strong className="font-medium text-gray-600">Added By:</strong> {voucherExpense.user}</div>
-                    <div className="col-span-2"><strong className="font-medium text-gray-600">Amount:</strong> <span className="font-bold text-lg">BDT {voucherExpense.amount.toLocaleString()}</span></div>
-                </div>
-
-                <div className="mt-20 pt-10 grid grid-cols-2 gap-8 text-center text-sm">
-                    <div>
-                        <p className="border-t border-gray-400 pt-2">Paid By</p>
-                    </div>
-                    <div>
-                         <p className="border-t border-gray-400 pt-2">Approved By</p>
-                    </div>
-                </div>
-                 <p className="text-xs text-gray-500 text-center mt-8">
-                    Voucher generated on: {new Date().toLocaleString()}
-                </p>
-            </div>
-        </div>
-    )}
+    <ExpenseVoucherDialog 
+      isOpen={!!voucherExpense}
+      onOpenChange={(open) => !open && setVoucherExpense(null)}
+      expense={voucherExpense}
+    />
     </>
   );
 }

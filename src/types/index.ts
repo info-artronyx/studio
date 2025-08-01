@@ -42,6 +42,11 @@ export type Expense = {
   amount: number;
   description: string;
   user: string;
+  paymentMethod?: 'Cash' | 'Bank' | 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'Other';
+  transactionId?: string;
+  category?: string;
+  reference?: string;
+  notes?: string;
 };
 
 export type CashTransaction = {

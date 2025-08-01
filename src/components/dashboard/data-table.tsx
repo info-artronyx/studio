@@ -26,6 +26,7 @@ import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, get
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Separator } from '../ui/separator';
 
 
 const RETURN_CHARGE = 20;
@@ -381,15 +382,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
         const querySnapshot = await getDocs(q);
 
-        let newOrderIdNumber = 10101;
+        let newOrderIdNumber = 202001;
         if (!querySnapshot.empty) {
             const lastOrderId = querySnapshot.docs[0].data().orderId;
-            const lastNumber = parseInt(lastOrderId.replace('ART', ''), 10);
+            const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
             if (!isNaN(lastNumber)) {
                 newOrderIdNumber = lastNumber + 1;
             }
         }
-        const newOrderId = `ART${newOrderIdNumber}`;
+        const newOrderId = `#${newOrderIdNumber}`;
 
         const newOrderData: Omit<Order, 'id'> = {
             date: new Date().toISOString().split('T')[0], 
@@ -459,7 +460,107 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setBulkEditValue('');
         setSelectedRows([]);
     };
+    
+    const handleBulkPrint = () => {
+        if(selectedRows.length === 0) return;
+        
+        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+        
+        const allInvoicesHtml = selectedOrders.map(order => {
+             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+             const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+             const totalAfterDiscount = subtotal - totalDiscount;
+             const deliveryCost = order.deliveryCost || 0;
+             const codCharge = order.codCharge || 0;
+             const total = totalAfterDiscount + deliveryCost + codCharge;
+             
+             return `
+                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px;">
+                        <div>
+                           <h1 style="font-size: 36px; font-weight: 700; color: #111827;">INVOICE</h1>
+                           <div style="margin-top: 8px; color: #6b7280; font-size: 14px;">
+                                <div><span style="font-weight: 600; color: #374151;">Invoice #:</span> ${order.orderId}</div>
+                                <div><span style="font-weight: 600; color: #374151;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                           </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <h2 style="font-size: 24px; font-weight: 700; color: #059669;">ARTRONYX.COM</h2>
+                            <div style="font-size: 12px; color: #4b5563; margin-top: 4px; line-height: 1.2;">
+                                <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
+                                <p>info.artronyx@gmail.com</p>
+                                <p>+880 1615923340</p>
+                            </div>
+                        </div>
+                    </div>
+                    <hr style="margin: 32px 0;"/>
+                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; margin-bottom: 32px;">
+                        <div>
+                            <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
+                            <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
+                                <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
+                                <p>${order.customerAddress}</p>
+                                <p>${order.customerContact}</p>
+                            </div>
+                        </div>
+                         ${order.notes ? `
+                            <div>
+                                <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Notes</h3>
+                                <p style="font-size: 14px; color: #1f2937;">${order.notes}</p>
+                            </div>` : ''
+                         }
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background-color: #f9fafb;">
+                                <th style="padding: 8px; text-align: left; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 45%">Item</th>
+                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Rate</th>
+                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 10%">Qty</th>
+                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Discount</th>
+                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                             ${order.items.map(item => `
+                                <tr style="border-bottom: 1px solid #e5e7eb; font-size: 14px;">
+                                    <td style="padding: 8px; font-weight: 500;">${item.name}</td>
+                                    <td style="padding: 8px; text-align: right;">৳${item.price.toLocaleString()}</td>
+                                    <td style="padding: 8px; text-align: right;">${item.quantity}</td>
+                                    <td style="padding: 8px; text-align: right;">৳${(item.discount || 0).toLocaleString()}</td>
+                                    <td style="padding: 8px; text-align: right; font-weight: 500;">৳${((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                                </tr>
+                             `).join('')}
+                        </tbody>
+                    </table>
+                     <div style="display: flex; justify-content: flex-end; margin-top: 32px;">
+                        <div style="width: 100%; max-width: 280px; font-size: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Subtotal</span><span style="font-weight: 500; color: #1f2937;">৳ ${subtotal.toLocaleString()}</span></div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Total Discount</span><span style="font-weight: 500; color: #1f2937;">- ৳ ${totalDiscount.toLocaleString()}</span></div>
+                            <hr style="margin: 8px 0;"/>
+                            <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 500;"><span style="color: #6b7280;">Total After Discount</span><span style="color: #1f2937;">৳ ${totalAfterDiscount.toLocaleString()}</span></div>
+                            ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Delivery Charge</span><span style="font-weight: 500; color: #1f2937;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
+                            ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">COD Charge (1%)</span><span style="font-weight: 500; color: #1f2937;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
+                            <hr style="margin: 8px 0; border-top: 2px solid #111827;"/>
+                            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; color: #111827; padding-top: 4px;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        const printWindow = window.open('', '', 'height=1123,width=794');
+        if (!printWindow) {
+            toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
+            return;
+        }
 
+        printWindow.document.write(`<html><head><title>Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.close();
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 500);
+    };
 
     const handleImportWooCommerce = async () => {
         if (!wooCommerceId.trim()) {
@@ -582,20 +683,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
-            // Automatically open add/edit dialog with the scanned product
+            
             const ordersCollection = collection(db, "orders");
             const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
             const querySnapshot = await getDocs(q);
 
-            let newOrderIdNumber = 10101;
+            let newOrderIdNumber = 202001;
             if (!querySnapshot.empty) {
-                const lastOrderId = querySnapshot.docs[0].data().orderId;
-                const lastNumber = parseInt(lastOrderId.replace('ART', ''), 10);
+                 const lastOrderId = querySnapshot.docs[0].data().orderId;
+                const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
                 if (!isNaN(lastNumber)) {
                     newOrderIdNumber = lastNumber + 1;
                 }
             }
-            const newOrderId = `ART${newOrderIdNumber}`;
+            const newOrderId = `#${newOrderIdNumber}`;
 
             const newOrderData: Omit<Order, 'id'> = {
                 date: new Date().toISOString().split('T')[0],
@@ -674,7 +775,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     ];
     
     const renderCell = (order: Order, field: keyof Order | "notes") => {
-        const isEditing = editingRowId === order.id;
         
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');

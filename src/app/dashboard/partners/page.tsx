@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer } from 'recharts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -349,7 +349,7 @@ export default function PartnershipPage() {
                             <RechartsBarChart data={ownershipChartData} layout="vertical" margin={{ left: 20 }}>
                                 <XAxis type="number" hide domain={[0, 100]} />
                                 <YAxis dataKey="name" type="category" width={120} tick={{ fill: 'hsl(var(--foreground))' }} />
-                                <Tooltip
+                                <ChartTooltip
                                     cursor={{ fill: 'hsl(var(--muted))' }}
                                     content={<ChartTooltipContent formatter={(value) => `${value}%`} />} 
                                 />

@@ -195,6 +195,39 @@ export default function PartnersHubPage() {
         return Object.values(monthlyData);
     }, [orders, expenses, dateRange]);
 
+    const handleEditingChange = (field: keyof PartnerInvestor, value: any) => {
+        if (!isEditing) return;
+        setIsEditing({ ...isEditing, [field]: value });
+    };
+
+    const renderCell = (partner: PartnerInvestor, field: keyof PartnerInvestor) => {
+        const isCurrentEditing = isEditing?.id === partner.id;
+        const value = isCurrentEditing && isEditing ? isEditing[field] : partner[field];
+
+        if (isCurrentEditing) {
+            if (field === 'role') {
+                 return (
+                    <Select value={value as any} onValueChange={(val: 'Partner'|'Investor') => handleEditingChange(field, val)}>
+                        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Partner">Partner</SelectItem>
+                            <SelectItem value="Investor">Investor</SelectItem>
+                        </SelectContent>
+                    </Select>
+                );
+            }
+            if(field === 'equity' || field === 'initialInvestment') {
+                 return <Input type="number" value={value as number || 0} onChange={(e) => handleEditingChange(field, parseFloat(e.target.value) || 0)} className="h-8 text-right" />;
+            }
+            return <Input value={value as string || ''} onChange={(e) => handleEditingChange(field, e.target.value)} className="h-8" />;
+        }
+        
+        if (field === 'equity') return `${value}%`;
+        if (field === 'initialInvestment') return `BDT ${Number(value).toLocaleString()}`;
+
+        return value as string;
+    }
+
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
@@ -249,14 +282,20 @@ export default function PartnersHubPage() {
                         <TableBody>
                             {partnerFinancials.map(p => (
                                 <TableRow key={p.id}>
-                                    <TableCell className="font-medium">{p.fullName}</TableCell>
-                                    <TableCell>{p.role}</TableCell>
-                                    <TableCell className="text-right">{p.equity}%</TableCell>
-                                    <TableCell className="text-right">BDT {p.initialInvestment.toLocaleString()}</TableCell>
+                                    <TableCell className="font-medium">{renderCell(p, 'fullName')}</TableCell>
+                                    <TableCell>{renderCell(p, 'role')}</TableCell>
+                                    <TableCell className="text-right">{renderCell(p, 'equity')}</TableCell>
+                                    <TableCell className="text-right">{renderCell(p, 'initialInvestment')}</TableCell>
                                     <TableCell className="text-right text-green-600">BDT {p.shareOfProfit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell className="text-right text-red-600">BDT {p.totalWithdrawn.toLocaleString()}</TableCell>
                                     <TableCell className={`text-right font-bold ${p.netPosition >= 0 ? 'text-green-700' : 'text-red-700'}`}>BDT {p.netPosition.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell className="text-right">
+                                         {isEditing?.id === p.id ? (
+                                            <div className="flex items-center gap-1 justify-end">
+                                                <Button variant="ghost" size="icon" onClick={handleUpdatePartner}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                            </div>
+                                        ) : (
                                          <AlertDialog>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
@@ -291,6 +330,7 @@ export default function PartnersHubPage() {
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -388,4 +428,5 @@ export default function PartnersHubPage() {
 
         </div>
     );
-}
+
+    

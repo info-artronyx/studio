@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -29,8 +29,7 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/fire
 export default function UserSettingsPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
-    const [newUserEmail, setNewUserEmail] = useState('');
-    const [newUserRole, setNewUserRole] = useState<UserRole>('Moderator');
+    const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: ''});
     const { toast } = useToast();
 
     useEffect(() => {
@@ -41,16 +40,15 @@ export default function UserSettingsPage() {
     }, []);
 
     const handleInviteUser = () => {
-        if (!newUserEmail) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter an email address to send an invitation.' });
+        if (!newUser.email || !newUser.name) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter the user\'s full name and email address.' });
             return;
         }
         // In a real app, this would trigger a backend function to send an email invitation
         // and create a user document in firestore. For now, we simulate.
-        console.log(`Inviting ${newUserEmail} as ${newUserRole}`);
-        toast({ title: 'Invitation Sent', description: `An invitation has been sent to ${newUserEmail} for the role of ${newUserRole}.`});
-        setNewUserEmail('');
-        setNewUserRole('Moderator');
+        console.log(`Inviting ${newUser.name} <${newUser.email}> as ${newUser.role}`);
+        toast({ title: 'Invitation Sent', description: `An invitation has been sent to ${newUser.email} for the role of ${newUser.role}.`});
+        setNewUser({email: '', role: 'Moderator', name: ''});
     };
 
     const handleUpdateRole = async (userId: string, newRole: UserRole) => {
@@ -75,13 +73,18 @@ export default function UserSettingsPage() {
                 <CardContent>
                     <div className="flex flex-col sm:flex-row items-center gap-4">
                         <Input
+                            placeholder="Full Name"
+                            value={newUser.name}
+                            onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                        />
+                        <Input
                             type="email"
                             placeholder="user@example.com"
-                            value={newUserEmail}
-                            onChange={(e) => setNewUserEmail(e.target.value)}
+                            value={newUser.email}
+                            onChange={(e) => setNewUser({...newUser, email: e.target.value})}
                             className="flex-grow"
                         />
-                        <Select value={newUserRole} onValueChange={(role) => setNewUserRole(role as UserRole)}>
+                        <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
                             <SelectTrigger className="w-full sm:w-[180px]">
                                 <SelectValue placeholder="Select a role" />
                             </SelectTrigger>
@@ -108,7 +111,7 @@ export default function UserSettingsPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>User</TableHead>
+                                <TableHead><div className="flex items-center gap-2"><UserIcon className="h-4 w-4" />User</div></TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Role</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>

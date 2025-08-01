@@ -43,10 +43,10 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
-    if (order.deliveryStatus === 'Delivered') {
-        profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
-    } else if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
+    if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
+    } else { // Covers 'Processing' and 'Delivered'
+        profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -782,8 +782,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (['deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
-             if (field === 'notes') return <Textarea placeholder="Notes / Facebook Caption" value={value as string || ''} onChange={e => handleChange('notes', e.target.value)} className={commonInputClass} />;
-            if (field === 'courierInfo') return <Input placeholder="Courier Info & Tracking Code" value={value as string || ''} onChange={e => handleChange('courierInfo', e.target.value)} className={commonInputClass} />;
+             if (field === 'notes' || field === 'courierInfo') {
+                return (
+                    <div className="space-y-2">
+                        <Textarea placeholder="Notes / Facebook Caption" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} className={cn(commonInputClass, "min-h-[40px]")} />
+                        <Input placeholder="Courier Info & Tracking Code" value={currentRowData.courierInfo || ''} onChange={e => handleChange('courierInfo', e.target.value)} className={commonInputClass} />
+                    </div>
+                );
+             }
             if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
             if (field === 'deliveryStatus') {
                 return (
@@ -820,6 +826,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
+        if (field === 'notes' || field === 'courierInfo') { // Combined field rendering
+            return (
+                <div className="space-y-1 max-w-[250px] whitespace-pre-wrap">
+                    {order.notes && (
+                        <div className="flex items-start gap-1.5">
+                            <MessageSquareQuote className="h-3.5 w-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
+                            <span className="text-xs">{order.notes}</span>
+                        </div>
+                    )}
+                    {order.courierInfo && (
+                        <div className="flex items-start gap-1.5">
+                            <Truck className="h-3.5 w-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
+                             <span className="text-xs">{order.courierInfo}</span>
+                        </div>
+                    )}
+                </div>
+            );
+        }
         if (field === 'deliveryStatus') {
             return (
                 <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
@@ -828,15 +852,16 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
-            return `BDT ${Number(value).toLocaleString('en-IN')}`;
+            const isNegative = field === 'profit' && Number(value) < 0;
+            return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
         }
         if (field === 'profitRatio') return `${Number(value).toFixed(2)}%`;
         if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
         return String(value);
     };
 
-    const tableHeaders: { key: keyof Order; label: string, minWidth?: string, icon?: React.ElementType }[] = [
-        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerEmail', label: 'Email'}, { key: 'customerAddress', label: 'Address' }, { key: 'notes', label: 'Notes', icon: MessageSquareQuote }, { key: 'courierInfo', label: 'Courier', icon: Truck },
+    const tableHeaders: { key: keyof Order | "notes_courier"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
+        { key: 'date', label: 'Date' }, { key: 'items', label: 'Product', minWidth: '300px' }, { key: 'orderId', label: 'Order ID' }, { key: 'sellPrice', label: 'Sell Price' }, { key: 'purchasePrice', label: 'Purchase Price' }, { key: 'deliveryCost', label: 'Delivery Cost' }, { key: 'deliveryStatus', label: 'Status' }, { key: 'adsCost', label: 'Ads Cost' }, { key: 'codCharge', label: 'COD (1%)' }, { key: 'profit', label: 'Profit' }, { key: 'profitRatio', label: 'Profit %' }, { key: 'supplierName', label: 'Supplier' }, { key: 'orderSource', label: 'Source' }, { key: 'customerName', label: 'Customer' }, { key: 'customerContact', label: 'Contact' }, { key: 'customerEmail', label: 'Email'}, { key: 'customerAddress', label: 'Address' }, { key: 'notes_courier', label: 'Info' }
     ];
     
     const renderBulkEditModal = () => (
@@ -1078,3 +1103,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+

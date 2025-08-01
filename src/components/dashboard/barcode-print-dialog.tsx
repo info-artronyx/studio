@@ -77,26 +77,16 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
       const y = 10;
 
       pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST');
+      
+      // Open PDF in new window for printing
       const blob = pdf.output('blob');
-
       const url = URL.createObjectURL(blob);
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.src = url;
-      document.body.appendChild(iframe);
-      iframe.onload = () => {
-        setTimeout(() => {
-          try {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-          } catch(e) {
-             toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog.' });
-          } finally {
-            document.body.removeChild(iframe);
-            URL.revokeObjectURL(url);
-          }
-        }, 100);
-      };
+      const printWindow = window.open(url);
+      if (!printWindow) {
+        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
+      }
+      URL.revokeObjectURL(url);
+
     } catch(error) {
       console.error("PDF generation failed", error);
       toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'An unexpected error occurred while creating the PDF.' });
@@ -131,10 +121,10 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
              <div ref={printRef} style={{ padding: '20px', backgroundColor: 'white' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
                     {Array.from({ length: quantity }).map((_, i) => (
-                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'sans-serif', background: 'white' }}>
-                            <p style={{ fontSize: '14px', fontWeight: 600, maxWidth: '100%', textAlign: 'center', marginBottom: '4px', wordBreak: 'break-word' }}>{product.name}</p>
+                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'Poppins, sans-serif', background: 'white' }}>
+                            <p style={{ fontSize: '16px', fontWeight: 600, maxWidth: '100%', textAlign: 'center', marginBottom: '8px', wordBreak: 'break-word' }}>{product.name}</p>
                             <Barcode value={product.barcode} />
-                            <p style={{ fontSize: '14px', fontWeight: 'bold', marginTop: '0px' }}>BDT {product.sellPrice.toLocaleString()}</p>
+                            <p style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '4px' }}>BDT {product.sellPrice.toLocaleString()}</p>
                         </div>
                     ))}
                 </div>

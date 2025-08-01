@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -146,9 +147,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
     const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
     const totalAfterDiscount = subtotal - totalDiscount;
-    const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
-    const codCharge = isCodApplicable ? totalAfterDiscount * 0.01 : 0;
-    const total = totalAfterDiscount + order.deliveryCost + codCharge;
+    const deliveryCost = order.deliveryCost || 0;
+    const codCharge = order.codCharge || 0;
+    const total = totalAfterDiscount + deliveryCost + codCharge;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -234,10 +235,18 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <span className="text-gray-500">Total After Discount</span>
                                 <span className="text-gray-800">৳ {totalAfterDiscount.toLocaleString()}</span>
                             </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-gray-500">Delivery & COD Charge</span>
-                                <span className="font-medium text-gray-800">৳ {order.deliveryCost.toLocaleString()}</span>
-                            </div>
+                            {deliveryCost > 0 && (
+                                <div className="flex justify-between items-center">
+                                    <span className="text-gray-500">Delivery Charge</span>
+                                    <span className="font-medium text-gray-800">৳ {deliveryCost.toLocaleString()}</span>
+                                </div>
+                            )}
+                            {codCharge > 0 && (
+                                <div className="flex justify-between items-center">
+                                    <span className="text-gray-500">COD Charge (1%)</span>
+                                    <span className="font-medium text-gray-800">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                </div>
+                            )}
                             <Separator className="bg-gray-800 my-2" />
                             <div className="flex justify-between font-bold text-lg text-gray-900 pt-1">
                                 <span>Grand Total</span>

@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -9,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, X, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -23,10 +22,10 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
-import { Separator } from '../ui/separator';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 
 
 const RETURN_CHARGE = 20;
@@ -378,10 +377,40 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
     
     const handleAddNew = async () => {
+        const ordersCollection = collection(db, "orders");
+        const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+
+        let newOrderIdNumber = 10101;
+        if (!querySnapshot.empty) {
+            const lastOrderId = querySnapshot.docs[0].data().orderId;
+            const lastNumber = parseInt(lastOrderId.replace('ART', ''), 10);
+            if (!isNaN(lastNumber)) {
+                newOrderIdNumber = lastNumber + 1;
+            }
+        }
+        const newOrderId = `ART${newOrderIdNumber}`;
+
         const newOrderData: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], orderId: '', purchasePrice: 0, sellPrice: 0, deliveryCost: 0, deliveryStatus: 'Processing', supplierName: '', orderSource: 'Direct', customerContact: '', customerName: '', customerAddress: '', adsCost: 0, codCharge: 0, profit: 0, profitRatio: 0, otherExpenses: 0,
+            date: new Date().toISOString().split('T')[0], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], 
+            orderId: newOrderId,
+            purchasePrice: 0, 
+            sellPrice: 0, 
+            deliveryCost: 0, 
+            deliveryStatus: 'Processing', 
+            supplierName: '', 
+            orderSource: 'Direct', 
+            customerContact: '', 
+            customerName: '', 
+            customerAddress: '', 
+            adsCost: 0, 
+            codCharge: 0, 
+            profit: 0, 
+            profitRatio: 0, 
+            otherExpenses: 0,
         };
-        const docRef = await addDoc(collection(db, "orders"), newOrderData);
+        const docRef = await addDoc(ordersCollection, newOrderData);
         handleEdit({ id: docRef.id, ...newOrderData });
     };
     
@@ -549,167 +578,57 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         doc.save('orders_summary.pdf');
     };
 
-    const onBarcodeScanned = (barcode: string) => {
+    const onBarcodeScanned = async (barcode: string) => {
+        setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
-            if (editingRowId) {
-                handleAddItem(product);
-                toast({ title: "Product Added", description: `${product.name} added to the current order.` });
-            } else {
-                toast({ variant: 'destructive', title: "No Order Selected", description: "Please add a new order or edit an existing one first." });
+            // Automatically open add/edit dialog with the scanned product
+            const ordersCollection = collection(db, "orders");
+            const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
+            const querySnapshot = await getDocs(q);
+
+            let newOrderIdNumber = 10101;
+            if (!querySnapshot.empty) {
+                const lastOrderId = querySnapshot.docs[0].data().orderId;
+                const lastNumber = parseInt(lastOrderId.replace('ART', ''), 10);
+                if (!isNaN(lastNumber)) {
+                    newOrderIdNumber = lastNumber + 1;
+                }
             }
+            const newOrderId = `ART${newOrderIdNumber}`;
+
+            const newOrderData: Omit<Order, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                items: [{
+                    id: `item-${Date.now()}`,
+                    name: product.name,
+                    quantity: 1,
+                    price: product.sellPrice,
+                    purchasePrice: product.purchasePrice,
+                    discount: 0
+                }],
+                orderId: newOrderId,
+                purchasePrice: product.purchasePrice,
+                sellPrice: product.sellPrice,
+                deliveryCost: 0,
+                deliveryStatus: 'Processing',
+                supplierName: '',
+                orderSource: 'Direct',
+                customerContact: '',
+                customerName: '',
+                customerAddress: '',
+                adsCost: 0,
+                codCharge: 0,
+                profit: product.sellPrice - product.purchasePrice,
+                profitRatio: (product.sellPrice > 0 ? ((product.sellPrice - product.purchasePrice) / product.sellPrice) * 100 : 0),
+                otherExpenses: 0,
+            };
+            const docRef = await addDoc(ordersCollection, newOrderData);
+            handleEdit({ id: docRef.id, ...newOrderData });
+            toast({ title: "Product Added", description: `${product.name} added to a new order.` });
         } else {
             toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
         }
-        setIsScannerOpen(false);
-    };
-
-    const getInvoiceHTML = (order: Order) => {
-        const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-        const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
-        const totalAfterDiscount = subtotal - totalDiscount;
-        const total = totalAfterDiscount + order.deliveryCost;
-
-        const itemsHtml = order.items.map(item => `
-            <tr class="border-b-gray-200 text-sm">
-                <td class="font-medium py-2 px-4">${item.name}</td>
-                <td class="text-right py-2 px-4">৳${item.price.toLocaleString()}</td>
-                <td class="text-right py-2 px-4">${item.quantity}</td>
-                <td class="text-right py-2 px-4">৳${(item.discount || 0).toLocaleString()}</td>
-                <td class="text-right font-medium py-2 px-4">৳${((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
-            </tr>
-        `).join('');
-
-        return `
-            <div class="invoice-page bg-white text-gray-800 p-8 w-[210mm] min-h-[297mm]">
-                <div class="flex justify-between items-start mb-8">
-                    <div>
-                        <h1 class="text-4xl font-bold text-gray-900">INVOICE</h1>
-                        <div class="mt-2 text-gray-500 text-sm">
-                            <div><span class="font-semibold text-gray-700">Invoice #:</span> ${order.orderId}</div>
-                            <div><span class="font-semibold text-gray-700">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <h2 class="text-2xl font-bold text-primary">ARTRONYX.COM</h2>
-                        <div class="text-xs text-gray-600 mt-1 space-y-0.5">
-                            <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
-                            <p>info.artronyx@gmail.com</p>
-                            <p>+880 1615923340</p>
-                        </div>
-                    </div>
-                </div>
-
-                <hr class="my-8" />
-                
-                <div class="grid grid-cols-2 gap-8 mb-8">
-                    <div>
-                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">BILL TO</h3>
-                        <div class="space-y-1 text-sm text-gray-800">
-                            <p class="font-bold text-base">${order.customerName}</p>
-                            <p>${order.customerAddress}</p>
-                            <p>${order.customerContact}</p>
-                        </div>
-                    </div>
-                    ${order.notes ? `
-                    <div>
-                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Notes</h3>
-                        <p class="text-sm text-gray-800">${order.notes}</p>
-                    </div>
-                    ` : ''}
-                </div>
-
-                <table class="w-full text-left">
-                    <thead>
-                        <tr class="bg-gray-50">
-                            <th class="w-[45%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Item</th>
-                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Rate</th>
-                            <th class="text-right w-[10%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Qty</th>
-                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Discount</th>
-                            <th class="text-right w-[15%] font-semibold text-gray-600 uppercase tracking-wider text-xs py-2 px-4">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>${itemsHtml}</tbody>
-                </table>
-                
-                <div class="flex justify-end mt-8">
-                    <div class="w-full max-w-xs space-y-2 text-sm">
-                        <div class="flex justify-between items-center"><span class="text-gray-500">Subtotal</span><span class="font-medium text-gray-800">৳ ${subtotal.toLocaleString()}</span></div>
-                        <div class="flex justify-between items-center"><span class="text-gray-500">Total Discount</span><span class="font-medium text-gray-800">- ৳ ${totalDiscount.toLocaleString()}</span></div>
-                        <hr />
-                        <div class="flex justify-between items-center font-medium"><span class="text-gray-500">Total After Discount</span><span class="text-gray-800">৳ ${totalAfterDiscount.toLocaleString()}</span></div>
-                        <div class="flex justify-between items-center"><span class="text-gray-500">Delivery Charge</span><span class="font-medium text-gray-800">৳ ${order.deliveryCost.toLocaleString()}</span></div>
-                        <hr class="bg-gray-800 my-2" />
-                        <div class="flex justify-between font-bold text-lg text-gray-900 pt-1"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
-                    </div>
-                </div>
-
-                <div class="absolute bottom-8 left-8 right-8 mt-12 pt-6 border-t text-center text-xs text-gray-500">
-                    <h4 class="font-semibold text-sm text-gray-700 mb-2">Thank you for your business!</h4>
-                    <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
-                </div>
-            </div>
-        `;
-    };
-    
-    const handleBulkPrint = () => {
-        const ordersToPrint = orders.filter(o => selectedRows.includes(o.id));
-        if (ordersToPrint.length === 0) {
-            toast({ variant: "destructive", title: "No orders selected", description: "Please select orders to print." });
-            return;
-        }
-
-        const printWindow = window.open('', '', 'height=1123,width=794');
-        if (!printWindow) {
-            toast({ variant: "destructive", title: "Popup Blocked", description: "Please allow popups to print invoices." });
-            return;
-        }
-
-        const allInvoicesHtml = ordersToPrint.map(order => getInvoiceHTML(order)).join('');
-
-        const styles = `
-            <style>
-                @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
-                @page { size: A4; margin: 0; }
-                body { 
-                    font-family: 'Poppins', sans-serif;
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                    background-color: white;
-                    color: black;
-                    margin: 0;
-                }
-                .invoice-page {
-                    page-break-after: always;
-                    position: relative;
-                }
-                .text-primary { color: #059669; }
-                hr { border-color: #e5e7eb; }
-                table { border-collapse: collapse; width: 100%; }
-                th, td { padding: 8px; text-align: left; }
-                thead th { background-color: #f9fafb; }
-            </style>
-        `;
-
-        printWindow.document.write(`
-            <html>
-                <head>
-                    <title>Invoices</title>
-                    <script src="https://cdn.tailwindcss.com"></script>
-                    ${styles}
-                </head>
-                <body>
-                    ${allInvoicesHtml}
-                </body>
-            </html>
-        `);
-        printWindow.document.close();
-        
-        setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-        }, 500);
-
     };
     
     const getStatusColor = (status: DeliveryStatus) => {
@@ -733,114 +652,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
 
-
-    const renderCell = (order: Order, field: keyof Order) => {
-        const isEditing = editingRowId === order.id;
-        const value = isEditing && currentRowData ? currentRowData[field] : order[field];
-
-        if (isEditing && currentRowData) {
-            const commonInputClass = "h-8";
-            if (field === 'items') {
-                return (
-                    <div className="space-y-2 w-full min-w-[600px] sm:min-w-[800px]">
-                        {currentRowData.items?.map((item, index) => (
-                             <div key={item.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                                <div className="sm:col-span-4 col-span-1">
-                                    <ProductSearchCombobox 
-                                        inventory={inventory}
-                                        onSelect={(product) => handleProductSelect(item.id, product)}
-                                        value={item.name || ''}
-                                    />
-                                </div>
-                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className={commonInputClass + " sm:col-span-1"} />
-                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
-                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
-                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className={commonInputClass + " sm:col-span-2"} />
-                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="sm:col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
-                            </div>
-                        ))}
-                        <div className="flex flex-col sm:flex-row gap-2">
-                             <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                             <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
-                        </div>
-                    </div>
-                )
-            }
-            if (['orderId', 'customerContact', 'customerName', 'customerAddress', 'customerEmail'].includes(field)) {
-                return <Input value={value as string || ''} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
-            }
-             if (field === 'notes') {
-                return <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} className={cn(commonInputClass, "min-h-[40px]")} />
-             }
-             if (field === 'supplierName') {
-                return (
-                    <Select value={value as string} onValueChange={val => handleChange('supplierName', val)}>
-                        <SelectTrigger className={commonInputClass}><SelectValue placeholder="Select Supplier"/></SelectTrigger>
-                        <SelectContent>
-                            {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                );
-            }
-            if (['deliveryCost', 'adsCost'].includes(field)) {
-                return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
-            }
-            if (field === 'date') return <Input type="date" value={value as string} onChange={e => handleChange('date', e.target.value)} className={commonInputClass} />;
-            if (field === 'deliveryStatus') {
-                return (
-                  <Select value={value as DeliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                    <SelectTrigger className={cn(commonInputClass, getStatusColor(value as DeliveryStatus))}>
-                      <SelectValue placeholder="Select Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Processing">Processing</SelectItem>
-                      <SelectItem value="Delivered">Delivered</SelectItem>
-                      <SelectItem value="Cancelled">Cancelled</SelectItem>
-                      <SelectItem value="Returned">Returned</SelectItem>
-                    </SelectContent>
-                  </Select>
-                );
-            }
-            if (field === 'orderSource') return (
-                <Select value={value as any} onValueChange={val => handleChange('orderSource', val)}>
-                    <SelectTrigger className={commonInputClass}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="WooCommerce">WooCommerce</SelectItem>
-                        <SelectItem value="Direct">Direct</SelectItem>
-                        <SelectItem value="Excel">Excel</SelectItem>
-                        <SelectItem value="Facebook">Facebook</SelectItem>
-                        <SelectItem value="Instagram">Instagram</SelectItem>
-                        <SelectItem value="Website">Website</SelectItem>
-                        <SelectItem value="Store">Store</SelectItem>
-                        <SelectItem value="Other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
-            );
-        }
-
-        if (field === 'items') {
-            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
-        }
-        if (field === 'deliveryStatus') {
-            return (
-                <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
-                    {order.deliveryStatus}
-                </span>
-            );
-        }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field as string)) {
-            const isNegative = field === 'profit' && Number(value) < 0;
-            return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
-        }
-        if (field === 'profitRatio') return `${Number(value).toFixed(2)}%`;
-        if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
-        return String(value);
-    };
-
     const tableHeaders: { key: keyof Order | "notes"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
         { key: 'orderId', label: 'Order ID', icon: Hash },
+        { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
@@ -857,6 +672,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         { key: 'customerAddress', label: 'Address', icon: MapPin },
         { key: 'notes', label: 'Notes', icon: MessageSquareQuote }
     ];
+    
+    const renderCell = (order: Order, field: keyof Order | "notes") => {
+        const isEditing = editingRowId === order.id;
+        
+        if (field === 'items') {
+            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+        }
+        if (field === 'deliveryStatus') {
+            return (
+                <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
+                    {order.deliveryStatus}
+                </span>
+            );
+        }
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field as string)) {
+            const value = order[field as keyof Order]
+            const isNegative = field === 'profit' && Number(value) < 0;
+            return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
+        }
+        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
+        if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
+        return String(order[field as keyof Order] || '');
+    };
     
     const renderBulkEditModal = () => (
          <AlertDialogContent>
@@ -920,7 +758,116 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField}>Apply</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
-    )
+    );
+
+    const renderEditDialog = () => {
+        if (!currentRowData) return null;
+        
+        return (
+            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>{currentRowData.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                        <DialogDescription>
+                            Order ID: {currentRowData.orderId}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><Label>Customer Name</Label><Input value={currentRowData.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                            <div><Label>Customer Contact</Label><Input value={currentRowData.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                            <div><Label>Customer Email</Label><Input type="email" value={currentRowData.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
+                             <div><Label>Order Date</Label><Input type="date" value={currentRowData.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                        </div>
+
+                        <Separator />
+                        <div>
+                            <Label className="mb-2 block">Order Items</Label>
+                            <div className="space-y-2">
+                                {currentRowData.items?.map((item, index) => (
+                                     <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                        <div className="col-span-12 sm:col-span-4">
+                                            <ProductSearchCombobox 
+                                                inventory={inventory}
+                                                onSelect={(product) => handleProductSelect(item.id, product)}
+                                                value={item.name || ''}
+                                            />
+                                        </div>
+                                        <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
+                                        <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                    </div>
+                                ))}
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                     <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                     <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
+                                </div>
+                            </div>
+                        </div>
+                        <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                             <div>
+                                <Label>Supplier</Label>
+                                <Select value={currentRowData.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                    <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                                    <SelectContent>
+                                        {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label>Order Source</Label>
+                                <Select value={currentRowData.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="WooCommerce">WooCommerce</SelectItem>
+                                        <SelectItem value="Direct">Direct</SelectItem>
+                                        <SelectItem value="Excel">Excel</SelectItem>
+                                        <SelectItem value="Facebook">Facebook</SelectItem>
+                                        <SelectItem value="Instagram">Instagram</SelectItem>
+                                        <SelectItem value="Website">Website</SelectItem>
+                                        <SelectItem value="Store">Store</SelectItem>
+                                        <SelectItem value="Other">Other</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div><Label>Ads Cost</Label><Input type="number" value={currentRowData.adsCost || 0} onChange={(e) => handleChange('adsCost', e.target.value)} /></div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <Label>Status</Label>
+                                <Select value={currentRowData.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                    <SelectTrigger className={cn(getStatusColor(currentRowData.deliveryStatus as DeliveryStatus))}>
+                                      <SelectValue placeholder="Select Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Processing">Processing</SelectItem>
+                                      <SelectItem value="Delivered">Delivered</SelectItem>
+                                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                      <SelectItem value="Returned">Returned</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label>Notes</Label>
+                                <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="secondary">Cancel</Button>
+                        </DialogClose>
+                        <Button type="button" onClick={handleSave}>Save changes</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
+    }
 
 
     return (
@@ -1044,7 +991,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </TableHeader>
                             <TableBody>
                                 {filteredOrders.map(order => (
-                                    <TableRow key={order.id} className={editingRowId === order.id ? 'bg-muted/50' : ''} data-state={selectedRows.includes(order.id) ? 'selected' : ''}>
+                                    <TableRow key={order.id} data-state={selectedRows.includes(order.id) ? 'selected' : ''}>
                                         <TableCell padding="checkbox">
                                             <Checkbox
                                                 checked={selectedRows.includes(order.id)}
@@ -1054,24 +1001,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                         </TableCell>
                                         {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key as keyof Order)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
-                                            {editingRowId === order.id ? (
-                                                <div className="flex items-center gap-1">
-                                                    <Button variant="ghost" size="icon" onClick={handleSave}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                    <Button variant="ghost" size="icon" onClick={handleCancel}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                                </div>
-                                            ) : (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            )}
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -1080,6 +1020,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                 </CardContent>
             </Card>
+            {renderEditDialog()}
             {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
@@ -1098,7 +1039,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
-
-
-
-

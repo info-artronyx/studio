@@ -734,9 +734,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
 
-    const renderCell = (order: Order, field: keyof Order) => {
+    const renderCell = (order: Order, field: keyof Order | "notes_courier") => {
         const isEditing = editingRowId === order.id;
-        const value = isEditing && currentRowData ? currentRowData[field] : order[field];
+        const value = isEditing && currentRowData ? currentRowData[field as keyof Order] : order[field as keyof Order];
 
         if (isEditing && currentRowData) {
             const commonInputClass = "h-8";
@@ -782,9 +782,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (['deliveryCost', 'adsCost'].includes(field)) {
                 return <Input type="number" value={value as number} onChange={e => handleChange(field as any, e.target.value)} className={commonInputClass} />;
             }
-             if (field === 'notes' || field === 'courierInfo') {
+             if (field === 'notes_courier') {
                 return (
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-[250px]">
                         <Textarea placeholder="Notes / Facebook Caption" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} className={cn(commonInputClass, "min-h-[40px]")} />
                         <Input placeholder="Courier Info & Tracking Code" value={currentRowData.courierInfo || ''} onChange={e => handleChange('courierInfo', e.target.value)} className={commonInputClass} />
                     </div>
@@ -826,7 +826,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
-        if (field === 'notes' || field === 'courierInfo') { // Combined field rendering
+        if (field === 'notes_courier') {
             return (
                 <div className="space-y-1 max-w-[250px] whitespace-pre-wrap">
                     {order.notes && (
@@ -851,7 +851,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 </span>
             );
         }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field)) {
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field as string)) {
             const isNegative = field === 'profit' && Number(value) < 0;
             return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
         }
@@ -1057,7 +1057,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key as keyof Order)}</TableCell>)}
+                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
                                             {editingRowId === order.id ? (
                                                 <div className="flex items-center gap-1">
@@ -1103,4 +1103,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </>
     );
 }
+
 

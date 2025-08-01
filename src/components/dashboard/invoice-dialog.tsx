@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -12,6 +10,7 @@ import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -164,7 +163,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                            </div>
                         </div>
                         <div className="text-right">
-                            <h2 className="text-2xl font-bold text-primary">ARTRONYX.COM</h2>
+                            <div className="flex justify-end items-center gap-3">
+                                <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={40} height={40} data-ai-hint="logo" />
+                                <h2 className="text-2xl font-bold text-primary">ARTRONYX.COM</h2>
+                            </div>
                             <div className="text-xs text-gray-600 mt-1 space-y-0.5">
                                 <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
                                 <p>info.artronyx@gmail.com</p>

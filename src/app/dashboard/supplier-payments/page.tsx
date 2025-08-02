@@ -37,20 +37,10 @@ export default function SupplierPaymentsPage() {
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
     const isMobile = useIsMobile();
-
-    const [newPayment, setNewPayment] = useState({
-        supplierId: '',
-        amount: '',
-        method: 'Bank' as SupplierPayment['method'],
-        transactionId: '',
-        notes: '',
-        proofImage: null as File | null,
-    });
     
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local' as 'Local' | 'China', notes: '' });
-    const proofImageInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -106,78 +96,6 @@ export default function SupplierPaymentsPage() {
             .sort((a, b) => b.balance - a.balance)
             .slice(0, 10);
     }, [supplierFinancials]);
-    
-     const handleAddPayment = async () => {
-        const { supplierId, amount: amountStr, method, transactionId, notes, proofImage } = newPayment;
-        const amount = parseFloat(amountStr);
-
-        if (!supplierId || !amount || isNaN(amount)) {
-            toast({ variant: "destructive", title: "Error", description: "Please select a supplier and enter a valid amount." });
-            return;
-        }
-
-        const supplier = suppliers.find(s => s.id === supplierId);
-        if (!supplier) return;
-        
-        setLoading(true);
-
-        let proofImageUrl = '';
-        if (proofImage) {
-            try {
-                const storage = getStorage();
-                const storageRef = ref(storage, `payment_proofs/${Date.now()}-${proofImage.name}`);
-                const snapshot = await uploadBytes(storageRef, proofImage);
-                proofImageUrl = await getDownloadURL(snapshot.ref);
-            } catch (error) {
-                 console.error("Error uploading image: ", error);
-                 toast({ variant: "destructive", title: "Image Upload Failed", description: "Could not upload payment proof. Please try again." });
-                 setLoading(false);
-                 return;
-            }
-        }
-
-        const paymentData: Omit<SupplierPayment, 'id'> = {
-            supplierId,
-            supplierName: supplier.name,
-            date: new Date().toISOString().split('T')[0],
-            amount,
-            method,
-            transactionId,
-            notes,
-            proofImageUrl,
-        };
-        
-        const cashTransactionData: Omit<CashTransaction, 'id'> = {
-            date: new Date().toISOString().split('T')[0],
-            amount: amount,
-            type: 'supplier_payment',
-            memo: `Payment to ${supplier.name}`,
-            supplierId: supplierId
-        }
-        
-        try {
-            const batch = writeBatch(db);
-            const paymentRef = doc(collection(db, 'supplierPayments'));
-            batch.set(paymentRef, paymentData);
-            
-            const cashRef = doc(collection(db, 'cashTransactions'));
-            batch.set(cashRef, cashTransactionData);
-
-            await batch.commit();
-
-            toast({ title: "Success", description: "Payment recorded successfully." });
-            setNewPayment({ supplierId: '', amount: '', method: 'Bank', transactionId: '', notes: '', proofImage: null });
-            if (proofImageInputRef.current) {
-                proofImageInputRef.current.value = '';
-            }
-
-        } catch (error) {
-            console.error("Error adding payment: ", error);
-            toast({ variant: "destructive", title: "Error", description: "Failed to record payment." });
-        } finally {
-            setLoading(false);
-        }
-    };
     
     const handleAddSupplier = async () => {
         if (!newSupplier.name) {
@@ -251,81 +169,39 @@ export default function SupplierPaymentsPage() {
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                 <Card className="lg:col-span-1">
+             {!isMobile && (
+                <Card>
                     <CardHeader>
-                        <CardTitle>Record New Payment</CardTitle>
-                        <CardDescription>Log a new payment made to a supplier.</CardDescription>
+                        <CardTitle className="flex items-center gap-2">
+                           <AlertCircle className="h-5 w-5 text-destructive"/>
+                           Top Supplier Dues
+                        </CardTitle>
+                        <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val})} value={newPayment.supplierId}>
-                            <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                            <SelectContent>
-                                {suppliers.map(s => (
-                                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <Input type="number" placeholder="Amount Paid (BDT)" value={newPayment.amount} onChange={e => setNewPayment({...newPayment, amount: e.target.value})} />
-                         <Select onValueChange={(val: any) => setNewPayment({...newPayment, method: val})} value={newPayment.method}>
-                            <SelectTrigger><SelectValue/></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Bank">Bank Transfer</SelectItem>
-                                <SelectItem value="Cash">Cash Payment</SelectItem>
-                                <SelectItem value="bKash">bKash</SelectItem>
-                                <SelectItem value="Nagad">Nagad</SelectItem>
-                                <SelectItem value="Rocket">Rocket</SelectItem>
-                                <SelectItem value="Upay">Upay</SelectItem>
-                                <SelectItem value="Other">Other</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <Input placeholder="Transaction ID / Reference" value={newPayment.transactionId} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} />
-                        <Textarea placeholder="Payment Notes (optional)" value={newPayment.notes} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} />
-                        <div>
-                             <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
-                                <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
-                            </label>
-                            <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewPayment({...newPayment, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
-                        </div>
-                        <Button onClick={handleAddPayment} className="w-full" disabled={loading}>
-                            <PlusCircle className="mr-2 h-4 w-4" /> Add Payment Record
-                        </Button>
+                    <CardContent>
+                        <ChartContainer config={{
+                            balance: {
+                                label: "Balance",
+                                color: "hsl(var(--destructive))",
+                            },
+                        }} className="w-full h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                    <CartesianGrid vertical={false} />
+                                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
+                                    <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                                    <ChartTooltip
+                                        cursor={{ fill: 'hsl(var(--muted))' }}
+                                        content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
+                                    />
+                                    <Legend />
+                                    <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </ChartContainer>
                     </CardContent>
                 </Card>
-                 {!isMobile && (
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                               <AlertCircle className="h-5 w-5 text-destructive"/>
-                               Top Supplier Dues
-                            </CardTitle>
-                            <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <ChartContainer config={{
-                                balance: {
-                                    label: "Balance",
-                                    color: "hsl(var(--destructive))",
-                                },
-                            }} className="w-full h-[300px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                        <CartesianGrid vertical={false} />
-                                        <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
-                                        <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                                        <ChartTooltip
-                                            cursor={{ fill: 'hsl(var(--muted))' }}
-                                            content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
-                                        />
-                                        <Legend />
-                                        <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-                                    </RechartsBarChart>
-                                </ResponsiveContainer>
-                            </ChartContainer>
-                        </CardContent>
-                    </Card>
-                 )}
-            </div>
+             )}
             
             <Card>
                 <CardHeader>

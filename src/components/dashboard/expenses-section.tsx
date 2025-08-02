@@ -1,20 +1,19 @@
 
 
 'use client';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal } from 'lucide-react';
-import type { Expense, CashTransaction } from '@/types';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon } from 'lucide-react';
+import type { Expense, CashTransaction, Supplier, SupplierPayment } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
@@ -26,12 +25,27 @@ type ExpensesSectionProps = {
 const users = ['Admin', 'Shafin', 'Rakib'];
 
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
-  const [newExpense, setNewExpense] = useState<Partial<Omit<Expense, 'id' | 'date'>>>({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash', category: 'General' });
+  const [newExpense, setNewExpense] = useState<Partial<Omit<Expense, 'id' | 'date'>> & { proofImage?: File | null, supplierId?: string }>({ 
+      amount: undefined, 
+      description: '', 
+      user: 'Admin', 
+      paymentMethod: 'Cash', 
+      category: 'General' 
+  });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
   const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
   const [filter, setFilter] = useState<'all' | 'manual' | 'supplier'>('all');
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const proofImageInputRef = useRef<HTMLInputElement>(null);
+
+   useEffect(() => {
+        const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
+            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+        return () => unsubSuppliers();
+    }, []);
 
   const filteredExpenses = useMemo(() => {
     const sortedExpenses = expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -53,49 +67,113 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   
   const handleAddExpense = async () => {
     const amount = Number(newExpense.amount);
+    const category = newExpense.category || 'General';
+
     if (!amount || isNaN(amount) || !newExpense.description?.trim()) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount and description.' });
       return;
     }
-    const newExpenseData: Omit<Expense, 'id'> = { 
-        date: new Date().toISOString().split('T')[0], 
-        amount, 
-        description: newExpense.description, 
-        user: newExpense.user || 'Admin',
-        paymentMethod: newExpense.paymentMethod || 'Cash',
-        transactionId: newExpense.transactionId || '',
-        category: newExpense.category || 'General',
-        reference: newExpense.reference || '',
-        notes: newExpense.notes || ''
-    };
     
-    try {
-      const batch = writeBatch(db);
-      
-      const expenseRef = doc(collection(db, "expenses"));
-      batch.set(expenseRef, newExpenseData);
-
-      const cashTransactionData: Omit<CashTransaction, 'id'> = {
-        date: newExpenseData.date,
-        amount: amount,
-        type: 'manual_expense',
-        memo: `Manual Expense: ${newExpenseData.description}`,
-        expenseId: expenseRef.id,
-      };
-      const cashRef = doc(collection(db, 'cashTransactions'));
-      batch.set(cashRef, cashTransactionData);
-
-      await batch.commit();
-
-      setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash' });
-      toast({ title: 'Success', description: 'Expense added and cash flow updated. Voucher is ready.' });
-
-      handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
-
-    } catch (error) {
-      console.error("Error adding expense:", error);
-      toast({ variant: 'destructive', title: 'Database Error', description: 'Could not save the expense.' });
+    if(category === 'Supplier Payment' && !newExpense.supplierId) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select a supplier for supplier payments.' });
+        return;
     }
+    
+    const supplier = suppliers.find(s => s.id === newExpense.supplierId);
+
+    const batch = writeBatch(db);
+    
+    let proofImageUrl = '';
+    if (newExpense.proofImage) {
+        try {
+            const storage = getStorage();
+            const storageRef = ref(storage, `payment_proofs/${Date.now()}-${newExpense.proofImage.name}`);
+            const snapshot = await uploadBytes(storageRef, newExpense.proofImage);
+            proofImageUrl = await getDownloadURL(snapshot.ref);
+        } catch (error) {
+             console.error("Error uploading image: ", error);
+             toast({ variant: "destructive", title: "Image Upload Failed", description: "Could not upload payment proof. Please try again." });
+             return;
+        }
+    }
+
+    if (category === 'Supplier Payment' && supplier) {
+        const paymentData: Omit<SupplierPayment, 'id'> = {
+            supplierId: supplier.id,
+            supplierName: supplier.name,
+            date: new Date().toISOString().split('T')[0],
+            amount,
+            method: newExpense.paymentMethod || 'Cash',
+            transactionId: newExpense.transactionId,
+            notes: newExpense.notes,
+            proofImageUrl,
+        };
+        const paymentRef = doc(collection(db, 'supplierPayments'));
+        batch.set(paymentRef, paymentData);
+
+        const cashTransactionData: Omit<CashTransaction, 'id'> = {
+            date: new Date().toISOString().split('T')[0],
+            amount: amount,
+            type: 'supplier_payment',
+            memo: `Payment to ${supplier.name}`,
+            supplierId: supplier.id
+        }
+        const cashRef = doc(collection(db, 'cashTransactions'));
+        batch.set(cashRef, cashTransactionData);
+        
+        // Also create an expense record for history
+        const expenseDataForSupplier: Omit<Expense, 'id'> = {
+            date: paymentData.date,
+            amount,
+            description: `Payment to supplier: ${supplier.name}`,
+            user: newExpense.user || 'Admin',
+            paymentMethod: paymentData.method,
+            transactionId: paymentData.transactionId,
+            category: 'Supplier Payment',
+            reference: paymentRef.id,
+            notes: paymentData.notes
+        };
+        const expenseRef = doc(collection(db, 'expenses'));
+        batch.set(expenseRef, expenseDataForSupplier);
+
+
+    } else {
+        const newExpenseData: Omit<Expense, 'id'> = { 
+            date: new Date().toISOString().split('T')[0], 
+            amount, 
+            description: newExpense.description, 
+            user: newExpense.user || 'Admin',
+            paymentMethod: newExpense.paymentMethod || 'Cash',
+            transactionId: newExpense.transactionId || '',
+            category: newExpense.category || 'General',
+            reference: newExpense.reference || '',
+            notes: newExpense.notes || ''
+        };
+        
+        const expenseRef = doc(collection(db, "expenses"));
+        batch.set(expenseRef, newExpenseData);
+
+        const cashTransactionData: Omit<CashTransaction, 'id'> = {
+          date: newExpenseData.date,
+          amount: amount,
+          type: 'manual_expense',
+          memo: `Manual Expense: ${newExpenseData.description}`,
+          expenseId: expenseRef.id,
+        };
+        const cashRef = doc(collection(db, 'cashTransactions'));
+        batch.set(cashRef, cashTransactionData);
+        handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
+
+    }
+    
+    await batch.commit();
+
+    setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash', category: 'General', proofImage: null, supplierId: '' });
+    if(proofImageInputRef.current) {
+        proofImageInputRef.current.value = '';
+    }
+    toast({ title: 'Success', description: 'Transaction recorded successfully.' });
+
   };
   
   const handleDelete = async (id: string, category?: string) => {
@@ -109,7 +187,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
 
   const handleEdit = (expense: Expense) => {
     if (expense.category === 'Supplier Payment') {
-        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited from here.' });
+        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited.' });
         return;
     }
     setEditingRowId(expense.id);
@@ -165,14 +243,38 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     <>
     <Card>
       <CardHeader>
-        <CardTitle>Manage Expenses</CardTitle>
-        <CardDescription>Add, edit, and track all your business expenses. A voucher will be generated automatically.</CardDescription>
+        <CardTitle>Manage Payments & Expenses</CardTitle>
+        <CardDescription>Add, edit, and track all your business expenses. A voucher will be generated automatically for manual expenses.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4 mb-6 p-4 border rounded-lg">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+             <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
+                <SelectTrigger className="lg:col-span-3"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="General">General Expense</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="Utilities">Utilities</SelectItem>
+                    <SelectItem value="Salary">Salary</SelectItem>
+                    <SelectItem value="Transport">Transport</SelectItem>
+                    <SelectItem value="Supplier Payment">Supplier Payment</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+            </Select>
+
+            {newExpense.category === 'Supplier Payment' && (
+                 <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val})} value={newExpense.supplierId}>
+                    <SelectTrigger className="lg:col-span-3"><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                    <SelectContent>
+                        {suppliers.map(s => (
+                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+
             <Input
-              placeholder="Expense Title / Purpose*"
+              placeholder={newExpense.category === 'Supplier Payment' ? 'Payment Reference' : 'Expense Title / Purpose*'}
               value={newExpense.description || ''}
               onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
               className="lg:col-span-2"
@@ -205,22 +307,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               value={newExpense.user || ''}
               onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
             />
-             <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="General">General</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                    <SelectItem value="Utilities">Utilities</SelectItem>
-                    <SelectItem value="Salary">Salary</SelectItem>
-                    <SelectItem value="Transport">Transport</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-            </Select>
-            <Input
-              placeholder="Reference (e.g., Order ID)"
-              value={newExpense.reference || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, reference: e.target.value })}
-            />
+            
              <Textarea
               placeholder="Notes / Description"
               value={newExpense.notes || ''}
@@ -228,9 +315,17 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               className="lg:col-span-3"
               rows={2}
             />
+            {newExpense.category === 'Supplier Payment' && (
+                 <div className="lg:col-span-3">
+                     <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
+                        <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
+                    </label>
+                    <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewExpense({...newExpense, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+                </div>
+            )}
           </div>
           <Button onClick={handleAddExpense} className="w-full sm:w-auto">
-            <PlusCircle className="mr-2 h-4 w-4" /> Add Expense & Get Voucher
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Record
           </Button>
         </div>
          <div className="flex items-center gap-2 mb-4">
@@ -271,10 +366,10 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEdit(expense)}>
+                                <DropdownMenuItem onClick={() => handleEdit(expense)} disabled={expense.category === 'Supplier Payment'}>
                                     <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>
+                                <DropdownMenuItem onClick={() => handleOpenVoucher(expense)} disabled={expense.category === 'Supplier Payment'}>
                                     <FileText className="mr-2 h-4 w-4" /> Download Voucher
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleDelete(expense.id, expense.category)} className="text-destructive focus:text-destructive">

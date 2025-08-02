@@ -96,12 +96,29 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
              return;
         }
     }
+    
+    const expenseData: Omit<Expense, 'id'> = {
+      date: new Date().toISOString().split('T')[0],
+      amount,
+      description: newExpense.description,
+      user: newExpense.user || MOCK_USER_NAME,
+      paymentMethod: newExpense.paymentMethod || 'Cash',
+      transactionId: newExpense.transactionId || '',
+      category,
+      reference: newExpense.reference || '',
+      notes: newExpense.notes || '',
+    };
+    
+    const expenseRef = doc(collection(db, 'expenses'));
+    batch.set(expenseRef, expenseData);
+    
+    const newExpenseRecord = { id: expenseRef.id, ...expenseData };
 
     if (category === 'Supplier Payment' && supplier) {
         const paymentData: Omit<SupplierPayment, 'id'> = {
             supplierId: supplier.id,
             supplierName: supplier.name,
-            date: new Date().toISOString().split('T')[0],
+            date: expenseData.date,
             amount,
             method: newExpense.paymentMethod || 'Cash',
             transactionId: newExpense.transactionId,
@@ -112,36 +129,24 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         batch.set(paymentRef, paymentData);
 
         const cashTransactionData: Omit<CashTransaction, 'id'> = {
-            date: new Date().toISOString().split('T')[0],
+            date: expenseData.date,
             amount: amount,
             type: 'supplier_payment',
             memo: `Payment to ${supplier.name}`,
-            supplierId: supplier.id
+            supplierId: supplier.id,
+            expenseId: expenseRef.id
         }
         const cashRef = doc(collection(db, 'cashTransactions'));
         batch.set(cashRef, cashTransactionData);
         
-    } else {
-        const newExpenseData: Omit<Expense, 'id'> = { 
-            date: new Date().toISOString().split('T')[0], 
-            amount, 
-            description: newExpense.description, 
-            user: newExpense.user || MOCK_USER_NAME,
-            paymentMethod: newExpense.paymentMethod || 'Cash',
-            transactionId: newExpense.transactionId || '',
-            category: newExpense.category || 'General',
-            reference: newExpense.reference || '',
-            notes: newExpense.notes || ''
-        };
-        
-        const expenseRef = doc(collection(db, "expenses"));
-        batch.set(expenseRef, newExpenseData);
+        handleOpenVoucher(newExpenseRecord);
 
+    } else {
         const cashTransactionData: Omit<CashTransaction, 'id'> = {
-          date: newExpenseData.date,
+          date: expenseData.date,
           amount: amount,
           type: 'manual_expense',
-          memo: `Manual Expense: ${newExpenseData.description}`,
+          memo: `Manual Expense: ${expenseData.description}`,
           expenseId: expenseRef.id,
         };
         const q = query(collection(db, "cashTransactions"), where("expenseId", "==", expenseRef.id));
@@ -151,7 +156,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
           batch.set(cashRef, cashTransactionData);
         }
 
-        handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
+        handleOpenVoucher(newExpenseRecord);
     }
     
     await batch.commit();
@@ -165,11 +170,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   };
   
   const handleDelete = async (id: string, category?: string) => {
-    if (category === 'Supplier Payment') {
-        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be deleted from here. Please manage them in the Supplier Hub.' });
-        return;
-    }
-
+    
     const batch = writeBatch(db);
     const expenseRef = doc(db, 'expenses', id);
     batch.delete(expenseRef);
@@ -178,13 +179,19 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     const cashDocs = await getDocs(cashQuery);
     cashDocs.forEach(doc => batch.delete(doc.ref));
 
+    if (category === 'Supplier Payment') {
+        const paymentQuery = query(collection(db, "supplierPayments"), where("expenseId", "==", id));
+        const paymentDocs = await getDocs(paymentQuery);
+        paymentDocs.forEach(doc => batch.delete(doc.ref));
+    }
+
     await batch.commit();
     toast({ variant: 'destructive', title: "Deleted", description: "Expense has been removed." });
   };
 
   const handleEdit = (expense: Expense) => {
     if (expense.category === 'Supplier Payment') {
-        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited.' });
+        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited from here. Please remove and re-add it.' });
         return;
     }
     setEditingRowId(expense.id);
@@ -370,7 +377,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 <DropdownMenuItem onClick={() => handleEdit(expense)} disabled={expense.category === 'Supplier Payment'}>
                                     <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleOpenVoucher(expense)} disabled={expense.category === 'Supplier Payment'}>
+                                <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>
                                     <FileText className="mr-2 h-4 w-4" /> Download Voucher
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleDelete(expense.id, expense.category)} className="text-destructive focus:text-destructive">

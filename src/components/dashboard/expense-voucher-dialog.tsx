@@ -53,6 +53,8 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
     };
 
     if (!expense) return null;
+    
+    const isSupplierPayment = expense.category === 'Supplier Payment';
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -74,7 +76,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                             </div>
                         </div>
                         <div className="text-right">
-                            <h1 className="text-lg font-bold text-gray-800">EXPENSE VOUCHER</h1>
+                            <h1 className="text-lg font-bold text-gray-800 uppercase">{isSupplierPayment ? "Payment Voucher" : "Expense Voucher"}</h1>
                         </div>
                     </header>
 
@@ -86,10 +88,11 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                         </div>
 
                          <div className="space-y-3 text-sm">
-                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Expense Title:</strong> {expense.description}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">{isSupplierPayment ? "Payment to" : "Expense Title"}:</strong> {expense.description}</p>
                             {expense.notes && <p><strong className="font-medium text-gray-600 w-28 inline-block">Description:</strong> {expense.notes}</p>}
                             <p><strong className="font-medium text-gray-600 w-28 inline-block">Amount:</strong> <span className="text-base font-bold">BDT {expense.amount.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
                             {expense.category && <p><strong className="font-medium text-gray-600 w-28 inline-block">Category:</strong> {expense.category}</p>}
+                            {expense.transactionId && <p><strong className="font-medium text-gray-600 w-28 inline-block">Transaction ID:</strong> {expense.transactionId}</p>}
                             {expense.reference && <p><strong className="font-medium text-gray-600 w-28 inline-block">Reference:</strong> {expense.reference}</p>}
                         </div>
 
@@ -101,7 +104,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                             <p className="text-xs text-gray-500">(Paid By)</p>
                         </div>
                         <div>
-                             <p className="border-t border-gray-400 pt-2">Paid To</p>
+                             <p className="border-t border-gray-400 pt-2">{isSupplierPayment ? "Receiver's Signature" : "Paid To"}</p>
                         </div>
                     </div>
                 </div>

@@ -106,6 +106,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             const styles = `
                 <style>
                     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+                    @font-face {
+                      font-family: 'Gegola';
+                      src: url('/fonts/Gegola.woff2') format('woff2');
+                      font-weight: normal;
+                      font-style: normal;
+                    }
                     @page { size: A4; margin: 0; }
                     body { 
                         font-family: 'Poppins', sans-serif;
@@ -114,6 +120,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         background-color: white;
                         color: black;
                         margin: 0;
+                    }
+                    .font-gebola {
+                        font-family: 'Gegola', sans-serif;
                     }
                     .no-print { display: none !important; }
                     .print-table th, .print-table td {
@@ -132,7 +141,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title><link rel="stylesheet" href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css">${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.write(`<html><head><title>Invoice</title>${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -159,27 +168,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
                 </DialogHeader>
                 <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100">
-                    <div className="flex justify-between items-start mb-8">
-                        <div>
-                           <h1 className="text-4xl font-bold text-gray-900">INVOICE</h1>
-                           <div className="mt-2 text-gray-500 text-sm">
+                    <div className="flex justify-between items-center mb-8">
+                        <div className="font-gebola text-2xl">
+                           <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                        </div>
+                        <div className="text-right">
+                           <h1 className="text-2xl font-bold text-gray-900">Invoice</h1>
+                           <div className="mt-1 text-gray-500 text-xs">
                                 <div><span className="font-semibold text-gray-700">Invoice #:</span> {order.orderId}</div>
                                 <div><span className="font-semibold text-gray-700">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
                            </div>
                         </div>
-                        <div className="text-right">
-                            <div className="flex justify-end items-center gap-3">
-                                <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={40} height={40} data-ai-hint="logo" />
-                                <h2 className="text-2xl font-bold text-primary">ARTRONYX.COM</h2>
-                            </div>
-                            <div className="text-xs text-gray-600 mt-1 space-y-0.5">
-                                <p>Level 2 (By Lift), Concord Town Center, Khulshi, Chittagong</p>
-                                <p>info.artronyx@gmail.com</p>
-                                <p>+880 1615923340</p>
-                            </div>
-                        </div>
                     </div>
-
+                    
                     <Separator className="my-8" />
                     
                     <div className="grid grid-cols-2 gap-8 mb-8">

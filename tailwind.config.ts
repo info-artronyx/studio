@@ -19,6 +19,7 @@ export default {
       fontFamily: {
         body: ['Poppins', 'sans-serif'],
         headline: ['Poppins', 'sans-serif'],
+        gebola: ['Gegola', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

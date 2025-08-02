@@ -228,7 +228,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
                 </DialogHeader>
                 
-                <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100", { 'hidden': printFormat === 'pos' })}>
+                <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100 flex flex-col", { 'hidden': printFormat === 'pos' })}>
                     <div className="flex justify-between items-center mb-4">
                         <div className="font-gebola text-5xl">
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
@@ -267,7 +267,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                          )}
                     </div>
 
-                    <div className="overflow-x-auto print-table">
+                    <div className="overflow-x-auto print-table flex-grow">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-gray-50 hover:bg-gray-50">
@@ -327,9 +327,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                     </div>
 
-                    <div className="absolute bottom-8 left-8 right-8 mt-12 pt-6 border-t text-center text-xs text-gray-500">
-                        <h4 className="font-semibold text-sm text-gray-700 mb-2">Thank you for your business!</h4>
-                        <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
+                    <div className="mt-auto pt-16">
+                        <div className="text-center text-xs text-gray-500 mb-10">
+                            <p>Thank you sincerely for choosing ARTRONYX.</p>
+                            <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <div className="text-center">
+                                <div className="border-t border-gray-400 w-48 pt-2">Issuer Signature</div>
+                            </div>
+                            <div className="text-center">
+                                <div className="border-t border-gray-400 w-48 pt-2">Customer Signature</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -408,5 +418,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-
-    

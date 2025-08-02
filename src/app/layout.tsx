@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Artronyx Vision',
+  title: 'ARTRONYX |  CRM+POS',
   description: 'Unified Business Dashboard',
 };
 

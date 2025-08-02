@@ -329,7 +329,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             <PlusCircle className="mr-2 h-4 w-4" /> Add Record
           </Button>
         </div>
-         <div className="flex items-center gap-2 mb-4">
+         <div className="flex items-center gap-2 mb-4 flex-wrap">
             <Button variant={filter === 'all' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('all')}>All Expenses</Button>
             <Button variant={filter === 'manual' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('manual')}>Manual Expenses</Button>
             <Button variant={filter === 'supplier' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('supplier')}>Supplier Payments</Button>

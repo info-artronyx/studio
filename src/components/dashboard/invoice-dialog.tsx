@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order } from '@/types';
 import { useRef, useState, useEffect } from 'react';
-import { Printer, Download, Share2 } from 'lucide-react';
+import { Printer, Download, Share2, Phone, Mail, MapPin } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -168,8 +168,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
                 </DialogHeader>
                 <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100">
-                    <div className="flex justify-between items-center mb-8">
-                        <div className="font-gebola text-2xl">
+                    <div className="flex justify-between items-center mb-4">
+                        <div className="font-gebola text-5xl">
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                         </div>
                         <div className="text-right">
@@ -181,6 +181,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                     </div>
                     
+                    <div className="flex flex-col text-xs text-gray-600 mb-8">
+                       <div className="flex items-center gap-2"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
+                       <div className="flex items-center gap-2"><Mail size={12} /><span>info.artronyx@gmail.com</span></div>
+                       <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Khulshi Town Center, Khulshi, Chittagong.</span></div>
+                    </div>
+
                     <Separator className="my-8" />
                     
                     <div className="grid grid-cols-2 gap-8 mb-8">

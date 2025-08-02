@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where } from 'firebase/firestore';
-import type { Order, Supplier, SupplierPayment, CashTransaction } from '@/types';
+import type { Order, Supplier, SupplierPayment, CashTransaction, Expense } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
@@ -154,6 +154,18 @@ export default function SupplierPaymentsPage() {
             memo: `Payment to ${supplier.name}`,
             supplierId: supplierId
         }
+        
+        const expenseData: Omit<Expense, 'id'> = {
+            date: paymentData.date,
+            amount: paymentData.amount,
+            description: `Payment to supplier: ${supplier.name}`,
+            user: 'Admin', // Or from auth context
+            paymentMethod: paymentData.method,
+            transactionId: paymentData.transactionId,
+            category: 'Supplier Payment',
+            reference: `sup-${supplier.id}`,
+            notes: paymentData.notes,
+        };
 
         try {
             const batch = writeBatch(db);
@@ -163,9 +175,12 @@ export default function SupplierPaymentsPage() {
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
 
+            const expenseRef = doc(collection(db, 'expenses'));
+            batch.set(expenseRef, expenseData);
+
             await batch.commit();
 
-            toast({ title: "Success", description: "Payment recorded successfully." });
+            toast({ title: "Success", description: "Payment recorded successfully and added to expenses." });
             setNewPayment({ supplierId: '', amount: '', method: 'Bank', transactionId: '', notes: '', proofImage: null });
             if (proofImageInputRef.current) {
                 proofImageInputRef.current.value = '';

@@ -72,7 +72,7 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">BDT {todaysSales.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Total revenue from delivered orders today</p>
+            <p className="text-xs text-muted-foreground">Total revenue from all orders today</p>
           </CardContent>
         </Card>
         <Card className={profitCardClass}>

@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -67,12 +68,20 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     }
   };
   
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, category?: string) => {
+    if (category === 'Supplier Payment') {
+        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be deleted from here. Please manage them in the Supplier Hub.' });
+        return;
+    }
     await deleteDoc(doc(db, "expenses", id));
     toast({ variant: 'destructive', title: "Deleted", description: "Expense has been removed." });
   };
 
   const handleEdit = (expense: Expense) => {
+    if (expense.category === 'Supplier Payment') {
+        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited from here.' });
+        return;
+    }
     setEditingRowId(expense.id);
     setCurrentRowData(expense);
   };
@@ -166,11 +175,17 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               value={newExpense.user || ''}
               onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
             />
-            <Input
-              placeholder="Category (e.g., Delivery)"
-              value={newExpense.category || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value })}
-            />
+             <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="General">General</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="Utilities">Utilities</SelectItem>
+                    <SelectItem value="Salary">Salary</SelectItem>
+                    <SelectItem value="Transport">Transport</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+            </Select>
             <Input
               placeholder="Reference (e.g., Order ID)"
               value={newExpense.reference || ''}
@@ -227,7 +242,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>
                                     <FileText className="mr-2 h-4 w-4" /> Download Voucher
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleDelete(expense.id)} className="text-destructive focus:text-destructive">
+                                <DropdownMenuItem onClick={() => handleDelete(expense.id, expense.category)} className="text-destructive focus:text-destructive">
                                     <Trash2 className="mr-2 h-4 w-4" /> Delete
                                 </DropdownMenuItem>
                             </DropdownMenuContent>

@@ -54,7 +54,7 @@ export default function DashboardPage() {
   const todaysSales = useMemo(() => {
       const today = format(new Date(), 'yyyy-MM-dd');
       return orders
-          .filter(o => o.date === today && o.deliveryStatus === 'Delivered')
+          .filter(o => o.date === today)
           .reduce((sum, o) => sum + o.sellPrice, 0);
   }, [orders]);
 

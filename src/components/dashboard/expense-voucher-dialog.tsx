@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Expense } from '@/types';
-import { Printer, Download } from 'lucide-react';
+import { Printer, Download, Phone, Mail, MapPin } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import Image from 'next/image';
@@ -60,20 +60,27 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                     <DialogDescription>A printable voucher detailing an expense of {expense.amount}.</DialogDescription>
                 </DialogHeader>
                  <div ref={voucherRef} className="bg-white text-gray-900 p-8 font-sans">
-                    <header className="flex justify-between items-center pb-4 border-b-2 border-gray-200">
-                         <div className="font-gebola text-3xl">
-                           <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                    <header className="flex justify-between items-start pb-4 border-b-2 border-gray-200">
+                         <div>
+                            <div className="font-gebola text-3xl">
+                               <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                            </div>
+                            <div className="flex flex-col text-xs text-gray-600 mt-2">
+                               <div className="flex items-center gap-2"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
+                               <div className="flex items-center gap-2"><Mail size={12} /><span>info.artronyx@gmail.com</span></div>
+                               <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Khulshi Town Center, Khulshi, Chittagong.</span></div>
+                            </div>
                         </div>
                         <div className="text-right">
-                            <h1 className="text-xl font-bold text-gray-800">EXPENSE VOUCHER</h1>
+                            <h1 className="text-lg font-bold text-gray-800">EXPENSE VOUCHER</h1>
                         </div>
                     </header>
 
                     <main className="my-6">
                         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
                             <p><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> #EXP{new Date(expense.date).getFullYear()}{String(new Date(expense.date).getMonth()+1).padStart(2, '0')}-{expense.id.slice(-4)}</p>
-                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric'})}</p>
-                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Payment Method:</strong> {expense.paymentMethod || 'Cash'}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-CA')}</p>
+                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Method:</strong> {expense.paymentMethod || 'Cash'}</p>
                         </div>
 
                          <div className="space-y-3 text-sm">

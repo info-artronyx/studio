@@ -15,7 +15,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-[5%] bg-red-600 text-white shadow-lg font-gebola">
             <span className="text-8xl">a.</span>
           </div>
-          <CardTitle className="font-headline text-3xl font-bold tracking-tight">ARTRONYX |  CRM+POS</CardTitle>
+          <CardTitle className="font-headline text-3xl font-light tracking-tight">ARTRONYX |  CRM+POS</CardTitle>
           <CardDescription className="text-base pt-1">Admin login to access your dashboard</CardDescription>
         </CardHeader>
         <CardContent className="px-8 pb-8">

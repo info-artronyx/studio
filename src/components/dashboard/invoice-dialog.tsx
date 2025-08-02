@@ -253,7 +253,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <div className="grid grid-cols-2 gap-8 mb-8">
                         <div>
                             <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">BILL TO</h3>
-                            <div className="space-y-1 text-sm text-gray-800">
+                            <div className="space-y-1 text-sm text-gray-800 max-w-[70%]">
                                 <p className="font-bold text-base">{order.customerName}</p>
                                 <p>{order.customerAddress}</p>
                                 <p>{order.customerContact}</p>
@@ -328,17 +328,17 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </div>
 
                     <div className="mt-auto pt-16">
-                        <div className="text-center text-xs text-gray-500 mb-10">
-                            <p>Thank you sincerely for choosing ARTRONYX.</p>
-                            <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
-                        </div>
-                        <div className="flex justify-between text-sm">
+                        <div className="flex justify-between text-sm mb-10">
                             <div className="text-center">
                                 <div className="border-t border-gray-400 w-48 pt-2">Issuer Signature</div>
                             </div>
                             <div className="text-center">
                                 <div className="border-t border-gray-400 w-48 pt-2">Customer Signature</div>
                             </div>
+                        </div>
+                        <div className="text-center text-xs text-gray-500">
+                            <p>Thank you sincerely for choosing ARTRONYX.</p>
+                            <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
                         </div>
                     </div>
                 </div>

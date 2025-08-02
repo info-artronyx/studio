@@ -281,7 +281,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                         className="pl-8 w-full"
                     />
                 </div>
-                <div className="flex items-center gap-1 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
+                <div className="flex items-center gap-1 rounded-md bg-muted p-1 flex-wrap">
                     <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
                     <Button variant={stockFilter === 'inStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('inStock')} className="h-8 flex-shrink-0">In Stock</Button>
                     <Button variant={stockFilter === 'outOfStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('outOfStock')} className="h-8 flex-shrink-0">Out of Stock</Button>

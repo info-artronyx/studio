@@ -22,13 +22,13 @@ type ExpensesSectionProps = {
   setExpenses: React.Dispatch<React.SetStateAction<Expense[]>>;
 };
 
-const users = ['Admin', 'Shafin', 'Rakib'];
+const MOCK_USER_NAME = 'Admin';
 
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
   const [newExpense, setNewExpense] = useState<Partial<Omit<Expense, 'id' | 'date'>> & { proofImage?: File | null, supplierId?: string }>({ 
       amount: undefined, 
       description: '', 
-      user: 'Admin', 
+      user: MOCK_USER_NAME, 
       paymentMethod: 'Cash', 
       category: 'General' 
   });
@@ -126,7 +126,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             date: paymentData.date,
             amount,
             description: `Payment to supplier: ${supplier.name}`,
-            user: newExpense.user || 'Admin',
+            user: newExpense.user || MOCK_USER_NAME,
             paymentMethod: paymentData.method,
             transactionId: paymentData.transactionId,
             category: 'Supplier Payment',
@@ -142,7 +142,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             date: new Date().toISOString().split('T')[0], 
             amount, 
             description: newExpense.description, 
-            user: newExpense.user || 'Admin',
+            user: newExpense.user || MOCK_USER_NAME,
             paymentMethod: newExpense.paymentMethod || 'Cash',
             transactionId: newExpense.transactionId || '',
             category: newExpense.category || 'General',
@@ -168,7 +168,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     
     await batch.commit();
 
-    setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash', category: 'General', proofImage: null, supplierId: '' });
+    setNewExpense({ amount: undefined, description: '', user: MOCK_USER_NAME, paymentMethod: 'Cash', category: 'General', proofImage: null, supplierId: '' });
     if(proofImageInputRef.current) {
         proofImageInputRef.current.value = '';
     }

@@ -47,7 +47,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
         const y = 10;
 
         pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
-        pdf.save(`ExpenseVoucher_ARTRONYX_${new Date().toISOString().split('T')[0]}_${expense.id}.pdf`);
+        pdf.save(`ExpenseVoucher_ARTRONYX_${new Date().toISOString().split('T')[0]}_${expense.id.slice(-4)}.pdf`);
     };
 
     if (!expense) return null;
@@ -64,18 +64,15 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                          <div className="font-gebola text-3xl">
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                         </div>
-                        <div className="text-center">
-                            <h1 className="text-xl font-bold text-red-600">EXPENSE VOUCHER</h1>
-                            <p className="text-xs">ARTRONYX.COM</p>
+                        <div className="text-right">
+                            <h1 className="text-xl font-bold text-gray-800">EXPENSE VOUCHER</h1>
                         </div>
-                        <div className="w-24"></div>
                     </header>
 
                     <main className="my-6">
                         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
                             <p><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> #EXP{new Date(expense.date).getFullYear()}{String(new Date(expense.date).getMonth()+1).padStart(2, '0')}-{expense.id.slice(-4)}</p>
                             <p><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric'})}</p>
-                            <p><strong className="font-medium text-gray-600 w-28 inline-block">Issued By:</strong> {expense.user}</p>
                             <p><strong className="font-medium text-gray-600 w-28 inline-block">Payment Method:</strong> {expense.paymentMethod || 'Cash'}</p>
                         </div>
 
@@ -91,16 +88,16 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                     
                     <div className="mt-16 pt-10 grid grid-cols-2 gap-8 text-center text-sm">
                         <div>
-                            <p className="border-t border-gray-400 pt-2">Paid By</p>
+                            <p className="border-t border-gray-400 pt-2 font-semibold">{expense.user}</p>
+                            <p className="text-xs text-gray-500">(Paid By)</p>
                         </div>
                         <div>
-                             <p className="border-t border-gray-400 pt-2">Approved By</p>
+                             <p className="border-t border-gray-400 pt-2">Paid To</p>
                         </div>
                     </div>
                 </div>
                 <footer className="mt-auto text-center px-8 py-4 bg-gray-50 border-t">
-                    <p className="text-xs text-gray-500">Thank you for managing finances professionally with ARTRONYX.</p>
-                    <p className="text-xs text-gray-400">This voucher is generated electronically and does not require physical signature.</p>
+                    <p className="text-xs text-gray-500">We sincerely appreciate your support and cooperation in signing this document, contributing to our financial clarity and growth. Looking forward to more successful business together, In Sha Allah.</p>
                 </footer>
                 <DialogFooter className="sm:justify-end px-6 py-4 bg-muted border-t">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>

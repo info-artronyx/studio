@@ -60,9 +60,9 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-[5%] bg-red-600 text-lg font-semibold text-white md:text-base"
                 >
-                  <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={28} height={28} className="transition-all group-hover:scale-110" data-ai-hint="logo" />
+                  <span className="text-2xl font-bold transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
                 {allNavItems.map(item => (

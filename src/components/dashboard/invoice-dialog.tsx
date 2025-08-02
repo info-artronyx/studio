@@ -169,8 +169,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const PosReceipt = () => (
          <div ref={posInvoiceRef} className="fixed -left-[9999px] top-0 text-black bg-white w-[80mm] p-2 font-mono text-xs">
             <div className="text-center mb-2">
-                <div className="font-gebola text-3xl">
+                 <div className="font-gebola text-3xl">
                     <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                </div>
+                <div className="text-[9px] leading-tight mt-1">
+                    <p>+880 1615-92 33 40</p>
+                    <p>Level 2, Concord Khulshi Town Center, Chittagong</p>
                 </div>
             </div>
             <hr className="border-dashed border-black my-2"/>
@@ -212,6 +216,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </div>
             <hr className="border-dashed border-black my-2"/>
             <p className="text-center text-[10px] mt-2">Thank you for being with artronyx. 🖤</p>
+            <p className="text-center text-[10px] mt-1 font-sans">www.artronyx.com</p>
         </div>
     );
 
@@ -334,6 +339,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                              <div className="font-gebola text-3xl">
                                 <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
+                            <div className="text-[9px] leading-tight mt-1">
+                                <p>+880 1615-92 33 40</p>
+                                <p>Level 2, Concord Khulshi Town Center, Chittagong</p>
+                            </div>
                         </div>
                         <hr className="border-dashed border-black my-2"/>
                         <div className="text-left text-[10px]">
@@ -374,6 +383,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         <hr className="border-dashed border-black my-2"/>
                         <p className="text-center text-[10px] mt-2">Thank you for being with artronyx. 🖤</p>
+                         <p className="text-center text-[10px] mt-1 font-sans">www.artronyx.com</p>
                     </div>
                 </div>
 

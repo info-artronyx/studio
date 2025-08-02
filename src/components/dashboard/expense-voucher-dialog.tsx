@@ -55,14 +55,20 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-3xl font-body p-0 border-0">
+                 <DialogHeader className="sr-only">
+                    <DialogTitle>Expense Voucher for {expense.description}</DialogTitle>
+                    <DialogDescription>A printable voucher detailing an expense of {expense.amount}.</DialogDescription>
+                </DialogHeader>
                  <div ref={voucherRef} className="bg-white text-gray-900 p-8 font-sans">
                     <header className="flex justify-between items-center pb-4 border-b-2 border-gray-200">
-                         <Image src="https://drive.google.com/uc?export=view&id=1mYLwYYUBRJSMEM9jm1TroxIiAKLWB-CE" alt="Artronyx Logo" width={50} height={50} data-ai-hint="logo" />
-                        <div className="text-center">
-                            <h1 className="text-xl font-bold text-red-600">EXPENSE VOUCHER – ARTRONYX.COM</h1>
-                            <p className="text-xs">Level 2 (By Lift), Concord Town Center, Khulshi, Chattogram</p>
+                         <div className="font-gebola text-3xl">
+                           <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                         </div>
-                        <div className="w-12"></div>
+                        <div className="text-center">
+                            <h1 className="text-xl font-bold text-red-600">EXPENSE VOUCHER</h1>
+                            <p className="text-xs">ARTRONYX.COM</p>
+                        </div>
+                        <div className="w-24"></div>
                     </header>
 
                     <main className="my-6">

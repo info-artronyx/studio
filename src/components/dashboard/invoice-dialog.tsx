@@ -189,19 +189,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <table className="w-full text-[10px]">
                 <thead>
                     <tr>
-                        <th className="text-left">Item</th>
-                        <th className="text-right">Qty</th>
-                        <th className="text-right">Price</th>
-                        <th className="text-right">Total</th>
+                        <th className="text-left pr-1">Item</th>
+                        <th className="text-right pl-1 border-l border-black">Qty</th>
+                        <th className="text-right pl-1 border-l border-black">Rate</th>
+                        <th className="text-right pl-1 border-l border-black">Total</th>
                     </tr>
                 </thead>
                 <tbody>
                     {order.items.map(item => (
                         <tr key={item.id}>
                             <td className="text-left pr-1" style={{ wordBreak: 'break-all', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</td>
-                            <td className="text-right align-top">{item.quantity}</td>
-                            <td className="text-right align-top">{item.price.toLocaleString()}</td>
-                            <td className="text-right align-top">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                            <td className="text-right align-top pl-1 border-l border-black">{item.quantity}</td>
+                            <td className="text-right align-top pl-1 border-l border-black">{item.price.toLocaleString()}</td>
+                            <td className="text-right align-top pl-1 border-l border-black">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -356,19 +356,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <table className="w-full text-[10px]">
                             <thead>
                                 <tr>
-                                    <th className="text-left">Item</th>
-                                    <th className="text-right">Qty</th>
-                                    <th className="text-right">Price</th>
-                                    <th className="text-right">Total</th>
+                                    <th className="text-left pr-1">Item</th>
+                                    <th className="text-right pl-1 border-l border-black">Qty</th>
+                                    <th className="text-right pl-1 border-l border-black">Rate</th>
+                                    <th className="text-right pl-1 border-l border-black">Total</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {order.items.map(item => (
                                     <tr key={item.id}>
                                         <td className="text-left pr-1" style={{ wordBreak: 'break-all', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</td>
-                                        <td className="text-right align-top">{item.quantity}</td>
-                                        <td className="text-right align-top">{item.price.toLocaleString()}</td>
-                                        <td className="text-right align-top">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                                        <td className="text-right align-top pl-1 border-l border-black">{item.quantity}</td>
+                                        <td className="text-right align-top pl-1 border-l border-black">{item.price.toLocaleString()}</td>
+                                        <td className="text-right align-top pl-1 border-l border-black">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
                                     </tr>
                                 ))}
                             </tbody>

@@ -29,22 +29,24 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
         });
 
         const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdf = new jsPDF('p', 'mm', 'a5');
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
+        
         const canvasWidth = canvas.width;
         const canvasHeight = canvas.height;
+        
         const ratio = canvasWidth / canvasHeight;
-        let imgWidth = pdfWidth - 20; 
+        let imgWidth = pdfWidth; 
         let imgHeight = imgWidth / ratio;
       
-        if (imgHeight > pdfHeight - 20) {
-            imgHeight = pdfHeight - 20;
+        if (imgHeight > pdfHeight) {
+            imgHeight = pdfHeight;
             imgWidth = imgHeight * ratio;
         }
 
         const x = (pdfWidth - imgWidth) / 2;
-        const y = 10;
+        const y = 0;
 
         pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
         pdf.save(`ExpenseVoucher_ARTRONYX_${new Date().toISOString().split('T')[0]}_${expense.id.slice(-4)}.pdf`);
@@ -54,21 +56,21 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl font-body p-0 border-0">
-                 <DialogHeader className="sr-only">
+            <DialogContent className="max-w-xl font-body p-0 border-0">
+                <DialogHeader className="sr-only">
                     <DialogTitle>Expense Voucher for {expense.description}</DialogTitle>
                     <DialogDescription>A printable voucher detailing an expense of {expense.amount}.</DialogDescription>
                 </DialogHeader>
-                 <div ref={voucherRef} className="bg-white text-gray-900 p-8 font-sans">
+                 <div ref={voucherRef} className="bg-white text-gray-900 p-6 md:p-8 font-sans">
                     <header className="flex justify-between items-start pb-4 border-b-2 border-gray-200">
                          <div>
                             <div className="font-gebola text-3xl">
                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
-                            <div className="flex flex-col text-xs text-gray-600 mt-2">
+                            <div className="flex flex-col text-xs text-gray-600 mt-2 space-y-1">
                                <div className="flex items-center gap-2"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
-                               <div className="flex items-center gap-2"><Mail size={12} /><span>info.artronyx@gmail.com</span></div>
-                               <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Khulshi Town Center, Khulshi, Chittagong.</span></div>
+                               <div className="flex items-center gap-2"><Mail size={12} /><span>info.artronyx@com</span></div>
+                               <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Town Center, Khulshi.</span></div>
                             </div>
                         </div>
                         <div className="text-right">

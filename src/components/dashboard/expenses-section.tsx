@@ -10,7 +10,7 @@ import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal
 import type { Expense, CashTransaction, Supplier, SupplierPayment } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, query, where, getDocs } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -121,22 +121,6 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         const cashRef = doc(collection(db, 'cashTransactions'));
         batch.set(cashRef, cashTransactionData);
         
-        // Also create an expense record for history
-        const expenseDataForSupplier: Omit<Expense, 'id'> = {
-            date: paymentData.date,
-            amount,
-            description: `Payment to supplier: ${supplier.name}`,
-            user: newExpense.user || MOCK_USER_NAME,
-            paymentMethod: paymentData.method,
-            transactionId: paymentData.transactionId,
-            category: 'Supplier Payment',
-            reference: paymentRef.id,
-            notes: paymentData.notes
-        };
-        const expenseRef = doc(collection(db, 'expenses'));
-        batch.set(expenseRef, expenseDataForSupplier);
-
-
     } else {
         const newExpenseData: Omit<Expense, 'id'> = { 
             date: new Date().toISOString().split('T')[0], 
@@ -160,10 +144,14 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
           memo: `Manual Expense: ${newExpenseData.description}`,
           expenseId: expenseRef.id,
         };
-        const cashRef = doc(collection(db, 'cashTransactions'));
-        batch.set(cashRef, cashTransactionData);
-        handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
+        const q = query(collection(db, "cashTransactions"), where("expenseId", "==", expenseRef.id));
+        const existing = await getDocs(q);
+        if (existing.empty) {
+          const cashRef = doc(collection(db, 'cashTransactions'));
+          batch.set(cashRef, cashTransactionData);
+        }
 
+        handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
     }
     
     await batch.commit();
@@ -181,7 +169,16 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be deleted from here. Please manage them in the Supplier Hub.' });
         return;
     }
-    await deleteDoc(doc(db, "expenses", id));
+
+    const batch = writeBatch(db);
+    const expenseRef = doc(db, 'expenses', id);
+    batch.delete(expenseRef);
+
+    const cashQuery = query(collection(db, "cashTransactions"), where("expenseId", "==", id));
+    const cashDocs = await getDocs(cashQuery);
+    cashDocs.forEach(doc => batch.delete(doc.ref));
+
+    await batch.commit();
     toast({ variant: 'destructive', title: "Deleted", description: "Expense has been removed." });
   };
 
@@ -248,36 +245,40 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       </CardHeader>
       <CardContent>
         <div className="space-y-4 mb-6 p-4 border rounded-lg">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-             <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
-                <SelectTrigger className="lg:col-span-3"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="General">General Expense</SelectItem>
-                    <SelectItem value="Marketing">Marketing</SelectItem>
-                    <SelectItem value="Utilities">Utilities</SelectItem>
-                    <SelectItem value="Salary">Salary</SelectItem>
-                    <SelectItem value="Transport">Transport</SelectItem>
-                    <SelectItem value="Supplier Payment">Supplier Payment</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-            </Select>
-
-            {newExpense.category === 'Supplier Payment' && (
-                 <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val})} value={newExpense.supplierId}>
-                    <SelectTrigger className="lg:col-span-3"><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div className="col-span-1 sm:col-span-2">
+                <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                        {suppliers.map(s => (
-                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                        ))}
+                        <SelectItem value="General">General Expense</SelectItem>
+                        <SelectItem value="Marketing">Marketing</SelectItem>
+                        <SelectItem value="Utilities">Utilities</SelectItem>
+                        <SelectItem value="Salary">Salary</SelectItem>
+                        <SelectItem value="Transport">Transport</SelectItem>
+                        <SelectItem value="Supplier Payment">Supplier Payment</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                 </Select>
+             </div>
+
+            {newExpense.category === 'Supplier Payment' && (
+                 <div className="col-span-1 sm:col-span-2">
+                    <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val})} value={newExpense.supplierId}>
+                        <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                        <SelectContent>
+                            {suppliers.map(s => (
+                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
             )}
 
             <Input
               placeholder={newExpense.category === 'Supplier Payment' ? 'Payment Reference' : 'Expense Title / Purpose*'}
               value={newExpense.description || ''}
               onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
-              className="lg:col-span-2"
+              className="sm:col-span-2"
             />
              <Input
               type="number"
@@ -312,11 +313,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               placeholder="Notes / Description"
               value={newExpense.notes || ''}
               onChange={(e) => setNewExpense({ ...newExpense, notes: e.target.value })}
-              className="lg:col-span-3"
+              className="sm:col-span-2"
               rows={2}
             />
             {newExpense.category === 'Supplier Payment' && (
-                 <div className="lg:col-span-3">
+                 <div className="sm:col-span-2">
                      <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
                         <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
                     </label>

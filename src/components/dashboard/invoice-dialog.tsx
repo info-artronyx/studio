@@ -12,6 +12,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -21,7 +22,9 @@ type InvoiceDialogProps = {
 
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
+    const posInvoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
+    const [printFormat, setPrintFormat] = useState<'a4' | 'pos'>('a4');
     const { toast } = useToast();
 
     useEffect(() => {
@@ -98,10 +101,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     };
 
     const handlePrint = () => {
-        const printContent = invoiceRef.current;
+        const printContent = printFormat === 'a4' ? invoiceRef.current : posInvoiceRef.current;
         if (printContent) {
-            const printWindow = window.open('', '', 'height=1123,width=794'); // A4 dimensions in pixels (approx)
-            if(!printWindow) return;
+            const printWindow = window.open('', '', 'height=1123,width=794'); 
+            if(!printWindow) {
+                toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
+                return;
+            };
 
             const styles = `
                 <style>
@@ -112,7 +118,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                       font-weight: normal;
                       font-style: normal;
                     }
-                    @page { size: A4; margin: 0; }
+                    @page { 
+                        size: ${printFormat === 'a4' ? 'A4' : '80mm auto'};
+                        margin: 0; 
+                    }
                     body { 
                         font-family: 'Poppins', sans-serif;
                         -webkit-print-color-adjust: exact !important;
@@ -125,9 +134,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         font-family: 'Gegola', sans-serif;
                     }
                     .no-print { display: none !important; }
-                    .print-table th, .print-table td {
-                      font-size: 10px;
-                    }
                     .a4-container {
                       box-shadow: none !important;
                       border: none !important;
@@ -160,6 +166,55 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge;
 
+    const PosReceipt = () => (
+         <div ref={posInvoiceRef} className="fixed -left-[9999px] top-0 text-black bg-white w-[80mm] p-2 font-mono text-xs">
+            <div className="text-center mb-2">
+                <div className="font-gebola text-3xl">
+                    <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                </div>
+            </div>
+            <hr className="border-dashed border-black my-2"/>
+            <div className="text-left text-[10px]">
+                <p>Invoice #: {order.orderId}</p>
+                <p>Date: {new Date(order.date).toLocaleString('en-GB')}</p>
+                <p>Customer: {order.customerName}</p>
+                <p>Contact: {order.customerContact}</p>
+                {order.notes && <p>CN#: {order.notes}</p>}
+            </div>
+            <hr className="border-dashed border-black my-2"/>
+            <table className="w-full text-[10px]">
+                <thead>
+                    <tr>
+                        <th className="text-left">Item</th>
+                        <th className="text-right">Qty</th>
+                        <th className="text-right">Price</th>
+                        <th className="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {order.items.map(item => (
+                        <tr key={item.id}>
+                            <td className="text-left pr-1" style={{ wordBreak: 'break-all', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</td>
+                            <td className="text-right align-top">{item.quantity}</td>
+                            <td className="text-right align-top">{item.price.toLocaleString()}</td>
+                            <td className="text-right align-top">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            <hr className="border-dashed border-black my-2"/>
+            <div className="space-y-1 text-right text-[10px]">
+                <p>Subtotal: <span>৳{subtotal.toLocaleString()}</span></p>
+                {totalDiscount > 0 && <p>Discount: <span>- ৳{totalDiscount.toLocaleString()}</span></p>}
+                {deliveryCost > 0 && <p>Delivery: <span>৳{deliveryCost.toLocaleString()}</span></p>}
+                {codCharge > 0 && <p>COD Charge: <span>৳{codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>}
+                <p className="font-bold text-sm">Grand Total: <span className="font-bold">৳{total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
+            </div>
+            <hr className="border-dashed border-black my-2"/>
+            <p className="text-center text-[10px] mt-2">Thank you for being with artronyx. 🖤</p>
+        </div>
+    );
+
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl font-body p-0 border-0 w-screen sm:w-auto h-screen sm:h-auto flex flex-col items-center justify-start sm:justify-center bg-gray-200 overflow-y-auto">
@@ -167,7 +222,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <DialogTitle>Invoice for Order {order.orderId}</DialogTitle>
                   <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
                 </DialogHeader>
-                <div ref={invoiceRef} className="a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100">
+                
+                <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100", { 'hidden': printFormat === 'pos' })}>
                     <div className="flex justify-between items-center mb-4">
                         <div className="font-gebola text-5xl">
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
@@ -271,20 +327,70 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p>Please film the unboxing to keep evidence. If the parcel has been damaged you can get replacement easily. Also share the unboxing video on our community group. Thanks for being with us! ❤️</p>
                     </div>
                 </div>
-                <DialogFooter className="no-print sm:justify-end px-4 sm:px-8 py-4 bg-gray-200 w-full sticky bottom-0 flex-col sm:flex-row gap-2">
-                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+
+                <div className={cn("a4-container bg-white text-gray-800 shadow-2xl my-4 sm:my-8 w-[80mm] min-h-[120mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100", { 'hidden': printFormat === 'a4' })}>
+                    <div className="p-2 font-mono text-xs">
+                        <div className="text-center mb-2">
+                             <div className="font-gebola text-3xl">
+                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                            </div>
+                        </div>
+                        <hr className="border-dashed border-black my-2"/>
+                        <div className="text-left text-[10px]">
+                            <p>Invoice #: {order.orderId}</p>
+                            <p>Date: {new Date(order.date).toLocaleString('en-GB')}</p>
+                            <p>Customer: {order.customerName}</p>
+                            <p>Contact: {order.customerContact}</p>
+                            {order.notes && <p>CN#: {order.notes}</p>}
+                        </div>
+                        <hr className="border-dashed border-black my-2"/>
+                        <table className="w-full text-[10px]">
+                            <thead>
+                                <tr>
+                                    <th className="text-left">Item</th>
+                                    <th className="text-right">Qty</th>
+                                    <th className="text-right">Price</th>
+                                    <th className="text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {order.items.map(item => (
+                                    <tr key={item.id}>
+                                        <td className="text-left pr-1" style={{ wordBreak: 'break-all', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.name}</td>
+                                        <td className="text-right align-top">{item.quantity}</td>
+                                        <td className="text-right align-top">{item.price.toLocaleString()}</td>
+                                        <td className="text-right align-top">{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        <hr className="border-dashed border-black my-2"/>
+                        <div className="space-y-1 text-right text-[10px]">
+                            <p>Subtotal: <span>৳{subtotal.toLocaleString()}</span></p>
+                            {totalDiscount > 0 && <p>Discount: <span>- ৳{totalDiscount.toLocaleString()}</span></p>}
+                            {deliveryCost > 0 && <p>Delivery: <span>৳{deliveryCost.toLocaleString()}</span></p>}
+                            {codCharge > 0 && <p>COD Charge: <span>৳{codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>}
+                            <p className="font-bold text-sm">Grand Total: <span className="font-bold">৳{total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
+                        </div>
+                        <hr className="border-dashed border-black my-2"/>
+                        <p className="text-center text-[10px] mt-2">Thank you for being with artronyx. 🖤</p>
+                    </div>
+                </div>
+
+                <PosReceipt />
+
+                <DialogFooter className="no-print sm:justify-between px-4 sm:px-8 py-4 bg-gray-200 w-full sticky bottom-0 flex-col sm:flex-row gap-2">
+                     <div className="flex gap-2">
+                        <Button variant={printFormat === 'a4' ? 'default' : 'secondary'} onClick={() => setPrintFormat('a4')}>A4 Invoice</Button>
+                        <Button variant={printFormat === 'pos' ? 'default' : 'secondary'} onClick={() => setPrintFormat('pos')}>POS Receipt</Button>
+                     </div>
                      <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
-                        <Button onClick={handleDownload} variant="secondary">
-                           <Download className="mr-2 h-4 w-4" /> Download
+                        <Button onClick={handleDownload} variant="secondary" disabled={printFormat === 'pos'}>
+                           <Download className="mr-2 h-4 w-4" /> Download A4
                         </Button>
-                        {navigator.share && (
-                        <Button onClick={handleShare} variant="secondary">
-                            <Share2 className="mr-2 h-4 w-4" /> Share
-                        </Button>
-                        )}
                         <Button onClick={handlePrint} className="w-full sm:w-auto">
                             <Printer className="mr-2 h-4 w-4" />
-                            Print Invoice
+                            Print
                         </Button>
                      </div>
                 </DialogFooter>
@@ -292,3 +398,5 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
+
+    

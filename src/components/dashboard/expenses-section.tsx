@@ -1,16 +1,16 @@
 
 
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal } from 'lucide-react';
-import type { Expense } from '@/types';
+import type { Expense, CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import jsPDF from 'jspdf';
@@ -31,6 +31,21 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
   const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
+  const [filter, setFilter] = useState<'all' | 'manual' | 'supplier'>('all');
+
+  const filteredExpenses = useMemo(() => {
+    const sortedExpenses = expenses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    if (filter === 'all') {
+      return sortedExpenses;
+    }
+    if (filter === 'manual') {
+      return sortedExpenses.filter(e => e.category !== 'Supplier Payment');
+    }
+    if (filter === 'supplier') {
+      return sortedExpenses.filter(e => e.category === 'Supplier Payment');
+    }
+    return sortedExpenses;
+  }, [expenses, filter]);
 
   const handleOpenVoucher = (expense: Expense) => {
     setVoucherExpense(expense);
@@ -55,12 +70,27 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     };
     
     try {
-      const docRef = await addDoc(collection(db, "expenses"), newExpenseData);
+      const batch = writeBatch(db);
       
-      setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash' });
-      toast({ title: 'Success', description: 'Expense added successfully. Voucher is ready for download.' });
+      const expenseRef = doc(collection(db, "expenses"));
+      batch.set(expenseRef, newExpenseData);
 
-      handleOpenVoucher({ id: docRef.id, ...newExpenseData });
+      const cashTransactionData: Omit<CashTransaction, 'id'> = {
+        date: newExpenseData.date,
+        amount: amount,
+        type: 'manual_expense',
+        memo: `Manual Expense: ${newExpenseData.description}`,
+        expenseId: expenseRef.id,
+      };
+      const cashRef = doc(collection(db, 'cashTransactions'));
+      batch.set(cashRef, cashTransactionData);
+
+      await batch.commit();
+
+      setNewExpense({ amount: undefined, description: '', user: 'Admin', paymentMethod: 'Cash' });
+      toast({ title: 'Success', description: 'Expense added and cash flow updated. Voucher is ready.' });
+
+      handleOpenVoucher({ id: expenseRef.id, ...newExpenseData });
 
     } catch (error) {
       console.error("Error adding expense:", error);
@@ -203,6 +233,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             <PlusCircle className="mr-2 h-4 w-4" /> Add Expense & Get Voucher
           </Button>
         </div>
+         <div className="flex items-center gap-2 mb-4">
+            <Button variant={filter === 'all' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('all')}>All Expenses</Button>
+            <Button variant={filter === 'manual' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('manual')}>Manual Expenses</Button>
+            <Button variant={filter === 'supplier' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('supplier')}>Supplier Payments</Button>
+        </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -215,7 +250,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               </TableRow>
             </TableHeader>
             <TableBody>
-              {expenses.map((expense) => (
+              {filteredExpenses.map((expense) => (
                 <TableRow key={expense.id}>
                   <TableCell>{renderCell(expense, 'date')}</TableCell>
                   <TableCell>{renderCell(expense, 'description')}</TableCell>

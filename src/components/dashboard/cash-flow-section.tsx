@@ -1,7 +1,7 @@
 
 
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,16 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
   const [newTransaction, setNewTransaction] = useState({ amount: '', memo: '', type: 'reserve' as 'reserve' | 'withdraw' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
+  const [filter, setFilter] = useState<'all' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
   const { toast } = useToast();
+  
+  const filteredTransactions = useMemo(() => {
+    if (filter === 'all') {
+      return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }
+    return transactions.filter(t => t.type === filter).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [transactions, filter]);
+
 
   const handleAddTransaction = async () => {
     const amount = parseFloat(newTransaction.amount);
@@ -99,7 +108,7 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
     if (field === 'type') {
       let colorClass = '';
       if (value === 'reserve') colorClass = 'bg-green-100 text-green-800';
-      else if (value === 'withdraw') colorClass = 'bg-red-100 text-red-800';
+      else if (value === 'withdraw' || value === 'manual_expense') colorClass = 'bg-red-100 text-red-800';
       else if (value === 'supplier_payment') colorClass = 'bg-yellow-100 text-yellow-800';
       
       return (
@@ -144,6 +153,13 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
             <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
           </Button>
         </div>
+        <div className="flex items-center gap-2 mb-4">
+            <Button variant={filter === 'all' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('all')}>All</Button>
+            <Button variant={filter === 'reserve' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('reserve')}>Reserve</Button>
+            <Button variant={filter === 'withdraw' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('withdraw')}>Withdraw</Button>
+            <Button variant={filter === 'supplier_payment' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('supplier_payment')}>Supplier Payments</Button>
+             <Button variant={filter === 'manual_expense' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('manual_expense')}>Manual Expenses</Button>
+        </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -156,7 +172,7 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
               </TableRow>
             </TableHeader>
             <TableBody>
-              {transactions.map((transaction) => (
+              {filteredTransactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell>{renderCell(transaction, 'date')}</TableCell>
                   <TableCell>{renderCell(transaction, 'type')}</TableCell>

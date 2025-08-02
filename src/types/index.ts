@@ -53,10 +53,11 @@ export type CashTransaction = {
   id:string;
   date: string;
   amount: number;
-  type: 'reserve' | 'withdraw' | 'supplier_payment';
+  type: 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense';
   memo: string;
   supplierId?: string;
   orderId?: string;
+  expenseId?: string;
 };
 
 export type InventoryItem = {

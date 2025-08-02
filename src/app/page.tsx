@@ -11,8 +11,8 @@ export default function LoginPage() {
     <main className="flex min-h-screen w-full items-center justify-center bg-gray-100 dark:bg-gray-950 p-4">
       <Card className="w-full max-w-md shadow-2xl border-t-4 border-primary">
         <CardHeader className="text-center p-8">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[5%] bg-red-600 text-white shadow-lg">
-            <span className="text-5xl font-bold">a.</span>
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-[5%] bg-red-600 text-white shadow-lg font-gebola">
+            <span className="text-5xl">a.</span>
           </div>
           <CardTitle className="font-headline text-3xl font-bold tracking-tight">Artronyx Vision</CardTitle>
           <CardDescription className="text-base pt-1">Admin login to access your dashboard</CardDescription>

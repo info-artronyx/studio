@@ -60,9 +60,9 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-[5%] bg-red-600 text-lg font-semibold text-white md:text-base"
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-[5%] bg-red-600 text-lg font-gebola text-white md:text-base"
                 >
-                  <span className="text-2xl font-bold transition-all group-hover:scale-110">a.</span>
+                  <span className="text-2xl transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
                 {allNavItems.map(item => (

@@ -28,28 +28,21 @@ export default function DashboardPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   useEffect(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
-    
-    const ordersQuery = query(collection(db, 'orders'), where("date", "==", today));
-    const expensesQuery = query(collection(db, 'expenses'), where("date", "==", today));
-    const cashTransactionsQuery = query(collection(db, 'cashTransactions'), where("date", "==", today));
-    const supplierPaymentsQuery = query(collection(db, 'supplierPayments'), where("date", "==", today));
-    
     const unsubscribes = [
-      onSnapshot(ordersQuery, (snapshot) => {
+      onSnapshot(collection(db, 'orders'), (snapshot) => {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
         setLoading(false);
       }),
-      onSnapshot(expensesQuery, (snapshot) => {
+      onSnapshot(collection(db, 'expenses'), (snapshot) => {
         setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
       }),
-      onSnapshot(cashTransactionsQuery, (snapshot) => {
+      onSnapshot(collection(db, 'cashTransactions'), (snapshot) => {
         setCashTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CashTransaction)));
       }),
       onSnapshot(collection(db, 'inventory'), (snapshot) => {
         setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
       }),
-      onSnapshot(supplierPaymentsQuery, (snapshot) => {
+      onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
         setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
       }),
     ];
@@ -59,16 +52,24 @@ export default function DashboardPage() {
   
 
   const todaysSales = useMemo(() => {
-      return orders
-          .reduce((sum, o) => sum + o.sellPrice, 0);
+    const today = format(new Date(), 'yyyy-MM-dd');
+    return orders
+      .filter(o => o.date === today)
+      .reduce((sum, o) => sum + o.sellPrice, 0);
   }, [orders]);
 
 
   const dashboardAnalyticsOrders = useMemo(() => {
-    return orders.filter(order => order.deliveryStatus === 'Delivered');
+    const today = format(new Date(), 'yyyy-MM-dd');
+    return orders.filter(order => order.date === today && order.deliveryStatus === 'Delivered');
   }, [orders]);
 
-  const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const totalExpensesLast30Days = useMemo(() => {
+    const thirtyDaysAgo = subDays(new Date(), 30);
+    return expenses
+        .filter(e => new Date(e.date) >= thirtyDaysAgo)
+        .reduce((sum, expense) => sum + expense.amount, 0);
+  }, [expenses]);
   
   const cashBalance = useMemo(() => {
     return cashTransactions.reduce((balance, t) => {
@@ -98,7 +99,7 @@ export default function DashboardPage() {
         {MOCK_USER_ROLE === 'Admin' && (
            <AnalyticsSection 
               orders={dashboardAnalyticsOrders} 
-              totalExpenses={totalExpenses} 
+              totalExpenses={totalExpensesLast30Days} 
               cashBalance={cashBalance} 
               todaysSales={todaysSales}
               supplierPayments={supplierPayments}
@@ -130,7 +131,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={cashTransactions} setTransactions={setTransactions} />
           </TabsContent>
         </Tabs>
       </main>

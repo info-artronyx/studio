@@ -12,7 +12,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm shadow-xl">
         <CardHeader className="text-center p-8">
            <div className="mx-auto mb-6 flex h-auto w-auto items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-white shadow-lg font-gebola">
-            <span className="text-5xl text-white">artronyx</span><span className="text-5xl text-black">.</span>
+            <span className="text-5xl text-white">artronyx</span><span className="text-5xl text-white">.</span>
           </div>
         </CardHeader>
         <CardContent className="px-8 pb-8">

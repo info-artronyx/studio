@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Trash2, Edit, Save, XCircle } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -154,11 +154,19 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
           </Button>
         </div>
         <div className="flex items-center gap-2 mb-4">
-            <Button variant={filter === 'all' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('all')}>All</Button>
-            <Button variant={filter === 'reserve' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('reserve')}>Reserve</Button>
-            <Button variant={filter === 'withdraw' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('withdraw')}>Withdraw</Button>
-            <Button variant={filter === 'supplier_payment' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('supplier_payment')}>Supplier Payments</Button>
-             <Button variant={filter === 'manual_expense' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('manual_expense')}>Manual Expenses</Button>
+            <Filter className="h-5 w-5 text-muted-foreground" />
+             <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+                <SelectTrigger className="w-full sm:w-[200px]">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Transactions</SelectItem>
+                    <SelectItem value="reserve">Reserve</SelectItem>
+                    <SelectItem value="withdraw">Withdraw</SelectItem>
+                    <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
+                    <SelectItem value="manual_expense">Manual Expenses</SelectItem>
+                </SelectContent>
+            </Select>
         </div>
         <div className="overflow-x-auto">
           <Table>

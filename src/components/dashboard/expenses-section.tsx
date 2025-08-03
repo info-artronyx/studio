@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter } from 'lucide-react';
 import type { Expense, CashTransaction, Supplier, SupplierPayment } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
@@ -100,7 +100,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     const expenseData: Omit<Expense, 'id'> = {
       date: new Date().toISOString().split('T')[0],
       amount,
-      description: newExpense.description,
+      description: supplier && category === 'Supplier Payment' ? `Payment to ${supplier.name}` : newExpense.description || '',
       user: newExpense.user || MOCK_USER_NAME,
       paymentMethod: newExpense.paymentMethod || 'Cash',
       transactionId: newExpense.transactionId || '',
@@ -124,6 +124,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             transactionId: newExpense.transactionId,
             notes: newExpense.notes,
             proofImageUrl,
+            expenseId: expenseRef.id,
         };
         const paymentRef = doc(collection(db, 'supplierPayments'));
         batch.set(paymentRef, paymentData);
@@ -268,9 +269,9 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                 </Select>
              </div>
 
-            {newExpense.category === 'Supplier Payment' && (
+            {newExpense.category === 'Supplier Payment' ? (
                  <div className="col-span-1 sm:col-span-2">
-                    <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val})} value={newExpense.supplierId}>
+                    <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val, description: `Payment to ${suppliers.find(s=>s.id === val)?.name}` })} value={newExpense.supplierId}>
                         <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
                         <SelectContent>
                             {suppliers.map(s => (
@@ -279,14 +280,15 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                         </SelectContent>
                     </Select>
                  </div>
+            ) : (
+                <Input
+                  placeholder="Expense Title / Purpose*"
+                  value={newExpense.description || ''}
+                  onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+                  className="sm:col-span-2"
+                />
             )}
-
-            <Input
-              placeholder={newExpense.category === 'Supplier Payment' ? 'Payment Reference' : 'Expense Title / Purpose*'}
-              value={newExpense.description || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
-              className="sm:col-span-2"
-            />
+            
              <Input
               type="number"
               placeholder="Amount (BDT)*"
@@ -332,14 +334,22 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                 </div>
             )}
           </div>
-          <Button onClick={handleAddExpense} className="w-full sm:w-auto">
+          <Button onClick={handleAddExpense} className="w-full sm:w-auto mt-2">
             <PlusCircle className="mr-2 h-4 w-4" /> Add Record
           </Button>
         </div>
-         <div className="flex items-center gap-2 mb-4 flex-wrap">
-            <Button variant={filter === 'all' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('all')}>All Expenses</Button>
-            <Button variant={filter === 'manual' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('manual')}>Manual Expenses</Button>
-            <Button variant={filter === 'supplier' ? 'secondary' : 'outline'} size="sm" onClick={() => setFilter('supplier')}>Supplier Payments</Button>
+        <div className="flex items-center gap-2 mb-4">
+            <Filter className="h-5 w-5 text-muted-foreground" />
+            <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+                <SelectTrigger className="w-full sm:w-[200px]">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Expenses</SelectItem>
+                    <SelectItem value="manual">Manual Expenses</SelectItem>
+                    <SelectItem value="supplier">Supplier Payments</SelectItem>
+                </SelectContent>
+            </Select>
         </div>
         <div className="overflow-x-auto">
           <Table>

@@ -28,21 +28,28 @@ export default function DashboardPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   useEffect(() => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    
+    const ordersQuery = query(collection(db, 'orders'), where("date", "==", today));
+    const expensesQuery = query(collection(db, 'expenses'), where("date", "==", today));
+    const cashTransactionsQuery = query(collection(db, 'cashTransactions'), where("date", "==", today));
+    const supplierPaymentsQuery = query(collection(db, 'supplierPayments'), where("date", "==", today));
+    
     const unsubscribes = [
-      onSnapshot(collection(db, 'orders'), (snapshot) => {
+      onSnapshot(ordersQuery, (snapshot) => {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
         setLoading(false);
       }),
-      onSnapshot(collection(db, 'expenses'), (snapshot) => {
+      onSnapshot(expensesQuery, (snapshot) => {
         setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
       }),
-      onSnapshot(collection(db, 'cashTransactions'), (snapshot) => {
+      onSnapshot(cashTransactionsQuery, (snapshot) => {
         setCashTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CashTransaction)));
       }),
       onSnapshot(collection(db, 'inventory'), (snapshot) => {
         setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
       }),
-      onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
+      onSnapshot(supplierPaymentsQuery, (snapshot) => {
         setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
       }),
     ];
@@ -52,36 +59,22 @@ export default function DashboardPage() {
   
 
   const todaysSales = useMemo(() => {
-      const today = format(new Date(), 'yyyy-MM-dd');
       return orders
-          .filter(o => o.date === today)
           .reduce((sum, o) => sum + o.sellPrice, 0);
   }, [orders]);
 
 
-  const filteredData = useMemo(() => {
-    if (MOCK_USER_ROLE === 'Moderator') {
-      const fifteenDaysAgo = subDays(new Date(), 15);
-      return {
-        orders: orders.filter(o => new Date(o.date) >= fifteenDaysAgo),
-        expenses: expenses.filter(e => new Date(e.date) >= fifteenDaysAgo),
-        cashTransactions: cashTransactions.filter(t => new Date(t.date) >= fifteenDaysAgo),
-      };
-    }
-    return { orders, expenses, cashTransactions };
-  }, [orders, expenses, cashTransactions]);
-
   const dashboardAnalyticsOrders = useMemo(() => {
-    return filteredData.orders.filter(order => order.deliveryStatus === 'Delivered');
-  }, [filteredData.orders]);
+    return orders.filter(order => order.deliveryStatus === 'Delivered');
+  }, [orders]);
 
-  const totalExpenses = filteredData.expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   
   const cashBalance = useMemo(() => {
     return cashTransactions.reduce((balance, t) => {
         if (t.type === 'reserve') {
             return balance + t.amount;
-        } else if (t.type === 'withdraw' || t.type === 'supplier_payment') {
+        } else if (t.type === 'withdraw' || t.type === 'supplier_payment' || t.type === 'manual_expense') {
             return balance - t.amount;
         }
         return balance;
@@ -121,11 +114,11 @@ export default function DashboardPage() {
           </TabsList>
           <TabsContent value="orders">
             <DataTable
-              orders={filteredData.orders}
+              orders={orders}
               setOrders={setOrders} // This prop might be removed if all mutations happen inside DataTable
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
-              expenses={filteredData.expenses}
+              expenses={expenses}
               inventory={inventory}
               setInventory={setInventory} // This prop might be removed if all mutations happen inside Inventory section
             />
@@ -134,10 +127,10 @@ export default function DashboardPage() {
             <InventorySection inventory={inventory} setInventory={setInventory} />
           </TabsContent>
           <TabsContent value="expenses">
-            <ExpensesSection expenses={filteredData.expenses} setExpenses={setExpenses} />
+            <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={filteredData.cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
           </TabsContent>
         </Tabs>
       </main>

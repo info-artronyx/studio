@@ -1,21 +1,19 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
-import Image from 'next/image';
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-gray-100 dark:bg-gray-950 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-t-4 border-primary">
+    <main className="flex min-h-screen w-full items-center justify-center bg-white p-4">
+      <Card className="w-full max-w-sm shadow-xl">
         <CardHeader className="text-center p-8">
-          <div className="mx-auto mb-6 h-24 w-auto flex items-center justify-center rounded-lg bg-red-600 text-white shadow-lg font-gebola p-4">
+           <div className="mx-auto mb-6 flex h-auto w-auto items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-white shadow-lg font-gebola">
             <span className="text-5xl text-white">artronyx</span><span className="text-5xl text-black">.</span>
           </div>
-          <CardDescription className="text-base pt-1">Admin login to access your dashboard</CardDescription>
         </CardHeader>
         <CardContent className="px-8 pb-8">
           <form className="space-y-6">

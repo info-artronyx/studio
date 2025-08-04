@@ -154,10 +154,12 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
           </Button>
         </div>
         <div className="flex items-center gap-2 mb-4">
-            <Filter className="h-5 w-5 text-muted-foreground" />
              <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
                 <SelectTrigger className="w-full sm:w-[200px]">
-                    <SelectValue />
+                    <div className="flex items-center gap-2">
+                        <Filter className="h-4 w-4 text-muted-foreground" />
+                        <SelectValue />
+                    </div>
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="all">All Transactions</SelectItem>

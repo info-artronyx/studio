@@ -9,7 +9,6 @@ import AnalyticsSection from '@/components/dashboard/analytics-section';
 import { DataTable } from '@/components/dashboard/data-table';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
-import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays, format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -131,7 +130,7 @@ export default function DashboardPage() {
             <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
           </TabsContent>
           <TabsContent value="cash-flow">
-            <CashFlowSection transactions={cashTransactions} setTransactions={setCashTransactions} />
+            <CashFlowSection transactions={cashTransactions} />
           </TabsContent>
         </Tabs>
       </main>

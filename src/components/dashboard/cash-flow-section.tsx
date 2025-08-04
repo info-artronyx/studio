@@ -17,10 +17,9 @@ import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
 
 type CashFlowSectionProps = {
   transactions: CashTransaction[];
-  setTransactions: React.Dispatch<React.SetStateAction<CashTransaction[]>>;
 };
 
-export default function CashFlowSection({ transactions, setTransactions }: CashFlowSectionProps) {
+export default function CashFlowSection({ transactions }: CashFlowSectionProps) {
   const [newTransaction, setNewTransaction] = useState({ amount: '', memo: '', type: 'reserve' as 'reserve' | 'withdraw' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
@@ -153,9 +152,9 @@ export default function CashFlowSection({ transactions, setTransactions }: CashF
             <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
           </Button>
         </div>
-        <div className="flex items-center gap-2 mb-4">
+        <div className="mb-4">
              <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-                <SelectTrigger className="w-full sm:w-[200px]">
+                <SelectTrigger className="w-full sm:w-[240px]">
                     <div className="flex items-center gap-2">
                         <Filter className="h-4 w-4 text-muted-foreground" />
                         <SelectValue />

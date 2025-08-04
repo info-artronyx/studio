@@ -39,7 +39,6 @@ export default function DashboardLayout({
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, adminOnly: false },
     { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, adminOnly: true },
     { href: '/dashboard/investors', label: 'Investors', icon: Landmark, adminOnly: true },
-    { href: '/dashboard/integrations', label: 'Integrations', icon: PlugZap, adminOnly: true },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };

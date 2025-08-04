@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users } from 'lucide-react';
+import { Users, PlugZap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 
@@ -18,6 +18,7 @@ export default function SettingsLayout({
 
   const navItems = [
     { href: '/dashboard/settings', label: 'User Management', icon: Users },
+    { href: '/dashboard/settings/integrations', label: 'Integrations', icon: PlugZap },
   ];
 
   return (

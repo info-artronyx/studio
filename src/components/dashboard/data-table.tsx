@@ -8,9 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import SummaryReportDialog from './summary-report-dialog';
@@ -410,6 +410,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             profit: 0, 
             profitRatio: 0, 
             otherExpenses: 0,
+            whatsAppStatus: 'Pending',
         };
         const docRef = await addDoc(ordersCollection, newOrderData);
         handleEdit({ id: docRef.id, ...newOrderData });
@@ -753,7 +754,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
 
-    const tableHeaders: { key: keyof Order | "notes"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'orderId', label: 'Order ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
@@ -761,6 +762,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
         { key: 'adsCost', label: 'Ads Cost', icon: Radio },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
         { key: 'profit', label: 'Profit', icon: DollarSign },
@@ -774,7 +776,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         { key: 'notes', label: 'Notes', icon: MessageSquareQuote }
     ];
     
-    const renderCell = (order: Order, field: keyof Order | "notes") => {
+    const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo") => {
         
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -785,6 +787,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     {order.deliveryStatus}
                 </span>
             );
+        }
+        if (field === 'courierInfo') {
+            if (!order.courier) return 'N/A';
+            return `${order.courier} - ${order.trackingId || 'N/A'}`;
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field as string)) {
             const value = order[field as keyof Order]
@@ -936,6 +942,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                             <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
                             <div><Label>Ads Cost</Label><Input type="number" value={currentRowData.adsCost || 0} onChange={(e) => handleChange('adsCost', e.target.value)} /></div>
+                             <div className="md:col-span-2">
+                                <Label>Courier</Label>
+                                <Select value={currentRowData.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
+                                    <SelectTrigger><SelectValue placeholder="Select Courier..."/></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Pathao">Pathao</SelectItem>
+                                        <SelectItem value="Steadfast">Steadfast</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="md:col-span-2">
+                                <Label>Tracking ID</Label>
+                                <Input placeholder="Enter consignment/tracking ID" value={currentRowData.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -1108,6 +1128,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
+                                                    <DropdownMenuItem>
+                                                      <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                                                 </DropdownMenuContent>

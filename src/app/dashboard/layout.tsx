@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, PlugZap } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
@@ -39,6 +39,7 @@ export default function DashboardLayout({
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, adminOnly: false },
     { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, adminOnly: true },
     { href: '/dashboard/investors', label: 'Investors', icon: Landmark, adminOnly: true },
+    { href: '/dashboard/integrations', label: 'Integrations', icon: PlugZap, adminOnly: true },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };

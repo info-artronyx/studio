@@ -10,6 +10,8 @@ export type OrderItem = {
 };
 
 export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
+export type Courier = 'Pathao' | 'Steadfast';
+export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Failed';
 
 export type Order = {
   id: string;
@@ -34,6 +36,9 @@ export type Order = {
   otherExpenses?: number;
   notes?: string;
   courierInfo?: string;
+  courier?: Courier;
+  trackingId?: string;
+  whatsAppStatus?: WhatsAppStatus;
 };
 
 export type Expense = {

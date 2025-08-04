@@ -46,7 +46,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
     if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else { // Covers 'Processing' and 'Delivered'
-        profit = sellPrice - purchasePrice - deliveryCost - adsCost - codCharge;
+        profit = sellPrice - purchasePrice - adsCost - codCharge;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;

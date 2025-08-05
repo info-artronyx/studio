@@ -1,18 +1,21 @@
 
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent } from 'lucide-react';
+import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent, Download } from 'lucide-react';
 import type { Order, Expense, Supplier } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfitTrackerPage() {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -22,6 +25,8 @@ export default function ProfitTrackerPage() {
         from: subDays(new Date(), 30),
         to: new Date(),
     });
+    const { toast } = useToast();
+    const printRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const unsubscribes = [
@@ -99,110 +104,147 @@ export default function ProfitTrackerPage() {
 
         return Object.values(dailyData);
     }, [filteredOrders, dateRange]);
+    
+    const handleDownloadPdf = async () => {
+        const content = printRef.current;
+        if (!content) return;
+
+        toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
+
+        try {
+            const canvas = await html2canvas(content, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            const imgData = canvas.toDataURL('image/png');
+
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            const ratio = canvasWidth / canvasHeight;
+            const imgHeight = (pdfWidth - 20) / ratio; // A4 width with margin
+
+            pdf.addImage(imgData, 'PNG', 10, 10, pdfWidth - 20, imgHeight);
+            pdf.save(`Profit_Tracker_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+            
+            toast({ title: "Success!", description: "Your PDF report has been downloaded." });
+
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            toast({ variant: 'destructive', title: "Error", description: "Failed to generate PDF report." });
+        }
+    };
 
 
     return (
         <div className="p-2 sm:p-4 md:p-6 space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <h2 className="text-2xl font-bold tracking-tight">Profit Tracker</h2>
-                 <Popover>
-                    <PopoverTrigger asChild>
-                      <Button id="date" variant={"outline"} className="w-full sm:w-[300px] justify-start text-left font-normal">
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateRange?.from ? (
-                          dateRange.to ? (
-                            <>
-                              {format(dateRange.from, "LLL dd, y")} -{" "}
-                              {format(dateRange.to, "LLL dd, y")}
-                            </>
-                          ) : (
-                            format(dateRange.from, "LLL dd, y")
-                          )
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                      <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={dateRange?.from}
-                        selected={dateRange}
-                        onSelect={setDateRange}
-                        numberOfMonths={2}
-                      />
-                    </PopoverContent>
-                </Popover>
+                <div className="flex w-full sm:w-auto items-center gap-2">
+                     <Popover>
+                        <PopoverTrigger asChild>
+                          <Button id="date" variant={"outline"} className="w-full sm:w-[300px] justify-start text-left font-normal">
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {dateRange?.from ? (
+                              dateRange.to ? (
+                                <>
+                                  {format(dateRange.from, "LLL dd, y")} -{" "}
+                                  {format(dateRange.to, "LLL dd, y")}
+                                </>
+                              ) : (
+                                format(dateRange.from, "LLL dd, y")
+                              )
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                          <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={dateRange?.from}
+                            selected={dateRange}
+                            onSelect={setDateRange}
+                            numberOfMonths={2}
+                          />
+                        </PopoverContent>
+                    </Popover>
+                    <Button onClick={handleDownloadPdf} variant="outline">
+                        <Download className="h-4 w-4" />
+                        <span className="sr-only sm:not-sr-only sm:ml-2">Download PDF</span>
+                    </Button>
+                </div>
             </div>
             
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">BDT {summary.totalSales.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
+           <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-background p-4 rounded-lg">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
+                            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">BDT {summary.totalSales.toLocaleString()}</div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
+                            <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">BDT {summary.netProfit.toLocaleString()}</div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+                            <TrendingDown className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">BDT {summary.totalExpenses.toLocaleString()}</div>
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Net Profit Margin</CardTitle>
+                            <Percent className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{summary.netProfitMargin.toFixed(2)}%</div>
+                        </CardContent>
+                    </Card>
+                </div>
+
                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader>
+                        <CardTitle>Sales vs Profit Over Time</CardTitle>
+                        <CardDescription>Visual representation of your sales and profit for the selected period.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">BDT {summary.netProfit.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-                        <TrendingDown className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">BDT {summary.totalExpenses.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Net Profit Margin</CardTitle>
-                        <Percent className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{summary.netProfitMargin.toFixed(2)}%</div>
+                         <ChartContainer config={{
+                            sales: {
+                                label: "Sales",
+                                color: "hsl(var(--chart-1))",
+                            },
+                            profit: {
+                                label: "Profit",
+                                color: "hsl(var(--chart-2))",
+                            },
+                         }} className="w-full h-[300px]">
+                            <AreaChart data={dailyChartData}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} />
+                                <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} />
+                                <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
+                                <Legend />
+                                <Area type="monotone" dataKey="sales" fill="var(--color-sales)" stroke="var(--color-sales)" fillOpacity={0.4} />
+                                <Area type="monotone" dataKey="profit" fill="var(--color-profit)" stroke="var(--color-profit)" fillOpacity={0.4} />
+                            </AreaChart>
+                         </ChartContainer>
                     </CardContent>
                 </Card>
             </div>
 
-             <Card>
-                <CardHeader>
-                    <CardTitle>Sales vs Profit Over Time</CardTitle>
-                    <CardDescription>Visual representation of your sales and profit for the selected period.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <ChartContainer config={{
-                        sales: {
-                            label: "Sales",
-                            color: "hsl(var(--chart-1))",
-                        },
-                        profit: {
-                            label: "Profit",
-                            color: "hsl(var(--chart-2))",
-                        },
-                     }} className="w-full h-[300px]">
-                        <AreaChart data={dailyChartData}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} />
-                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} />
-                            <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
-                            <Legend />
-                            <Area type="monotone" dataKey="sales" fill="var(--color-sales)" stroke="var(--color-sales)" fillOpacity={0.4} />
-                            <Area type="monotone" dataKey="profit" fill="var(--color-profit)" stroke="var(--color-profit)" fillOpacity={0.4} />
-                        </AreaChart>
-                     </ChartContainer>
-                </CardContent>
-            </Card>
 
             <div className="grid gap-6 md:grid-cols-2">
                 <Card>

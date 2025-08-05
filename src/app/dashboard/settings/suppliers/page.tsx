@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 export default function DeprecatedSuppliersPage() {
     const router = useRouter();
     useEffect(() => {
-        router.replace('/dashboard/supplier-payments');
+        router.replace('/dashboard/supplier-hub');
     }, [router]);
 
     return (

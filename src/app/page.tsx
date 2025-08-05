@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-white p-4">
+    <main className="flex min-h-screen w-full items-center justify-center bg-background p-4">
       <Card className="w-full max-w-sm shadow-xl">
         <CardHeader className="text-center p-8">
            <div className="mx-auto mb-6 flex h-auto w-auto items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-white shadow-lg font-gebola">

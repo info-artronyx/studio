@@ -16,7 +16,7 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, order) => sum + order.sellPrice, 0);
     const profitFromOrders = orders.reduce((sum, order) => sum + order.profit, 0);
-    const totalProfit = profitFromOrders - totalExpenses;
+    const totalProfit = profitFromOrders;
     const profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
     return { totalOrders, totalRevenue, totalProfit, profitMargin };
   }, [orders, totalExpenses]);
@@ -50,9 +50,9 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
   const profitCardClass = cn(
     "shadow-lg hover:shadow-xl transition-all duration-300",
     {
-      'bg-red-50 border-red-200 hover:bg-red-100': stats.profitMargin < 5,
-      'bg-yellow-50 border-yellow-200 hover:bg-yellow-100': stats.profitMargin >= 5 && stats.profitMargin < 20,
-      'bg-green-50 border-green-200 hover:bg-green-100': stats.profitMargin >= 20,
+      'bg-red-50 border-red-200 hover:bg-red-100 dark:bg-red-900/20 dark:border-red-800 dark:hover:bg-red-900/30': stats.profitMargin < 5,
+      'bg-yellow-50 border-yellow-200 hover:bg-yellow-100 dark:bg-yellow-900/20 dark:border-yellow-800 dark:hover:bg-yellow-900/30': stats.profitMargin >= 5 && stats.profitMargin < 20,
+      'bg-green-50 border-green-200 hover:bg-green-100 dark:bg-green-900/20 dark:border-green-800 dark:hover:bg-green-900/30': stats.profitMargin >= 20,
     }
    );
 
@@ -82,14 +82,14 @@ export default function AnalyticsSection({ orders, totalExpenses, cashBalance, t
           </CardHeader>
           <CardContent>
             <div className={cn("text-2xl font-bold", {
-                'text-red-600': stats.profitMargin < 5,
-                'text-yellow-600': stats.profitMargin >= 5 && stats.profitMargin < 20,
-                'text-green-600': stats.profitMargin >= 20,
+                'text-red-600 dark:text-red-300': stats.profitMargin < 5,
+                'text-yellow-600 dark:text-yellow-300': stats.profitMargin >= 5 && stats.profitMargin < 20,
+                'text-green-600 dark:text-green-300': stats.profitMargin >= 20,
             })}>BDT {stats.totalProfit.toLocaleString()}</div>
              <p className={cn("text-xs", {
-                'text-red-500': stats.profitMargin < 5,
-                'text-yellow-500': stats.profitMargin >= 5 && stats.profitMargin < 20,
-                'text-green-500': stats.profitMargin >= 20,
+                'text-red-500 dark:text-red-400': stats.profitMargin < 5,
+                'text-yellow-500 dark:text-yellow-400': stats.profitMargin >= 5 && stats.profitMargin < 20,
+                'text-green-500 dark:text-green-400': stats.profitMargin >= 20,
             })}>
                 {stats.profitMargin.toFixed(2)}% profit margin
              </p>

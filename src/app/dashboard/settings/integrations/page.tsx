@@ -43,10 +43,44 @@ export default function IntegrationsPage() {
             vendor: '360dialog',
             apiKey: 'waba_xxxxxxxxxxxxx',
             phoneId: '10000xxxxxxxxx',
+        },
+        sms: {
+            enabled: false,
+            apiUrl: '',
+            token: '',
+            senderId: '',
+            enableOtp: true,
+            enableOrderUpdates: true,
+        },
+        email: {
+            enabled: false,
+            provider: 'sendgrid',
+            apiKey: '',
+            senderEmail: '',
+            enableInvoice: true,
+        },
+        sslcommerz: {
+            enabled: false,
+            storeId: '',
+            storePassword: '',
+            sandbox: true,
+            webhookUrl: 'https://your-app.com/api/webhooks/sslcommerz'
+        },
+        bkash: {
+            enabled: false,
+            appKey: '',
+            appSecret: '',
+            callbackUrl: 'https://your-app.com/api/webhooks/bkash'
+        },
+        stripe: {
+            enabled: false,
+            clientId: '',
+            clientSecret: '',
+            currency: 'USD'
         }
     });
 
-    const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean) => {
+    const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
         setIntegrations(prev => ({
             ...prev,
             [service]: {
@@ -221,7 +255,7 @@ export default function IntegrationsPage() {
                                     </div>
                                 </div>
                             </AccordionTrigger>
-                             <AccordionContent className="p-6">
+                             <AccordionContent className="p-6 space-y-6">
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
                                         <h4 className="text-lg font-semibold">WhatsApp Business API</h4>
@@ -253,11 +287,186 @@ export default function IntegrationsPage() {
                                     </div>
                                     <Button onClick={() => handleSave('WhatsApp')}><Save className="mr-2 h-4 w-4" /> Save WhatsApp</Button>
                                 </div>
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">SMS Gateway</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="sms-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="sms-enabled" checked={integrations.sms.enabled} onCheckedChange={(checked) => handleInputChange('sms', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2 md:col-span-2">
+                                            <Label htmlFor="sms-api-url">API URL</Label>
+                                            <Input id="sms-api-url" placeholder="https://api.smsgateway.com/send" value={integrations.sms.apiUrl} onChange={(e) => handleInputChange('sms', 'apiUrl', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="sms-token">Token</Label>
+                                            <Input id="sms-token" type="password" placeholder="Enter API Token" value={integrations.sms.token} onChange={(e) => handleInputChange('sms', 'token', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="sms-sender-id">Sender ID</Label>
+                                            <Input id="sms-sender-id" placeholder="e.g., ARTRONYX" value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} />
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center space-x-4">
+                                        <div className="flex items-center gap-2">
+                                            <Switch id="sms-otp" checked={integrations.sms.enableOtp} onCheckedChange={(checked) => handleInputChange('sms', 'enableOtp', checked)} />
+                                            <Label htmlFor="sms-otp">Enable OTP</Label>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Switch id="sms-order-updates" checked={integrations.sms.enableOrderUpdates} onCheckedChange={(checked) => handleInputChange('sms', 'enableOrderUpdates', checked)} />
+                                            <Label htmlFor="sms-order-updates">Enable Order Updates</Label>
+                                        </div>
+                                    </div>
+                                    <Button onClick={() => handleSave('SMS Gateway')}><Save className="mr-2 h-4 w-4" /> Save SMS</Button>
+                                </div>
+                                 <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">Email API</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="email-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="email-enabled" checked={integrations.email.enabled} onCheckedChange={(checked) => handleInputChange('email', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="email-provider">Provider</Label>
+                                            <Select value={integrations.email.provider} onValueChange={(value) => handleInputChange('email', 'provider', value)}>
+                                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="sendgrid">SendGrid</SelectItem>
+                                                    <SelectItem value="mailgun">Mailgun</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="email-api-key">API Key</Label>
+                                            <Input id="email-api-key" type="password" placeholder="Enter API Key" value={integrations.email.apiKey} onChange={(e) => handleInputChange('email', 'apiKey', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2 md:col-span-2">
+                                            <Label htmlFor="email-sender">Default Sender Email</Label>
+                                            <Input id="email-sender" placeholder="noreply@artronyx.com" value={integrations.email.senderEmail} onChange={(e) => handleInputChange('email', 'senderEmail', e.target.value)} />
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Switch id="email-invoice" checked={integrations.email.enableInvoice} onCheckedChange={(checked) => handleInputChange('email', 'enableInvoice', checked)} />
+                                        <Label htmlFor="email-invoice">Send Invoice Email on 'Delivered' status</Label>
+                                    </div>
+                                    <Button onClick={() => handleSave('Email')}><Save className="mr-2 h-4 w-4" /> Save Email</Button>
+                                </div>
                              </AccordionContent>
                          </Card>
                     </AccordionItem>
+
+                    {/* Payment Gateways */}
+                     <AccordionItem value="payment" className="border-b-0">
+                         <Card>
+                            <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
+                                <div className="flex items-center gap-3">
+                                    <Banknote className="h-5 w-5" />
+                                    <div className="text-left">
+                                        <h3 className="font-semibold">Payment Gateways</h3>
+                                        <p className="text-sm text-muted-foreground font-normal">Connect to SSLCommerz, bKash, and more.</p>
+                                    </div>
+                                </div>
+                            </AccordionTrigger>
+                             <AccordionContent className="p-6 space-y-6">
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">SSLCommerz / ShurjoPay</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="ssl-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="ssl-enabled" checked={integrations.sslcommerz.enabled} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="ssl-store-id">Store ID</Label>
+                                            <Input id="ssl-store-id" placeholder="Enter Store ID" value={integrations.sslcommerz.storeId} onChange={(e) => handleInputChange('sslcommerz', 'storeId', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="ssl-store-password">Store Password</Label>
+                                            <Input id="ssl-store-password" type="password" placeholder="Enter Store Password" value={integrations.sslcommerz.storePassword} onChange={(e) => handleInputChange('sslcommerz', 'storePassword', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2 md:col-span-2">
+                                            <Label htmlFor="ssl-webhook">Payment Webhook URL</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="ssl-webhook" value={integrations.sslcommerz.webhookUrl} readOnly className="bg-muted" />
+                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.sslcommerz.webhookUrl, 'SSLCommerz')}>Copy</Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Switch id="ssl-sandbox" checked={integrations.sslcommerz.sandbox} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'sandbox', checked)} />
+                                        <Label htmlFor="ssl-sandbox">Enable Sandbox/Test Mode</Label>
+                                    </div>
+                                    <Button onClick={() => handleSave('SSLCommerz')}><Save className="mr-2 h-4 w-4" /> Save SSLCommerz</Button>
+                                </div>
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">bKash / Nagad API</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="bkash-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="bkash-enabled" checked={integrations.bkash.enabled} onCheckedChange={(checked) => handleInputChange('bkash', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="bkash-app-key">App Key</Label>
+                                            <Input id="bkash-app-key" type="password" placeholder="Enter App Key" value={integrations.bkash.appKey} onChange={(e) => handleInputChange('bkash', 'appKey', e.target.value)} />
+                                        </div>
+                                         <div className="space-y-2">
+                                            <Label htmlFor="bkash-app-secret">App Secret</Label>
+                                            <Input id="bkash-app-secret" type="password" placeholder="Enter App Secret" value={integrations.bkash.appSecret} onChange={(e) => handleInputChange('bkash', 'appSecret', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2 md:col-span-2">
+                                            <Label htmlFor="bkash-callback">Payment Callback URL</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="bkash-callback" value={integrations.bkash.callbackUrl} readOnly className="bg-muted" />
+                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.bkash.callbackUrl, 'bKash/Nagad')}>Copy</Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <Button onClick={() => handleSave('bKash/Nagad')}><Save className="mr-2 h-4 w-4" /> Save bKash/Nagad</Button>
+                                </div>
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">Stripe / PayPal</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="stripe-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="stripe-enabled" checked={integrations.stripe.enabled} onCheckedChange={(checked) => handleInputChange('stripe', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="stripe-client-id">Client ID / Public Key</Label>
+                                            <Input id="stripe-client-id" placeholder="Enter Client ID" value={integrations.stripe.clientId} onChange={(e) => handleInputChange('stripe', 'clientId', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="stripe-secret">Client Secret</Label>
+                                            <Input id="stripe-secret" type="password" placeholder="Enter Client Secret" value={integrations.stripe.clientSecret} onChange={(e) => handleInputChange('stripe', 'clientSecret', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="stripe-currency">Currency</Label>
+                                            <Select value={integrations.stripe.currency} onValueChange={(value) => handleInputChange('stripe', 'currency', value)}>
+                                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="USD">USD</SelectItem>
+                                                    <SelectItem value="EUR">EUR</SelectItem>
+                                                    <SelectItem value="GBP">GBP</SelectItem>
+                                                    <SelectItem value="BDT">BDT</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </div>
+                                    <Button onClick={() => handleSave('Stripe/PayPal')}><Save className="mr-2 h-4 w-4" /> Save Stripe/PayPal</Button>
+                                </div>
+                             </AccordionContent>
+                         </Card>
+                    </AccordionItem>
+
                 </Accordion>
             </div>
         </TooltipProvider>
     );
-}

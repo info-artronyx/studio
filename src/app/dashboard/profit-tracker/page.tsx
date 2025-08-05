@@ -14,6 +14,7 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 
@@ -116,8 +117,8 @@ export default function ProfitTrackerPage() {
             const imgData = canvas.toDataURL('image/png');
 
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = 210; // A4 width
-            const pdfHeight = 297; // A4 height
+            const pdfWidth = 210; // A4 width in mm
+            const pdfHeight = 297; // A4 height in mm
             const margin = 15;
             const contentWidth = pdfWidth - margin * 2;
             
@@ -134,7 +135,7 @@ export default function ProfitTrackerPage() {
             pdf.text('.', margin + pdf.getStringUnitWidth('artronyx') * 18 * 0.35, margin + 5);
             pdf.setTextColor(0, 0, 0); // Reset color
             
-            pdf.setFont('Poppins', 'normal');
+            pdf.setFont('helvetica', 'normal');
             pdf.setFontSize(12);
             pdf.text('Summarized Data Report', pdfWidth / 2, margin + 5, { align: 'center' });
 
@@ -142,11 +143,30 @@ export default function ProfitTrackerPage() {
             pdf.text(new Date().toLocaleString(), pdfWidth - margin, margin + 5, { align: 'right' });
 
 
-            // Body
-            pdf.addImage(imgData, 'PNG', margin, margin + 15, contentWidth, imgHeight);
+            // Body Image
+            pdf.addImage(imgData, 'PNG', margin, margin + 20, contentWidth, imgHeight);
+
+            // Using autoTable for detailed data
+            const orderData = filteredOrders.map(o => [
+                o.orderId, 
+                o.items.map(i => i.name).join(', '),
+                o.purchasePrice.toFixed(2),
+                o.sellPrice.toFixed(2),
+                o.profit.toFixed(2)
+            ]);
+            
+            (pdf as any).autoTable({
+                startY: margin + 20 + imgHeight + 10,
+                head: [['Order ID', 'Product(s)', 'Cost', 'Selling Price', 'Profit']],
+                body: orderData,
+                theme: 'striped',
+                headStyles: { fillColor: [22, 163, 74] },
+                margin: { left: margin, right: margin }
+            });
+
 
             // Footer
-            const pageCount = pdf.getNumberOfPages();
+            const pageCount = (pdf as any).internal.getNumberOfPages();
             for (let i = 1; i <= pageCount; i++) {
                 pdf.setPage(i);
                 pdf.setFontSize(8);

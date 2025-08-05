@@ -72,6 +72,8 @@ export default function ProfitTrackerPage() {
             const source = order.supplierName || 'Store Stock';
             profitBySource[source] = (profitBySource[source] || 0) + order.profit;
         });
+
+        const topProfitableOrders = [...filteredOrders].sort((a,b) => b.profit - a.profit).slice(0, 10);
         
         return {
             totalOrders: filteredOrders.length,
@@ -80,7 +82,8 @@ export default function ProfitTrackerPage() {
             totalExpenses,
             netProfit,
             netProfitMargin,
-            profitBySource: Object.entries(profitBySource).map(([name, profit]) => ({ name, profit })),
+            profitBySource: Object.entries(profitBySource).map(([name, profit]) => ({ name, profit })).sort((a,b) => b.profit - a.profit),
+            topProfitableOrders,
         }
     }, [filteredOrders, filteredExpenses]);
 
@@ -128,7 +131,6 @@ export default function ProfitTrackerPage() {
             // Adjust image dimensions to fit A4 with margins
             const margin = 15;
             const contentWidth = pdfWidth - margin * 2;
-            const contentHeight = pdfHeight - margin * 2;
             
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
@@ -136,21 +138,17 @@ export default function ProfitTrackerPage() {
             let imgHeight = contentWidth / ratio;
             let imgWidth = contentWidth;
 
-            if (imgHeight > contentHeight) {
-                imgHeight = contentHeight;
-                imgWidth = imgHeight * ratio;
-            }
-
-            const x = (pdfWidth - imgWidth) / 2;
-            const y = margin;
-            
-            // Add image to PDF
-            pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
-
             // Open PDF in a new tab for previewing and printing/saving
             const blob = pdf.output('blob');
             const url = URL.createObjectURL(blob);
-            window.open(url, '_blank');
+            
+            const pdfWindow = window.open(url, '_blank');
+            if(pdfWindow) {
+                pdfWindow.document.write(`<html><head><title>Profit Report</title></head><body style="margin: 0;"><embed width="100%" height="100%" src="${url}" type="application/pdf"></body></html>`);
+            } else {
+                 toast({ variant: 'destructive', title: "Popup Blocked", description: "Please allow popups for this site to preview the PDF." });
+            }
+
             URL.revokeObjectURL(url);
             
             toast({ title: "Success!", description: "Your PDF report has been opened in a new tab." });
@@ -205,7 +203,7 @@ export default function ProfitTrackerPage() {
 
             {/* Hidden div for PDF generation */}
             <div className="fixed -left-[9999px] top-0 w-[210mm]">
-                <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-white p-8">
+                <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-white p-8 font-sans">
                     <header className="flex justify-between items-start pb-4 border-b-2">
                          <div>
                             <h1 className="font-gebola text-4xl font-bold">
@@ -277,6 +275,47 @@ export default function ProfitTrackerPage() {
                              </ChartContainer>
                         </CardContent>
                     </Card>
+                     <div className="grid grid-cols-2 gap-6 pt-4">
+                        <Card>
+                             <CardHeader>
+                                <CardTitle>Profit by Source</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                 <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-2))" } }} className="w-full h-[300px]">
+                                     <BarChart data={summary.profitBySource} layout="vertical" margin={{ left: 20 }}>
+                                        <CartesianGrid horizontal={false} />
+                                        <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />
+                                        <XAxis dataKey="profit" type="number" tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} />
+                                        <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
+                                        <Bar dataKey="profit" fill="var(--color-profit)" radius={[0, 4, 4, 0]} />
+                                     </BarChart>
+                                 </ChartContainer>
+                            </CardContent>
+                        </Card>
+                         <Card>
+                             <CardHeader>
+                                <CardTitle>Top 10 Profitable Orders</CardTitle>
+                            </CardHeader>
+                             <CardContent className="max-h-[300px] overflow-y-auto">
+                                <Table>
+                                     <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Order ID</TableHead>
+                                            <TableHead className="text-right">Profit</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {summary.topProfitableOrders.map(order => (
+                                        <TableRow key={order.id}>
+                                            <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
+                                            <TableCell className="text-right font-medium text-green-600">BDT {order.profit.toLocaleString()}</TableCell>
+                                        </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+                    </div>
 
                     <footer className="text-center pt-4 border-t text-xs text-gray-500">
                         <p>Page 1 of 1 | www.artronyx.com | Generated by artronyx</p>
@@ -389,7 +428,7 @@ export default function ProfitTrackerPage() {
                  <Card>
                      <CardHeader>
                         <CardTitle>Profit by Source</CardTitle>
-                        <CardDescription>Profit generated from each supplier.</CardDescription>
+                        <CardDescription>Profit generated from each supplier or from store stock.</CardDescription>
                     </CardHeader>
                     <CardContent className="max-h-80 overflow-y-auto">
                         <div className="overflow-x-auto">
@@ -415,6 +454,5 @@ export default function ProfitTrackerPage() {
             </div>
         </div>
     );
-}
 
     

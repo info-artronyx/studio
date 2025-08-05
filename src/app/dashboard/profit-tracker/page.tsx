@@ -110,25 +110,35 @@ export default function ProfitTrackerPage() {
     }, [filteredOrders, dateRange]);
     
     const handleDownloadPdf = async () => {
-        const content = printRef.current;
-        if (!content) return;
+        const contentToPrint = printRef.current;
+        if (!contentToPrint) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not find content to print.' });
+            return;
+        }
 
         toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
 
-        try {
-            const canvas = await html2canvas(content, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-            const imgData = canvas.toDataURL('image/png');
+        const clonedElement = contentToPrint.cloneNode(true) as HTMLElement;
+        clonedElement.style.position = 'absolute';
+        clonedElement.style.left = '0';
+        clonedElement.style.top = '0';
+        clonedElement.style.zIndex = '9999';
+        clonedElement.style.opacity = '0';
+        document.body.appendChild(clonedElement);
 
+
+        try {
+            const canvas = await html2canvas(clonedElement, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            document.body.removeChild(clonedElement); // Clean up the cloned element
+
+            const imgData = canvas.toDataURL('image/png');
             if (!imgData || imgData === 'data:,') {
                 toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'Could not capture content as an image.' });
                 return;
             }
 
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = 210; // A4 width in mm
-            const pdfHeight = 297; // A4 height in mm
-            
-            // Adjust image dimensions to fit A4 with margins
+            const pdfWidth = 210; 
             const margin = 15;
             const contentWidth = pdfWidth - margin * 2;
             
@@ -136,17 +146,17 @@ export default function ProfitTrackerPage() {
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
             let imgHeight = contentWidth / ratio;
-            let imgWidth = contentWidth;
 
-            // Open PDF in a new tab for previewing and printing/saving
+            pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeight);
+
             const blob = pdf.output('blob');
             const url = URL.createObjectURL(blob);
             
             const pdfWindow = window.open(url, '_blank');
             if(pdfWindow) {
-                pdfWindow.document.write(`<html><head><title>Profit Report</title></head><body style="margin: 0;"><embed width="100%" height="100%" src="${url}" type="application/pdf"></body></html>`);
+                pdfWindow.document.title = "Profit Report";
             } else {
-                 toast({ variant: 'destructive', title: "Popup Blocked", description: "Please allow popups for this site to preview the PDF." });
+                 toast({ variant: "destructive", title: "Popup Blocked", description: "Please allow popups for this site to preview the PDF." });
             }
 
             URL.revokeObjectURL(url);
@@ -155,6 +165,9 @@ export default function ProfitTrackerPage() {
 
         } catch (error) {
             console.error("Error generating PDF:", error);
+            if (document.body.contains(clonedElement)) {
+                document.body.removeChild(clonedElement);
+            }
             toast({ variant: 'destructive', title: "Error", description: "Failed to generate PDF report." });
         }
     };
@@ -454,5 +467,3 @@ export default function ProfitTrackerPage() {
             </div>
         </div>
     );
-
-    

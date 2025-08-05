@@ -8,14 +8,14 @@ import Link from 'next/link';
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-sm shadow-xl">
-        <CardHeader className="text-center p-8">
+    <main className="flex min-h-screen w-full items-center justify-center bg-background p-4 sm:p-6">
+      <Card className="w-full max-w-md shadow-xl">
+        <CardHeader className="text-center p-6 sm:p-8">
            <div className="mx-auto mb-6 flex h-auto w-auto items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-white shadow-lg font-gebola">
             <span className="text-5xl text-white">artronyx</span><span className="text-5xl text-white">.</span>
           </div>
         </CardHeader>
-        <CardContent className="px-8 pb-8">
+        <CardContent className="px-6 sm:px-8 pb-6 sm:pb-8">
           <form className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -30,7 +30,7 @@ export default function LoginPage() {
               </div>
               <Input id="password" type="password" required defaultValue="password" className="h-12 text-base" />
             </div>
-            <Link href="/dashboard" className="w-full">
+            <Link href="/dashboard" className="block w-full pt-2">
               <Button className="w-full h-12 text-lg font-semibold" type="button">
                 Login
               </Button>

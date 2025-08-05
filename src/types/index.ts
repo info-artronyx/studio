@@ -52,6 +52,7 @@ export type Expense = {
   category?: string;
   reference?: string;
   notes?: string;
+  proofImageUrl?: string;
 };
 
 export type CashTransaction = {

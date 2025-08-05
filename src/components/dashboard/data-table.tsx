@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Separator } from '../ui/separator';
+import SummaryReportDialog from './summary-report-dialog';
 
 
 const RETURN_CHARGE = 20;
@@ -78,6 +79,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
+    const [isSummaryOpen, setIsSummaryOpen] = useState(false);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -998,14 +1000,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <CardTitle>Unified Dashboard</CardTitle>
                             <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
                         </div>
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <div className="flex items-center gap-2 flex-grow">
-                                <Input placeholder="WooCommerce Order ID" value={wooCommerceId} onChange={e => setWooCommerceId(e.target.value)} className="w-full sm:w-auto flex-grow" />
-                                <Button onClick={handleImportWooCommerce} variant="secondary" className="whitespace-nowrap flex-shrink-0"><FileUp className="mr-2 h-4 w-4" />Import</Button>
-                            </div>
-
-                            <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
-                            
+                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                            <Button onClick={() => setIsSummaryOpen(true)} variant="outline" className="whitespace-nowrap w-full">
+                                <BarChartBig className="mr-2 h-4 w-4" /> Summarized Data
+                            </Button>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
@@ -1149,6 +1147,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />
+            <SummaryReportDialog isOpen={isSummaryOpen} onOpenChange={setIsSummaryOpen} orders={orders} expenses={expenses} />
         </>
     );
 }

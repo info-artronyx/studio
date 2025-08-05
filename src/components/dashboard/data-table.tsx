@@ -797,6 +797,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
+        if (field === 'supplierName') return order.supplierName || 'Store Stock';
         return String(order[field as keyof Order] || '');
     };
     

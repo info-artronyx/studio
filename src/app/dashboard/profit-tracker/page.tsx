@@ -63,7 +63,7 @@ export default function ProfitTrackerPage() {
         
         const profitBySource: { [key: string]: number } = {};
         filteredOrders.forEach(order => {
-            const source = order.supplierName || 'Unknown';
+            const source = order.supplierName || 'Store Stock';
             profitBySource[source] = (profitBySource[source] || 0) + order.profit;
         });
         

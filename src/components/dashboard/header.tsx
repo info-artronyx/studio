@@ -28,6 +28,7 @@ import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescri
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { ThemeToggle } from './theme-toggle';
 
 type NavItem = {
   href: string;
@@ -108,6 +109,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               Generate Smart Insights
             </Button>
            )}
+           <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary">

@@ -123,8 +123,8 @@ export default function IntegrationsPage() {
                 <Accordion type="multiple" defaultValue={['ecommerce']} className="w-full space-y-4">
                     
                     {/* E-commerce Integrations */}
-                    <AccordionItem value="ecommerce" className="border-b-0">
-                        <Card>
+                    <Card>
+                        <AccordionItem value="ecommerce" className="border-b-0">
                             <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
                                 <div className="flex items-center gap-3">
                                     <ShoppingCart className="h-5 w-5" />
@@ -167,12 +167,12 @@ export default function IntegrationsPage() {
                                     <Button onClick={() => handleSave('WooCommerce')}><Save className="mr-2 h-4 w-4" /> Save WooCommerce</Button>
                                 </div>
                             </AccordionContent>
-                        </Card>
-                    </AccordionItem>
+                        </AccordionItem>
+                    </Card>
 
                     {/* Courier Integrations */}
-                    <AccordionItem value="courier" className="border-b-0">
-                         <Card>
+                     <Card>
+                        <AccordionItem value="courier" className="border-b-0">
                             <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
                                 <div className="flex items-center gap-3">
                                     <Truck className="h-5 w-5" />
@@ -240,12 +240,12 @@ export default function IntegrationsPage() {
                                     <Button onClick={() => handleSave('Steadfast')}><Save className="mr-2 h-4 w-4" /> Save Steadfast</Button>
                                 </div>
                             </AccordionContent>
-                        </Card>
-                    </AccordionItem>
+                        </AccordionItem>
+                    </Card>
                     
                      {/* Communication Integrations */}
-                    <AccordionItem value="communication" className="border-b-0">
-                         <Card>
+                     <Card>
+                        <AccordionItem value="communication" className="border-b-0">
                             <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
                                 <div className="flex items-center gap-3">
                                     <MessageSquare className="h-5 w-5" />
@@ -356,12 +356,12 @@ export default function IntegrationsPage() {
                                     <Button onClick={() => handleSave('Email')}><Save className="mr-2 h-4 w-4" /> Save Email</Button>
                                 </div>
                              </AccordionContent>
-                         </Card>
-                    </AccordionItem>
+                        </AccordionItem>
+                     </Card>
 
                     {/* Payment Gateways */}
-                     <AccordionItem value="payment" className="border-b-0">
-                         <Card>
+                    <Card>
+                        <AccordionItem value="payment" className="border-b-0">
                             <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
                                 <div className="flex items-center gap-3">
                                     <Banknote className="h-5 w-5" />
@@ -463,9 +463,8 @@ export default function IntegrationsPage() {
                                     <Button onClick={() => handleSave('Stripe/PayPal')}><Save className="mr-2 h-4 w-4" /> Save Stripe/PayPal</Button>
                                 </div>
                              </AccordionContent>
-                         </Card>
-                    </AccordionItem>
-
+                        </AccordionItem>
+                    </Card>
                 </Accordion>
             </div>
         </TooltipProvider>

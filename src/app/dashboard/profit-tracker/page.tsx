@@ -121,17 +121,20 @@ export default function ProfitTrackerPage() {
         const clonedElement = contentToPrint.cloneNode(true) as HTMLElement;
         document.body.appendChild(clonedElement);
     
-        // Temporarily position the clone on-screen but out of view to ensure rendering
         clonedElement.style.position = 'absolute';
         clonedElement.style.left = '0';
-        clonedElement.style.top = `-${clonedElement.offsetHeight}px`;
+        clonedElement.style.top = '0';
         clonedElement.style.zIndex = '9999';
+        clonedElement.style.width = '210mm'; // A4 width
+        clonedElement.style.backgroundColor = 'white'; // Ensure background is white for canvas
         
         try {
             const canvas = await html2canvas(clonedElement, {
                 scale: 2,
-                backgroundColor: '#ffffff', // Force white background
                 useCORS: true,
+                backgroundColor: '#ffffff',
+                windowWidth: clonedElement.scrollWidth,
+                windowHeight: clonedElement.scrollHeight,
             });
     
             if (!canvas) {
@@ -146,17 +149,28 @@ export default function ProfitTrackerPage() {
             }
     
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = 210;
-            const margin = 15;
-            const contentWidth = pdfWidth - margin * 2;
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
     
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
-            let imgHeight = contentWidth / ratio;
+            const imgWidth = pdfWidth;
+            const imgHeight = imgWidth / ratio;
     
-            pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeight);
-    
+            let heightLeft = imgHeight;
+            let position = 0;
+            
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pdfHeight;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pdfHeight;
+            }
+
             const blob = pdf.output('blob');
             const url = URL.createObjectURL(blob);
     
@@ -224,7 +238,7 @@ export default function ProfitTrackerPage() {
             </div>
 
             {/* Hidden div for PDF generation */}
-            <div className="fixed -left-[9999px] top-0 w-[210mm]">
+            <div className="fixed -left-[9999px] top-0">
                 <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-white p-8 font-sans">
                     <header className="flex justify-between items-start pb-4 border-b-2">
                          <div>
@@ -235,6 +249,12 @@ export default function ProfitTrackerPage() {
                         <div className="text-right">
                             <h2 className="text-xl font-semibold text-gray-800">Summarized Data Report</h2>
                             <p className="text-xs text-gray-500">Generated on: {format(new Date(), 'PPpp')}</p>
+                            <p className="text-xs text-gray-500">
+                                {dateRange?.from && dateRange?.to ? 
+                                    `${format(dateRange.from, "LLL dd, y")} - ${format(dateRange.to, "LLL dd, y")}` 
+                                    : 'All Time'
+                                }
+                            </p>
                         </div>
                     </header>
                     <div className="grid gap-4 grid-cols-4">

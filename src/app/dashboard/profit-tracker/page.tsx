@@ -211,28 +211,30 @@ export default function ProfitTrackerPage() {
                         <CardDescription>Detailed profit from each order in the selected date range.</CardDescription>
                     </CardHeader>
                     <CardContent className="max-h-96 overflow-y-auto">
-                        <Table>
-                             <TableHeader>
-                                <TableRow>
-                                    <TableHead>Order ID</TableHead>
-                                    <TableHead>Product(s)</TableHead>
-                                    <TableHead className="text-right">Cost</TableHead>
-                                    <TableHead className="text-right">Selling Price</TableHead>
-                                    <TableHead className="text-right text-green-600">Profit</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {filteredOrders.map(order => (
-                                <TableRow key={order.id}>
-                                    <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
-                                    <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
-                                    <TableCell className="text-right">BDT {order.purchasePrice.toLocaleString()}</TableCell>
-                                    <TableCell className="text-right">BDT {order.sellPrice.toLocaleString()}</TableCell>
-                                    <TableCell className="text-right font-medium text-green-600">BDT {order.profit.toLocaleString()}</TableCell>
-                                </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                        <div className="overflow-x-auto">
+                            <Table>
+                                 <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Order ID</TableHead>
+                                        <TableHead>Product(s)</TableHead>
+                                        <TableHead className="text-right">Cost</TableHead>
+                                        <TableHead className="text-right">Selling Price</TableHead>
+                                        <TableHead className="text-right text-green-600">Profit</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {filteredOrders.map(order => (
+                                    <TableRow key={order.id}>
+                                        <TableCell className="font-mono text-xs whitespace-nowrap">{order.orderId}</TableCell>
+                                        <TableCell className="text-sm whitespace-nowrap">{order.items.map(i => i.name).join(', ')}</TableCell>
+                                        <TableCell className="text-right whitespace-nowrap">BDT {order.purchasePrice.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right whitespace-nowrap">BDT {order.sellPrice.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-600 whitespace-nowrap">BDT {order.profit.toLocaleString()}</TableCell>
+                                    </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </CardContent>
                 </Card>
                  <Card>
@@ -241,22 +243,24 @@ export default function ProfitTrackerPage() {
                         <CardDescription>Profit generated from each supplier.</CardDescription>
                     </CardHeader>
                     <CardContent className="max-h-96 overflow-y-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Supplier</TableHead>
-                                    <TableHead className="text-right">Profit</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {summary.profitBySource.sort((a,b) => b.profit - a.profit).map(source => (
-                                <TableRow key={source.name}>
-                                    <TableCell className="font-medium">{source.name}</TableCell>
-                                    <TableCell className="text-right font-medium text-green-600">BDT {source.profit.toLocaleString()}</TableCell>
-                                </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Supplier</TableHead>
+                                        <TableHead className="text-right">Profit</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {summary.profitBySource.sort((a,b) => b.profit - a.profit).map(source => (
+                                    <TableRow key={source.name}>
+                                        <TableCell className="font-medium whitespace-nowrap">{source.name}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-600 whitespace-nowrap">BDT {source.profit.toLocaleString()}</TableCell>
+                                    </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </CardContent>
                 </Card>
             </div>

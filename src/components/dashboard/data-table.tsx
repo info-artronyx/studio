@@ -13,7 +13,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
-import SummaryReportDialog from './summary-report-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -46,7 +45,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
     if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else { // Covers 'Processing' and 'Delivered'
-        profit = sellPrice - purchasePrice - adsCost - codCharge;
+        profit = sellPrice - purchasePrice - adsCost - codCharge - deliveryCost;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -76,7 +75,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
-    const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -1024,9 +1022,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     <DropdownMenuItem onSelect={handleExportPdf}>
                                         <Download className="mr-2 h-4 w-4"/> Export to PDF
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => setIsSummaryDialogOpen(true)}>
-                                        <BarChartBig className="mr-2 h-4 w-4"/> Summarized Data
-                                    </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -1148,12 +1143,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 if(!open) setInvoiceOrder(null);
             }} 
             />}
-            <SummaryReportDialog 
-                isOpen={isSummaryDialogOpen}
-                onOpenChange={setIsSummaryDialogOpen}
-                orders={orders}
-                expenses={expenses}
-            />
             <BarcodeScannerDialog 
                 isOpen={isScannerOpen}
                 onOpenChange={setIsScannerOpen}

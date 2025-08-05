@@ -102,7 +102,7 @@ export default function ProfitTrackerPage() {
 
 
     return (
-        <div className="p-4 sm:p-8 pt-6 space-y-6">
+        <div className="p-2 sm:p-4 md:p-6 space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <h2 className="text-2xl font-bold tracking-tight">Profit Tracker</h2>
                  <Popover>
@@ -210,7 +210,7 @@ export default function ProfitTrackerPage() {
                         <CardTitle>Order-wise Breakdown</CardTitle>
                         <CardDescription>Detailed profit from each order in the selected date range.</CardDescription>
                     </CardHeader>
-                    <CardContent className="max-h-96 overflow-y-auto">
+                    <CardContent className="max-h-80 overflow-y-auto">
                         <div className="overflow-x-auto">
                             <Table>
                                  <TableHeader>
@@ -242,7 +242,7 @@ export default function ProfitTrackerPage() {
                         <CardTitle>Profit by Source</CardTitle>
                         <CardDescription>Profit generated from each supplier.</CardDescription>
                     </CardHeader>
-                    <CardContent className="max-h-96 overflow-y-auto">
+                    <CardContent className="max-h-80 overflow-y-auto">
                         <div className="overflow-x-auto">
                             <Table>
                                 <TableHeader>

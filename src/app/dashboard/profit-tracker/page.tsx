@@ -12,7 +12,7 @@ import type { Order, Expense, Supplier } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart as RechartsBarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
@@ -115,60 +115,69 @@ export default function ProfitTrackerPage() {
             toast({ variant: 'destructive', title: 'Error', description: 'Could not find content to print.' });
             return;
         }
-
+    
         toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
-
+    
         const clonedElement = contentToPrint.cloneNode(true) as HTMLElement;
+        document.body.appendChild(clonedElement);
+    
+        // Temporarily position the clone on-screen but out of view to ensure rendering
         clonedElement.style.position = 'absolute';
         clonedElement.style.left = '0';
-        clonedElement.style.top = '0';
+        clonedElement.style.top = `-${clonedElement.offsetHeight}px`;
         clonedElement.style.zIndex = '9999';
-        clonedElement.style.opacity = '0';
-        document.body.appendChild(clonedElement);
-
-
+        
         try {
-            const canvas = await html2canvas(clonedElement, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-            document.body.removeChild(clonedElement); // Clean up the cloned element
-
-            const imgData = canvas.toDataURL('image/png');
-            if (!imgData || imgData === 'data:,') {
+            const canvas = await html2canvas(clonedElement, {
+                scale: 2,
+                backgroundColor: '#ffffff', // Force white background
+                useCORS: true,
+            });
+    
+            if (!canvas) {
                 toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'Could not capture content as an image.' });
                 return;
             }
-
+    
+            const imgData = canvas.toDataURL('image/png');
+            if (!imgData || imgData === 'data:,') {
+                toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'Generated image data is empty.' });
+                return;
+            }
+    
             const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = 210; 
+            const pdfWidth = 210;
             const margin = 15;
             const contentWidth = pdfWidth - margin * 2;
-            
+    
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
             let imgHeight = contentWidth / ratio;
-
+    
             pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, imgHeight);
-
+    
             const blob = pdf.output('blob');
             const url = URL.createObjectURL(blob);
-            
+    
             const pdfWindow = window.open(url, '_blank');
-            if(pdfWindow) {
+            if (pdfWindow) {
                 pdfWindow.document.title = "Profit Report";
             } else {
-                 toast({ variant: "destructive", title: "Popup Blocked", description: "Please allow popups for this site to preview the PDF." });
+                toast({ variant: "destructive", title: "Popup Blocked", description: "Please allow popups for this site to preview the PDF." });
             }
-
+    
             URL.revokeObjectURL(url);
-            
+    
             toast({ title: "Success!", description: "Your PDF report has been opened in a new tab." });
-
+    
         } catch (error) {
             console.error("Error generating PDF:", error);
+            toast({ variant: 'destructive', title: "Error", description: "Failed to generate PDF report." });
+        } finally {
             if (document.body.contains(clonedElement)) {
                 document.body.removeChild(clonedElement);
             }
-            toast({ variant: 'destructive', title: "Error", description: "Failed to generate PDF report." });
         }
     };
 
@@ -295,13 +304,13 @@ export default function ProfitTrackerPage() {
                             </CardHeader>
                             <CardContent>
                                  <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-2))" } }} className="w-full h-[300px]">
-                                     <BarChart data={summary.profitBySource} layout="vertical" margin={{ left: 20 }}>
+                                     <RechartsBarChart data={summary.profitBySource} layout="vertical" margin={{ left: 20 }}>
                                         <CartesianGrid horizontal={false} />
                                         <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />
                                         <XAxis dataKey="profit" type="number" tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} />
                                         <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
                                         <Bar dataKey="profit" fill="var(--color-profit)" radius={[0, 4, 4, 0]} />
-                                     </BarChart>
+                                     </RechartsBarChart>
                                  </ChartContainer>
                             </CardContent>
                         </Card>
@@ -467,3 +476,4 @@ export default function ProfitTrackerPage() {
             </div>
         </div>
     );
+}

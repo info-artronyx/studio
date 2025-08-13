@@ -155,8 +155,8 @@ export default function ProfitTrackerPage() {
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
-            const imgWidth = pdfWidth;
-            const imgHeight = imgWidth / ratio;
+            let imgWidth = pdfWidth;
+            let imgHeight = imgWidth / ratio;
     
             let heightLeft = imgHeight;
             let position = 0;
@@ -323,7 +323,7 @@ export default function ProfitTrackerPage() {
                                 <CardTitle>Profit by Source</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                 <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-2))" } }} className="w-full h-[300px]">
+                                 <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-3))" } }} className="w-full h-[300px]">
                                      <RechartsBarChart data={summary.profitBySource} layout="vertical" margin={{ left: 20 }}>
                                         <CartesianGrid horizontal={false} />
                                         <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />

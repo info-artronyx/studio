@@ -115,19 +115,20 @@ export default function ProfitTrackerPage() {
             toast({ variant: 'destructive', title: 'Error', description: 'Could not find content to print.' });
             return;
         }
-    
+
         toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
-    
+        
         const clonedElement = contentToPrint.cloneNode(true) as HTMLElement;
         document.body.appendChild(clonedElement);
     
         clonedElement.style.position = 'absolute';
         clonedElement.style.left = '0';
-        clonedElement.style.top = '0';
+        clonedElement.style.top = `-${clonedElement.scrollHeight}px`;
         clonedElement.style.zIndex = '9999';
-        clonedElement.style.width = '210mm'; // A4 width
-        clonedElement.style.backgroundColor = 'white'; // Ensure background is white for canvas
-        
+        clonedElement.style.width = '210mm'; 
+        clonedElement.style.backgroundColor = 'white';
+        clonedElement.classList.remove('dark');
+
         try {
             const canvas = await html2canvas(clonedElement, {
                 scale: 2,
@@ -155,19 +156,17 @@ export default function ProfitTrackerPage() {
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
-            let imgWidth = pdfWidth;
-            let imgHeight = imgWidth / ratio;
-    
+            let imgHeight = pdfWidth / ratio;
             let heightLeft = imgHeight;
             let position = 0;
             
-            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
             heightLeft -= pdfHeight;
 
             while (heightLeft > 0) {
                 position = heightLeft - imgHeight;
                 pdf.addPage();
-                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
                 heightLeft -= pdfHeight;
             }
 
@@ -237,7 +236,6 @@ export default function ProfitTrackerPage() {
                 </div>
             </div>
 
-            {/* Hidden div for PDF generation */}
             <div className="fixed -left-[9999px] top-0">
                 <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-white p-8 font-sans">
                     <header className="flex justify-between items-start pb-4 border-b-2">

@@ -107,7 +107,7 @@ export default function DashboardPage() {
         )}
         
         <Tabs defaultValue="orders">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsList className="h-auto flex-wrap justify-start sm:justify-center">
             <TabsTrigger value="orders">Orders</TabsTrigger>
             <TabsTrigger value="inventory">Inventory</TabsTrigger>
             <TabsTrigger value="expenses">Expenses</TabsTrigger>

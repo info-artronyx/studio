@@ -9,9 +9,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  experimental: {
-    serverComponentsExternalPackages: ['jspdf-autotable'],
-  },
+  serverExternalPackages: ['jspdf-autotable'],
   images: {
     remotePatterns: [
       {

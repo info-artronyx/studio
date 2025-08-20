@@ -156,74 +156,76 @@ export default function CustomersPage() {
                     </Button>
                 </CardHeader>
                 <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead><div className="flex items-center gap-2"><UserPlus className="h-4 w-4" />Name</div></TableHead>
-                                <TableHead><div className="flex items-center gap-2"><Phone className="h-4 w-4" />Phone</div></TableHead>
-                                <TableHead><div className="flex items-center gap-2"><Mail className="h-4 w-4" />Email</div></TableHead>
-                                <TableHead><div className="flex items-center gap-2"><MapPin className="h-4 w-4" />Address</div></TableHead>
-                                <TableHead><div className="flex items-center gap-2"><Tag className="h-4 w-4" />Tags</div></TableHead>
-                                <TableHead><div className="flex items-center gap-2"><History className="h-4 w-4" />History</div></TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {customers.map((customer) => (
-                                <TableRow key={customer.id}>
-                                    <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
-                                    <TableCell>{renderCell(customer, 'phone')}</TableCell>
-                                    <TableCell>{renderCell(customer, 'email')}</TableCell>
-                                    <TableCell>{renderCell(customer, 'address')}</TableCell>
-                                    <TableCell>{renderCell(customer, 'tags')}</TableCell>
-                                    <TableCell>{renderCell(customer, 'orderHistory')}</TableCell>
-                                    <TableCell className="text-right">
-                                         {isEditing?.id === customer.id ? (
-                                            <div className="flex items-center gap-1 justify-end">
-                                                <Button variant="ghost" size="icon" onClick={handleUpdateCustomer}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                            </div>
-                                        ) : (
-                                        <AlertDialog>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                                        <span className="sr-only">Open menu</span>
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => setIsEditing(customer)}>
-                                                        <Edit className="mr-2 h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
-                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
-                                                        </DropdownMenuItem>
-                                                    </AlertDialogTrigger>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will permanently remove the customer. This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRemoveCustomer(customer.id)} className="bg-destructive hover:bg-destructive/90">
-                                                        Yes, remove customer
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                        )}
-                                    </TableCell>
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead><div className="flex items-center gap-2"><UserPlus className="h-4 w-4" />Name</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><Phone className="h-4 w-4" />Phone</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><Mail className="h-4 w-4" />Email</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><MapPin className="h-4 w-4" />Address</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><Tag className="h-4 w-4" />Tags</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><History className="h-4 w-4" />History</div></TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {customers.map((customer) => (
+                                    <TableRow key={customer.id}>
+                                        <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'phone')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'email')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'address')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'tags')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'orderHistory')}</TableCell>
+                                        <TableCell className="text-right">
+                                             {isEditing?.id === customer.id ? (
+                                                <div className="flex items-center gap-1 justify-end">
+                                                    <Button variant="ghost" size="icon" onClick={handleUpdateCustomer}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                </div>
+                                            ) : (
+                                            <AlertDialog>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                                            <span className="sr-only">Open menu</span>
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setIsEditing(customer)}>
+                                                            <Edit className="mr-2 h-4 w-4" /> Edit
+                                                        </DropdownMenuItem>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This will permanently remove the customer. This action cannot be undone.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleRemoveCustomer(customer.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Yes, remove customer
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
         </div>

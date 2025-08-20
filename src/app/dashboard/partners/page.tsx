@@ -222,75 +222,77 @@ export default function PartnershipPage() {
                     <CardTitle>Partner Overview &amp; Valuation</CardTitle>
                     <CardDescription>Ownership distribution and individual share of company assets. Total Equity currently at <span className={totalEquity > 100 ? "text-destructive font-bold" : "text-primary font-bold"}>{totalEquity.toFixed(2)}%</span></CardDescription>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Contact</TableHead>
-                                <TableHead className="text-right">Equity</TableHead>
-                                <TableHead className="text-right">Inventory Share</TableHead>
-                                <TableHead className="text-right">Cash Reserve Share</TableHead>
-                                <TableHead className="text-right">Net Profit Share</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {partnerFinancials.map(p => (
-                                <TableRow key={p.id}>
-                                    <TableCell className="font-medium">{renderCell(p, 'fullName')}</TableCell>
-                                    <TableCell>{renderCell(p, 'phone')}</TableCell>
-                                    <TableCell className="text-right font-bold">{renderCell(p, 'equity')}</TableCell>
-                                    <TableCell className="text-right text-blue-600">BDT {p.shareOfInventory.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
-                                    <TableCell className="text-right text-purple-600">BDT {p.shareOfCash.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
-                                    <TableCell className={`text-right font-semibold ${p.shareOfProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>BDT {p.shareOfProfit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
-                                    <TableCell className="text-right">
-                                         {isEditing?.id === p.id ? (
-                                            <div className="flex items-center gap-1 justify-end">
-                                                <Button variant="ghost" size="icon" onClick={handleUpdatePartner}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                            </div>
-                                        ) : (
-                                         <AlertDialog>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                                        <span className="sr-only">Open menu</span>
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => setIsEditing(p)}>
-                                                        <Edit className="mr-2 h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
-                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
-                                                        </DropdownMenuItem>
-                                                    </AlertDialogTrigger>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will permanently remove this partner. This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRemovePartner(p.id)} className="bg-destructive hover:bg-destructive/90">
-                                                        Yes, remove
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                        )}
-                                    </TableCell>
+                <CardContent>
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Contact</TableHead>
+                                    <TableHead className="text-right">Equity</TableHead>
+                                    <TableHead className="text-right">Inventory Share</TableHead>
+                                    <TableHead className="text-right">Cash Reserve Share</TableHead>
+                                    <TableHead className="text-right">Net Profit Share</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {partnerFinancials.map(p => (
+                                    <TableRow key={p.id}>
+                                        <TableCell className="font-medium">{renderCell(p, 'fullName')}</TableCell>
+                                        <TableCell>{renderCell(p, 'phone')}</TableCell>
+                                        <TableCell className="text-right font-bold">{renderCell(p, 'equity')}</TableCell>
+                                        <TableCell className="text-right text-blue-600">BDT {p.shareOfInventory.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                        <TableCell className="text-right text-purple-600">BDT {p.shareOfCash.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                        <TableCell className={`text-right font-semibold ${p.shareOfProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>BDT {p.shareOfProfit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                        <TableCell className="text-right">
+                                             {isEditing?.id === p.id ? (
+                                                <div className="flex items-center gap-1 justify-end">
+                                                    <Button variant="ghost" size="icon" onClick={handleUpdatePartner}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                </div>
+                                            ) : (
+                                             <AlertDialog>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                                            <span className="sr-only">Open menu</span>
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setIsEditing(p)}>
+                                                            <Edit className="mr-2 h-4 w-4" /> Edit
+                                                        </DropdownMenuItem>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This will permanently remove this partner. This action cannot be undone.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleRemovePartner(p.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Yes, remove
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
 
@@ -316,24 +318,26 @@ export default function PartnershipPage() {
                         <CardTitle>Withdrawal History</CardTitle>
                     </CardHeader>
                     <CardContent className="max-h-80 overflow-y-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Partner</TableHead>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead className="text-right">Amount</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {withdrawals.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map(w => (
-                                    <TableRow key={w.id}>
-                                        <TableCell>{partners.find(p => p.id === w.partnerId)?.fullName}</TableCell>
-                                        <TableCell>{new Date(w.date).toLocaleDateString()}</TableCell>
-                                        <TableCell className="text-right">BDT {w.amount.toLocaleString()}</TableCell>
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Partner</TableHead>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead className="text-right">Amount</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {withdrawals.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map(w => (
+                                        <TableRow key={w.id}>
+                                            <TableCell>{partners.find(p => p.id === w.partnerId)?.fullName}</TableCell>
+                                            <TableCell>{new Date(w.date).toLocaleDateString()}</TableCell>
+                                            <TableCell className="text-right">BDT {w.amount.toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </CardContent>
                 </Card>
             </div>

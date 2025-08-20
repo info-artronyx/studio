@@ -28,8 +28,11 @@ export default function ProfitTrackerPage() {
     });
     const { toast } = useToast();
     const printRef = useRef<HTMLDivElement>(null);
+    const [generatedDate, setGeneratedDate] = useState<Date | null>(null);
 
     useEffect(() => {
+        setGeneratedDate(new Date());
+
         const unsubscribes = [
             onSnapshot(collection(db, 'orders'), (snapshot) => {
                 setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
@@ -123,8 +126,8 @@ export default function ProfitTrackerPage() {
     
         clonedElement.style.position = 'absolute';
         clonedElement.style.left = '0';
-        clonedElement.style.top = `-${clonedElement.scrollHeight}px`;
-        clonedElement.style.zIndex = '9999';
+        clonedElement.style.top = '0';
+        clonedElement.style.zIndex = '-9999';
         clonedElement.style.width = '210mm'; 
         clonedElement.style.backgroundColor = 'white';
         clonedElement.classList.remove('dark');
@@ -164,7 +167,7 @@ export default function ProfitTrackerPage() {
             heightLeft -= pdfHeight;
 
             while (heightLeft > 0) {
-                position = heightLeft - imgHeight;
+                position -= pdfHeight;
                 pdf.addPage();
                 pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
                 heightLeft -= pdfHeight;
@@ -246,7 +249,7 @@ export default function ProfitTrackerPage() {
                         </div>
                         <div className="text-right">
                             <h2 className="text-xl font-semibold text-gray-800">Summarized Data Report</h2>
-                            <p className="text-xs text-gray-500">Generated on: {format(new Date(), 'PPpp')}</p>
+                            <p className="text-xs text-gray-500">Generated on: {generatedDate ? format(generatedDate, 'PPpp') : '...'}</p>
                             <p className="text-xs text-gray-500">
                                 {dateRange?.from && dateRange?.to ? 
                                     `${format(dateRange.from, "LLL dd, y")} - ${format(dateRange.to, "LLL dd, y")}` 

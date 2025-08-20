@@ -1057,7 +1057,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 self-end sm:self-center">
+                        <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
                              {selectedRows.length > 0 && (
                                 <>
                                  <AlertDialog>

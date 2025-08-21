@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
         })),
         sellPrice: parseFloat(wooCommerceOrder.total),
         deliveryCost: parseFloat(wooCommerceOrder.shipping_total),
-        delivered: false, 
+        deliveryStatus: 'Unapproved', // Set status to Unapproved
         purchasePrice: 0, 
         adsCost: 0,
         codCharge: 0,

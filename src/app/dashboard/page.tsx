@@ -116,12 +116,11 @@ export default function DashboardPage() {
           <TabsContent value="orders">
             <DataTable
               orders={orders}
-              setOrders={setOrders} // This prop might be removed if all mutations happen inside DataTable
               selectedRows={selectedRows}
               setSelectedRows={setSelectedRows}
               expenses={expenses}
               inventory={inventory}
-              setInventory={setInventory} // This prop might be removed if all mutations happen inside Inventory section
+              setInventory={setInventory}
             />
           </TabsContent>
           <TabsContent value="inventory">

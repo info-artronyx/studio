@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -45,7 +45,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
     let profit = 0;
     if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
-    } else { // Covers 'Processing' and 'Delivered'
+    } else {
         profit = sellPrice - purchasePrice - adsCost - codCharge - deliveryCost;
     }
     
@@ -57,7 +57,6 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
 
 type DataTableProps = {
     orders: Order[];
-    setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
@@ -65,7 +64,7 @@ type DataTableProps = {
     setInventory: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
 };
 
-export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory, setInventory }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, setInventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -108,7 +107,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             filtered = filtered.filter(order =>
                 order.orderId.toLowerCase().includes(lowercasedQuery) ||
                 order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
-                (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery))
+                (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
+                (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
         }
         
@@ -213,7 +213,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
     
     const autoCreateOrUpdateCustomer = async (order: Order, batch: any) => {
-        if (!order.customerName || !order.customerContact) {
+        if (!order.customerContact) {
             return;
         }
 
@@ -223,7 +223,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            // Customer doesn't exist, create them
             const newCustomer: Omit<Customer, 'id'> = {
                 name: order.customerName,
                 phone: order.customerContact,
@@ -236,7 +235,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             batch.set(customerDocRef, newCustomer);
             toast({ title: 'New Customer Added', description: `${order.customerName} has been automatically added to the Customer Book.` });
         } else {
-            // Customer exists, update their order history
             const customerDoc = querySnapshot.docs[0];
             const customerData = customerDoc.data() as Customer;
             const updatedData: Partial<Customer> = {};
@@ -256,34 +254,53 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             }
         }
     };
-
+    
     const handleSave = async () => {
-        if (!currentRowData || !editingRowId) return;
+        if (!currentRowData) return;
 
-        const originalOrder = orders.find(o => o.id === editingRowId);
-        if (!originalOrder) return;
+        let finalData = { ...currentRowData };
         
-        const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
-        
-        const batch = writeBatch(db);
-
-        const inventoryUpdated = await updateInventoryForStatusChange(originalOrder, finalData, batch);
-        if(inventoryUpdated) {
-            toast({ title: "Inventory Updated", description: "Stock levels adjusted based on new delivery status." });
+        // Handle Walk-in Customer
+        if (!finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
+            finalData.customerName = 'Walk-in Customer';
+            finalData.deliveryStatus = 'Walk-in Customer';
         }
-        
-        await updateCashFlowForStatusChange(originalOrder, finalData, batch);
-        
-        await autoCreateOrUpdateCustomer(finalData, batch);
 
-        const { id, ...dataToSave } = finalData;
-        batch.set(doc(db, "orders", id), dataToSave);
+        finalData = { ...finalData, ...calculateDerivedFields(finalData) } as Order;
+
+        const batch = writeBatch(db);
+        let originalOrder = null;
+
+        if (currentRowData.id) { // It's an existing order
+            originalOrder = orders.find(o => o.id === currentRowData.id);
+            if (!originalOrder) {
+                toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
+                return;
+            }
+            await updateInventoryForStatusChange(originalOrder, finalData, batch);
+            await updateCashFlowForStatusChange(originalOrder, finalData, batch);
+            
+            // Handle Courier Sync on Approval
+            if (originalOrder.deliveryStatus === 'Unapproved' && finalData.deliveryStatus === 'Processing') {
+                toast({ title: "Order Approved", description: `Order ${finalData.orderId} is being sent to the courier.` });
+                // TODO: Add courier API call logic here
+            }
+
+            const { id, ...dataToSave } = finalData;
+            batch.set(doc(db, "orders", id), dataToSave);
+        } else { // It's a new order
+            const orderRef = doc(collection(db, 'orders'));
+            finalData.id = orderRef.id;
+            batch.set(orderRef, finalData);
+        }
+
+        await autoCreateOrUpdateCustomer(finalData, batch);
         
         await batch.commit();
 
         setEditingRowId(null);
         setCurrentRowData(null);
-        toast({ title: "Success", description: "Order updated successfully." });
+        toast({ title: "Success", description: "Order saved successfully." });
     };
 
     const handleChange = (field: keyof Order, value: any) => {
@@ -392,28 +409,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         const newOrderId = `#${newOrderIdNumber}`;
 
-        const newOrderData: Omit<Order, 'id'> = {
+        const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
             items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], 
             orderId: newOrderId,
-            purchasePrice: 0, 
-            sellPrice: 0, 
-            deliveryCost: 0, 
             deliveryStatus: 'Processing', 
-            supplierName: '', 
-            orderSource: 'Direct', 
-            customerContact: '', 
-            customerName: '', 
-            customerAddress: '', 
-            adsCost: 0, 
-            codCharge: 0, 
-            profit: 0, 
-            profitRatio: 0, 
-            otherExpenses: 0,
-            whatsAppStatus: 'Pending',
+            orderSource: 'Direct',
         };
-        const docRef = await addDoc(ordersCollection, newOrderData);
-        handleEdit({ id: docRef.id, ...newOrderData });
+        const derivedFields = calculateDerivedFields(newOrderData);
+        
+        setCurrentRowData({ ...newOrderData, ...derivedFields });
+        setEditingRowId('new_order');
     };
     
     const handleDelete = async (id: string) => {
@@ -569,7 +575,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return;
         }
         const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, deliveryStatus: 'Delivered' as DeliveryStatus, otherExpenses: 0 };
+        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, deliveryStatus: 'Unapproved' as DeliveryStatus, otherExpenses: 0 };
         const derived = calculateDerivedFields(orderData);
         const newOrder: Omit<Order, 'id'> = {
             date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
@@ -610,7 +616,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         name: row['Invoice'] || 'N/A', 
                         quantity: 1, 
                         price: sellPrice,
-                        purchasePrice: 0, // Not in sheet
+                        purchasePrice: 0,
                         discount: 0
                     }];
 
@@ -618,7 +624,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
                         deliveryCost,
                         adsCost: 0,
-                        deliveryStatus: 'Delivered' as DeliveryStatus,
+                        deliveryStatus: 'Unapproved' as DeliveryStatus,
                         otherExpenses: 0,
                     };
 
@@ -699,7 +705,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             }
             const newOrderId = `#${newOrderIdNumber}`;
 
-            const newOrderData: Omit<Order, 'id'> = {
+            const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],
                 items: [{
                     id: `item-${Date.now()}`,
@@ -710,48 +716,38 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     discount: 0
                 }],
                 orderId: newOrderId,
-                purchasePrice: product.purchasePrice,
-                sellPrice: product.sellPrice,
-                deliveryCost: 0,
                 deliveryStatus: 'Processing',
-                supplierName: '',
                 orderSource: 'Direct',
-                customerContact: '',
-                customerName: '',
-                customerAddress: '',
-                adsCost: 0,
-                codCharge: 0,
-                profit: product.sellPrice - product.purchasePrice,
-                profitRatio: (product.sellPrice > 0 ? ((product.sellPrice - product.purchasePrice) / product.sellPrice) * 100 : 0),
-                otherExpenses: 0,
             };
-            const docRef = await addDoc(ordersCollection, newOrderData);
-            handleEdit({ id: docRef.id, ...newOrderData });
+            const derivedFields = calculateDerivedFields(newOrderData);
+            
+            setCurrentRowData({ ...newOrderData, ...derivedFields });
+            setEditingRowId('new_order');
             toast({ title: "Product Added", description: `${product.name} added to a new order.` });
         } else {
             toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
         }
     };
     
-    const getStatusColor = (status: DeliveryStatus) => {
+    const getStatusInfo = (status: DeliveryStatus) => {
         switch (status) {
-            case 'Delivered': return 'bg-green-100 text-green-800';
-            case 'Processing': return 'bg-blue-100 text-blue-800';
-            case 'Cancelled': return 'bg-red-100 text-red-800';
-            case 'Returned': return 'bg-yellow-100 text-yellow-800';
-            default: return 'bg-gray-100 text-gray-800';
+            case 'Delivered': return { color: 'bg-green-100 text-green-800', icon: PackageCheck };
+            case 'Processing': return { color: 'bg-blue-100 text-blue-800', icon: Hourglass };
+            case 'Cancelled': return { color: 'bg-red-100 text-red-800', icon: PackageX };
+            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800', icon: RotateCcw };
+            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800', icon: ShieldQuestion };
+            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800', icon: UserCheck };
+            default: return { color: 'bg-gray-100 text-gray-800', icon: Package };
         }
     };
     
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
         if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
-        switch (status) {
-            case 'Delivered': return 'bg-green-600 text-white hover:bg-green-700';
-            case 'Processing': return 'bg-blue-600 text-white hover:bg-blue-700';
-            case 'Cancelled': return 'bg-red-600 text-white hover:bg-red-700';
-            case 'Returned': return 'bg-yellow-500 text-white hover:bg-yellow-600';
-            default: return 'bg-primary text-primary-foreground';
-        }
+        if(status === 'all') return 'bg-primary text-primary-foreground';
+        
+        const { color } = getStatusInfo(status as DeliveryStatus);
+        const bg = color.split(' ')[0].replace('bg-', '').replace('-100', '-600');
+        return `bg-${bg} text-white hover:bg-${bg}/90`;
     };
 
     const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
@@ -782,8 +778,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
         if (field === 'deliveryStatus') {
+            const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
             return (
-                <span className={cn('px-2 py-1 text-xs font-medium rounded-full', getStatusColor(order.deliveryStatus))}>
+                <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5', color)}>
+                    <Icon className="h-3.5 w-3.5"/> 
                     {order.deliveryStatus}
                 </span>
             );
@@ -834,10 +832,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
+                                <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
+                                <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                             </SelectContent>
                         </Select>
                     ) : bulkEditField === 'supplierName' ? (
@@ -868,31 +868,31 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     );
 
     const renderEditDialog = () => {
-        if (!currentRowData) return null;
+        if (!editingRowId) return null;
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>{currentRowData.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
-                            Order ID: {currentRowData.orderId}
+                            Order ID: {currentRowData?.orderId}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><Label>Customer Name</Label><Input value={currentRowData.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                            <div><Label>Customer Contact</Label><Input value={currentRowData.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
-                            <div><Label>Customer Email</Label><Input type="email" value={currentRowData.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
-                             <div><Label>Order Date</Label><Input type="date" value={currentRowData.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                            <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                            <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                            <div><Label>Customer Email</Label><Input type="email" value={currentRowData?.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
+                             <div><Label>Order Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
                         </div>
 
                         <Separator />
                         <div>
                             <Label className="mb-2 block">Order Items</Label>
                             <div className="space-y-2">
-                                {currentRowData.items?.map((item, index) => (
+                                {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
                                             <ProductSearchCombobox 
@@ -905,7 +905,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                         <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                         <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                     </div>
                                 ))}
                                 <div className="flex flex-col sm:flex-row gap-2">
@@ -918,7 +918,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                              <div>
                                 <Label>Supplier</Label>
-                                <Select value={currentRowData.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
                                     <SelectContent>
                                         {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
@@ -927,7 +927,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                             <div>
                                 <Label>Order Source</Label>
-                                <Select value={currentRowData.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
+                                <Select value={currentRowData?.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
                                     <SelectTrigger><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="WooCommerce">WooCommerce</SelectItem>
@@ -941,11 +941,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
-                            <div><Label>Ads Cost</Label><Input type="number" value={currentRowData.adsCost || 0} onChange={(e) => handleChange('adsCost', e.target.value)} /></div>
+                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div><Label>Ads Cost</Label><Input type="number" value={currentRowData?.adsCost || 0} onChange={(e) => handleChange('adsCost', e.target.value)} /></div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
-                                <Select value={currentRowData.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
+                                <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Courier..."/></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Pathao">Pathao</SelectItem>
@@ -955,27 +955,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                             <div className="md:col-span-2">
                                 <Label>Tracking ID</Label>
-                                <Input placeholder="Enter consignment/tracking ID" value={currentRowData.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
+                                <Input placeholder="Enter consignment/tracking ID" value={currentRowData?.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <Label>Status</Label>
-                                <Select value={currentRowData.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                    <SelectTrigger className={cn(getStatusColor(currentRowData.deliveryStatus as DeliveryStatus))}>
+                                <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                    <SelectTrigger className={cn(getStatusInfo(currentRowData?.deliveryStatus as DeliveryStatus).color)}>
                                       <SelectValue placeholder="Select Status" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                      <SelectItem value="Unapproved">Unapproved</SelectItem>
                                       <SelectItem value="Processing">Processing</SelectItem>
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>
+                                      <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div>
                                 <Label>Notes</Label>
-                                <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
+                                <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                             </div>
                         </div>
                     </div>
@@ -1041,7 +1043,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     type="search"
-                                    placeholder="Search by Order ID, Product, or Supplier..."
+                                    placeholder="Search orders..."
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                     className="pl-8 w-full"
@@ -1050,16 +1052,18 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
                                 <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
                              {selectedRows.length > 0 && (
-                                <>
+                                <div className="flex items-center gap-2 flex-wrap justify-end">
                                  <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                             <Button variant="outline" size="sm" >
@@ -1079,7 +1083,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         Delete ({selectedRows.length})
                                     </Button>
-                                </>
+                                </div>
                             )}
                         </div>
                     </div>

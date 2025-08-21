@@ -9,7 +9,7 @@ export type OrderItem = {
   discount?: number;
 };
 
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer';
 export type Courier = 'Pathao' | 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Failed';
 
@@ -118,6 +118,7 @@ export type SupplierPayment = {
   transactionId?: string;
   notes?: string;
   proofImageUrl?: string;
+  expenseId?: string;
 }
 
 export type Partner = {

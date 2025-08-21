@@ -39,7 +39,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number,
     const deliveryCost = Number(order.deliveryCost) || 0;
     const adsCost = Number(order.adsCost) || 0;
     
-    const isCodApplicable = order.orderSource !== 'Store' && order.orderSource !== 'Other';
+    const isCodApplicable = order.orderSource !== 'Store' && order.deliveryStatus !== 'Walk-in Customer';
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
@@ -1063,10 +1063,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
                              {selectedRows.length > 0 && (
-                                <div className="flex items-center gap-2 flex-wrap justify-end">
+                                <div className="flex items-center gap-2 flex-wrap justify-end w-full">
                                  <AlertDialog>
                                         <AlertDialogTrigger asChild>
-                                            <Button variant="outline" size="sm" >
+                                            <Button variant="outline" size="sm" className="w-full sm:w-auto">
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Bulk Edit ({selectedRows.length})
                                             </Button>
@@ -1074,12 +1074,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {renderBulkEditModal()}
                                     </AlertDialog>
 
-                                    <Button variant="outline" size="sm" onClick={handleBulkPrint}>
+                                    <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
                                         <Printer className="mr-2 h-4 w-4" />
                                         Print Invoices ({selectedRows.length})
                                     </Button>
 
-                                    <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
+                                    <Button variant="destructive" size="sm" onClick={handleBulkDelete} className="w-full sm:w-auto">
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         Delete ({selectedRows.length})
                                     </Button>

@@ -39,7 +39,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer';
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
@@ -463,6 +463,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             orderId: newOrderId,
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
+            applyCodCharge: true,
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -797,7 +798,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `bg-${bg} text-white hover:bg-${bg}/90`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'orderId', label: 'Order ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
@@ -811,12 +812,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
-        { key: 'orderSource', label: 'Source', icon: Share2 },
+        { key: 'orderSource', label: 'Source', icon: Share2, className: 'hidden md:table-cell' },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'customerContact', label: 'Contact', icon: Phone },
-        { key: 'customerEmail', label: 'Email', icon: Mail },
-        { key: 'customerAddress', label: 'Address', icon: MapPin },
-        { key: 'notes', label: 'Notes', icon: MessageSquareQuote }
+        { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
+        { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
+        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
     ];
     
     const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo") => {
@@ -1048,6 +1049,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                             </div>
                         </div>
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
+                            <label
+                                htmlFor="cod-charge"
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            >
+                                Apply 1% COD Charge
+                            </label>
+                        </div>
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
@@ -1168,7 +1178,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap" style={{ minWidth: h.minWidth }}>
+                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth }}>
                                         <div className="flex items-center gap-2">
                                             {h.icon && <h.icon className="h-4 w-4" />}
                                             {h.label}
@@ -1187,7 +1197,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className="whitespace-nowrap py-2 align-top">{renderCell(order, h.key as keyof Order)}</TableCell>)}
+                                        {tableHeaders.map(h => <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>{renderCell(order, h.key as keyof Order)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>

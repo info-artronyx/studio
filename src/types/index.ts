@@ -38,6 +38,7 @@ export type Order = {
   courier?: Courier;
   trackingId?: string;
   whatsAppStatus?: WhatsAppStatus;
+  applyCodCharge?: boolean;
 };
 
 export type Expense = {

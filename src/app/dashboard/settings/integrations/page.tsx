@@ -24,7 +24,8 @@ export default function IntegrationsPage() {
             apiKey: '',
             apiSecret: '',
             storeUrl: '',
-            webhookUrl: 'https://your-app.com/api/woocommerce-webhook',
+            webhookUrl: '',
+            webhookProductUrl: '',
             webhookSecret: '',
         },
         pathao: {
@@ -32,13 +33,13 @@ export default function IntegrationsPage() {
             apiKey: '',
             shopId: '',
             pickupLocationId: '',
-            webhookUrl: 'https://your-app.com/api/webhooks/pathao/tracking'
+            webhookUrl: ''
         },
         steadfast: {
             enabled: false,
             clientId: '',
             clientSecret: '',
-            webhookUrl: 'https://your-app.com/api/webhooks/steadfast/tracking'
+            webhookUrl: ''
         },
         whatsapp: {
             enabled: false,
@@ -66,13 +67,13 @@ export default function IntegrationsPage() {
             storeId: '',
             storePassword: '',
             sandbox: true,
-            webhookUrl: 'https://your-app.com/api/webhooks/sslcommerz'
+            webhookUrl: ''
         },
         bkash: {
             enabled: false,
             appKey: '',
             appSecret: '',
-            callbackUrl: 'https://your-app.com/api/webhooks/bkash'
+            callbackUrl: ''
         },
         stripe: {
             enabled: false,
@@ -87,7 +88,7 @@ export default function IntegrationsPage() {
              setLoading(prev => ({ ...prev, woocommerce: true }));
              try {
                 const wooData = await getIntegration('woocommerce');
-                if (wooData) {
+                 if (wooData) {
                     setIntegrations(prev => ({
                         ...prev,
                         woocommerce: { ...prev.woocommerce, ...wooData }
@@ -100,6 +101,34 @@ export default function IntegrationsPage() {
                 setLoading(prev => ({ ...prev, woocommerce: false }));
              }
         };
+
+        if (typeof window !== 'undefined') {
+            const origin = window.location.origin;
+            setIntegrations(prev => ({
+                ...prev,
+                woocommerce: {
+                    ...prev.woocommerce,
+                    webhookUrl: `${origin}/api/woocommerce-webhook`,
+                    webhookProductUrl: `${origin}/api/woocommerce-products`
+                },
+                pathao: {
+                    ...prev.pathao,
+                    webhookUrl: `${origin}/api/webhooks/pathao/tracking`
+                },
+                steadfast: {
+                    ...prev.steadfast,
+                    webhookUrl: `${origin}/api/webhooks/steadfast/tracking`
+                },
+                sslcommerz: {
+                    ...prev.sslcommerz,
+                    webhookUrl: `${origin}/api/webhooks/sslcommerz`
+                },
+                 bkash: {
+                    ...prev.bkash,
+                    callbackUrl: `${origin}/api/webhooks/bkash`
+                }
+            }));
+        }
 
         loadIntegrations();
     }, [toast]);
@@ -189,14 +218,21 @@ export default function IntegrationsPage() {
                                             <Input id="wc-secret" type="password" placeholder="Enter WooCommerce API Secret" value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">
-                                            <Label htmlFor="wc-webhook-secret">Order Webhook Secret</Label>
-                                            <Input id="wc-webhook-secret" type="password" placeholder="Enter Webhook Secret" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
+                                            <Label htmlFor="wc-webhook-secret">Webhook Secret</Label>
+                                            <Input id="wc-webhook-secret" type="password" placeholder="Enter a strong secret key" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
                                         </div>
-                                        <div className="space-y-2 md:col-span-2">
+                                        <div className="space-y-2">
                                             <Label htmlFor="wc-webhook">Order Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="wc-webhook" value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'WooCommerce')}>Copy</Button>
+                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'WooCommerce Order Webhook')}>Copy</Button>
+                                            </div>
+                                        </div>
+                                         <div className="space-y-2">
+                                            <Label htmlFor="wc-product-webhook">Product Webhook URL</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="wc-product-webhook" value={integrations.woocommerce.webhookProductUrl} readOnly className="bg-muted" />
+                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'WooCommerce Product Webhook')}>Copy</Button>
                                             </div>
                                         </div>
                                     </div>

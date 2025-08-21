@@ -1,6 +1,6 @@
 
 'use client'
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,21 +9,23 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { getIntegration, saveIntegration } from '@/lib/integrations';
 
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
+    const [loading, setLoading] = useState<{[key: string]: boolean}>({woocommerce: true});
 
-    // Mock state for demonstration. In a real app, this would come from a secure data store.
     const [integrations, setIntegrations] = useState({
         woocommerce: {
-            enabled: true,
-            apiKey: 'ck_xxxxxxxxxxxxxx',
-            apiSecret: 'cs_xxxxxxxxxxxxxx',
-            storeUrl: 'https://artronyx.com',
-            webhookUrl: 'https://your-app.com/api/webhooks/woocommerce/orders'
+            enabled: false,
+            apiKey: '',
+            apiSecret: '',
+            storeUrl: '',
+            webhookUrl: 'https://your-app.com/api/woocommerce-webhook',
+            webhookSecret: '',
         },
         pathao: {
             enabled: false,
@@ -33,16 +35,16 @@ export default function IntegrationsPage() {
             webhookUrl: 'https://your-app.com/api/webhooks/pathao/tracking'
         },
         steadfast: {
-            enabled: true,
-            clientId: 'xxxxxxxxxx',
-            clientSecret: 'xxxxxxxxxx',
+            enabled: false,
+            clientId: '',
+            clientSecret: '',
             webhookUrl: 'https://your-app.com/api/webhooks/steadfast/tracking'
         },
         whatsapp: {
-            enabled: true,
+            enabled: false,
             vendor: '360dialog',
-            apiKey: 'waba_xxxxxxxxxxxxx',
-            phoneId: '10000xxxxxxxxx',
+            apiKey: '',
+            phoneId: '',
         },
         sms: {
             enabled: false,
@@ -80,6 +82,29 @@ export default function IntegrationsPage() {
         }
     });
 
+    useEffect(() => {
+        const loadIntegrations = async () => {
+             setLoading(prev => ({ ...prev, woocommerce: true }));
+             try {
+                const wooData = await getIntegration('woocommerce');
+                if (wooData) {
+                    setIntegrations(prev => ({
+                        ...prev,
+                        woocommerce: { ...prev.woocommerce, ...wooData }
+                    }));
+                }
+             } catch (error) {
+                 console.error("Failed to load woocommerce settings", error);
+                 toast({ variant: 'destructive', title: 'Error', description: 'Could not load WooCommerce settings.' });
+             } finally {
+                setLoading(prev => ({ ...prev, woocommerce: false }));
+             }
+        };
+
+        loadIntegrations();
+    }, [toast]);
+
+
     const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
         setIntegrations(prev => ({
             ...prev,
@@ -91,13 +116,20 @@ export default function IntegrationsPage() {
     };
 
 
-    const handleSave = (service: string) => {
-        // Logic to save credentials securely would go here.
-        console.log(`Saving credentials for ${service}`);
-        toast({
-            title: "Settings Saved",
-            description: `Your ${service} API settings have been successfully saved.`,
-        });
+    const handleSave = async (service: keyof typeof integrations) => {
+        setLoading(prev => ({ ...prev, [service]: true }));
+        try {
+            await saveIntegration(service, integrations[service]);
+            toast({
+                title: "Settings Saved",
+                description: `Your ${service} API settings have been successfully saved.`,
+            });
+        } catch (error) {
+            console.error(`Error saving ${service} settings:`, error);
+            toast({ variant: 'destructive', title: 'Save Error', description: `Could not save ${service} settings.` });
+        } finally {
+            setLoading(prev => ({ ...prev, [service]: false }));
+        }
     };
 
     const copyToClipboard = (text: string, service: string) => {
@@ -149,14 +181,18 @@ export default function IntegrationsPage() {
                                             <Input id="wc-url" placeholder="https://yourstore.com" value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="wc-key">API Key</Label>
+                                            <Label htmlFor="wc-key">API Key (Consumer Key)</Label>
                                             <Input id="wc-key" type="password" placeholder="Enter WooCommerce API Key" value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="wc-secret">API Secret</Label>
+                                            <Label htmlFor="wc-secret">API Secret (Consumer Secret)</Label>
                                             <Input id="wc-secret" type="password" placeholder="Enter WooCommerce API Secret" value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} />
                                         </div>
-                                        <div className="space-y-2">
+                                         <div className="space-y-2">
+                                            <Label htmlFor="wc-webhook-secret">Order Webhook Secret</Label>
+                                            <Input id="wc-webhook-secret" type="password" placeholder="Enter Webhook Secret" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
+                                        </div>
+                                        <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="wc-webhook">Order Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="wc-webhook" value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted" />
@@ -164,7 +200,10 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('WooCommerce')}><Save className="mr-2 h-4 w-4" /> Save WooCommerce</Button>
+                                    <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']}>
+                                        {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save WooCommerce
+                                    </Button>
                                 </div>
                             </AccordionContent>
                         </AccordionItem>
@@ -209,7 +248,7 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('Pathao')}><Save className="mr-2 h-4 w-4" /> Save Pathao</Button>
+                                    <Button onClick={() => handleSave('pathao')}><Save className="mr-2 h-4 w-4" /> Save Pathao</Button>
                                 </div>
                                 {/* Steadfast */}
                                 <div className="space-y-4 p-4 border rounded-lg">
@@ -237,7 +276,7 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('Steadfast')}><Save className="mr-2 h-4 w-4" /> Save Steadfast</Button>
+                                    <Button onClick={() => handleSave('steadfast')}><Save className="mr-2 h-4 w-4" /> Save Steadfast</Button>
                                 </div>
                             </AccordionContent>
                         </AccordionItem>
@@ -285,7 +324,7 @@ export default function IntegrationsPage() {
                                             <Input id="wa-phoneid" placeholder="Enter Phone Number ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('WhatsApp')}><Save className="mr-2 h-4 w-4" /> Save WhatsApp</Button>
+                                    <Button onClick={() => handleSave('whatsapp')}><Save className="mr-2 h-4 w-4" /> Save WhatsApp</Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -319,7 +358,7 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="sms-order-updates">Enable Order Updates</Label>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('SMS Gateway')}><Save className="mr-2 h-4 w-4" /> Save SMS</Button>
+                                    <Button onClick={() => handleSave('sms')}><Save className="mr-2 h-4 w-4" /> Save SMS</Button>
                                 </div>
                                  <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -353,7 +392,7 @@ export default function IntegrationsPage() {
                                         <Switch id="email-invoice" checked={integrations.email.enableInvoice} onCheckedChange={(checked) => handleInputChange('email', 'enableInvoice', checked)} />
                                         <Label htmlFor="email-invoice">Send Invoice Email on 'Delivered' status</Label>
                                     </div>
-                                    <Button onClick={() => handleSave('Email')}><Save className="mr-2 h-4 w-4" /> Save Email</Button>
+                                    <Button onClick={() => handleSave('email')}><Save className="mr-2 h-4 w-4" /> Save Email</Button>
                                 </div>
                              </AccordionContent>
                         </AccordionItem>
@@ -401,7 +440,7 @@ export default function IntegrationsPage() {
                                         <Switch id="ssl-sandbox" checked={integrations.sslcommerz.sandbox} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'sandbox', checked)} />
                                         <Label htmlFor="ssl-sandbox">Enable Sandbox/Test Mode</Label>
                                     </div>
-                                    <Button onClick={() => handleSave('SSLCommerz')}><Save className="mr-2 h-4 w-4" /> Save SSLCommerz</Button>
+                                    <Button onClick={() => handleSave('sslcommerz')}><Save className="mr-2 h-4 w-4" /> Save SSLCommerz</Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -428,7 +467,7 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('bKash/Nagad')}><Save className="mr-2 h-4 w-4" /> Save bKash/Nagad</Button>
+                                    <Button onClick={() => handleSave('bkash')}><Save className="mr-2 h-4 w-4" /> Save bKash/Nagad</Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -460,7 +499,7 @@ export default function IntegrationsPage() {
                                             </Select>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('Stripe/PayPal')}><Save className="mr-2 h-4 w-4" /> Save Stripe/PayPal</Button>
+                                    <Button onClick={() => handleSave('stripe')}><Save className="mr-2 h-4 w-4" /> Save Stripe/PayPal</Button>
                                 </div>
                              </AccordionContent>
                         </AccordionItem>

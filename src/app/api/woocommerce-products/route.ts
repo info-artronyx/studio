@@ -4,6 +4,7 @@ import type { InventoryItem } from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { getIntegration } from '@/lib/integrations';
 
 
 async function verifySignature(req: NextRequest, secret: string): Promise<{isValid: boolean; body: string}> {
@@ -22,10 +23,11 @@ async function verifySignature(req: NextRequest, secret: string): Promise<{isVal
 export async function POST(req: NextRequest) {
   try {
     const topic = req.headers.get('x-wc-webhook-topic');
-    const secret = process.env.WOOCOMMERCE_PRODUCT_WEBHOOK_SECRET;
+    const wooCommerceConfig = await getIntegration('woocommerce');
+    const secret = wooCommerceConfig?.webhookSecret;
 
     if (!secret) {
-        console.error('WooCommerce product webhook secret is not set.');
+        console.error('WooCommerce webhook secret is not set in the database.');
         return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
     }
 

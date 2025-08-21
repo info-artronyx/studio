@@ -4,18 +4,21 @@ import type {Order} from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
+import { getIntegration } from '@/lib/integrations';
 
 
 export async function POST(req: NextRequest) {
   try {
-    const signature = req.headers.get('x-wc-webhook-signature');
-    const body = await req.text();
-    const secret = process.env.WOOCOMMERCE_WEBHOOK_SECRET;
+    const wooCommerceConfig = await getIntegration('woocommerce');
+    const secret = wooCommerceConfig?.webhookSecret;
 
     if (!secret) {
-        console.error('WooCommerce webhook secret is not set.');
+        console.error('WooCommerce webhook secret is not set in the database.');
         return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
     }
+    
+    const signature = req.headers.get('x-wc-webhook-signature');
+    const body = await req.text();
     
     const hash = crypto.createHmac('sha256', secret).update(body, 'utf8').digest('base64');
     

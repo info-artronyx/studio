@@ -854,7 +854,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TooltipContent className="text-xs">
                                 <p>Sell: {order.sellPrice.toLocaleString()}</p>
                                 <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                <p> - Delivery: {order.deliveryCost.toLocaleString()}</p>
+                                <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>
                                 <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
                                 <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
                             </TooltipContent>
@@ -1130,29 +1130,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
 
                         <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
-                             {selectedRows.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-2 justify-end w-full">
-                                 <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                            <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                                                <Edit className="mr-2 h-4 w-4" />
-                                                Bulk Edit ({selectedRows.length})
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        {renderBulkEditModal()}
-                                    </AlertDialog>
+                             <div className="flex w-full flex-wrap items-center gap-2 justify-end sm:w-auto">
+                                 {selectedRows.length > 0 && (
+                                     <>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                                                    <Edit className="mr-2 h-4 w-4" />
+                                                    Bulk Edit ({selectedRows.length})
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            {renderBulkEditModal()}
+                                        </AlertDialog>
 
-                                    <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
-                                        <Printer className="mr-2 h-4 w-4" />
-                                        Print Invoices ({selectedRows.length})
-                                    </Button>
+                                        <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
+                                            <Printer className="mr-2 h-4 w-4" />
+                                            Print Invoices ({selectedRows.length})
+                                        </Button>
 
-                                    <Button variant="destructive" size="sm" onClick={handleBulkDelete} className="w-full sm:w-auto">
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        Delete ({selectedRows.length})
-                                    </Button>
-                                </div>
-                            )}
+                                        <Button variant="destructive" size="sm" onClick={handleBulkDelete} className="w-full sm:w-auto">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            Delete ({selectedRows.length})
+                                        </Button>
+                                     </>
+                                 )}
+                            </div>
                         </div>
                     </div>
                     <div className="overflow-x-auto">

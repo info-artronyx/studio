@@ -1,5 +1,4 @@
 
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -29,7 +28,7 @@ export type Order = {
   customerAddress: string;
   customerEmail?: string;
   customerId?: string;
-  adsCost: number;
+  distributedAdCost?: number;
   codCharge: number;
   profit: number;
   profitRatio: number;
@@ -54,6 +53,17 @@ export type Expense = {
   notes?: string;
   proofImageUrl?: string;
 };
+
+export type AdCampaign = {
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    cost: number;
+    productIds: string[];
+    productNames: string[];
+    expenseId: string;
+}
 
 export type CashTransaction = {
   id:string;

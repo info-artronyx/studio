@@ -8,9 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -27,31 +27,31 @@ import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Separator } from '../ui/separator';
 import SummaryReportDialog from './summary-report-dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 
 const RETURN_CHARGE = 20;
 
-const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number } => {
+const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number, distributedAdCost: number } => {
     const items = order.items || [];
     const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
     const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
     
     const deliveryCost = Number(order.deliveryCost) || 0;
-    const adsCost = Number(order.adsCost) || 0;
     
-    const isCodApplicable = order.orderSource !== 'Store' && order.deliveryStatus !== 'Walk-in Customer';
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer';
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
     if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else {
-        profit = sellPrice - purchasePrice - adsCost - codCharge - deliveryCost;
+        profit = sellPrice - purchasePrice - distributedAdCost - codCharge - deliveryCost;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
     
-    return { purchasePrice, sellPrice, profit, profitRatio, codCharge };
+    return { purchasePrice, sellPrice, profit, profitRatio, codCharge, distributedAdCost };
 };
 
 
@@ -61,10 +61,9 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
-    setInventory: React.Dispatch<React.SetStateAction<InventoryItem[]>>;
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, setInventory }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [wooCommerceId, setWooCommerceId] = useState('');
@@ -78,6 +77,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
+    const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
     
     useEffect(() => {
@@ -89,14 +89,62 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const fetchedCustomers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
             setCustomers(fetchedCustomers);
         });
+         const unsubCampaigns = onSnapshot(collection(db, 'adCampaigns'), (snapshot) => {
+            const fetchedCampaigns = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign));
+            setAdCampaigns(fetchedCampaigns);
+        });
         return () => {
             unsubSuppliers();
             unsubCustomers();
+            unsubCampaigns();
         };
     }, []);
 
+    const ordersWithDistributedAdCost = useMemo(() => {
+        if (adCampaigns.length === 0) return orders.map(o => ({...o, distributedAdCost: 0}));
+
+        return orders.map(order => {
+            if (order.deliveryStatus !== 'Delivered') {
+                return { ...order, distributedAdCost: 0, profit: calculateDerivedFields(order, 0).profit };
+            }
+
+            const orderDate = new Date(order.date);
+            let totalDistributedAdCost = 0;
+
+            adCampaigns.forEach(campaign => {
+                const startDate = new Date(campaign.startDate);
+                const endDate = new Date(campaign.endDate);
+
+                const orderHasCampaignProduct = order.items.some(item => {
+                    const inventoryItem = inventory.find(inv => inv.name === item.name);
+                    return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                });
+
+                if (orderHasCampaignProduct && orderDate >= startDate && orderDate <= endDate) {
+                    const campaignOrders = orders.filter(o => {
+                        if (o.deliveryStatus !== 'Delivered') return false;
+                        const oDate = new Date(o.date);
+                        if (oDate < startDate || oDate > endDate) return false;
+                        return o.items.some(item => {
+                            const inventoryItem = inventory.find(inv => inv.name === item.name);
+                            return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                        });
+                    });
+
+                    if (campaignOrders.length > 0) {
+                        totalDistributedAdCost += campaign.cost / campaignOrders.length;
+                    }
+                }
+            });
+            
+            const { profit } = calculateDerivedFields(order, totalDistributedAdCost);
+
+            return { ...order, distributedAdCost: totalDistributedAdCost, profit };
+        });
+    }, [orders, adCampaigns, inventory]);
+
     const filteredOrders = useMemo(() => {
-        let filtered = orders;
+        let filtered = ordersWithDistributedAdCost;
 
         if (statusFilter !== 'all') {
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
@@ -113,7 +161,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [orders, searchQuery, statusFilter]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -307,10 +355,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'adsCost'];
+        const numericFields = ['deliveryCost'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-             updatedData[field as 'deliveryCost' | 'adsCost'] = isNaN(parsedValue) ? 0 : parsedValue;
+             updatedData[field as 'deliveryCost'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -575,7 +623,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
         const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, adsCost: 100, deliveryStatus: 'Unapproved' as DeliveryStatus, otherExpenses: 0 };
+        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus, otherExpenses: 0 };
         const derived = calculateDerivedFields(orderData);
         const newOrder: Omit<Order, 'id'> = {
             date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
@@ -623,7 +671,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     const baseData = {
                         items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
                         deliveryCost,
-                        adsCost: 0,
                         deliveryStatus: 'Unapproved' as DeliveryStatus,
                         otherExpenses: 0,
                     };
@@ -759,7 +806,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'adsCost', label: 'Ads Cost', icon: Radio },
+        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
         { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
@@ -790,9 +837,32 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (!order.courier) return 'N/A';
             return `${order.courier} - ${order.trackingId || 'N/A'}`;
         }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'adsCost', 'codCharge', 'profit'].includes(field as string)) {
-            const value = order[field as keyof Order]
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'profit'].includes(field as string)) {
+            const value = order[field as keyof Order] || 0;
             const isNegative = field === 'profit' && Number(value) < 0;
+
+            if (field === 'profit') {
+                 return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className={cn("flex items-center gap-1", isNegative ? "text-destructive" : "")}>
+                                    BDT {Number(value).toLocaleString('en-IN')}
+                                    <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="text-xs">
+                                <p>Sell: {order.sellPrice.toLocaleString()}</p>
+                                <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
+                                <p> - Delivery: {order.deliveryCost.toLocaleString()}</p>
+                                <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
+                                <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                 );
+            }
+
             return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
@@ -818,7 +888,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                          </SelectTrigger>
                          <SelectContent>
                              <SelectItem value="purchasePrice">Purchase Price</SelectItem>
-                             <SelectItem value="adsCost">Ads Cost</SelectItem>
                              <SelectItem value="supplierName">Supplier</SelectItem>
                              <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
                          </SelectContent>
@@ -855,7 +924,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             value={bulkEditValue as string}
                             onChange={(e) => setBulkEditValue(e.target.value)}
                             className="col-span-3"
-                            type={bulkEditField === 'purchasePrice' || bulkEditField === 'adsCost' ? 'number' : 'text'}
+                            type={bulkEditField === 'purchasePrice' ? 'number' : 'text'}
                         />
                     )}
                 </div>
@@ -942,7 +1011,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </Select>
                             </div>
                             <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
-                            <div><Label>Ads Cost</Label><Input type="number" value={currentRowData?.adsCost || 0} onChange={(e) => handleChange('adsCost', e.target.value)} /></div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
@@ -994,7 +1062,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     return (
-        <>
+        <TooltipProvider>
             <Card>
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -1063,7 +1131,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
                              {selectedRows.length > 0 && (
-                                <div className="flex items-center gap-2 flex-wrap justify-end w-full">
+                                <div className="flex flex-wrap items-center gap-2 justify-end w-full">
                                  <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                             <Button variant="outline" size="sm" className="w-full sm:w-auto">
@@ -1152,6 +1220,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onScan={onBarcodeScanned}
             />
             <SummaryReportDialog isOpen={isSummaryOpen} onOpenChange={setIsSummaryOpen} orders={orders} expenses={expenses} />
-        </>
+        </TooltipProvider>
     );
 }

@@ -6,8 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter } from 'lucide-react';
-import type { Expense, CashTransaction, Supplier, SupplierPayment } from '@/types';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter, Calendar as CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
+import type { Expense, CashTransaction, Supplier, SupplierPayment, InventoryItem, AdCampaign } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, query, where, getDocs } from 'firebase/firestore';
@@ -16,6 +16,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Textarea } from '../ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { DateRange } from 'react-day-picker';
+import { Calendar } from '../ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -32,19 +38,34 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       paymentMethod: 'Cash', 
       category: 'General' 
   });
+   const [newAdCampaign, setNewAdCampaign] = useState<{name: string, cost?: number, dateRange: DateRange, selectedProducts: InventoryItem[]}>({
+      name: '',
+      dateRange: { from: new Date(), to: new Date() },
+      selectedProducts: [],
+  });
+
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const { toast } = useToast();
   const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
-  const [filter, setFilter] = useState<'all' | 'manual' | 'supplier'>('all');
+  const [filter, setFilter] = useState<'all' | 'manual' | 'supplier' | 'ad_campaign'>('all');
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const proofImageInputRef = useRef<HTMLInputElement>(null);
+  const [isProductPopoverOpen, setProductPopoverOpen] = useState(false);
+
 
    useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        return () => unsubSuppliers();
+        const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+            setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+        });
+        return () => {
+            unsubSuppliers();
+            unsubInventory();
+        };
     }, []);
 
   const filteredExpenses = useMemo(() => {
@@ -53,10 +74,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       return sortedExpenses;
     }
     if (filter === 'manual') {
-      return sortedExpenses.filter(e => e.category !== 'Supplier Payment');
+      return sortedExpenses.filter(e => e.category !== 'Supplier Payment' && e.category !== 'Advertising Campaign');
     }
     if (filter === 'supplier') {
       return sortedExpenses.filter(e => e.category === 'Supplier Payment');
+    }
+     if (filter === 'ad_campaign') {
+      return sortedExpenses.filter(e => e.category === 'Advertising Campaign');
     }
     return sortedExpenses;
   }, [expenses, filter]);
@@ -66,16 +90,22 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   };
   
   const handleAddExpense = async () => {
-    const amount = Number(newExpense.amount);
-    const category = newExpense.category || 'General';
+    const isAdCampaign = newExpense.category === 'Advertising Campaign';
+    const amount = isAdCampaign ? Number(newAdCampaign.cost) : Number(newExpense.amount);
+    const description = isAdCampaign ? newAdCampaign.name : newExpense.description;
 
-    if (!amount || isNaN(amount) || !newExpense.description?.trim()) {
+    if (!amount || isNaN(amount) || !description?.trim()) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount and description.' });
       return;
     }
     
-    if(category === 'Supplier Payment' && !newExpense.supplierId) {
+    if(newExpense.category === 'Supplier Payment' && !newExpense.supplierId) {
         toast({ variant: 'destructive', title: 'Error', description: 'Please select a supplier for supplier payments.' });
+        return;
+    }
+
+     if (isAdCampaign && (newAdCampaign.selectedProducts.length === 0 || !newAdCampaign.dateRange.from || !newAdCampaign.dateRange.to)) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select products and a date range for the ad campaign.' });
         return;
     }
     
@@ -100,11 +130,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     const expenseData: Omit<Expense, 'id'> = {
       date: new Date().toISOString().split('T')[0],
       amount,
-      description: supplier && category === 'Supplier Payment' ? `Payment to ${supplier.name}` : newExpense.description || '',
+      description: supplier && newExpense.category === 'Supplier Payment' ? `Payment to ${supplier.name}` : description || '',
       user: newExpense.user || MOCK_USER_NAME,
       paymentMethod: newExpense.paymentMethod || 'Cash',
       transactionId: newExpense.transactionId || '',
-      category,
+      category: newExpense.category || 'General',
       reference: newExpense.reference || '',
       notes: newExpense.notes || '',
     };
@@ -114,7 +144,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     
     const newExpenseRecord = { id: expenseRef.id, ...expenseData };
 
-    if (category === 'Supplier Payment' && supplier) {
+    if (newExpense.category === 'Supplier Payment' && supplier) {
         const paymentData: Omit<SupplierPayment, 'id'> = {
             supplierId: supplier.id,
             supplierName: supplier.name,
@@ -142,6 +172,19 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         handleOpenVoucher(newExpenseRecord);
 
+    } else if (isAdCampaign) {
+        const adCampaignData: Omit<AdCampaign, 'id'> = {
+            name: newAdCampaign.name,
+            cost: amount,
+            startDate: newAdCampaign.dateRange.from!.toISOString().split('T')[0],
+            endDate: newAdCampaign.dateRange.to!.toISOString().split('T')[0],
+            productIds: newAdCampaign.selectedProducts.map(p => p.id),
+            productNames: newAdCampaign.selectedProducts.map(p => p.name),
+            expenseId: expenseRef.id,
+        };
+        const campaignRef = doc(collection(db, 'adCampaigns'));
+        batch.set(campaignRef, adCampaignData);
+         setNewAdCampaign({ name: '', dateRange: { from: new Date(), to: new Date() }, selectedProducts: [] });
     } else {
         const cashTransactionData: Omit<CashTransaction, 'id'> = {
           date: expenseData.date,
@@ -185,14 +228,19 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         const paymentDocs = await getDocs(paymentQuery);
         paymentDocs.forEach(doc => batch.delete(doc.ref));
     }
+     if (category === 'Advertising Campaign') {
+        const campaignQuery = query(collection(db, "adCampaigns"), where("expenseId", "==", id));
+        const campaignDocs = await getDocs(campaignQuery);
+        campaignDocs.forEach(doc => batch.delete(doc.ref));
+    }
 
     await batch.commit();
     toast({ variant: 'destructive', title: "Deleted", description: "Expense has been removed." });
   };
 
   const handleEdit = (expense: Expense) => {
-    if (expense.category === 'Supplier Payment') {
-        toast({ variant: 'destructive', title: 'Action Denied', description: 'Supplier payments cannot be edited from here. Please remove and re-add it.' });
+    if (expense.category === 'Supplier Payment' || expense.category === 'Advertising Campaign') {
+        toast({ variant: 'destructive', title: 'Action Denied', description: `${expense.category} cannot be edited. Please remove and re-add it.` });
         return;
     }
     setEditingRowId(expense.id);
@@ -243,6 +291,17 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     if (field === 'user') return <div className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" /> {value}</div>
     return value as string;
   };
+  
+  const handleProductSelection = (product: InventoryItem) => {
+      setNewAdCampaign(prev => {
+          const isSelected = prev.selectedProducts.some(p => p.id === product.id);
+          if (isSelected) {
+              return { ...prev, selectedProducts: prev.selectedProducts.filter(p => p.id !== product.id) };
+          } else {
+              return { ...prev, selectedProducts: [...prev.selectedProducts, product] };
+          }
+      });
+  };
 
   return (
     <>
@@ -253,87 +312,147 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       </CardHeader>
       <CardContent>
         <div className="space-y-4 mb-6 p-4 border rounded-lg">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-             <div className="col-span-1 sm:col-span-2">
-                <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({...newExpense, category: val})}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="General">General Expense</SelectItem>
-                        <SelectItem value="Marketing">Marketing</SelectItem>
-                        <SelectItem value="Utilities">Utilities</SelectItem>
-                        <SelectItem value="Salary">Salary</SelectItem>
-                        <SelectItem value="Transport">Transport</SelectItem>
-                        <SelectItem value="Supplier Payment">Supplier Payment</SelectItem>
-                        <SelectItem value="Other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
-             </div>
-
-            {newExpense.category === 'Supplier Payment' ? (
-                 <div className="col-span-1 sm:col-span-2">
-                    <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val, description: `Payment to ${suppliers.find(s=>s.id === val)?.name}` })} value={newExpense.supplierId}>
-                        <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                        <SelectContent>
-                            {suppliers.map(s => (
-                                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                 </div>
-            ) : (
-                <Input
-                  placeholder="Expense Title / Purpose*"
-                  value={newExpense.description || ''}
-                  onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
-                  className="sm:col-span-2"
-                />
-            )}
-            
-             <Input
-              type="number"
-              placeholder="Amount (BDT)*"
-              value={newExpense.amount || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })}
-            />
-             <Select value={newExpense.paymentMethod} onValueChange={(val: any) => setNewExpense({...newExpense, paymentMethod: val})}>
-                <SelectTrigger><SelectValue/></SelectTrigger>
+             <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({ ...newExpense, category: val, description: '' })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Bank">Bank Transfer</SelectItem>
-                    <SelectItem value="bKash">bKash</SelectItem>
-                    <SelectItem value="Nagad">Nagad</SelectItem>
-                    <SelectItem value="Rocket">Rocket</SelectItem>
-                    <SelectItem value="Upay">Upay</SelectItem>
+                    <SelectItem value="General">General Expense</SelectItem>
+                    <SelectItem value="Advertising Campaign">Advertising Campaign</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="Utilities">Utilities</SelectItem>
+                    <SelectItem value="Salary">Salary</SelectItem>
+                    <SelectItem value="Transport">Transport</SelectItem>
+                    <SelectItem value="Supplier Payment">Supplier Payment</SelectItem>
                     <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
             </Select>
-            <Input
-              placeholder="Transaction ID"
-              value={newExpense.transactionId || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, transactionId: e.target.value })}
-            />
-            <Input
-              placeholder="Spent By"
-              value={newExpense.user || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
-            />
-            
-             <Textarea
-              placeholder="Notes / Description"
-              value={newExpense.notes || ''}
-              onChange={(e) => setNewExpense({ ...newExpense, notes: e.target.value })}
-              className="sm:col-span-2"
-              rows={2}
-            />
-            {newExpense.category === 'Supplier Payment' && (
-                 <div className="sm:col-span-2">
-                     <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
-                        <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
-                    </label>
-                    <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewExpense({...newExpense, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+
+            {newExpense.category === 'Advertising Campaign' ? (
+                <div className="space-y-4">
+                    <Input placeholder="Campaign Name*" value={newAdCampaign.name} onChange={e => setNewAdCampaign({ ...newAdCampaign, name: e.target.value })} />
+                    <Input type="number" placeholder="Total Ad Cost (BDT)*" value={newAdCampaign.cost || ''} onChange={e => setNewAdCampaign({ ...newAdCampaign, cost: Number(e.target.value) })} />
+                    <Popover>
+                        <PopoverTrigger asChild>
+                          <Button id="date" variant={"outline"} className={cn("w-full justify-start text-left font-normal", !newAdCampaign.dateRange && "text-muted-foreground")}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {newAdCampaign.dateRange?.from ? (
+                              newAdCampaign.dateRange.to ? (
+                                <>
+                                  {format(newAdCampaign.dateRange.from, "LLL dd, y")} -{" "}
+                                  {format(newAdCampaign.dateRange.to, "LLL dd, y")}
+                                </>
+                              ) : (
+                                format(newAdCampaign.dateRange.from, "LLL dd, y")
+                              )
+                            ) : (
+                              <span>Pick a date range</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={newAdCampaign.dateRange?.from}
+                            selected={newAdCampaign.dateRange}
+                            onSelect={(range) => setNewAdCampaign({...newAdCampaign, dateRange: range as DateRange})}
+                            numberOfMonths={2}
+                          />
+                        </PopoverContent>
+                    </Popover>
+                    <Popover open={isProductPopoverOpen} onOpenChange={setProductPopoverOpen}>
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" role="combobox" aria-expanded={isProductPopoverOpen} className="w-full justify-between font-normal">
+                                {newAdCampaign.selectedProducts.length > 0 ? `${newAdCampaign.selectedProducts.length} product(s) selected` : "Select products..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                             <Command>
+                                <CommandInput placeholder="Search product..." />
+                                <CommandList>
+                                    <CommandEmpty>No product found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {inventory.map(item => (
+                                            <CommandItem key={item.id} onSelect={() => handleProductSelection(item)}>
+                                                <Check className={cn("mr-2 h-4 w-4", newAdCampaign.selectedProducts.some(p=>p.id === item.id) ? "opacity-100" : "opacity-0")} />
+                                                {item.name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                 </div>
+            ) : (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {newExpense.category === 'Supplier Payment' ? (
+                         <div className="col-span-1 sm:col-span-2">
+                            <Select onValueChange={(val) => setNewExpense({...newExpense, supplierId: val, description: `Payment to ${suppliers.find(s=>s.id === val)?.name}` })} value={newExpense.supplierId}>
+                                <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                <SelectContent>
+                                    {suppliers.map(s => (
+                                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                         </div>
+                    ) : (
+                        <Input
+                          placeholder="Expense Title / Purpose*"
+                          value={newExpense.description || ''}
+                          onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+                          className="sm:col-span-2"
+                        />
+                    )}
+                    
+                     <Input
+                      type="number"
+                      placeholder="Amount (BDT)*"
+                      value={newExpense.amount || ''}
+                      onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })}
+                    />
+                     <Select value={newExpense.paymentMethod} onValueChange={(val: any) => setNewExpense({...newExpense, paymentMethod: val})}>
+                        <SelectTrigger><SelectValue/></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Cash">Cash</SelectItem>
+                            <SelectItem value="Bank">Bank Transfer</SelectItem>
+                            <SelectItem value="bKash">bKash</SelectItem>
+                            <SelectItem value="Nagad">Nagad</SelectItem>
+                            <SelectItem value="Rocket">Rocket</SelectItem>
+                            <SelectItem value="Upay">Upay</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Input
+                      placeholder="Transaction ID"
+                      value={newExpense.transactionId || ''}
+                      onChange={(e) => setNewExpense({ ...newExpense, transactionId: e.target.value })}
+                    />
+                    <Input
+                      placeholder="Spent By"
+                      value={newExpense.user || ''}
+                      onChange={(e) => setNewExpense({ ...newExpense, user: e.target.value })}
+                    />
+                    
+                     <Textarea
+                      placeholder="Notes / Description"
+                      value={newExpense.notes || ''}
+                      onChange={(e) => setNewExpense({ ...newExpense, notes: e.target.value })}
+                      className="sm:col-span-2"
+                      rows={2}
+                    />
+                    {newExpense.category === 'Supplier Payment' && (
+                         <div className="sm:col-span-2">
+                             <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
+                                <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
+                            </label>
+                            <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewExpense({...newExpense, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+                        </div>
+                    )}
+                 </div>
             )}
-          </div>
+
           <Button onClick={handleAddExpense} className="w-full sm:w-auto mt-2">
             <PlusCircle className="mr-2 h-4 w-4" /> Add Record
           </Button>
@@ -341,13 +460,14 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         <div className="flex items-center gap-2 mb-4">
             <Filter className="h-5 w-5 text-muted-foreground" />
             <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-                <SelectTrigger className="w-full sm:w-[200px]">
+                <SelectTrigger className="w-full sm:w-[240px]">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="all">All Expenses</SelectItem>
                     <SelectItem value="manual">Manual Expenses</SelectItem>
                     <SelectItem value="supplier">Supplier Payments</SelectItem>
+                    <SelectItem value="ad_campaign">Advertising Campaigns</SelectItem>
                 </SelectContent>
             </Select>
         </div>
@@ -384,14 +504,14 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEdit(expense)} disabled={expense.category === 'Supplier Payment'}>
+                                <DropdownMenuItem onClick={() => handleEdit(expense)} disabled={expense.category === 'Supplier Payment' || expense.category === 'Advertising Campaign'}>
                                     <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>
                                     <FileText className="mr-2 h-4 w-4" /> Download Voucher
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleDelete(expense.id, expense.category)} className="text-destructive focus:text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                    <Trash2 className="mr-2 h-4-4" /> Delete
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

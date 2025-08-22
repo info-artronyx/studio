@@ -53,7 +53,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
     if (!expense) return null;
     
-    const voucherId = `EXP${parseInt(expense.id.slice(-6), 16).toString().padStart(5, '0')}`;
+    const voucherId = `#EXP${parseInt(expense.id.slice(-6), 16).toString().padStart(5, '0')}`;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -74,7 +74,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
                     <main className="my-6">
                         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
-                           <div className="flex items-center gap-2"><Tag className="h-4 w-4 text-gray-500" /> #{voucherId}</div>
+                           <div className="flex items-center gap-2"><Tag className="h-4 w-4 text-gray-500" /> {voucherId}</div>
                            <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-gray-500" /> {new Date(expense.date).toLocaleDateString('en-CA')}</div>
                            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-gray-500" /> {expense.paymentMethod || 'Cash'}</div>
                            {expense.user && <div className="flex items-center gap-2"><User className="h-4 w-4 text-gray-500" /> {expense.user}</div>}

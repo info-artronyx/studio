@@ -10,7 +10,7 @@ function formatPhoneNumber(phoneNumber: string): string {
 
     // Case 1: Already in international format (e.g., 8801712345678 or +8801712345678)
     if (cleaned.startsWith('880') && cleaned.length > 11) {
-        // Ensure it starts with just '880' for API calls
+        // Ensure it starts with just '880' for API calls, without the leading '+'
         return cleaned.replace(/^\+/, '');
     }
 
@@ -73,15 +73,16 @@ export async function sendWhatsAppMessage(order: Order) {
         const client = twilio(accountSid, authToken);
         
         await client.messages.create({
-          from: `whatsapp:${whatsAppConfig.phoneId}`, // Twilio WhatsApp Number
+          from: `${whatsAppConfig.phoneId}`, // Twilio WhatsApp Number (e.g., whatsapp:+14155238886)
           to: `whatsapp:+${to}`,      // Customer's number, requires `+` prefix for twilio
           body: templateText,
         });
         
         console.log(`WhatsApp message sent to ${to} for order ${order.orderId} via Twilio.`);
-      } catch (error) {
+      } catch (error: any) {
         console.error('Failed to send WhatsApp message via Twilio:', error);
-        throw new Error('Twilio API request failed.');
+        // Re-throw the original error to get more details in the logs
+        throw new Error(`Twilio API request failed: ${error.message}`);
       }
   } else { // Default to WhatsApp Cloud API (for 360dialog, Meta)
       const messagePayload = {

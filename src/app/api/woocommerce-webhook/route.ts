@@ -7,15 +7,16 @@ import { collection, addDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
-async function verifySignature(req: NextRequest, secret: string): Promise<{isValid: boolean; body: string}> {
+async function verifySignature(req: NextRequest, secret: string): Promise<{isValid: boolean; body: any}> {
     const signature = req.headers.get('x-wc-webhook-signature');
-    const body = await req.text();
+    const body = await req.json();
+    const bodyString = JSON.stringify(body);
     
     if (!signature) {
         return { isValid: false, body };
     }
 
-    const hash = crypto.createHmac('sha256', secret).update(body, 'utf8').digest('base64');
+    const hash = crypto.createHmac('sha256', secret).update(bodyString, 'utf8').digest('base64');
     
     return { isValid: hash === signature, body };
 }
@@ -31,14 +32,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
     }
     
-    const { isValid, body } = await verifySignature(req, secret);
+    const { isValid, body: wooCommerceOrder } = await verifySignature(req, secret);
     
     if (!isValid) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
     
-    const wooCommerceOrder = JSON.parse(body);
-
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 
     const newOrder: Omit<Order, 'id'> = {
@@ -79,4 +78,3 @@ export async function POST(req: NextRequest) {
 export async function GET() {
     return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }
-

@@ -114,19 +114,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 return { ...order, distributedAdCost: 0, profit: calculateDerivedFields(order, 0).profit };
             }
 
-            const orderDate = new Date(order.date);
             let totalDistributedAdCost = 0;
 
             adCampaigns.forEach(campaign => {
                 const startDate = new Date(campaign.startDate);
                 const endDate = new Date(campaign.endDate);
 
+                if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
+                    return;
+                }
+
                 const orderHasCampaignProduct = order.items.some(item => {
                     const inventoryItem = inventory.find(inv => inv.name === item.name);
                     return inventoryItem && campaign.productIds.includes(inventoryItem.id);
                 });
 
-                if (orderHasCampaignProduct && orderDate >= startDate && orderDate <= endDate) {
+                if (orderHasCampaignProduct) {
                     const campaignOrders = orders.filter(o => {
                         if (o.deliveryStatus !== 'Delivered') return false;
                         const oDate = new Date(o.date);

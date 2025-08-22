@@ -53,12 +53,11 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
     if (!expense) return null;
     
-    const isSupplierPayment = expense.category === 'Supplier Payment';
     const voucherId = `EXP${parseInt(expense.id.slice(-6), 16).toString().padStart(5, '0')}`;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-xl font-body p-0 border-0">
+            <DialogContent className="max-w-lg font-body p-0 border-0">
                 <DialogHeader className="sr-only">
                     <DialogTitle>Expense Voucher for {expense.description}</DialogTitle>
                     <DialogDescription>A printable voucher detailing an expense of {expense.amount}.</DialogDescription>
@@ -69,7 +68,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                         </div>
                         <div className="text-right">
-                            <h1 className="text-xl font-bold text-gray-800 uppercase tracking-wider">{isSupplierPayment ? "Payment Voucher" : "Expense Voucher"}</h1>
+                            <h1 className="text-xl font-bold text-gray-800 uppercase tracking-wider">{expense.category === 'Supplier Payment' ? "Payment Voucher" : "Expense Voucher"}</h1>
                         </div>
                     </header>
 
@@ -84,7 +83,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                          <div className="space-y-3 text-sm mb-8">
                             <h3 className="font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h3>
                             <div className="flex justify-between py-2 border-b">
-                                <span className="font-medium text-gray-600">{isSupplierPayment ? "Payment to" : "Expense Title"}:</span>
+                                <span className="font-medium text-gray-600">{expense.category === 'Supplier Payment' ? "Payment to" : "Expense Title"}:</span>
                                 <span>{expense.description}</span>
                             </div>
                              {expense.notes && <div className="flex justify-between py-2 border-b"><span className="font-medium text-gray-600">Notes:</span> <span>{expense.notes}</span></div>}

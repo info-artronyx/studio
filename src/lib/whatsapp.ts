@@ -5,21 +5,24 @@ import type { Order } from '@/types';
 import { getIntegration } from './integrations';
 
 function formatPhoneNumber(phoneNumber: string): string {
-    let cleaned = phoneNumber.replace(/\D/g, ''); // Remove all non-digit characters
+    // Remove all non-digit characters
+    let cleaned = phoneNumber.replace(/\D/g, '');
 
-    // Case 1: Already in international format (e.g., 8801712345678)
-    if (cleaned.startsWith('880')) {
-        // It might be with or without a leading +. The final format needs just one.
-        return `+${cleaned}`;
+    // Case 1: Already in international format (e.g., 8801712345678 or +8801712345678)
+    if (cleaned.startsWith('880') && cleaned.length > 11) {
+        // Ensure it starts with a single '+', not '++' or just '880'
+        return `+${cleaned.replace(/^\+/, '')}`;
     }
 
     // Case 2: Standard local format (e.g., 01712345678) -> 11 digits
     if (cleaned.length === 11 && cleaned.startsWith('0')) {
+        // Replace leading 0 with +88
         return `+88${cleaned}`;
     }
     
     // Case 3: Local format without leading 0 (e.g., 1712345678) -> 10 digits
     if (cleaned.length === 10) {
+        // Prepend +880
         return `+880${cleaned}`;
     }
     
@@ -66,7 +69,7 @@ export async function sendWhatsAppMessage(order: Order) {
 
   // --- Placeholder for actual API call ---
   console.log('--- SIMULATING WHATSAPP MESSAGE ---');
-  console.log(`To: ${to}`);
+  console.log(`To: whatsapp:${to}`);
   console.log(`From (Twilio Number): whatsapp:${phoneId}`);
   console.log(`Message Body:\n${template}`);
   console.log('------------------------------------');

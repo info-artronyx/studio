@@ -989,6 +989,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ title: "Courier Info Saved", description: "The courier information has been saved." });
     };
 
+    const handleSendWhatsApp = async (order: Order) => {
+        toast({ title: 'Sending Message...', description: `Sending status update to ${order.customerName}.` });
+        try {
+            await sendWhatsAppMessage(order);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+            toast({ title: 'WhatsApp Sent', description: `Message sent successfully.` });
+        } catch (error) {
+            console.error("WhatsApp Error:", error);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+            toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
+        }
+    };
+
     const renderBulkEditModal = () => (
          <AlertDialogContent>
             <AlertDialogHeader>
@@ -1361,7 +1374,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}>Add Courier Info</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                    <DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />

@@ -126,7 +126,8 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
-    }, [toast]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
 
     const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
@@ -264,15 +265,15 @@ export default function IntegrationsPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="pathao-key">API Key</Label>
-                                            <Input id="pathao-key" type="password" placeholder="Enter Pathao API Key" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
+                                            <Label htmlFor="pathao-key">API Key (Auth Token)</Label>
+                                            <Input id="pathao-key" type="password" placeholder="Enter Pathao Bearer Token" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="pathao-shopid">Shop ID</Label>
                                             <Input id="pathao-shopid" placeholder="Enter Pathao Shop ID" value={integrations.pathao.shopId} onChange={(e) => handleInputChange('pathao', 'shopId', e.target.value)} />
                                         </div>
                                          <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="pathao-webhook">Tracking Webhook URL</Label>
+                                            <Label htmlFor="pathao-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="pathao-webhook" value={integrations.pathao.webhookUrl} readOnly className="bg-muted" />
                                                 <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.pathao.webhookUrl, 'Pathao')}>Copy</Button>
@@ -295,8 +296,8 @@ export default function IntegrationsPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="steadfast-clientid">API Key</Label>
-                                            <Input id="steadfast-clientid" type="password" placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
+                                            <Label htmlFor="steadfast-api-key">API Key</Label>
+                                            <Input id="steadfast-api-key" type="password" placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="steadfast-secret">Secret Key</Label>

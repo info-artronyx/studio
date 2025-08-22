@@ -17,6 +17,7 @@ import { BarChart, LineChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
+import InventorySection from '@/components/dashboard/inventory-section';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -136,8 +137,8 @@ export default function DashboardPage() {
                                     </defs>
                                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
+                                    <YAxis tickFormatter={(val) => `BDT ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} />
                                     <Legend />
                                     <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorSales)" name="Sales" />
                                     <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorExpenses)" name="Expenses" />
@@ -161,8 +162,8 @@ export default function DashboardPage() {
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" />
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
+                                    <YAxis tickFormatter={(val) => `BDT ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} />
                                     <Legend />
                                     <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-1))" fill="url(#colorProfit)" name="Profit" />
                                 </AreaChart>

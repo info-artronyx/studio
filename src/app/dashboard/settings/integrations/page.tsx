@@ -30,7 +30,7 @@ export default function IntegrationsPage() {
         },
         pathao: {
             enabled: false,
-            apiKey: '',
+            apiKey: '', // This will be the Auth Token (Bearer)
             shopId: '',
             webhookUrl: ''
         },
@@ -223,7 +223,7 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                          <div className="space-y-2">
-                                            <Label htmlFor="wc-product-webhook">Product Webhook URL</Label>
+                                            <Label htmlFor="wc-product-webhook">Product Sync Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="wc-product-webhook" value={integrations.woocommerce.webhookProductUrl} readOnly className="bg-muted" />
                                                 <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'WooCommerce Product Webhook')}>Copy</Button>

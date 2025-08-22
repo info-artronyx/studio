@@ -9,16 +9,26 @@ import { getIntegration } from '@/lib/integrations';
 
 async function verifySignature(req: NextRequest, secret: string): Promise<{isValid: boolean; body: any}> {
     const signature = req.headers.get('x-wc-webhook-signature');
-    const body = await req.json();
-    const bodyString = JSON.stringify(body);
+    // IMPORTANT: We need the raw body for signature verification, not the parsed JSON
+    const bodyBuffer = await req.text();
     
     if (!signature) {
-        return { isValid: false, body };
+        console.warn('Webhook received without a signature.');
+        return { isValid: false, body: JSON.parse(bodyBuffer) };
     }
 
-    const hash = crypto.createHmac('sha256', secret).update(bodyString, 'utf8').digest('base64');
-    
-    return { isValid: hash === signature, body };
+    try {
+        const hash = crypto.createHmac('sha256', secret).update(bodyBuffer, 'utf8').digest('base64');
+        const isValid = hash === signature;
+        if (!isValid) {
+            console.warn('Invalid webhook signature received.');
+        }
+        return { isValid, body: JSON.parse(bodyBuffer) };
+
+    } catch (error) {
+        console.error('Error during signature verification:', error);
+        return { isValid: false, body: JSON.parse(bodyBuffer) };
+    }
 }
 
 export async function POST(req: NextRequest) {
@@ -48,8 +58,8 @@ export async function POST(req: NextRequest) {
         name: productData.name,
         sku: productData.sku,
         barcode: productData.sku, // Default barcode to SKU, can be updated manually
-        quantity: productData.stock_quantity || 0,
-        purchasePrice: parseFloat(productData.regular_price) || 0, // Assuming purchase price is not in WC
+        quantity: productData.stock_quantity ?? 0,
+        purchasePrice: parseFloat(productData.regular_price) || 0, // Assuming regular_price is purchase price
         sellPrice: parseFloat(productData.price) || 0,
         imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
         websiteUrl: productData.permalink,

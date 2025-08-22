@@ -1254,7 +1254,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 />
                             </div>
                             <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
-                                <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>Filter by Status</p>
+                                    </TooltipContent>
+                                </Tooltip>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
@@ -1329,9 +1336,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                     </div>
-                    <div className="overflow-x-auto">
+                    <div className="relative max-h-[65vh] overflow-auto">
                         <Table className="min-w-max">
-                            <TableHeader>
+                            <TableHeader className="sticky top-0 z-10 bg-card">
                                 <TableRow>
                                     <TableHead padding="checkbox">
                                         <Checkbox
@@ -1341,10 +1348,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         />
                                     </TableHead>
                                     {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth }}>
-                                        <div className="flex items-center gap-2">
-                                            {h.icon && <h.icon className="h-4 w-4" />}
-                                            {h.label}
-                                        </div>
+                                        <Tooltip>
+                                            <TooltipTrigger className="flex items-center gap-2">
+                                                {h.icon && <h.icon className="h-4 w-4" />}
+                                                {h.label}
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>{h.label}</p>
+                                            </TooltipContent>
+                                        </Tooltip>
                                     </TableHead>)}
                                     <TableHead><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
@@ -1362,7 +1374,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {tableHeaders.map(h => <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>{renderCell(order, h.key as any)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />

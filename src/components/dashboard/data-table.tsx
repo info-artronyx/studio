@@ -26,10 +26,14 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Separator } from '../ui/separator';
-import SummaryReportDialog from './summary-report-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 import CourierEntryDialog from './courier-entry-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { DateRange } from 'react-day-picker';
+import { format, subDays } from 'date-fns';
+import { AppCalendar } from '../ui/app-calendar';
 
 
 const RETURN_CHARGE = 20;
@@ -80,11 +84,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
-    const [isSummaryOpen, setIsSummaryOpen] = useState(false);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
+    const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
+    const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -738,17 +743,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         reader.readAsArrayBuffer(file);
     };
 
+    const getFilteredOrdersForExport = () => {
+        if (!exportDateRange?.from || !exportDateRange?.to) {
+            return orders;
+        }
+        return orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= (exportDateRange.from as Date) && orderDate <= (exportDateRange.to as Date);
+        });
+    };
+
     const handleExportExcel = () => {
-        const worksheet = XLSX.utils.json_to_sheet(orders);
+        const ordersToExport = getFilteredOrdersForExport();
+        const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, 'orders.xlsx');
+        XLSX.writeFile(workbook, `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
+        setIsExportPopoverOpen(false);
     };
 
     const handleExportPdf = () => {
+        const ordersToExport = getFilteredOrdersForExport();
         const doc = new jsPDF();
         const pdfHeaders = ['Order ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
-        const body = orders.map(order => [
+        const body = ordersToExport.map(order => [
             order.orderId,
             order.items.map(item => item.name).join(', '),
             `BDT ${order.purchasePrice.toLocaleString()}`,
@@ -760,7 +778,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             head: [pdfHeaders],
             body: body,
         });
-        doc.save('orders_summary.pdf');
+        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
+        setIsExportPopoverOpen(false);
     };
 
     const onBarcodeScanned = async (barcode: string) => {
@@ -1205,33 +1224,37 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <Card>
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div>
-                            <CardTitle>Unified Dashboard</CardTitle>
-                            <CardDescription>Manage all your sales and customer data in one place.</CardDescription>
-                        </div>
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <Button onClick={() => setIsSummaryOpen(true)} variant="outline" className="whitespace-nowrap w-full">
-                                <BarChartBig className="mr-2 h-4 w-4" /> Summarized Data
-                            </Button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
+                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                                <PopoverTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
                                         Actions <ChevronDown className="ml-2 h-4 w-4" />
                                     </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
-                                        <Upload className="mr-2 h-4 w-4" /> Import from Excel
-                                    </DropdownMenuItem>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                    <div className="p-4 space-y-2">
+                                         <h4 className="font-medium leading-none">Export Options</h4>
+                                         <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
+                                        <AppCalendar
+                                            mode="range"
+                                            selected={exportDateRange}
+                                            onSelect={setExportDateRange}
+                                        />
+                                        <div className="flex gap-2 pt-2">
+                                            <Button onClick={handleExportExcel} size="sm" className="w-full">
+                                                <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
+                                            </Button>
+                                            <Button onClick={handleExportPdf} size="sm" className="w-full">
+                                                 <Download className="mr-2 h-4 w-4"/> Export PDF
+                                            </Button>
+                                        </div>
+                                    </div>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem onSelect={handleExportExcel}>
-                                        <FileSpreadsheet className="mr-2 h-4 w-4"/> Export to Excel
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={handleExportPdf}>
-                                        <Download className="mr-2 h-4 w-4"/> Export to PDF
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                                     <Button variant="ghost" className="w-full justify-start" onClick={() => fileInputRef.current?.click()}>
+                                        <Upload className="mr-2 h-4 w-4" /> Import from Excel
+                                    </Button>
+                                </PopoverContent>
+                            </Popover>
                         </div>
                     </div>
                 </CardHeader>
@@ -1413,7 +1436,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />
-            <SummaryReportDialog isOpen={isSummaryOpen} onOpenChange={setIsSummaryOpen} orders={orders} expenses={expenses} />
             <CourierEntryDialog
                 isOpen={isManualCourierDialogOpen}
                 onOpenChange={setIsManualCourierDialogOpen}

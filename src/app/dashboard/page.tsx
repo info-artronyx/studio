@@ -16,7 +16,7 @@ import MonthlySummary from '@/components/dashboard/monthly-summary';
 import TaskManager from '@/components/dashboard/task-manager';
 import { BarChart, LineChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line } from 'recharts';
+import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 // This would come from your authentication context in a real app
@@ -116,7 +116,7 @@ export default function DashboardPage() {
         
         <div className="grid grid-cols-1 gap-4">
             <div className="space-y-4">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div className="hidden md:grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Sales vs Expenses</CardTitle>
@@ -124,15 +124,25 @@ export default function DashboardPage() {
                         </CardHeader>
                         <CardContent>
                              <ChartContainer config={{}} className="w-full h-[250px]">
-                                <RechartsBarChart data={chartData}>
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} />
-                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} />
+                                <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
+                                    <defs>
+                                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
+                                        </linearGradient>
+                                        <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                                    <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
+                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
                                     <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
                                     <Legend />
-                                    <Bar dataKey="sales" fill="hsl(var(--chart-1))" name="Sales" radius={[4, 4, 0, 0]} />
-                                    <Bar dataKey="expenses" fill="hsl(var(--chart-2))" name="Expenses" radius={[4, 4, 0, 0]} />
-                                </RechartsBarChart>
+                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorSales)" name="Sales" />
+                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorExpenses)" name="Expenses" />
+                                </AreaChart>
                             </ChartContainer>
                         </CardContent>
                     </Card>
@@ -143,14 +153,20 @@ export default function DashboardPage() {
                         </CardHeader>
                         <CardContent>
                              <ChartContainer config={{}} className="w-full h-[250px]">
-                                <RechartsLineChart data={chartData}>
+                                <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
+                                    <defs>
+                                        <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1}/>
+                                        </linearGradient>
+                                    </defs>
                                     <CartesianGrid strokeDasharray="3 3" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} />
-                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} />
+                                    <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
+                                    <YAxis tickFormatter={(val) => `${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                                     <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
                                     <Legend />
-                                    <Line type="monotone" dataKey="profit" stroke="hsl(var(--chart-1))" strokeWidth={2} name="Profit" />
-                                </RechartsLineChart>
+                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-1))" fill="url(#colorProfit)" name="Profit" />
+                                </AreaChart>
                             </ChartContainer>
                         </CardContent>
                     </Card>

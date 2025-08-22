@@ -7,8 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent, Download } from 'lucide-react';
-import type { Order, Expense, Supplier } from '@/types';
+import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent, Download, UserCheck, PackageCheck } from 'lucide-react';
+import type { Order, Expense, Supplier, InventoryItem } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -22,6 +22,7 @@ export default function ProfitTrackerPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [dateRange, setDateRange] = useState<{from: Date | undefined, to: Date | undefined}>({
         from: subDays(new Date(), 30),
         to: new Date(),
@@ -42,6 +43,9 @@ export default function ProfitTrackerPage() {
             }),
             onSnapshot(collection(db, 'suppliers'), (snapshot) => {
                 setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+            }),
+            onSnapshot(collection(db, 'inventory'), (snapshot) => {
+                setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
             })
         ];
         
@@ -64,12 +68,20 @@ export default function ProfitTrackerPage() {
     }, [orders, expenses, dateRange]);
 
     const summary = useMemo(() => {
-        const totalSales = filteredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered');
+        const walkInOrders = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer');
+        
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const onlineDeliveredSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const walkInSales = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+
         const totalProfitFromOrders = filteredOrders.reduce((sum, order) => sum + order.profit, 0);
         const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const netProfit = totalProfitFromOrders - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
+        const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+
         const profitBySource: { [key: string]: number } = {};
         filteredOrders.forEach(order => {
             const source = order.supplierName || 'Store Stock';
@@ -85,10 +97,13 @@ export default function ProfitTrackerPage() {
             totalExpenses,
             netProfit,
             netProfitMargin,
+            onlineDeliveredSales,
+            walkInSales,
+            inventoryValuation,
             profitBySource: Object.entries(profitBySource).map(([name, profit]) => ({ name, profit })).sort((a,b) => b.profit - a.profit),
             topProfitableOrders,
         }
-    }, [filteredOrders, filteredExpenses]);
+    }, [filteredOrders, filteredExpenses, inventory]);
 
     const dailyChartData = useMemo(() => {
         if (!dateRange.from || !dateRange.to) return [];
@@ -366,7 +381,7 @@ export default function ProfitTrackerPage() {
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
@@ -378,29 +393,38 @@ export default function ProfitTrackerPage() {
                 </Card>
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Online Delivered</CardTitle>
+                        <PackageCheck className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">BDT {summary.onlineDeliveredSales.toLocaleString()}</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Walk-in Sales</CardTitle>
+                        <UserCheck className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">BDT {summary.walkInSales.toLocaleString()}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Inventory Valuation</CardTitle>
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">BDT {summary.inventoryValuation.toLocaleString()}</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">BDT {summary.netProfit.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-                        <TrendingDown className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">BDT {summary.totalExpenses.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Net Profit Margin</CardTitle>
-                        <Percent className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{summary.netProfitMargin.toFixed(2)}%</div>
                     </CardContent>
                 </Card>
             </div>
@@ -412,23 +436,27 @@ export default function ProfitTrackerPage() {
                 </CardHeader>
                 <CardContent>
                      <ChartContainer config={{
-                        sales: {
-                            label: "Sales",
-                            color: "hsl(var(--chart-1))",
-                        },
-                        profit: {
-                            label: "Profit",
-                            color: "hsl(var(--chart-2))",
-                        },
+                        sales: { label: "Sales", color: "hsl(var(--chart-1))" },
+                        profit: { label: "Profit", color: "hsl(var(--chart-2))" },
                      }} className="w-full h-[300px]">
-                        <AreaChart data={dailyChartData}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} />
-                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} />
-                            <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} />
+                        <AreaChart data={dailyChartData} margin={{ left: -20, right: 10, top: 10 }}>
+                            <defs>
+                                <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                    <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
+                                </linearGradient>
+                                <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                                    <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} axisLine={false} tickLine={false} />
+                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                            <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--foreground))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                             <Legend />
-                            <Area type="monotone" dataKey="sales" fill="var(--color-sales)" stroke="var(--color-sales)" fillOpacity={0.4} />
-                            <Area type="monotone" dataKey="profit" fill="var(--color-profit)" stroke="var(--color-profit)" fillOpacity={0.4} />
+                            <Area type="monotone" dataKey="sales" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+                            <Area type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" />
                         </AreaChart>
                      </ChartContainer>
                 </CardContent>

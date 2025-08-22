@@ -50,12 +50,11 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         const walkInOrders = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer');
         const pendingOrders = filteredOrders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
 
-        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const walkInRevenue = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-        const totalDeliveryCosts = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
-        const totalCodCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
+        
         const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
 
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -66,8 +65,6 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         return {
             totalSales,
             totalExpenses,
-            totalDeliveryCosts,
-            totalCodCharges,
             netProfit,
             potentialProfit,
             inventoryValuation,
@@ -98,14 +95,12 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </SelectContent>
                 </Select>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} />
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} />
                 <StatCard title="Walk-in Sales" value={summary.walkInRevenue} icon={UserCheck} />
                 <StatCard title="Delivered Revenue" value={summary.deliveredRevenue} icon={PackageCheck} />
-                <StatCard title="Delivery & COD" value={summary.totalDeliveryCosts + summary.totalCodCharges} icon={TrendingDown} />
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit />
-                <StatCard title="Inventory Valuation" value={summary.inventoryValuation} icon={Package} />
                 <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit />
             </CardContent>
         </Card>

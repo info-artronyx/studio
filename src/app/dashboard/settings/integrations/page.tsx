@@ -45,6 +45,8 @@ export default function IntegrationsPage() {
             enabled: false,
             vendor: '360dialog',
             apiKey: '',
+            accountSid: '',
+            authToken: '',
             phoneId: '',
         },
         sms: {
@@ -340,25 +342,44 @@ export default function IntegrationsPage() {
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
+                                        <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="wa-vendor">Vendor</Label>
                                             <Select value={integrations.whatsapp.vendor} onValueChange={(value) => handleInputChange('whatsapp', 'vendor', value)}>
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                                <SelectTrigger id="wa-vendor"><SelectValue /></SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="360dialog">360dialog</SelectItem>
                                                     <SelectItem value="twilio">Twilio</SelectItem>
-                                                    <SelectItem value="meta">Meta</SelectItem>
+                                                    <SelectItem value="meta">Meta (Official)</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                         </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="wa-key">API Key</Label>
-                                            <Input id="wa-key" type="password" placeholder="Enter WhatsApp API Key" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="wa-phoneid">Phone Number ID</Label>
-                                            <Input id="wa-phoneid" placeholder="Enter Phone Number ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
-                                        </div>
+                                        {integrations.whatsapp.vendor === 'twilio' ? (
+                                            <>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wa-accountSid">Account SID</Label>
+                                                    <Input id="wa-accountSid" type="password" placeholder="Enter Twilio Account SID" value={integrations.whatsapp.accountSid} onChange={(e) => handleInputChange('whatsapp', 'accountSid', e.target.value)} />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wa-authToken">Auth Token</Label>
+                                                    <Input id="wa-authToken" type="password" placeholder="Enter Twilio Auth Token" value={integrations.whatsapp.authToken} onChange={(e) => handleInputChange('whatsapp', 'authToken', e.target.value)} />
+                                                </div>
+                                                 <div className="space-y-2 md:col-span-2">
+                                                    <Label htmlFor="wa-phoneid">Twilio Phone Number</Label>
+                                                    <Input id="wa-phoneid" placeholder="e.g., whatsapp:+14155238886" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wa-key">API Key</Label>
+                                                    <Input id="wa-key" type="password" placeholder="Enter WhatsApp API Key" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wa-phoneid">Phone Number ID</Label>
+                                                    <Input id="wa-phoneid" placeholder="Enter Phone Number ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                     <Button onClick={() => handleSave('whatsapp')} disabled={loading['whatsapp']}>
                                       {loading['whatsapp'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

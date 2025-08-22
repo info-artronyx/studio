@@ -1,4 +1,5 @@
 
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -161,4 +162,10 @@ export type PartnerWithdrawal = {
     date: string;
     amount: number;
     notes?: string;
+};
+
+export type CourierInfo = {
+    orderId: string;
+    courier: Courier;
+    trackingId: string;
 };

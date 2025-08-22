@@ -16,7 +16,7 @@ import { getIntegration, saveIntegration } from '@/lib/integrations';
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
-    const [loading, setLoading] = useState<{[key: string]: boolean}>({woocommerce: true});
+    const [loading, setLoading] = useState<{[key: string]: boolean}>({});
 
     const [integrations, setIntegrations] = useState({
         woocommerce: {
@@ -83,54 +83,48 @@ export default function IntegrationsPage() {
         }
     });
 
+    const integrationKeys = Object.keys(integrations);
+
     useEffect(() => {
         const loadIntegrations = async () => {
-             setLoading(prev => ({ ...prev, woocommerce: true }));
-             try {
-                const wooData = await getIntegration('woocommerce');
-                 if (wooData) {
-                    setIntegrations(prev => ({
-                        ...prev,
-                        woocommerce: { ...prev.woocommerce, ...wooData }
-                    }));
+            const initialLoadingState = integrationKeys.reduce((acc, key) => ({...acc, [key]: true }), {});
+            setLoading(initialLoadingState);
+
+            try {
+                const newIntegrationsState = { ...integrations };
+                for (const key of integrationKeys) {
+                    const data = await getIntegration(key);
+                    if (data) {
+                        newIntegrationsState[key as keyof typeof integrations] = { 
+                            ...newIntegrationsState[key as keyof typeof integrations],
+                            ...data 
+                        };
+                    }
                 }
-             } catch (error) {
-                 console.error("Failed to load woocommerce settings", error);
-                 toast({ variant: 'destructive', title: 'Error', description: 'Could not load WooCommerce settings.' });
-             } finally {
-                setLoading(prev => ({ ...prev, woocommerce: false }));
-             }
+
+                if (typeof window !== 'undefined') {
+                    const origin = window.location.origin;
+                    newIntegrationsState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
+                    newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
+                    newIntegrationsState.pathao.webhookUrl = `${origin}/api/webhooks/pathao/tracking`;
+                    newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
+                    newIntegrationsState.sslcommerz.webhookUrl = `${origin}/api/webhooks/sslcommerz`;
+                    newIntegrationsState.bkash.callbackUrl = `${origin}/api/webhooks/bkash`;
+                }
+
+                setIntegrations(newIntegrationsState);
+
+            } catch (error) {
+                console.error("Failed to load integration settings", error);
+                toast({ variant: 'destructive', title: 'Error', description: 'Could not load integration settings.' });
+            } finally {
+                const finalLoadingState = integrationKeys.reduce((acc, key) => ({...acc, [key]: false }), {});
+                setLoading(finalLoadingState);
+            }
         };
 
-        if (typeof window !== 'undefined') {
-            const origin = window.location.origin;
-            setIntegrations(prev => ({
-                ...prev,
-                woocommerce: {
-                    ...prev.woocommerce,
-                    webhookUrl: `${origin}/api/woocommerce-webhook`,
-                    webhookProductUrl: `${origin}/api/woocommerce-products`
-                },
-                pathao: {
-                    ...prev.pathao,
-                    webhookUrl: `${origin}/api/webhooks/pathao/tracking`
-                },
-                steadfast: {
-                    ...prev.steadfast,
-                    webhookUrl: `${origin}/api/webhooks/steadfast/tracking`
-                },
-                sslcommerz: {
-                    ...prev.sslcommerz,
-                    webhookUrl: `${origin}/api/webhooks/sslcommerz`
-                },
-                 bkash: {
-                    ...prev.bkash,
-                    callbackUrl: `${origin}/api/webhooks/bkash`
-                }
-            }));
-        }
-
         loadIntegrations();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toast]);
 
 
@@ -284,7 +278,10 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('pathao')}><Save className="mr-2 h-4 w-4" /> Save Pathao</Button>
+                                    <Button onClick={() => handleSave('pathao')} disabled={loading['pathao']}>
+                                      {loading['pathao'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                      Save Pathao
+                                    </Button>
                                 </div>
                                 {/* Steadfast */}
                                 <div className="space-y-4 p-4 border rounded-lg">
@@ -312,7 +309,10 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('steadfast')}><Save className="mr-2 h-4 w-4" /> Save Steadfast</Button>
+                                     <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>
+                                        {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Steadfast
+                                    </Button>
                                 </div>
                             </AccordionContent>
                         </AccordionItem>
@@ -360,7 +360,10 @@ export default function IntegrationsPage() {
                                             <Input id="wa-phoneid" placeholder="Enter Phone Number ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('whatsapp')}><Save className="mr-2 h-4 w-4" /> Save WhatsApp</Button>
+                                    <Button onClick={() => handleSave('whatsapp')} disabled={loading['whatsapp']}>
+                                      {loading['whatsapp'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                      Save WhatsApp
+                                    </Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -394,7 +397,10 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="sms-order-updates">Enable Order Updates</Label>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('sms')}><Save className="mr-2 h-4 w-4" /> Save SMS</Button>
+                                    <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>
+                                        {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save SMS
+                                    </Button>
                                 </div>
                                  <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -428,7 +434,10 @@ export default function IntegrationsPage() {
                                         <Switch id="email-invoice" checked={integrations.email.enableInvoice} onCheckedChange={(checked) => handleInputChange('email', 'enableInvoice', checked)} />
                                         <Label htmlFor="email-invoice">Send Invoice Email on 'Delivered' status</Label>
                                     </div>
-                                    <Button onClick={() => handleSave('email')}><Save className="mr-2 h-4 w-4" /> Save Email</Button>
+                                    <Button onClick={() => handleSave('email')} disabled={loading['email']}>
+                                        {loading['email'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Email
+                                    </Button>
                                 </div>
                              </AccordionContent>
                         </AccordionItem>
@@ -476,7 +485,10 @@ export default function IntegrationsPage() {
                                         <Switch id="ssl-sandbox" checked={integrations.sslcommerz.sandbox} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'sandbox', checked)} />
                                         <Label htmlFor="ssl-sandbox">Enable Sandbox/Test Mode</Label>
                                     </div>
-                                    <Button onClick={() => handleSave('sslcommerz')}><Save className="mr-2 h-4 w-4" /> Save SSLCommerz</Button>
+                                    <Button onClick={() => handleSave('sslcommerz')} disabled={loading['sslcommerz']}>
+                                        {loading['sslcommerz'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save SSLCommerz
+                                    </Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -503,7 +515,10 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('bkash')}><Save className="mr-2 h-4 w-4" /> Save bKash/Nagad</Button>
+                                    <Button onClick={() => handleSave('bkash')} disabled={loading['bkash']}>
+                                        {loading['bkash'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save bKash/Nagad
+                                    </Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
@@ -535,7 +550,10 @@ export default function IntegrationsPage() {
                                             </Select>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('stripe')}><Save className="mr-2 h-4 w-4" /> Save Stripe/PayPal</Button>
+                                    <Button onClick={() => handleSave('stripe')} disabled={loading['stripe']}>
+                                        {loading['stripe'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Stripe/PayPal
+                                    </Button>
                                 </div>
                              </AccordionContent>
                         </AccordionItem>

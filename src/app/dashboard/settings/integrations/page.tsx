@@ -38,7 +38,8 @@ export default function IntegrationsPage() {
             enabled: false,
             apiKey: '',
             secretKey: '',
-            webhookUrl: ''
+            webhookUrl: '',
+            webhookAuthToken: ''
         },
         whatsapp: {
             enabled: false,
@@ -301,12 +302,16 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="steadfast-secret-key">Secret Key</Label>
                                             <Input id="steadfast-secret-key" type="password" placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
                                         </div>
-                                         <div className="space-y-2 md:col-span-2">
+                                         <div className="space-y-2">
                                             <Label htmlFor="steadfast-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="steadfast-webhook" value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" />
                                                 <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast')}>Copy</Button>
                                             </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="steadfast-webhook-token">Webhook Auth Token</Label>
+                                            <Input id="steadfast-webhook-token" type="password" placeholder="Enter Webhook Auth Token" value={integrations.steadfast.webhookAuthToken} onChange={(e) => handleInputChange('steadfast', 'webhookAuthToken', e.target.value)} />
                                         </div>
                                     </div>
                                      <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>

@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import crypto from 'crypto';
@@ -18,6 +18,7 @@ import crypto from 'crypto';
 export default function IntegrationsPage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState<{[key: string]: boolean}>({});
+    const [showSecrets, setShowSecrets] = useState<{[key: string]: boolean}>({});
 
     const [integrations, setIntegrations] = useState({
         woocommerce: {
@@ -31,7 +32,7 @@ export default function IntegrationsPage() {
         },
         pathao: {
             enabled: false,
-            apiKey: '', // This will be the Auth Token (Bearer)
+            apiKey: '', 
             shopId: '',
             webhookUrl: ''
         },
@@ -127,7 +128,7 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
-    }, []);
+    }, [toast]);
 
 
     const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
@@ -138,6 +139,10 @@ export default function IntegrationsPage() {
                 [field]: value
             }
         }));
+    };
+    
+    const toggleSecretVisibility = (key: string) => {
+        setShowSecrets(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
 
@@ -161,13 +166,13 @@ export default function IntegrationsPage() {
         navigator.clipboard.writeText(text);
         toast({
             title: "Copied!",
-            description: `${service} webhook URL has been copied to your clipboard.`,
+            description: `${service} has been copied to your clipboard.`,
         });
     }
 
-    const generateRandomToken = () => {
+    const generateRandomToken = (service: keyof typeof integrations, field: string) => {
         const token = crypto.randomBytes(24).toString('hex');
-        handleInputChange('steadfast', 'webhookAuthToken', token);
+        handleInputChange(service, field, token);
         toast({ title: "Token Generated", description: "A secure token has been generated. Remember to save your settings." });
     };
 
@@ -213,28 +218,37 @@ export default function IntegrationsPage() {
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="wc-key">API Key (Consumer Key)</Label>
-                                            <Input id="wc-key" type="password" placeholder="Enter WooCommerce API Key" value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="wc-key" type={showSecrets['wc-key'] ? 'text' : 'password'} placeholder="Enter WooCommerce API Key" value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wc-key')}>{showSecrets['wc-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="wc-secret">API Secret (Consumer Secret)</Label>
-                                            <Input id="wc-secret" type="password" placeholder="Enter WooCommerce API Secret" value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="wc-secret" type={showSecrets['wc-secret'] ? 'text' : 'password'} placeholder="Enter WooCommerce API Secret" value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} />
+                                                 <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wc-secret')}>{showSecrets['wc-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="wc-webhook-secret">Webhook Secret</Label>
-                                            <Input id="wc-webhook-secret" type="password" placeholder="Enter a strong secret key" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
+                                             <div className="flex items-center gap-2">
+                                                <Input id="wc-webhook-secret" type={showSecrets['wc-webhook-secret'] ? 'text' : 'password'} placeholder="Generate a strong secret" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => generateRandomToken('woocommerce', 'webhookSecret')} title="Generate new secret"><RefreshCw className="h-4 w-4" /></Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="wc-webhook">Order Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="wc-webhook" value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'WooCommerce Order Webhook')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'WooCommerce Order Webhook')}><Copy className="h-4 w-4" /></Button>
                                             </div>
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="wc-product-webhook">Product Sync Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="wc-product-webhook" value={integrations.woocommerce.webhookProductUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'WooCommerce Product Webhook')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'WooCommerce Product Webhook')}><Copy className="h-4 w-4" /></Button>
                                             </div>
                                         </div>
                                     </div>
@@ -272,7 +286,10 @@ export default function IntegrationsPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="pathao-key">Auth Token (Bearer)</Label>
-                                            <Input id="pathao-key" type="password" placeholder="Enter Pathao Bearer Token" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="pathao-key" type={showSecrets['pathao-key'] ? 'text' : 'password'} placeholder="Enter Pathao Bearer Token" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-key')}>{showSecrets['pathao-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="pathao-shopid">Shop ID</Label>
@@ -282,7 +299,7 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="pathao-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="pathao-webhook" value={integrations.pathao.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.pathao.webhookUrl, 'Pathao')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.pathao.webhookUrl, 'Pathao Webhook URL')}><Copy className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
                                     </div>
@@ -303,26 +320,32 @@ export default function IntegrationsPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="steadfast-api-key">API Key</Label>
-                                            <Input id="steadfast-api-key" type="password" placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="steadfast-api-key" type={showSecrets['steadfast-api-key'] ? 'text' : 'password'} placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('steadfast-api-key')}>{showSecrets['steadfast-api-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="steadfast-secret-key">Secret Key</Label>
-                                            <Input id="steadfast-secret-key" type="password" placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="steadfast-secret-key" type={showSecrets['steadfast-secret-key'] ? 'text' : 'password'} placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('steadfast-secret-key')}>{showSecrets['steadfast-secret-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                          <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="steadfast-webhook" value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook URL')}><Copy className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook-token">Webhook Auth Token</Label>
                                             <div className="flex items-center gap-2">
-                                                <Input id="steadfast-webhook-token" type="password" placeholder="Generate a token to secure your webhook" value={integrations.steadfast.webhookAuthToken} onChange={(e) => handleInputChange('steadfast', 'webhookAuthToken', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={generateRandomToken} title="Generate new token">
-                                                    <RefreshCw className="h-4 w-4" />
-                                                </Button>
+                                                <Input id="steadfast-webhook-token" type={showSecrets['steadfast-webhook-token'] ? 'text' : 'password'} placeholder="Generate a token to secure your webhook" value={integrations.steadfast.webhookAuthToken} onChange={(e) => handleInputChange('steadfast', 'webhookAuthToken', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('steadfast-webhook-token')} title="Show/Hide token">{showSecrets['steadfast-webhook-token'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                <Button variant="outline" size="icon" onClick={() => generateRandomToken('steadfast', 'webhookAuthToken')} title="Generate new token"><RefreshCw className="h-4 w-4" /></Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookAuthToken, 'Steadfast Webhook Auth Token')} title="Copy token"><Copy className="h-4 w-4" /></Button>
                                             </div>
                                         </div>
                                     </div>
@@ -372,11 +395,17 @@ export default function IntegrationsPage() {
                                             <>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="wa-accountSid">Account SID</Label>
-                                                    <Input id="wa-accountSid" type="password" placeholder="Enter Twilio Account SID" value={integrations.whatsapp.accountSid} onChange={(e) => handleInputChange('whatsapp', 'accountSid', e.target.value)} />
+                                                     <div className="flex items-center gap-2">
+                                                        <Input id="wa-accountSid" type={showSecrets['wa-accountSid'] ? 'text' : 'password'} placeholder="Enter Twilio Account SID" value={integrations.whatsapp.accountSid} onChange={(e) => handleInputChange('whatsapp', 'accountSid', e.target.value)} />
+                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-accountSid')}>{showSecrets['wa-accountSid'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                    </div>
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="wa-authToken">Auth Token</Label>
-                                                    <Input id="wa-authToken" type="password" placeholder="Enter Twilio Auth Token" value={integrations.whatsapp.authToken} onChange={(e) => handleInputChange('whatsapp', 'authToken', e.target.value)} />
+                                                     <div className="flex items-center gap-2">
+                                                        <Input id="wa-authToken" type={showSecrets['wa-authToken'] ? 'text' : 'password'} placeholder="Enter Twilio Auth Token" value={integrations.whatsapp.authToken} onChange={(e) => handleInputChange('whatsapp', 'authToken', e.target.value)} />
+                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-authToken')}>{showSecrets['wa-authToken'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                    </div>
                                                 </div>
                                                  <div className="space-y-2 md:col-span-2">
                                                     <Label htmlFor="wa-phoneid">Twilio Phone Number</Label>
@@ -387,7 +416,10 @@ export default function IntegrationsPage() {
                                             <>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="wa-key">API Key</Label>
-                                                    <Input id="wa-key" type="password" placeholder="Enter WhatsApp API Key" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
+                                                    <div className="flex items-center gap-2">
+                                                        <Input id="wa-key" type={showSecrets['wa-key'] ? 'text' : 'password'} placeholder="Enter WhatsApp API Key" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
+                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-key')}>{showSecrets['wa-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                    </div>
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="wa-phoneid">Phone Number ID</Label>
@@ -416,7 +448,10 @@ export default function IntegrationsPage() {
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="sms-token">Token</Label>
-                                            <Input id="sms-token" type="password" placeholder="Enter API Token" value={integrations.sms.token} onChange={(e) => handleInputChange('sms', 'token', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="sms-token" type={showSecrets['sms-token'] ? 'text' : 'password'} placeholder="Enter API Token" value={integrations.sms.token} onChange={(e) => handleInputChange('sms', 'token', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('sms-token')}>{showSecrets['sms-token'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="sms-sender-id">Sender ID</Label>
@@ -459,7 +494,10 @@ export default function IntegrationsPage() {
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="email-api-key">API Key</Label>
-                                            <Input id="email-api-key" type="password" placeholder="Enter API Key" value={integrations.email.apiKey} onChange={(e) => handleInputChange('email', 'apiKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="email-api-key" type={showSecrets['email-api-key'] ? 'text' : 'password'} placeholder="Enter API Key" value={integrations.email.apiKey} onChange={(e) => handleInputChange('email', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('email-api-key')}>{showSecrets['email-api-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="email-sender">Default Sender Email</Label>
@@ -507,13 +545,16 @@ export default function IntegrationsPage() {
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="ssl-store-password">Store Password</Label>
-                                            <Input id="ssl-store-password" type="password" placeholder="Enter Store Password" value={integrations.sslcommerz.storePassword} onChange={(e) => handleInputChange('sslcommerz', 'storePassword', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="ssl-store-password" type={showSecrets['ssl-store-password'] ? 'text' : 'password'} placeholder="Enter Store Password" value={integrations.sslcommerz.storePassword} onChange={(e) => handleInputChange('sslcommerz', 'storePassword', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('ssl-store-password')}>{showSecrets['ssl-store-password'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="ssl-webhook">Payment Webhook URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="ssl-webhook" value={integrations.sslcommerz.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.sslcommerz.webhookUrl, 'SSLCommerz')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.sslcommerz.webhookUrl, 'SSLCommerz Webhook URL')}><Copy className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
                                     </div>
@@ -537,17 +578,23 @@ export default function IntegrationsPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="bkash-app-key">App Key</Label>
-                                            <Input id="bkash-app-key" type="password" placeholder="Enter App Key" value={integrations.bkash.appKey} onChange={(e) => handleInputChange('bkash', 'appKey', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="bkash-app-key" type={showSecrets['bkash-app-key'] ? 'text' : 'password'} placeholder="Enter App Key" value={integrations.bkash.appKey} onChange={(e) => handleInputChange('bkash', 'appKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('bkash-app-key')}>{showSecrets['bkash-app-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                          <div className="space-y-2">
                                             <Label htmlFor="bkash-app-secret">App Secret</Label>
-                                            <Input id="bkash-app-secret" type="password" placeholder="Enter App Secret" value={integrations.bkash.appSecret} onChange={(e) => handleInputChange('bkash', 'appSecret', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="bkash-app-secret" type={showSecrets['bkash-app-secret'] ? 'text' : 'password'} placeholder="Enter App Secret" value={integrations.bkash.appSecret} onChange={(e) => handleInputChange('bkash', 'appSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('bkash-app-secret')}>{showSecrets['bkash-app-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="bkash-callback">Payment Callback URL</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="bkash-callback" value={integrations.bkash.callbackUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.bkash.callbackUrl, 'bKash/Nagad')}>Copy</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.bkash.callbackUrl, 'bKash/Nagad Callback URL')}><Copy className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
                                     </div>
@@ -567,11 +614,17 @@ export default function IntegrationsPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <Label htmlFor="stripe-client-id">Client ID / Public Key</Label>
-                                            <Input id="stripe-client-id" placeholder="Enter Client ID" value={integrations.stripe.clientId} onChange={(e) => handleInputChange('stripe', 'clientId', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="stripe-client-id" type={showSecrets['stripe-client-id'] ? 'text' : 'password'} placeholder="Enter Client ID" value={integrations.stripe.clientId} onChange={(e) => handleInputChange('stripe', 'clientId', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('stripe-client-id')}>{showSecrets['stripe-client-id'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="stripe-secret">Client Secret</Label>
-                                            <Input id="stripe-secret" type="password" placeholder="Enter Client Secret" value={integrations.stripe.clientSecret} onChange={(e) => handleInputChange('stripe', 'clientSecret', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="stripe-secret" type={showSecrets['stripe-secret'] ? 'text' : 'password'} placeholder="Enter Client Secret" value={integrations.stripe.clientSecret} onChange={(e) => handleInputChange('stripe', 'clientSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('stripe-secret')}>{showSecrets['stripe-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="stripe-currency">Currency</Label>

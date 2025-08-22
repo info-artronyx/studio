@@ -69,7 +69,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
-        cod_amount: (order.sellPrice + order.deliveryCost).toString(),
+        cod_amount: order.sellPrice.toString(), // Corrected: cod_amount should only be the sell price.
         note: order.notes || '',
     });
 

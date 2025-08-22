@@ -936,22 +936,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         if (successCount > 0) {
             toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
-             // After successful courier dispatch, trigger WhatsApp messages
-            const successfulOrderIds = result.results.filter((r: any) => r.success).map((r: any) => r.orderId);
-            const ordersToSendMessages = orders.filter(o => successfulOrderIds.includes(o.orderId));
-            for (const order of ordersToSendMessages) {
-                try {
-                    await sendWhatsAppMessage(order);
-                    await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-                } catch (e) {
-                    console.error("WhatsApp sending failed for order", order.id, e);
-                    await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-                }
-            }
         }
         if (failureCount > 0) {
-            const failedOrders = result.results.filter((r: any) => !r.success).map((r: any) => `${r.orderId}: ${r.error}`).join('\n');
-            toast({ variant: 'destructive', title: `${failureCount} order(s) failed`, description: <pre className="whitespace-pre-wrap">{failedOrders}</pre> });
+            const failedOrders = result.results
+                .filter((r: any) => !r.success)
+                .map((r: any) => `#${r.orderId}: ${r.error}`)
+                .join('\n');
+            toast({ 
+                variant: 'destructive', 
+                title: `${failureCount} order(s) failed`, 
+                description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white whitespace-pre-wrap">{failedOrders}</code></pre>
+            });
         }
         
         setIsCourierDialogOpen(false);

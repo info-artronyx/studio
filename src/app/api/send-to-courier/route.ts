@@ -86,29 +86,28 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     });
 
     const responseText = await response.text();
-
-    if (!response.ok) {
-        console.error('Steadfast API Error Response:', responseText);
-        throw new Error(`Steadfast API Error: ${response.status} - ${responseText}`);
-    }
+    let data;
 
     try {
-        const data = JSON.parse(responseText);
-
-        if (data.status !== 200) {
-            console.error('Steadfast API Logical Error:', data);
-            throw new Error(data.message || 'Steadfast returned a non-200 status in JSON');
-        }
-
-        const trackingId = data.consignment.consignment_id;
-        const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
-
-        return { trackingId, trackingUrl };
+        data = JSON.parse(responseText);
     } catch (e) {
-        console.error("Failed to parse Steadfast JSON response:", responseText);
-        throw new Error(`Invalid JSON response from Steadfast: ${responseText}`);
+        console.error("Steadfast API returned non-JSON response:", responseText);
+        // Truncate the HTML response for better error display
+        const cleanText = responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        throw new Error(`Steadfast returned an invalid response: ${cleanText.substring(0, 200)}...`);
     }
+
+    if (!response.ok || data.status !== 200) {
+        console.error('Steadfast API Error:', data);
+        throw new Error(data.message || `Steadfast returned status ${data.status}`);
+    }
+
+    const trackingId = data.consignment.consignment_id;
+    const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
+
+    return { trackingId, trackingUrl };
 }
+
 
 
 // --- Main API Route ---

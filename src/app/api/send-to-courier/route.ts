@@ -88,20 +88,18 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     body: JSON.stringify(payload)
   });
 
+  // Check if the response is not OK (e.g., 401, 404, 500)
   if (!response.ok) {
-      // If the response is not OK, it's likely an HTML error page.
-      // We read it as text to avoid a JSON parsing error.
-      const errorText = await response.text();
+      const errorText = await response.text(); // Read the response as text, which might be HTML
       console.error('Steadfast API Error Response:', errorText);
-      // Create a more informative error message.
-      throw new Error(`Steadfast API returned a non-OK status: ${response.status}. Response: ${errorText}`);
+      throw new Error(`Steadfast API Error: ${response.status} - ${errorText}`);
   }
 
   const data = await response.json();
 
   if (data.status !== 200) {
-      console.error('Steadfast API Error Response:', data);
-      throw new Error(data.message || 'Steadfast API Error');
+      console.error('Steadfast API Logical Error:', data);
+      throw new Error(data.message || 'Steadfast returned a non-200 status in JSON');
   }
 
   const trackingId = data.consignment.consignment_id;

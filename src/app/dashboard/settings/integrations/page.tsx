@@ -163,6 +163,10 @@ export default function IntegrationsPage() {
     };
 
     const copyToClipboard = (text: string, service: string) => {
+        if(!text) {
+            toast({ variant: 'destructive', title: 'Nothing to Copy', description: 'The field is empty.' });
+            return;
+        }
         navigator.clipboard.writeText(text);
         toast({
             title: "Copied!",

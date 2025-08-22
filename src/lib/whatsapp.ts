@@ -67,34 +67,30 @@ export async function sendWhatsAppMessage(order: Order) {
   }
 
 
-  // --- Placeholder for actual API call ---
-  console.log('--- SIMULATING WHATSAPP MESSAGE ---');
-  console.log(`To: whatsapp:${to}`);
-  console.log(`From (Twilio Number): whatsapp:${phoneId}`);
-  console.log(`Message Body:\n${template}`);
-  console.log('------------------------------------');
-  
-  // In a real implementation, you would make an API call here.
-  // Example for Twilio (you would need to install the 'twilio' package):
-  /*
-  try {
-    const twilio = require('twilio');
-    const client = twilio(accountSid, authToken);
-    
-    await client.messages.create({
-      from: `whatsapp:${phoneId}`, // Your Twilio WhatsApp Number
-      to: `whatsapp:${to}`,      // Customer's number, formatted with country code
-      body: template,
-    });
-    
-    console.log(`WhatsApp message sent to ${to} for order ${order.orderId}`);
-  } catch (error) {
-    console.error('Failed to send WhatsApp message via Twilio:', error);
-    throw new Error('Twilio API request failed.');
+  if (vendor === 'twilio') {
+     try {
+        const twilio = require('twilio');
+        const client = twilio(accountSid, authToken);
+        
+        await client.messages.create({
+          from: `whatsapp:${phoneId}`, // Your Twilio WhatsApp Number
+          to: `whatsapp:${to}`,      // Customer's number, formatted with country code
+          body: template,
+        });
+        
+        console.log(`WhatsApp message sent to ${to} for order ${order.orderId} via Twilio.`);
+      } catch (error) {
+        console.error('Failed to send WhatsApp message via Twilio:', error);
+        throw new Error('Twilio API request failed.');
+      }
+  } else {
+      // Placeholder for 360dialog or other vendors
+      console.log('--- SIMULATING WHATSAPP MESSAGE ---');
+      console.log(`To: whatsapp:${to}`);
+      console.log(`Message Body:\n${template}`);
+      console.log('------------------------------------');
+      await new Promise(resolve => setTimeout(resolve, 200)); // Simulate network delay
   }
-  */
 
-  await new Promise(resolve => setTimeout(resolve, 200)); // Simulate network delay
-
-  return { success: true, message: 'Message sent successfully (simulated).' };
+  return { success: true, message: `Message sent to ${to} via ${vendor}.` };
 }

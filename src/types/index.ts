@@ -163,9 +163,3 @@ export type PartnerWithdrawal = {
     amount: number;
     notes?: string;
 };
-
-export type CourierInfo = {
-    orderId: string;
-    courier: Courier;
-    trackingId: string;
-};

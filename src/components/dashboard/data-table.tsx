@@ -21,14 +21,13 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Separator } from '../ui/separator';
 import SummaryReportDialog from './summary-report-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import CourierEntryDialog from './courier-entry-dialog';
 
 
 const RETURN_CHARGE = 20;
@@ -80,7 +79,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-    const [courierOrder, setCourierOrder] = useState<Order | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -780,20 +778,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
     
-    const handleSaveCourierInfo = async (orderId: string, courier: Courier, trackingId: string) => {
-        const orderRef = doc(db, 'orders', orderId);
-        try {
-            await updateDoc(orderRef, {
-                courier: courier,
-                trackingId: trackingId
-            });
-            toast({ title: "Success", description: "Courier information updated." });
-            setCourierOrder(null);
-        } catch (error) {
-            toast({ variant: 'destructive', title: "Error", description: "Failed to update courier information." });
-        }
-    };
-    
     const getStatusInfo = (status: DeliveryStatus) => {
         switch (status) {
             case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck };
@@ -1221,9 +1205,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => setCourierOrder(order)}>
-                                                        <Truck className="mr-2 h-4 w-4" /> Add Courier Info
-                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1250,12 +1231,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />
-            {courierOrder && <CourierEntryDialog 
-                isOpen={!!courierOrder} 
-                onOpenChange={(open) => !open && setCourierOrder(null)} 
-                order={courierOrder}
-                onSave={handleSaveCourierInfo}
-            />}
             <SummaryReportDialog isOpen={isSummaryOpen} onOpenChange={setIsSummaryOpen} orders={orders} expenses={expenses} />
         </TooltipProvider>
     );

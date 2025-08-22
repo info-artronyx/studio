@@ -7,6 +7,20 @@ import { collection, addDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
+async function verifySignature(req: NextRequest, secret: string): Promise<{isValid: boolean; body: string}> {
+    const signature = req.headers.get('x-wc-webhook-signature');
+    const body = await req.text();
+    
+    if (!signature) {
+        return { isValid: false, body };
+    }
+
+    const hash = crypto.createHmac('sha256', secret).update(body, 'utf8').digest('base64');
+    
+    return { isValid: hash === signature, body };
+}
+
+
 export async function POST(req: NextRequest) {
   try {
     const wooCommerceConfig = await getIntegration('woocommerce');
@@ -17,12 +31,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Webhook secret not configured.' }, { status: 500 });
     }
     
-    const signature = req.headers.get('x-wc-webhook-signature');
-    const body = await req.text();
+    const { isValid, body } = await verifySignature(req, secret);
     
-    const hash = crypto.createHmac('sha256', secret).update(body, 'utf8').digest('base64');
-    
-    if (hash !== signature) {
+    if (!isValid) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
     
@@ -68,3 +79,4 @@ export async function POST(req: NextRequest) {
 export async function GET() {
     return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }
+

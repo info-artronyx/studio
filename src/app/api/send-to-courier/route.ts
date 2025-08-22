@@ -35,8 +35,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
 
   console.log('Pathao Payload:', JSON.stringify(payload, null, 2));
 
-  // --- UNCOMMENT THE FOLLOWING BLOCK TO MAKE LIVE API CALLS ---
-  /*
+  
   const response = await fetch('https://api.pathao.com/aladdin/api/v1/orders', { // Use the correct Pathao API endpoint
     method: 'POST',
     headers: { 
@@ -58,15 +57,11 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   const trackingUrl = `https://tracking.pathao.com/tracking?id=${trackingId}`;
   
   return { trackingId, trackingUrl };
-  */
+  
 
-  // Fallback for when live API is commented out
-  await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
-  const trackingId = `P-LIVE-${Math.floor(100000 + Math.random() * 900000)}`;
-  return { trackingId, trackingUrl: `https://tracking.pathao.com/tracking?id=${trackingId}` };
 }
 
-async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
+async function sendToSteadfast(order: Order, apiKey: string) {
   console.log(`Sending order ${order.orderId} to Steadfast...`);
   
   const payload = {
@@ -76,18 +71,17 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
       recipient_address: order.customerAddress,
       cod_amount: order.sellPrice + order.deliveryCost,
       note: order.notes,
-      items: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+      // Steadfast API doesn't seem to have a dedicated items field in the same way,
+      // so we can concatenate it into the notes if needed, or rely on the invoice ID.
   };
 
   console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
 
-  // --- UNCOMMENT THE FOLLOWING BLOCK TO MAKE LIVE API CALLS ---
-  /*
+  
   const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', { // Use the correct Steadfast API endpoint
     method: 'POST',
     headers: { 
-        'Api-Key': apiKey, 
-        'Secret-Key': secretKey, 
+        'Authorization': `Bearer ${apiKey}`, 
         'Content-Type': 'application/json' 
     },
     body: JSON.stringify(payload)
@@ -104,12 +98,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
   const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
   
   return { trackingId, trackingUrl };
-  */
-
-  // Fallback for when live API is commented out
-  await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
-  const trackingId = `SF-LIVE-${Math.floor(1000000 + Math.random() * 9000000)}`;
-  return { trackingId, trackingUrl: `https://steadfast.com.bd/track/${trackingId}` };
+  
 }
 
 
@@ -135,7 +124,7 @@ export async function POST(req: NextRequest) {
     if (courier === 'Pathao' && (!pathaoConfig?.apiKey || !pathaoConfig?.shopId)) {
         return NextResponse.json({ error: 'Pathao API is not configured in settings.' }, { status: 400 });
     }
-    if (courier === 'Steadfast' && (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey)) {
+    if (courier === 'Steadfast' && !steadfastConfig?.apiKey) {
         return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
     }
 
@@ -165,7 +154,7 @@ export async function POST(req: NextRequest) {
         if (courier === 'Pathao') {
             courierResponse = await sendToPathao(order, pathaoConfig.apiKey, pathaoConfig.shopId);
         } else if (courier === 'Steadfast') {
-            courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
+            courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey);
         } else {
              throw new Error(`Unsupported courier: ${courier}`);
         }

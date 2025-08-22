@@ -86,7 +86,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -1271,7 +1270,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                     <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
-                        <div className="flex w-full sm:w-auto flex-col sm:flex-row items-center gap-2 flex-wrap">
+                        <div className="flex w-full sm:w-auto flex-col sm:flex-row items-center gap-2">
                             <div className="relative w-full sm:w-auto sm:min-w-[300px]">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
@@ -1282,7 +1281,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     className="pl-8 w-full"
                                 />
                             </div>
-                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full flex-wrap">
+                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full">
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Filter className="h-5 w-5 mx-2 text-muted-foreground" />

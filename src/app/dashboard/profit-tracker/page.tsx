@@ -7,16 +7,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent, Download, UserCheck, PackageCheck } from 'lucide-react';
+import { Calendar as CalendarIcon, DollarSign, Package, TrendingUp, TrendingDown, Percent, Download, UserCheck, PackageCheck, Truck, Users, Crown } from 'lucide-react';
 import type { Order, Expense, Supplier, InventoryItem } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Area, AreaChart, Bar, BarChart as RechartsBarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart as RechartsBarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, Pie, PieChart, Cell } from 'recharts';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#82ca9d"];
+
 
 export default function ProfitTrackerPage() {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -429,9 +432,9 @@ export default function ProfitTrackerPage() {
                 </Card>
             </div>
 
-            <Card>
+             <Card className="bg-card/50 backdrop-blur-sm border-white/20 shadow-lg">
                 <CardHeader>
-                    <CardTitle>Sales vs Profit Over Time</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5 text-primary"/> Total Sales & Profit Trend</CardTitle>
                     <CardDescription>Visual representation of your sales and profit for the selected period.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -450,9 +453,9 @@ export default function ProfitTrackerPage() {
                                     <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                            <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={10} axisLine={false} tickLine={false} />
-                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--muted-foreground)/20)" vertical={false} />
+                            <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickMargin={10} axisLine={false} tickLine={false} />
+                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
                             <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--foreground))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                             <Legend />
                             <Area type="monotone" dataKey="sales" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
@@ -464,9 +467,32 @@ export default function ProfitTrackerPage() {
 
 
             <div className="grid gap-6 md:grid-cols-2">
-                <Card>
+                 <Card className="bg-card/50 backdrop-blur-sm border-white/20 shadow-lg">
                      <CardHeader>
-                        <CardTitle>Order-wise Breakdown</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Truck className="h-5 w-5 text-primary"/> Profit by Source</CardTitle>
+                        <CardDescription>Profit generated from each supplier or from store stock.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--chart-3))" } }} className="w-full h-[300px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                 <RechartsBarChart data={summary.profitBySource.slice(0, 10)} layout="vertical" margin={{ left: 10, right:10, top:10, bottom:10 }}>
+                                    <CartesianGrid stroke="hsl(var(--muted-foreground)/20)" horizontal={false} />
+                                    <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
+                                    <XAxis dataKey="profit" type="number" tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} cursor={{fill: 'hsl(var(--muted))'}} />
+                                    <Bar dataKey="profit" fill="hsl(var(--chart-3))" radius={[0, 4, 4, 0]}>
+                                         {summary.profitBySource.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                 </RechartsBarChart>
+                             </ResponsiveContainer>
+                         </ChartContainer>
+                    </CardContent>
+                </Card>
+                 <Card className="bg-card/50 backdrop-blur-sm border-white/20 shadow-lg">
+                     <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Crown className="h-5 w-5 text-primary"/>Top 10 Profitable Orders</CardTitle>
                         <CardDescription>Detailed profit from each order in the selected date range.</CardDescription>
                     </CardHeader>
                     <CardContent className="max-h-80 overflow-y-auto">
@@ -476,45 +502,15 @@ export default function ProfitTrackerPage() {
                                     <TableRow>
                                         <TableHead>Order ID</TableHead>
                                         <TableHead>Product(s)</TableHead>
-                                        <TableHead className="text-right">Cost</TableHead>
-                                        <TableHead className="text-right">Selling Price</TableHead>
-                                        <TableHead className="text-right text-green-600">Profit</TableHead>
+                                        <TableHead className="text-right text-green-500">Profit</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {filteredOrders.map(order => (
+                                    {summary.topProfitableOrders.map(order => (
                                     <TableRow key={order.id}>
                                         <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
                                         <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
-                                        <TableCell className="text-right">BDT {order.purchasePrice.toLocaleString()}</TableCell>
-                                        <TableCell className="text-right">BDT {order.sellPrice.toLocaleString()}</TableCell>
-                                        <TableCell className="text-right font-medium text-green-600">BDT {order.profit.toLocaleString()}</TableCell>
-                                    </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
-                 <Card>
-                     <CardHeader>
-                        <CardTitle>Profit by Source</CardTitle>
-                        <CardDescription>Profit generated from each supplier or from store stock.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="max-h-80 overflow-y-auto">
-                        <div className="overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Supplier</TableHead>
-                                        <TableHead className="text-right">Profit</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {summary.profitBySource.sort((a,b) => b.profit - a.profit).map(source => (
-                                    <TableRow key={source.name}>
-                                        <TableCell className="font-medium">{source.name}</TableCell>
-                                        <TableCell className="text-right font-medium text-green-600">BDT {source.profit.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-500">BDT {order.profit.toLocaleString()}</TableCell>
                                     </TableRow>
                                     ))}
                                 </TableBody>

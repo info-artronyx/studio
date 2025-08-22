@@ -8,7 +8,6 @@ import AnalyticsSection from '@/components/dashboard/analytics-section';
 import { DataTable } from '@/components/dashboard/data-table';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
-import InventorySection from '@/components/dashboard/inventory-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays, format, startOfMonth, endOfMonth } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -172,7 +171,7 @@ export default function DashboardPage() {
                     </Card>
                 </div>
                  <Tabs defaultValue="orders">
-                  <TabsList className="h-auto flex-wrap justify-start sm:justify-center">
+                  <TabsList className="h-auto flex-nowrap overflow-x-auto justify-start sm:justify-center p-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
                     <TabsTrigger value="orders">Orders</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="expenses">Expenses</TabsTrigger>
@@ -197,8 +196,6 @@ export default function DashboardPage() {
                     <CashFlowSection transactions={cashTransactions} />
                   </TabsContent>
                 </Tabs>
-            </div>
-            <div className="w-full">
                  <TaskManager tasks={tasks} />
             </div>
         </div>

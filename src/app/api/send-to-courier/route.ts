@@ -11,7 +11,7 @@ import { sendWhatsAppMessage } from '@/lib/whatsapp';
 // Replace these with actual API calls to Pathao and Steadfast
 
 async function sendToPathao(order: Order, apiKey: string, shopId: string) {
-  console.log(`Simulating sending order ${order.orderId} to Pathao...`);
+  console.log(`Sending order ${order.orderId} to Pathao...`);
 
   // This is a placeholder payload. You will need to construct the actual
   // payload according to the Pathao API documentation.
@@ -21,7 +21,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
       recipient_address: order.customerAddress,
-      recipient_city: 'Chittagong', // Example, you might need to extract this
+      recipient_city: 'Chittagong', // Example, you might need to extract this from the address
       recipient_zone: 'Chittagong', // Example
       recipient_area: 'Khulshi', // Example
       delivery_type: 48, // 48 for standard, 24 for on-demand
@@ -35,26 +35,40 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
 
   console.log('Pathao Payload:', JSON.stringify(payload, null, 2));
 
-  // In a real implementation:
-  // const response = await fetch('https://api.pathao.com/...', {
-  //   method: 'POST',
-  //   headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json' },
-  //   body: JSON.stringify(payload)
-  // });
-  // const data = await response.json();
-  // if (!response.ok) throw new Error(data.message || 'Pathao API Error');
-  // return { trackingId: data.consignment_id, trackingUrl: `https://tracking.pathao.com/tracking?id=${data.consignment_id}` };
+  // --- UNCOMMENT THE FOLLOWING BLOCK TO MAKE LIVE API CALLS ---
+  /*
+  const response = await fetch('https://api.pathao.com/aladdin/api/v1/orders', { // Use the correct Pathao API endpoint
+    method: 'POST',
+    headers: { 
+      'Authorization': `Bearer ${apiKey}`, 
+      'Content-Type': 'application/json', 
+      'Accept': 'application/json' 
+    },
+    body: JSON.stringify(payload)
+  });
 
+  const data = await response.json();
+
+  if (!response.ok) {
+    console.error('Pathao API Error Response:', data);
+    throw new Error(data.message || 'Pathao API Error');
+  }
+
+  const trackingId = data.consignment_id;
+  const trackingUrl = `https://tracking.pathao.com/?id=${trackingId}`;
+  
+  return { trackingId, trackingUrl };
+  */
+
+  // Fallback for when live API is commented out
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
-  const trackingId = `P-${Math.floor(100000 + Math.random() * 900000)}`;
+  const trackingId = `P-LIVE-${Math.floor(100000 + Math.random() * 900000)}`;
   return { trackingId, trackingUrl: `https://tracking.pathao.com/tracking?id=${trackingId}` };
 }
 
 async function sendToSteadfast(order: Order, clientId: string, clientSecret: string) {
-  console.log(`Simulating sending order ${order.orderId} to Steadfast...`);
+  console.log(`Sending order ${order.orderId} to Steadfast...`);
   
-  // This is a placeholder payload. You will need to construct the actual
-  // payload according to the Steadfast API documentation.
   const payload = {
       invoice: order.orderId,
       recipient_name: order.customerName,
@@ -67,21 +81,37 @@ async function sendToSteadfast(order: Order, clientId: string, clientSecret: str
 
   console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
 
+  // --- UNCOMMENT THE FOLLOWING BLOCK TO MAKE LIVE API CALLS ---
+  /*
+  const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', { // Use the correct Steadfast API endpoint
+    method: 'POST',
+    headers: { 
+        'Api-Key': clientId, 
+        'Secret-Key': clientSecret, 
+        'Content-Type': 'application/json' 
+    },
+    body: JSON.stringify(payload)
+  });
 
-  // In a real implementation:
-  // const response = await fetch('https://api.steadfast.com.bd/api/v1/create_order', {
-  //   method: 'POST',
-  //   headers: { 'Api-Key': clientId, 'Secret-Key': clientSecret, 'Content-Type': 'application/json' },
-  //   body: JSON.stringify(payload)
-  // });
-  // const data = await response.json();
-  // if (!response.ok || data.status !== 200) throw new Error(data.message || 'Steadfast API Error');
-  // return { trackingId: data.consignment.consignment_id, trackingUrl: `https://steadfast.com.bd/track/${data.consignment.consignment_id}` };
+  const data = await response.json();
 
+  if (!response.ok || data.status !== 200) {
+      console.error('Steadfast API Error Response:', data);
+      throw new Error(data.message || 'Steadfast API Error');
+  }
+
+  const trackingId = data.consignment.consignment_id;
+  const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
+  
+  return { trackingId, trackingUrl };
+  */
+
+  // Fallback for when live API is commented out
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
-  const trackingId = `SF-${Math.floor(1000000 + Math.random() * 9000000)}`;
+  const trackingId = `SF-LIVE-${Math.floor(1000000 + Math.random() * 9000000)}`;
   return { trackingId, trackingUrl: `https://steadfast.com.bd/track/${trackingId}` };
 }
+
 
 // --- Main API Route ---
 

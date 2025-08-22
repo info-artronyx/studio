@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +28,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Separator } from '../ui/separator';
 import SummaryReportDialog from './summary-report-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 
 const RETURN_CHARGE = 20;
@@ -320,6 +321,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         const batch = writeBatch(db);
         let originalOrder = null;
+        let shouldSendWhatsApp = false;
 
         if (currentRowData.id) { // It's an existing order
             originalOrder = orders.find(o => o.id === currentRowData.id);
@@ -327,6 +329,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
                 return;
             }
+
+            if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
+                finalData.whatsAppStatus = 'Pending';
+                shouldSendWhatsApp = true;
+            }
+
             await updateInventoryForStatusChange(originalOrder, finalData, batch);
             await updateCashFlowForStatusChange(originalOrder, finalData, batch);
             
@@ -347,6 +355,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await autoCreateOrUpdateCustomer(finalData, batch);
         
         await batch.commit();
+
+        if (shouldSendWhatsApp) {
+            try {
+                await sendWhatsAppMessage(finalData as Order);
+                const orderRef = doc(db, 'orders', finalData.id);
+                await setDoc(orderRef, { whatsAppStatus: 'Sent' }, { merge: true });
+                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${finalData.customerName}.` });
+            } catch (error) {
+                console.error("WhatsApp Error:", error);
+                const orderRef = doc(db, 'orders', finalData.id);
+                await setDoc(orderRef, { whatsAppStatus: 'Failed' }, { merge: true });
+                toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
+            }
+        }
 
         setEditingRowId(null);
         setCurrentRowData(null);
@@ -801,7 +823,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'orderId', label: 'Order ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
@@ -810,6 +832,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
+        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare },
         { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
         { key: 'profit', label: 'Profit', icon: DollarSign },
@@ -823,7 +846,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
     ];
     
-    const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo") => {
+    const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
         
         if (field === 'items') {
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -839,7 +862,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return 'N/A';
+            if (order.trackingUrl) {
+                return (
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                        <Link2 className="h-4 w-4" />
+                        {order.trackingId}
+                    </a>
+                )
+            }
             return `${order.courier} - ${order.trackingId || 'N/A'}`;
+        }
+        if (field === 'whatsAppStatus') {
+            if (!order.whatsAppStatus) return 'N/A';
+            const color = order.whatsAppStatus === 'Sent' ? 'text-green-600' : order.whatsAppStatus === 'Failed' ? 'text-destructive' : 'text-muted-foreground';
+            return <span className={cn('text-xs', color)}>{order.whatsAppStatus}</span>
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'profit'].includes(field as string)) {
             const value = order[field as keyof Order] || 0;
@@ -1272,7 +1308,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>{renderCell(order, h.key as keyof Order)}</TableCell>)}
+                                        {tableHeaders.map(h => <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>{renderCell(order, h.key as any)}</TableCell>)}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>

@@ -23,7 +23,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `P-${Math.floor(100000 + Math.random() * 900000)}`;
-  return {trackingId};
+  return { trackingId, trackingUrl: `https://tracking.pathao.com/?tracking_id=${trackingId}` };
 }
 
 async function sendToSteadfast(order: Order, clientId: string, clientSecret: string) {
@@ -40,7 +40,7 @@ async function sendToSteadfast(order: Order, clientId: string, clientSecret: str
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `SF-${Math.floor(1000000 + Math.random() * 9000000)}`;
-  return {trackingId};
+  return { trackingId, trackingUrl: `https://steadfast.com.bd/track/${trackingId}` };
 }
 
 // --- Main API Route ---
@@ -103,6 +103,8 @@ export async function POST(req: NextRequest) {
           deliveryStatus: 'Sent to Courier',
           courier: courier,
           trackingId: courierResponse.trackingId,
+          trackingUrl: courierResponse.trackingUrl,
+          whatsAppStatus: 'Pending',
         });
         results.push({orderId: order.orderId, success: true, trackingId: courierResponse.trackingId});
 

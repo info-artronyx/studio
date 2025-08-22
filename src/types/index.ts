@@ -11,7 +11,7 @@ export type OrderItem = {
 
 export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier';
 export type Courier = 'Pathao' | 'Steadfast';
-export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Failed';
+export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
 
 export type Order = {
   id: string;
@@ -35,9 +35,9 @@ export type Order = {
   profitRatio: number;
   otherExpenses?: number;
   notes?: string;
-  courierInfo?: string;
   courier?: Courier;
   trackingId?: string;
+  trackingUrl?: string;
   whatsAppStatus?: WhatsAppStatus;
   applyCodCharge?: boolean;
 };

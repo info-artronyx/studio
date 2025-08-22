@@ -1341,7 +1341,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table className="min-w-max">
-                            <TableHeader className="sticky top-0 z-10 bg-card">
+                            <TableHeader className="sticky top-0 z-10 bg-secondary">
                                 <TableRow>
                                     <TableHead padding="checkbox">
                                         <Checkbox

@@ -9,9 +9,10 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2 } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
+import crypto from 'crypto';
 
 
 export default function IntegrationsPage() {
@@ -164,6 +165,12 @@ export default function IntegrationsPage() {
         });
     }
 
+    const generateRandomToken = () => {
+        const token = crypto.randomBytes(24).toString('hex');
+        handleInputChange('steadfast', 'webhookAuthToken', token);
+        toast({ title: "Token Generated", description: "A secure token has been generated. Remember to save your settings." });
+    };
+
     return (
         <TooltipProvider>
             <div className="space-y-6">
@@ -302,16 +309,21 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="steadfast-secret-key">Secret Key</Label>
                                             <Input id="steadfast-secret-key" type="password" placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
                                         </div>
-                                         <div className="space-y-2">
+                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="steadfast-webhook" value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" />
                                                 <Button variant="outline" size="sm" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast')}>Copy</Button>
                                             </div>
                                         </div>
-                                        <div className="space-y-2">
+                                        <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook-token">Webhook Auth Token</Label>
-                                            <Input id="steadfast-webhook-token" type="password" placeholder="Enter Webhook Auth Token" value={integrations.steadfast.webhookAuthToken} onChange={(e) => handleInputChange('steadfast', 'webhookAuthToken', e.target.value)} />
+                                            <div className="flex items-center gap-2">
+                                                <Input id="steadfast-webhook-token" type="password" placeholder="Generate a token to secure your webhook" value={integrations.steadfast.webhookAuthToken} onChange={(e) => handleInputChange('steadfast', 'webhookAuthToken', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={generateRandomToken} title="Generate new token">
+                                                    <RefreshCw className="h-4 w-4" />
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
                                      <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Expense } from '@/types';
-import { Printer, Download, Phone, Mail, MapPin } from 'lucide-react';
+import { Printer, Download, Phone, Mail, MapPin, Calendar, CreditCard, User, Tag } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -75,11 +75,10 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
                     <main className="my-6">
                         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
-                            <div><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> {voucherId}</div>
-                            <div><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-CA')}</div>
-                            <div><strong className="font-medium text-gray-600 w-28 inline-block">Method:</strong> {expense.paymentMethod || 'Cash'}</div>
-                             {expense.user && <div><strong className="font-medium text-gray-600 w-28 inline-block">Paid By:</strong> {expense.user}</div>}
-
+                           <div className="flex items-center gap-2"><Tag className="h-4 w-4 text-gray-500" /> #{voucherId}</div>
+                           <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-gray-500" /> {new Date(expense.date).toLocaleDateString('en-CA')}</div>
+                           <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-gray-500" /> {expense.paymentMethod || 'Cash'}</div>
+                           {expense.user && <div className="flex items-center gap-2"><User className="h-4 w-4 text-gray-500" /> {expense.user}</div>}
                         </div>
 
                          <div className="space-y-3 text-sm mb-8">

@@ -688,6 +688,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         orderSource: 'Excel',
                         ...baseData,
                         ...derived,
+                        applyCodCharge: true,
                     };
                     
                     const orderRef = doc(collection(db, 'orders'));
@@ -779,13 +780,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const getStatusInfo = (status: DeliveryStatus) => {
         switch (status) {
-            case 'Delivered': return { color: 'bg-green-100 text-green-800', icon: PackageCheck };
-            case 'Processing': return { color: 'bg-blue-100 text-blue-800', icon: Hourglass };
-            case 'Cancelled': return { color: 'bg-red-100 text-red-800', icon: PackageX };
-            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800', icon: RotateCcw };
-            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800', icon: ShieldQuestion };
-            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800', icon: UserCheck };
-            default: return { color: 'bg-gray-100 text-gray-800', icon: Package };
+            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck };
+            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass };
+            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', hoverColor: 'hover:bg-red-600/90', solidColor: 'bg-red-600', icon: PackageX };
+            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw };
+            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
+            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
+            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
         }
     };
     
@@ -793,9 +794,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
         if(status === 'all') return 'bg-primary text-primary-foreground';
         
-        const { color } = getStatusInfo(status as DeliveryStatus);
-        const bg = color.split(' ')[0].replace('bg-', '').replace('-100', '-600');
-        return `bg-${bg} text-white hover:bg-${bg}/90`;
+        const { solidColor, hoverColor } = getStatusInfo(status as DeliveryStatus);
+        return `${solidColor} text-white ${hoverColor}`;
     };
 
     const tableHeaders: { key: keyof Order | "notes" | "courierInfo"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
@@ -828,7 +828,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
             return (
-                <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5', color)}>
+                <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 whitespace-nowrap', color)}>
                     <Icon className="h-3.5 w-3.5"/> 
                     {order.deliveryStatus}
                 </span>

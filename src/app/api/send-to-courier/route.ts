@@ -2,9 +2,10 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {doc, writeBatch, getDoc} from 'firebase/firestore';
-import type {Order, Courier} from '@/types';
+import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
+import type {Order, Courier, WhatsAppStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
+import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 // --- Placeholder Functions for Courier APIs ---
 // Replace these with actual API calls to Pathao and Steadfast
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
 
     const batch = writeBatch(db);
     const results = [];
+    const ordersForWhatsApp: Order[] = [];
 
     for (const orderId of orderIds) {
       const orderRef = doc(db, 'orders', orderId);
@@ -82,10 +84,10 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      const order = orderSnap.data() as Order;
+      const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
       
       if (order.deliveryStatus !== 'Processing' && order.deliveryStatus !== 'Unapproved') {
-          results.push({ orderId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
+          results.push({ orderId: order.orderId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
           continue;
       }
 
@@ -99,14 +101,17 @@ export async function POST(req: NextRequest) {
              throw new Error(`Unsupported courier: ${courier}`);
         }
 
-        batch.update(orderRef, {
+        const updatedOrderData: Partial<Order> = {
           deliveryStatus: 'Sent to Courier',
           courier: courier,
           trackingId: courierResponse.trackingId,
           trackingUrl: courierResponse.trackingUrl,
           whatsAppStatus: 'Pending',
-        });
+        };
+        
+        batch.update(orderRef, updatedOrderData);
         results.push({orderId: order.orderId, success: true, trackingId: courierResponse.trackingId});
+        ordersForWhatsApp.push({ ...order, ...updatedOrderData });
 
       } catch (error: any) {
         console.error(`Failed to send order ${order.orderId} to ${courier}:`, error);
@@ -115,6 +120,18 @@ export async function POST(req: NextRequest) {
     }
 
     await batch.commit();
+
+     // Send WhatsApp messages after the batch commit has succeeded
+    for (const order of ordersForWhatsApp) {
+        try {
+            await sendWhatsAppMessage(order);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+        } catch (e) {
+            console.error(`WhatsApp failed for order ${order.orderId}`, e);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+        }
+    }
+
 
     return NextResponse.json({results});
 

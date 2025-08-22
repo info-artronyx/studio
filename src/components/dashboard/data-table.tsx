@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -21,7 +21,7 @@ import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -29,6 +29,7 @@ import { Separator } from '../ui/separator';
 import SummaryReportDialog from './summary-report-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import CourierEntryDialog from './courier-entry-dialog';
 
 
 const RETURN_CHARGE = 20;
@@ -81,7 +82,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
+    const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
+    const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -306,11 +309,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
     
-    const handleSave = async () => {
+    const handleSave = async (manualCourierData?: {courier: Courier, trackingId: string}) => {
         if (!currentRowData) return;
 
         let finalData = { ...currentRowData };
         
+        if (manualCourierData) {
+            finalData.courier = manualCourierData.courier;
+            finalData.trackingId = manualCourierData.trackingId;
+            finalData.deliveryStatus = 'Sent to Courier';
+        }
+
         // Handle Walk-in Customer
         if (!finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
             finalData.customerName = 'Walk-in Customer';
@@ -338,12 +347,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             await updateInventoryForStatusChange(originalOrder, finalData, batch);
             await updateCashFlowForStatusChange(originalOrder, finalData, batch);
             
-            // Handle Courier Sync on Approval
-            if (originalOrder.deliveryStatus === 'Unapproved' && finalData.deliveryStatus === 'Processing') {
-                toast({ title: "Order Approved", description: `Order ${finalData.orderId} is being sent to the courier.` });
-                // TODO: Add courier API call logic here
-            }
-
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", id), dataToSave);
         } else { // It's a new order
@@ -359,13 +362,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (shouldSendWhatsApp) {
             try {
                 await sendWhatsAppMessage(finalData as Order);
-                const orderRef = doc(db, 'orders', finalData.id);
-                await setDoc(orderRef, { whatsAppStatus: 'Sent' }, { merge: true });
+                await updateDoc(doc(db, 'orders', finalData.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
                 toast({ title: 'WhatsApp Sent', description: `Status update sent to ${finalData.customerName}.` });
             } catch (error) {
                 console.error("WhatsApp Error:", error);
-                const orderRef = doc(db, 'orders', finalData.id);
-                await setDoc(orderRef, { whatsAppStatus: 'Failed' }, { merge: true });
+                await updateDoc(doc(db, 'orders', finalData.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
             }
         }
@@ -935,6 +936,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         if (successCount > 0) {
             toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
+             // After successful courier dispatch, trigger WhatsApp messages
+            const successfulOrderIds = result.results.filter((r: any) => r.success).map((r: any) => r.orderId);
+            const ordersToSendMessages = orders.filter(o => successfulOrderIds.includes(o.orderId));
+            for (const order of ordersToSendMessages) {
+                try {
+                    await sendWhatsAppMessage(order);
+                    await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+                } catch (e) {
+                    console.error("WhatsApp sending failed for order", order.id, e);
+                    await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+                }
+            }
         }
         if (failureCount > 0) {
             const failedOrders = result.results.filter((r: any) => !r.success).map((r: any) => `${r.orderId}: ${r.error}`).join('\n');
@@ -944,6 +957,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsCourierDialogOpen(false);
         setSelectedRows([]);
         setSelectedCourier('');
+    };
+
+    const handleManualCourierSave = async (orderId: string, courier: Courier, trackingId: string) => {
+        const batch = writeBatch(db);
+        const orderRef = doc(db, 'orders', orderId);
+        const dataToUpdate: Partial<Order> = {
+            courier,
+            trackingId,
+            deliveryStatus: 'Sent to Courier',
+            whatsAppStatus: 'Pending',
+        };
+        batch.update(orderRef, dataToUpdate);
+
+        await batch.commit();
+
+        const updatedOrder = orders.find(o => o.id === orderId);
+        if (updatedOrder) {
+            try {
+                await sendWhatsAppMessage({...updatedOrder, ...dataToUpdate});
+                await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${updatedOrder.customerName}.` });
+            } catch (e) {
+                 await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
+            }
+        }
+        
+        setIsManualCourierDialogOpen(false);
+        setOrderForManualCourier(null);
+        toast({ title: "Courier Info Saved", description: "The courier information has been saved." });
     };
 
     const renderBulkEditModal = () => (
@@ -1138,7 +1181,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">Cancel</Button>
                         </DialogClose>
-                        <Button type="button" onClick={handleSave}>Save changes</Button>
+                        <Button type="button" onClick={() => handleSave()}>Save changes</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -1316,6 +1359,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}>Add Courier Info</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1343,6 +1387,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onScan={onBarcodeScanned}
             />
             <SummaryReportDialog isOpen={isSummaryOpen} onOpenChange={setIsSummaryOpen} orders={orders} expenses={expenses} />
+            <CourierEntryDialog
+                isOpen={isManualCourierDialogOpen}
+                onOpenChange={setIsManualCourierDialogOpen}
+                order={orderForManualCourier}
+                onSave={handleManualCourierSave}
+            />
         </TooltipProvider>
     );
 }

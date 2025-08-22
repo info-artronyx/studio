@@ -26,12 +26,14 @@ export async function sendWhatsAppMessage(order: Order) {
   // This might need to be more robust depending on your input format
   const to = order.customerContact.replace(/[^0-9]/g, '');
 
-  const template = `Hello ${order.customerName},
-Your order #${order.orderId} containing ${order.items.map(i => i.name).join(', ')} is now ${order.deliveryStatus}.
-${order.trackingId ? `Tracking ID: ${order.trackingId}` : ''}
-${order.trackingUrl ? `Track your order here: ${order.trackingUrl}` : ''}
+  let template;
 
-Thank you for shopping with ARTRONYX.`;
+  if (order.deliveryStatus === 'Walk-in Customer') {
+     template = `Hello ${order.customerName},\n\nThank you for purchasing from ARTRONYX. We appreciate your business!`;
+  } else {
+     template = `Hello ${order.customerName},\nYour order #${order.orderId} containing ${order.items.map(i => i.name).join(', ')} is now ${order.deliveryStatus}.\n\n${order.trackingId ? `Tracking ID: ${order.trackingId}\n` : ''}${order.trackingUrl ? `Track your order here: ${order.trackingUrl}\n` : ''}\nThank you for shopping with ARTRONYX.\nPlease keep an unboxing video for any future support.`;
+  }
+
 
   // --- Placeholder for actual API call ---
   console.log('--- SIMULATING WHATSAPP MESSAGE ---');

@@ -37,6 +37,7 @@ export default function IntegrationsPage() {
         steadfast: {
             enabled: false,
             apiKey: '',
+            secretKey: '',
             webhookUrl: ''
         },
         whatsapp: {
@@ -124,7 +125,6 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
 
@@ -294,10 +294,14 @@ export default function IntegrationsPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="steadfast-api-key">Auth Token (Bearer)</Label>
-                                            <Input id="steadfast-api-key" type="password" placeholder="Enter Steadfast Auth Token" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
+                                            <Label htmlFor="steadfast-api-key">API Key</Label>
+                                            <Input id="steadfast-api-key" type="password" placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">
+                                            <Label htmlFor="steadfast-secret-key">Secret Key</Label>
+                                            <Input id="steadfast-secret-key" type="password" placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
+                                        </div>
+                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook">Tracking Webhook URL (Call Back URL)</Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="steadfast-webhook" value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" />

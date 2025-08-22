@@ -34,15 +34,15 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
   
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border/50 bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
           <Sheet>
             <SheetTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden bg-transparent border-neon-cyan/50">
+              <Button size="icon" variant="outline" className="sm:hidden bg-transparent">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="sm:max-w-xs bg-background/80 backdrop-blur-lg border-r-neon-cyan/50">
+            <SheetContent side="left" className="sm:max-w-xs bg-background/80 backdrop-blur-lg">
               <SheetHeader className="sr-only">
                   <SheetTitle>Navigation Menu</SheetTitle>
                   <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
@@ -50,11 +50,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-black md:text-base"
-                   style={{ 
-                    background: 'radial-gradient(circle, hsl(var(--neon-cyan)/0.8) 0%, hsl(var(--neon-magenta)/0.5) 100%)',
-                    boxShadow: '0 0 15px hsl(var(--neon-cyan)/0.5)'
-                  }}
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
                 >
                   <span className="text-2xl transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
@@ -79,14 +75,14 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
            <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-neon-cyan hover:shadow-[0_0_15px_hsl(var(--neon-cyan)/0.8)] transition-shadow">
+              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.8)] transition-shadow">
                 <Avatar>
                   <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user"/>
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg border-neon-cyan/50">
+            <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg">
               <DropdownMenuLabel>Admin Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>

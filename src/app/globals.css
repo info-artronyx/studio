@@ -11,83 +11,78 @@
 
 @layer base {
   :root {
-    --background: 210 17% 98%; /* #f8f9fb */
-    --foreground: 240 4% 6%; /* Near black for text */
-    
-    --card: 0 0% 100%; /* White cards */
-    --card-foreground: 240 4% 6%;
+    --background: 240 5% 96%; /* Off-white */
+    --foreground: 240 6% 10%; /* Near black */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 4% 6%;
+    --card: 240 5% 100%;
+    --card-foreground: 240 6% 10%;
 
-    --primary: 181 100% 50%; /* Neon Cyan #00f7ff */
-    --primary-foreground: 240 4% 6%;
+    --popover: 240 5% 100%;
+    --popover-foreground: 240 6% 10%;
 
-    --secondary: 310 100% 58%; /* Neon Magenta #ff2ad4 */
+    --primary: 0 84% 60%; /* Vibrant Red */
+    --primary-foreground: 0 0% 98%;
+
+    --secondary: 240 4% 46%; /* Gray for secondary text/elements */
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 5% 90%; /* Light gray for muted backgrounds */
-    --muted-foreground: 240 4% 45%; /* Darker gray for muted text */
+    --muted: 240 5% 90%;
+    --muted-foreground: 240 4% 45%;
 
-    --accent: 210 17% 95%; /* Very light gray for accents */
-    --accent-foreground: 240 4% 15%;
+    --accent: 240 5% 90%;
+    --accent-foreground: 240 6% 10%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 86%; /* #dcdcdc */
-    --input: 0 0% 86%;
-    --ring: 181 100% 50%; /* Neon Cyan for focus rings */
+    --border: 240 6% 85%;
+    --input: 240 6% 85%;
+    --ring: 0 84% 60%; /* Red for focus rings */
 
-    --radius: 0.75rem; /* Slightly larger radius */
+    --radius: 0.75rem;
 
-    --chart-1: 181 100% 50%; /* Neon Cyan */
-    --chart-2: 310 100% 58%; /* Neon Magenta */
-    --chart-3: 61 100% 50%;  /* Electric Yellow */
-    --chart-4: 262 74% 63%; /* Legacy Cyber Purple */
-    --chart-5: 27 87% 67%;
-
-    /* Custom futuristic colors */
-    --neon-cyan: 181 100% 50%;
-    --neon-magenta: 310 100% 58%;
-    --electric-yellow: 61 100% 50%;
+    /* Charts */
+    --chart-1: 0 84% 60%; /* Red */
+    --chart-2: 0 72% 51%; /* Darker Red */
+    --chart-3: 340 82% 52%; /* Pink/Red */
+    --chart-4: 20 80% 55%; /* Orange/Red */
+    --chart-5: 0 60% 45%; /* Deep Red */
   }
 
   .dark {
-    /* Keeping the original dark theme as a fallback */
-    --background: 240 4% 6%;
-    --foreground: 0 0% 98%;
-    
-    --card: 240 4% 10%;
+    --background: 0 0% 4%; /* Deep Space Black */
+    --foreground: 0 0% 98%; /* White */
+
+    --card: 0 0% 10%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 240 4% 6%;
+    --popover: 0 0% 4%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 181 100% 50%; /* Neon Cyan */
-    --primary-foreground: 240 4% 6%;
+    --primary: 0 84% 60%; /* Vibrant Red */
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 310 100% 58%; /* Neon Magenta */
+    --secondary: 0 0% 63%;
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 4% 15%;
-    --muted-foreground: 240 4% 65%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 63%;
 
-    --accent: 181 100% 50%; /* Neon Cyan for accent */
-    --accent-foreground: 240 4% 6%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 63% 31%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 4% 20%;
-    --input: 240 4% 20%;
-    --ring: 181 100% 50%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 0 84% 60%; /* Red */
 
-    --chart-1: 181 100% 50%;
-    --chart-2: 310 100% 58%;
-    --chart-3: 61 100% 50%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --chart-1: 0 84% 60%; /* Red */
+    --chart-2: 0 72% 51%; /* Darker Red */
+    --chart-3: 340 82% 52%; /* Pink/Red */
+    --chart-4: 20 80% 55%; /* Orange/Red */
+    --chart-5: 0 60% 45%; /* Deep Red */
   }
 }
 

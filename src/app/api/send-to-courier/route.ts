@@ -62,51 +62,52 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
 }
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
-  console.log(`Sending order ${order.orderId} to Steadfast...`);
-  
-  const payload = {
-      invoice: order.orderId,
-      recipient_name: order.customerName,
-      recipient_phone: order.customerContact,
-      recipient_address: order.customerAddress,
-      cod_amount: order.sellPrice + order.deliveryCost,
-      note: order.notes,
-      // Steadfast API doesn't seem to have a dedicated items field in the same way,
-      // so we can concatenate it into the notes if needed, or rely on the invoice ID.
-  };
+    console.log(`Sending order ${order.orderId} to Steadfast...`);
 
-  console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
+    const payload = new URLSearchParams({
+        invoice: order.orderId,
+        recipient_name: order.customerName,
+        recipient_phone: order.customerContact,
+        recipient_address: order.customerAddress,
+        cod_amount: (order.sellPrice + order.deliveryCost).toString(),
+        note: order.notes || '',
+    });
 
-  
-  const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', { // Use the correct Steadfast API endpoint
-    method: 'POST',
-    headers: { 
-        'Api-Key': apiKey,
-        'Secret-Key': secretKey,
-        'Content-Type': 'application/json' 
-    },
-    body: JSON.stringify(payload)
-  });
+    console.log('Steadfast Payload:', payload.toString());
 
-  // Check if the response is not OK (e.g., 401, 404, 500)
-  if (!response.ok) {
-      const errorText = await response.text(); // Read the response as text, which might be HTML
-      console.error('Steadfast API Error Response:', errorText);
-      throw new Error(`Steadfast API Error: ${response.status} - ${errorText}`);
-  }
+    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
+        method: 'POST',
+        headers: {
+            'Api-Key': apiKey,
+            'Secret-Key': secretKey,
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: payload,
+    });
 
-  const data = await response.json();
+    const responseText = await response.text();
 
-  if (data.status !== 200) {
-      console.error('Steadfast API Logical Error:', data);
-      throw new Error(data.message || 'Steadfast returned a non-200 status in JSON');
-  }
+    if (!response.ok) {
+        console.error('Steadfast API Error Response:', responseText);
+        throw new Error(`Steadfast API Error: ${response.status} - ${responseText}`);
+    }
 
-  const trackingId = data.consignment.consignment_id;
-  const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
-  
-  return { trackingId, trackingUrl };
-  
+    try {
+        const data = JSON.parse(responseText);
+
+        if (data.status !== 200) {
+            console.error('Steadfast API Logical Error:', data);
+            throw new Error(data.message || 'Steadfast returned a non-200 status in JSON');
+        }
+
+        const trackingId = data.consignment.consignment_id;
+        const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
+
+        return { trackingId, trackingUrl };
+    } catch (e) {
+        console.error("Failed to parse Steadfast JSON response:", responseText);
+        throw new Error(`Invalid JSON response from Steadfast: ${responseText}`);
+    }
 }
 
 

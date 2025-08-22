@@ -72,7 +72,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                             <div className="flex flex-col text-xs text-gray-600 mt-2 space-y-1">
                                <div className="flex items-center gap-2"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
                                
-                               <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Town Center, Khulshi.</span></div>
+                               <div className="flex items-center gap-2"><MapPin size={12} /><span>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</span></div>
                             </div>
                         </div>
                         <div className="text-right">

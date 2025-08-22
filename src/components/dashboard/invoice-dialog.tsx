@@ -174,7 +174,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
                 <div className="text-[9px] leading-tight mt-1">
                     <p>+880 1615-92 33 40</p>
-                    <p>Level 2, Concord Khulshi Town Center, Chittagong</p>
+                    <p>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
                 </div>
             </div>
             <hr className="border-dashed border-black my-2"/>
@@ -245,7 +245,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <div className="flex flex-col text-xs text-gray-600 mb-8">
                        <div className="flex items-center gap-2"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
                        <div className="flex items-center gap-2"><Mail size={12} /><span>info.artronyx@gmail.com</span></div>
-                       <div className="flex items-center gap-2"><MapPin size={12} /><span>Level 2 (By Lift), Concord Khulshi Town Center, Khulshi, Chittagong.</span></div>
+                       <div className="flex items-center gap-2"><MapPin size={12} /><span>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</span></div>
                     </div>
 
                     <Separator className="my-8" />
@@ -351,7 +351,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                             <div className="text-[9px] leading-tight mt-1">
                                 <p>+880 1615-92 33 40</p>
-                                <p>Level 2, Concord Khulshi Town Center, Chittagong</p>
+                                <p>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
                             </div>
                         </div>
                         <hr className="border-dashed border-black my-2"/>

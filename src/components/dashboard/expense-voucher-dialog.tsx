@@ -7,7 +7,6 @@ import type { Expense } from '@/types';
 import { Printer, Download, Phone, Mail, MapPin } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import Image from 'next/image';
 
 type ExpenseVoucherDialogProps = {
     isOpen: boolean;
@@ -55,6 +54,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
     if (!expense) return null;
     
     const isSupplierPayment = expense.category === 'Supplier Payment';
+    const voucherId = `EXP${parseInt(expense.id.slice(-6), 16).toString().padStart(5, '0')}`;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -65,7 +65,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
                 </DialogHeader>
                  <div ref={voucherRef} className="bg-white text-gray-900 p-6 md:p-8 font-sans">
                     <header className="flex justify-between items-center pb-4 border-b-2 border-gray-200">
-                        <div className="font-gebola text-3xl">
+                         <div className="font-gebola text-3xl">
                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                         </div>
                         <div className="text-right">
@@ -75,7 +75,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
 
                     <main className="my-6">
                         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6 pb-4 border-b">
-                            <div><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> #EXP{new Date(expense.date).getFullYear()}{String(new Date(expense.date).getMonth()+1).padStart(2, '0')}-{expense.id.slice(-4)}</div>
+                            <div><strong className="font-medium text-gray-600 w-28 inline-block">Voucher ID:</strong> {voucherId}</div>
                             <div><strong className="font-medium text-gray-600 w-28 inline-block">Date:</strong> {new Date(expense.date).toLocaleDateString('en-CA')}</div>
                             <div><strong className="font-medium text-gray-600 w-28 inline-block">Method:</strong> {expense.paymentMethod || 'Cash'}</div>
                              {expense.user && <div><strong className="font-medium text-gray-600 w-28 inline-block">Paid By:</strong> {expense.user}</div>}

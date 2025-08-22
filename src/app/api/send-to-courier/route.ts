@@ -88,9 +88,18 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     body: JSON.stringify(payload)
   });
 
+  if (!response.ok) {
+      // If the response is not OK, it's likely an HTML error page.
+      // We read it as text to avoid a JSON parsing error.
+      const errorText = await response.text();
+      console.error('Steadfast API Error Response:', errorText);
+      // Create a more informative error message.
+      throw new Error(`Steadfast API returned a non-OK status: ${response.status}. Response: ${errorText}`);
+  }
+
   const data = await response.json();
 
-  if (!response.ok || data.status !== 200) {
+  if (data.status !== 200) {
       console.error('Steadfast API Error Response:', data);
       throw new Error(data.message || 'Steadfast API Error');
   }

@@ -904,13 +904,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const value = order[field as keyof Order] || 0;
             const isNegative = field === 'profit' && Number(value) < 0;
 
+            const currencyPrefix = <span className="sm:hidden">৳</span>;
+            const currencyPrefixDesktop = <span className="hidden sm:inline">BDT </span>;
+
             if (field === 'profit') {
                  return (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <span className={cn("flex items-center gap-1", isNegative ? "text-destructive" : "")}>
-                                    BDT {Number(value).toLocaleString('en-IN')}
+                                    {currencyPrefix}{currencyPrefixDesktop}{Number(value).toLocaleString('en-IN')}
                                     <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
                                 </span>
                             </TooltipTrigger>
@@ -926,7 +929,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  );
             }
 
-            return <span className={isNegative ? "text-destructive" : ""}>BDT {Number(value).toLocaleString('en-IN')}</span>;
+            return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{currencyPrefixDesktop}{Number(value).toLocaleString('en-IN')}</span>;
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
@@ -1279,7 +1282,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     className="pl-8 w-full"
                                 />
                             </div>
-                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full sm:w-auto">
+                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full flex-wrap">
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
@@ -1363,7 +1366,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
-                        <Table className="min-w-max">
+                        <Table>
                             <TableHeader className="sticky top-0 z-10 bg-secondary">
                                 <TableRow>
                                     <TableHead padding="checkbox">

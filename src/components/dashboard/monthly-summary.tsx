@@ -96,30 +96,44 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                 </Select>
             </CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} />
-                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} />
-                <StatCard title="Walk-in Sales" value={summary.walkInRevenue} icon={UserCheck} />
-                <StatCard title="Delivered Revenue" value={summary.deliveredRevenue} icon={PackageCheck} />
-                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit />
-                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit />
+                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
+                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange"/>
+                <StatCard title="Walk-in Sales" value={summary.walkInRevenue} icon={UserCheck} color="purple"/>
+                <StatCard title="Delivered Revenue" value={summary.deliveredRevenue} icon={PackageCheck} color="indigo"/>
+                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green"/>
+                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal"/>
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean }) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray' }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string }) => {
     const isNegative = isProfit && value < 0;
+
+    const colorClasses = {
+        blue: 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-300',
+        orange: 'bg-orange-50 border-orange-200 text-orange-800 dark:bg-orange-900/20 dark:border-orange-800 dark:text-orange-300',
+        green: 'bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300',
+        purple: 'bg-purple-50 border-purple-200 text-purple-800 dark:bg-purple-900/20 dark:border-purple-800 dark:text-purple-300',
+        indigo: 'bg-indigo-50 border-indigo-200 text-indigo-800 dark:bg-indigo-900/20 dark:border-indigo-800 dark:text-indigo-300',
+        teal: 'bg-teal-50 border-teal-200 text-teal-800 dark:bg-teal-900/20 dark:border-teal-800 dark:text-teal-300',
+        gray: 'bg-card text-card-foreground'
+    };
+
+    const currencyPrefix = <span className="sm:hidden">৳</span>;
+    const currencyPrefixDesktop = <span className="hidden sm:inline">BDT </span>;
+
     return (
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <div className="rounded-lg border bg-card text-card-foreground p-4">
+                    <div className={`rounded-lg border p-4 transition-all hover:shadow-md ${colorClasses[color as keyof typeof colorClasses]}`}>
                         <div className="flex items-center justify-between pb-2">
                             <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
                             <Icon className="h-4 w-4 text-muted-foreground" />
                         </div>
                         <div className={`text-2xl font-bold ${isNegative ? 'text-destructive' : ''}`}>
-                            BDT {value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                           {currencyPrefix}{currencyPrefixDesktop}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </div>
                     </div>
                 </TooltipTrigger>

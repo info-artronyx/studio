@@ -1,5 +1,4 @@
 
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -162,4 +161,33 @@ export type PartnerWithdrawal = {
     date: string;
     amount: number;
     notes?: string;
+};
+
+export type Task = {
+    id: string;
+    name: string;
+    date: string;
+    time: string;
+    priority: 'Low' | 'Medium' | 'High';
+    notes: string;
+    status: 'Pending' | 'Completed';
+    createdAt: string;
+};
+
+export type NotificationPreferences = {
+    email: boolean;
+    push: boolean;
+    whatsapp: boolean;
+};
+
+export type NotificationSettings = {
+    newOrder: NotificationPreferences;
+    statusUpdate: {
+        Confirmed: NotificationPreferences;
+        Processing: NotificationPreferences;
+        RiderAssigned: NotificationPreferences;
+        Delivered: NotificationPreferences;
+        Cancelled: NotificationPreferences;
+        Returned: NotificationPreferences;
+    };
 };

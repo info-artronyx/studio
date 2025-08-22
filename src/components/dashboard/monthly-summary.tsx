@@ -1,0 +1,130 @@
+
+'use client';
+
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles } from 'lucide-react';
+import type { Order, Expense, InventoryItem } from '@/types';
+import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+
+type MonthlySummaryProps = {
+    orders: Order[];
+    expenses: Expense[];
+    inventory: InventoryItem[];
+};
+
+export default function MonthlySummary({ orders, expenses, inventory }: MonthlySummaryProps) {
+    const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+
+    const monthOptions = useMemo(() => {
+        const end = new Date();
+        const start = subMonths(end, 12);
+        return eachMonthOfInterval({ start, end })
+            .map(date => ({
+                value: format(date, 'yyyy-MM'),
+                label: format(date, 'MMMM yyyy'),
+            }))
+            .reverse();
+    }, []);
+
+    const summary = useMemo(() => {
+        const year = parseInt(selectedMonth.split('-')[0]);
+        const month = parseInt(selectedMonth.split('-')[1]) - 1;
+        const startDate = startOfMonth(new Date(year, month));
+        const endDate = endOfMonth(new Date(year, month));
+
+        const filteredOrders = orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= startDate && orderDate <= endDate;
+        });
+
+        const filteredExpenses = expenses.filter(expense => {
+            const expenseDate = new Date(expense.date);
+            return expenseDate >= startDate && expenseDate <= endDate;
+        });
+
+        const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered');
+        const pendingOrders = filteredOrders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
+
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalDeliveryCosts = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        const totalCodCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
+        const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
+
+        const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+        const pendingProfit = pendingOrders.reduce((sum, order) => sum + order.profit, 0);
+
+        const potentialProfit = netProfit + inventoryValuation + pendingProfit;
+        
+        return {
+            totalSales,
+            totalExpenses,
+            totalDeliveryCosts,
+            totalCodCharges,
+            netProfit,
+            potentialProfit,
+            inventoryValuation
+        };
+    }, [selectedMonth, orders, expenses, inventory]);
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div>
+                    <CardTitle>Monthly Financial Summary</CardTitle>
+                    <CardDescription>
+                        An overview of your finances for the selected month.
+                    </CardDescription>
+                </div>
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                    <SelectTrigger className="w-full md:w-[200px] mt-4 md:mt-0">
+                        <SelectValue placeholder="Select a month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {monthOptions.map(option => (
+                            <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </CardHeader>
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} />
+                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} />
+                <StatCard title="Delivery & COD" value={summary.totalDeliveryCosts + summary.totalCodCharges} icon={TrendingDown} />
+                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit />
+                <StatCard title="Inventory Valuation" value={summary.inventoryValuation} icon={Package} />
+                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit />
+            </CardContent>
+        </Card>
+    );
+}
+
+const StatCard = ({ title, value, icon: Icon, isProfit = false }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean }) => {
+    const isNegative = isProfit && value < 0;
+    return (
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className="rounded-lg border bg-card text-card-foreground p-4">
+                        <div className="flex items-center justify-between pb-2">
+                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
+                            <Icon className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div className={`text-2xl font-bold ${isNegative ? 'text-destructive' : ''}`}>
+                            BDT {value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                        </div>
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>BDT {value.toLocaleString('en-IN')}</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    );
+};

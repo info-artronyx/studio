@@ -43,11 +43,11 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   // });
   // const data = await response.json();
   // if (!response.ok) throw new Error(data.message || 'Pathao API Error');
-  // return { trackingId: data.consignment_id, trackingUrl: data.tracking_url };
+  // return { trackingId: data.consignment_id, trackingUrl: `https://tracking.pathao.com/tracking?id=${data.consignment_id}` };
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `P-${Math.floor(100000 + Math.random() * 900000)}`;
-  return { trackingId, trackingUrl: `https://tracking.pathao.com/?tracking_id=${trackingId}` };
+  return { trackingId, trackingUrl: `https://tracking.pathao.com/tracking?id=${trackingId}` };
 }
 
 async function sendToSteadfast(order: Order, clientId: string, clientSecret: string) {
@@ -76,7 +76,7 @@ async function sendToSteadfast(order: Order, clientId: string, clientSecret: str
   // });
   // const data = await response.json();
   // if (!response.ok || data.status !== 200) throw new Error(data.message || 'Steadfast API Error');
-  // return { trackingId: data.consignment.consignment_id, trackingUrl: data.consignment.tracking_url };
+  // return { trackingId: data.consignment.consignment_id, trackingUrl: `https://steadfast.com.bd/track/${data.consignment.consignment_id}` };
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `SF-${Math.floor(1000000 + Math.random() * 9000000)}`;

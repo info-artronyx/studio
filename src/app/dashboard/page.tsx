@@ -114,8 +114,8 @@ export default function DashboardPage() {
            <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} />
         )}
         
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-            <div className="lg:col-span-3 space-y-4">
+        <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-4">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Card>
                         <CardHeader>
@@ -182,7 +182,7 @@ export default function DashboardPage() {
                   </TabsContent>
                 </Tabs>
             </div>
-            <div className="lg:col-span-2">
+            <div className="w-full">
                  <TaskManager tasks={tasks} />
             </div>
         </div>

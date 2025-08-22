@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck } from 'lucide-react';
 import type { Order, Expense, InventoryItem } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -47,13 +47,16 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         });
 
         const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered');
+        const walkInOrders = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer');
         const pendingOrders = filteredOrders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
 
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const walkInRevenue = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const totalDeliveryCosts = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
         const totalCodCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
-        const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
+        const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
 
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
         const pendingProfit = pendingOrders.reduce((sum, order) => sum + order.profit, 0);
@@ -67,7 +70,9 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
             totalCodCharges,
             netProfit,
             potentialProfit,
-            inventoryValuation
+            inventoryValuation,
+            walkInRevenue,
+            deliveredRevenue
         };
     }, [selectedMonth, orders, expenses, inventory]);
 
@@ -93,9 +98,11 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </SelectContent>
                 </Select>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} />
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} />
+                <StatCard title="Walk-in Sales" value={summary.walkInRevenue} icon={UserCheck} />
+                <StatCard title="Delivered Revenue" value={summary.deliveredRevenue} icon={PackageCheck} />
                 <StatCard title="Delivery & COD" value={summary.totalDeliveryCosts + summary.totalCodCharges} icon={TrendingDown} />
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit />
                 <StatCard title="Inventory Valuation" value={summary.inventoryValuation} icon={Package} />

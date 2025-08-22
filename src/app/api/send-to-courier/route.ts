@@ -55,7 +55,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   }
 
   const trackingId = data.consignment_id;
-  const trackingUrl = `https://tracking.pathao.com/?id=${trackingId}`;
+  const trackingUrl = `https://tracking.pathao.com/tracking?id=${trackingId}`;
   
   return { trackingId, trackingUrl };
   */
@@ -66,7 +66,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   return { trackingId, trackingUrl: `https://tracking.pathao.com/tracking?id=${trackingId}` };
 }
 
-async function sendToSteadfast(order: Order, clientId: string, clientSecret: string) {
+async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
   console.log(`Sending order ${order.orderId} to Steadfast...`);
   
   const payload = {
@@ -86,8 +86,8 @@ async function sendToSteadfast(order: Order, clientId: string, clientSecret: str
   const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', { // Use the correct Steadfast API endpoint
     method: 'POST',
     headers: { 
-        'Api-Key': clientId, 
-        'Secret-Key': clientSecret, 
+        'Api-Key': apiKey, 
+        'Secret-Key': secretKey, 
         'Content-Type': 'application/json' 
     },
     body: JSON.stringify(payload)
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
     if (courier === 'Pathao' && (!pathaoConfig?.apiKey || !pathaoConfig?.shopId)) {
         return NextResponse.json({ error: 'Pathao API is not configured in settings.' }, { status: 400 });
     }
-    if (courier === 'Steadfast' && (!steadfastConfig?.clientId || !steadfastConfig?.clientSecret)) {
+    if (courier === 'Steadfast' && (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey)) {
         return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
     }
 
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
         if (courier === 'Pathao') {
             courierResponse = await sendToPathao(order, pathaoConfig.apiKey, pathaoConfig.shopId);
         } else if (courier === 'Steadfast') {
-            courierResponse = await sendToSteadfast(order, steadfastConfig.clientId, steadfastConfig.clientSecret);
+            courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
         } else {
              throw new Error(`Unsupported courier: ${courier}`);
         }

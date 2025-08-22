@@ -37,8 +37,8 @@ export default function IntegrationsPage() {
         },
         steadfast: {
             enabled: false,
-            clientId: '',
-            clientSecret: '',
+            apiKey: '',
+            secretKey: '',
             webhookUrl: ''
         },
         whatsapp: {
@@ -126,8 +126,7 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [toast]);
 
 
     const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
@@ -296,12 +295,12 @@ export default function IntegrationsPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="steadfast-clientid">Client ID</Label>
-                                            <Input id="steadfast-clientid" type="password" placeholder="Enter Steadfast Client ID" value={integrations.steadfast.clientId} onChange={(e) => handleInputChange('steadfast', 'clientId', e.target.value)} />
+                                            <Label htmlFor="steadfast-clientid">API Key</Label>
+                                            <Input id="steadfast-clientid" type="password" placeholder="Enter Steadfast API Key" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">
-                                            <Label htmlFor="steadfast-secret">Client Secret</Label>
-                                            <Input id="steadfast-secret" type="password" placeholder="Enter Steadfast Client Secret" value={integrations.steadfast.clientSecret} onChange={(e) => handleInputChange('steadfast', 'clientSecret', e.target.value)} />
+                                            <Label htmlFor="steadfast-secret">Secret Key</Label>
+                                            <Input id="steadfast-secret" type="password" placeholder="Enter Steadfast Secret Key" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} />
                                         </div>
                                          <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="steadfast-webhook">Tracking Webhook URL</Label>

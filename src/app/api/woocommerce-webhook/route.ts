@@ -1,9 +1,9 @@
 
 import {NextRequest, NextResponse} from 'next/server';
-import type {Order} from '@/types';
+import type {Order, OrderItem, InventoryItem} from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
@@ -40,6 +40,43 @@ export async function POST(req: NextRequest) {
     
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 
+    let totalPurchasePrice = 0;
+    const inventoryCollection = collection(db, 'inventory');
+
+    const lineItems: OrderItem[] = await Promise.all(
+        wooCommerceOrder.line_items.map(async (item: any): Promise<OrderItem> => {
+            let itemPurchasePrice = 0;
+
+            if (item.sku) {
+                const q = query(inventoryCollection, where("sku", "==", item.sku));
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                    const inventoryDoc = querySnapshot.docs[0].data() as InventoryItem;
+                    itemPurchasePrice = inventoryDoc.purchasePrice || 0;
+                }
+            }
+
+            totalPurchasePrice += itemPurchasePrice * item.quantity;
+
+            return {
+                id: `wc-item-${item.id}`,
+                name: item.name,
+                quantity: item.quantity,
+                price: parseFloat(item.price) || 0,
+                purchasePrice: itemPurchasePrice,
+                discount: parseFloat(item.total) - parseFloat(item.subtotal) || 0,
+            };
+        })
+    );
+
+    const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
+    const deliveryCost = parseFloat(wooCommerceOrder.shipping_total) || 0;
+    // COD charge is 1% of sellPrice if applicable, handled in frontend logic later
+    const codCharge = sellPrice * 0.01; 
+    const profit = sellPrice - totalPurchasePrice - deliveryCost - codCharge;
+    const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
+
+
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created).toISOString().split('T')[0],
         orderId: wooCommerceOrder.id.toString(),
@@ -47,22 +84,14 @@ export async function POST(req: NextRequest) {
         customerContact: wooCommerceOrder.billing?.phone || '',
         customerAddress: `${wooCommerceOrder.billing?.address_1 || ''}, ${wooCommerceOrder.billing?.city || ''}`.trim(),
         orderSource: 'WooCommerce',
-        items: wooCommerceOrder.line_items.map((item: any) => ({
-            id: `wc-item-${item.id}`,
-            name: item.name,
-            quantity: item.quantity,
-            price: parseFloat(item.price) || 0,
-            purchasePrice: 0, 
-            discount: parseFloat(item.total) - parseFloat(item.subtotal) || 0,
-        })),
-        sellPrice: parseFloat(wooCommerceOrder.total) || 0,
-        deliveryCost: parseFloat(wooCommerceOrder.shipping_total) || 0,
-        deliveryStatus: 'Unapproved', // Set status to Unapproved
-        purchasePrice: 0, 
-        adsCost: 0,
-        codCharge: 0,
-        profit: 0,
-        profitRatio: 0,
+        items: lineItems,
+        purchasePrice: totalPurchasePrice,
+        sellPrice: sellPrice,
+        deliveryCost: deliveryCost,
+        deliveryStatus: 'Unapproved',
+        codCharge: codCharge,
+        profit: profit,
+        profitRatio: profitRatio,
         supplierName: 'WooCommerce',
     };
 

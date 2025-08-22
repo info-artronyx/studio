@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -79,6 +79,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+    const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
+    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -786,6 +788,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw };
             case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
             case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
+            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
             default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
         }
     };
@@ -872,6 +875,41 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return String(order[field as keyof Order] || '');
     };
     
+    const handleSendToCourier = async () => {
+        if (!selectedCourier) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
+            return;
+        }
+
+        const response = await fetch('/api/send-to-courier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
+        });
+        
+        const result = await response.json();
+
+        if (!response.ok) {
+            toast({ variant: 'destructive', title: `Error: ${result.error}`, description: result.details || 'An unknown error occurred' });
+            return;
+        }
+        
+        const successCount = result.results.filter((r: any) => r.success).length;
+        const failureCount = result.results.length - successCount;
+
+        if (successCount > 0) {
+            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
+        }
+        if (failureCount > 0) {
+            const failedOrders = result.results.filter((r: any) => !r.success).map((r: any) => `${r.orderId}: ${r.error}`).join('\n');
+            toast({ variant: 'destructive', title: `${failureCount} order(s) failed`, description: <pre className="whitespace-pre-wrap">{failedOrders}</pre> });
+        }
+        
+        setIsCourierDialogOpen(false);
+        setSelectedRows([]);
+        setSelectedCourier('');
+    };
+
     const renderBulkEditModal = () => (
          <AlertDialogContent>
             <AlertDialogHeader>
@@ -1037,6 +1075,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <SelectContent>
                                       <SelectItem value="Unapproved">Unapproved</SelectItem>
                                       <SelectItem value="Processing">Processing</SelectItem>
+                                      <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>
@@ -1132,6 +1171,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
                                 <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
@@ -1151,6 +1191,41 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 </Button>
                                             </AlertDialogTrigger>
                                             {renderBulkEditModal()}
+                                        </AlertDialog>
+
+                                        <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="default" size="sm" className="w-full sm:w-auto">
+                                                    <Send className="mr-2 h-4 w-4" />
+                                                    Send to Courier ({selectedRows.length})
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                                                </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <div className="py-4">
+                                                <Label htmlFor="courier-select">Courier Partner</Label>
+                                                <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                                                    <SelectTrigger id="courier-select">
+                                                    <SelectValue placeholder="Choose Courier Partner" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                    <SelectItem value="Pathao">Pathao</SelectItem>
+                                                    <SelectItem value="Steadfast">Steadfast</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                </div>
+                                                <AlertDialogFooter>
+                                                <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                                                    Confirm & Send
+                                                </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
                                         </AlertDialog>
 
                                         <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">

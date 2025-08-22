@@ -4,6 +4,30 @@
 import type { Order } from '@/types';
 import { getIntegration } from './integrations';
 
+function formatPhoneNumber(phoneNumber: string): string {
+    let cleaned = phoneNumber.replace(/\D/g, ''); // Remove all non-digit characters
+
+    // Case 1: Already in international format (e.g., 8801712345678)
+    if (cleaned.startsWith('880')) {
+        // It might be with or without a leading +. The final format needs just one.
+        return `+${cleaned}`;
+    }
+
+    // Case 2: Standard local format (e.g., 01712345678) -> 11 digits
+    if (cleaned.length === 11 && cleaned.startsWith('0')) {
+        return `+88${cleaned}`;
+    }
+    
+    // Case 3: Local format without leading 0 (e.g., 1712345678) -> 10 digits
+    if (cleaned.length === 10) {
+        return `+880${cleaned}`;
+    }
+    
+    // Fallback for numbers that don't match common patterns but might be correct
+    return `+${cleaned}`;
+}
+
+
 export async function sendWhatsAppMessage(order: Order) {
   const whatsAppConfig = await getIntegration('whatsapp');
 
@@ -12,19 +36,24 @@ export async function sendWhatsAppMessage(order: Order) {
     return;
   }
 
-  const { apiKey, phoneId, vendor } = whatsAppConfig;
+  const { apiKey, phoneId, vendor, accountSid, authToken } = whatsAppConfig;
 
-  if (!apiKey || !phoneId) {
-    throw new Error('WhatsApp API Key or Phone ID is not configured.');
+  if (vendor === 'twilio') {
+      if (!accountSid || !authToken || !phoneId) {
+          throw new Error('Twilio Account SID, Auth Token, or Phone Number is not configured.');
+      }
+  } else {
+      if (!apiKey || !phoneId) {
+          throw new Error('WhatsApp API Key or Phone ID is not configured.');
+      }
   }
+
   
   if (!order.customerContact) {
       throw new Error(`Customer contact for order ${order.orderId} is missing.`);
   }
   
-  // Basic phone number formatting for international standard
-  // This might need to be more robust depending on your input format
-  const to = order.customerContact.replace(/[^0-9]/g, '');
+  const to = formatPhoneNumber(order.customerContact);
 
   let template;
 
@@ -38,6 +67,7 @@ export async function sendWhatsAppMessage(order: Order) {
   // --- Placeholder for actual API call ---
   console.log('--- SIMULATING WHATSAPP MESSAGE ---');
   console.log(`To: ${to}`);
+  console.log(`From (Twilio Number): whatsapp:${phoneId}`);
   console.log(`Message Body:\n${template}`);
   console.log('------------------------------------');
   
@@ -46,17 +76,17 @@ export async function sendWhatsAppMessage(order: Order) {
   /*
   try {
     const twilio = require('twilio');
-    const client = twilio(apiKey, apiSecret); // Assuming apiKey is accountSid and you store apiSecret
+    const client = twilio(accountSid, authToken);
     
     await client.messages.create({
-      from: `whatsapp:${phoneId}`, // Twilio number
-      to: `whatsapp:${to}`,
+      from: `whatsapp:${phoneId}`, // Your Twilio WhatsApp Number
+      to: `whatsapp:${to}`,      // Customer's number, formatted with country code
       body: template,
     });
     
     console.log(`WhatsApp message sent to ${to} for order ${order.orderId}`);
   } catch (error) {
-    console.error('Failed to send WhatsApp message:', error);
+    console.error('Failed to send WhatsApp message via Twilio:', error);
     throw new Error('Twilio API request failed.');
   }
   */

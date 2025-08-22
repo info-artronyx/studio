@@ -83,7 +83,7 @@ export default function IntegrationsPage() {
         }
     });
 
-    const integrationKeys = Object.keys(integrations);
+    const integrationKeys = Object.keys(integrations) as (keyof typeof integrations)[];
 
     useEffect(() => {
         const loadIntegrations = async () => {
@@ -95,8 +95,8 @@ export default function IntegrationsPage() {
                 for (const key of integrationKeys) {
                     const data = await getIntegration(key);
                     if (data) {
-                        newIntegrationsState[key as keyof typeof integrations] = { 
-                            ...newIntegrationsState[key as keyof typeof integrations],
+                        newIntegrationsState[key] = { 
+                            ...newIntegrationsState[key],
                             ...data 
                         };
                     }
@@ -562,3 +562,4 @@ export default function IntegrationsPage() {
             </div>
         </TooltipProvider>
     );
+}

@@ -110,7 +110,7 @@ export default function NotificationSettingsPage() {
             : settings.newOrder;
 
         return (
-            <div className="flex items-center justify-between rounded-lg border p-4">
+            <div key={eventKey} className="flex items-center justify-between rounded-lg border p-4">
                 <div className="space-y-0.5">
                     <Label className="text-base">{label}</Label>
                     <p className="text-sm text-muted-foreground">

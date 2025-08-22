@@ -125,7 +125,7 @@ export default function IntegrationsPage() {
 
         loadIntegrations();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [toast]);
+    }, []);
 
 
     const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {

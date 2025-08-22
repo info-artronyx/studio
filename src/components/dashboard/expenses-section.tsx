@@ -151,8 +151,8 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             date: expenseData.date,
             amount,
             method: newExpense.paymentMethod || 'Cash',
-            transactionId: newExpense.transactionId,
-            notes: newExpense.notes,
+            transactionId: newExpense.transactionId || '',
+            notes: newExpense.notes || '',
             proofImageUrl,
             expenseId: expenseRef.id,
         };

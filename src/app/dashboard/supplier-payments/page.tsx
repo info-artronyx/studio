@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -41,6 +42,14 @@ export default function SupplierPaymentsPage() {
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local' as 'Local' | 'China', notes: '' });
+
+    // State for new payment
+    const [newPayment, setNewPayment] = useState<Partial<Omit<SupplierPayment, 'id' | 'date' | 'supplierName'>> & { proofImage?: File | null }>({
+        supplierId: '',
+        amount: undefined,
+        method: 'Cash',
+    });
+    const proofImageInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -118,6 +127,67 @@ export default function SupplierPaymentsPage() {
     const handleRemoveSupplier = async (supplierId: string) => {
         await deleteDoc(doc(db, 'suppliers', supplierId));
         toast({ variant: 'destructive', title: 'Supplier Removed', description: 'The supplier has been removed.' });
+    };
+
+    const handleRecordPayment = async () => {
+        if (!newPayment.supplierId || !newPayment.amount || isNaN(newPayment.amount) || newPayment.amount <= 0) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select a supplier and enter a valid amount.' });
+            return;
+        }
+
+        const supplier = suppliers.find(s => s.id === newPayment.supplierId);
+        if (!supplier) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Selected supplier not found.' });
+            return;
+        }
+
+        let proofImageUrl = '';
+        if (newPayment.proofImage) {
+            try {
+                const storage = getStorage();
+                const storageRef = ref(storage, `payment_proofs/${Date.now()}-${newPayment.proofImage.name}`);
+                const snapshot = await uploadBytes(storageRef, newPayment.proofImage);
+                proofImageUrl = await getDownloadURL(snapshot.ref);
+            } catch (error) {
+                 console.error("Error uploading image: ", error);
+                 toast({ variant: "destructive", title: "Image Upload Failed", description: "Could not upload payment proof. Please try again." });
+                 return;
+            }
+        }
+        
+        const batch = writeBatch(db);
+
+        const paymentData: Omit<SupplierPayment, 'id'> = {
+            supplierId: supplier.id,
+            supplierName: supplier.name,
+            date: new Date().toISOString(),
+            amount: newPayment.amount,
+            method: newPayment.method || 'Cash',
+            transactionId: newPayment.transactionId || '',
+            notes: newPayment.notes || '',
+            proofImageUrl,
+        };
+        const paymentRef = doc(collection(db, 'supplierPayments'));
+        batch.set(paymentRef, paymentData);
+
+        const cashTransactionData: Omit<CashTransaction, 'id'> = {
+            date: paymentData.date.split('T')[0],
+            amount: paymentData.amount,
+            type: 'supplier_payment',
+            memo: `Payment to ${supplier.name}`,
+            supplierId: supplier.id,
+            expenseId: paymentRef.id, // Link to payment document
+        }
+        const cashRef = doc(collection(db, 'cashTransactions'));
+        batch.set(cashRef, cashTransactionData);
+
+        await batch.commit();
+
+        toast({ title: 'Success', description: `Payment of BDT ${newPayment.amount} to ${supplier.name} recorded.` });
+        setNewPayment({ supplierId: '', amount: undefined, method: 'Cash', notes: '', transactionId: '', proofImage: null });
+         if(proofImageInputRef.current) {
+            proofImageInputRef.current.value = '';
+        }
     };
     
     const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
@@ -203,6 +273,48 @@ export default function SupplierPaymentsPage() {
                 </Card>
              )}
             
+            <Card>
+                <CardHeader>
+                    <CardTitle>Record Supplier Payment</CardTitle>
+                    <CardDescription>Record a payment made to a supplier to settle their dues.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
+                            <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                            <SelectContent>
+                                {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Input type="number" placeholder="Amount Paid (BDT)" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
+                        <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
+                            <SelectTrigger><SelectValue/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Cash">Cash</SelectItem>
+                                <SelectItem value="Bank">Bank Transfer</SelectItem>
+                                <SelectItem value="bKash">bKash</SelectItem>
+                                <SelectItem value="Nagad">Nagad</SelectItem>
+                                <SelectItem value="Rocket">Rocket</SelectItem>
+                                <SelectItem value="Upay">Upay</SelectItem>
+                                <SelectItem value="Other">Other</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input placeholder="Transaction ID (Optional)" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="lg:col-span-1"/>
+                        <Textarea placeholder="Notes (Optional)" value={newPayment.notes || ''} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} className="md:col-span-2 lg:col-span-2"/>
+                         <div className="md:col-span-2 lg:col-span-3">
+                             <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
+                                <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
+                            </label>
+                            <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewPayment({...newPayment, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+                        </div>
+                    </div>
+                    <Button onClick={handleRecordPayment}>
+                        <HandCoins className="mr-2 h-4 w-4" /> Record Payment
+                    </Button>
+                </CardContent>
+            </Card>
+
+
             <Card>
                 <CardHeader>
                     <CardTitle>Supplier Financials Overview</CardTitle>

@@ -12,15 +12,38 @@ import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   console.log(`Simulating sending order ${order.orderId} to Pathao...`);
+
+  // This is a placeholder payload. You will need to construct the actual
+  // payload according to the Pathao API documentation.
+  const payload = {
+      store_id: shopId,
+      merchant_order_id: order.orderId,
+      recipient_name: order.customerName,
+      recipient_phone: order.customerContact,
+      recipient_address: order.customerAddress,
+      recipient_city: 'Chittagong', // Example, you might need to extract this
+      recipient_zone: 'Chittagong', // Example
+      recipient_area: 'Khulshi', // Example
+      delivery_type: 48, // 48 for standard, 24 for on-demand
+      item_type: 2, // 2 for parcel
+      special_instruction: order.notes,
+      item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      item_weight: 0.5, // Example weight
+      amount_to_collect: order.sellPrice,
+      item_description: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+  };
+
+  console.log('Pathao Payload:', JSON.stringify(payload, null, 2));
+
   // In a real implementation:
   // const response = await fetch('https://api.pathao.com/...', {
   //   method: 'POST',
-  //   headers: { 'Authorization': `Bearer ${apiKey}`, ... },
-  //   body: JSON.stringify({ ...order_details... })
+  //   headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+  //   body: JSON.stringify(payload)
   // });
   // const data = await response.json();
   // if (!response.ok) throw new Error(data.message || 'Pathao API Error');
-  // return { trackingId: data.tracking_id, trackingUrl: data.tracking_url };
+  // return { trackingId: data.consignment_id, trackingUrl: data.tracking_url };
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `P-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -29,15 +52,31 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
 
 async function sendToSteadfast(order: Order, clientId: string, clientSecret: string) {
   console.log(`Simulating sending order ${order.orderId} to Steadfast...`);
+  
+  // This is a placeholder payload. You will need to construct the actual
+  // payload according to the Steadfast API documentation.
+  const payload = {
+      invoice: order.orderId,
+      recipient_name: order.customerName,
+      recipient_phone: order.customerContact,
+      recipient_address: order.customerAddress,
+      cod_amount: order.sellPrice,
+      note: order.notes,
+      items: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+  };
+
+  console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
+
+
   // In a real implementation:
-  // const response = await fetch('https://api.steadfast.com.bd/...', {
+  // const response = await fetch('https://api.steadfast.com.bd/api/v1/create_order', {
   //   method: 'POST',
-  //   headers: { 'X-Api-Key': clientId, 'X-Api-Secret': clientSecret, ... },
-  //   body: JSON.stringify({ ...order_details... })
+  //   headers: { 'Api-Key': clientId, 'Secret-Key': clientSecret, 'Content-Type': 'application/json' },
+  //   body: JSON.stringify(payload)
   // });
   // const data = await response.json();
-  // if (!response.ok) throw new Error(data.message || 'Steadfast API Error');
-  // return { trackingId: data.consignment_id, trackingUrl: data.tracking_url };
+  // if (!response.ok || data.status !== 200) throw new Error(data.message || 'Steadfast API Error');
+  // return { trackingId: data.consignment.consignment_id, trackingUrl: data.consignment.tracking_url };
 
   await new Promise(resolve => setTimeout(resolve, 50)); // Simulate network delay
   const trackingId = `SF-${Math.floor(1000000 + Math.random() * 9000000)}`;

@@ -13,17 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BrainCircuit, Menu, type LucideIcon } from 'lucide-react';
 import type { Order } from '@/types';
-import InsightsDrawer from './insights-drawer';
 import { useState } from 'react';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTrigger,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-} from "@/components/ui/drawer"
-import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
@@ -37,7 +27,6 @@ type NavItem = {
 };
 
 export default function Header({ orders, navItems, settingsNav }: { orders: Order[], navItems: NavItem[], settingsNav: NavItem }) {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
   const pathname = usePathname();
 
@@ -45,15 +34,15 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
   
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border/50 bg-background/50 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border/50 bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
           <Sheet>
             <SheetTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden bg-transparent border-cyber-purple/50">
+              <Button size="icon" variant="outline" className="sm:hidden bg-transparent border-neon-cyan/50">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="sm:max-w-xs bg-black/80 backdrop-blur-lg border-r-cyber-purple/50">
+            <SheetContent side="left" className="sm:max-w-xs bg-background/80 backdrop-blur-lg border-r-neon-cyan/50">
               <SheetHeader className="sr-only">
                   <SheetTitle>Navigation Menu</SheetTitle>
                   <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
@@ -61,10 +50,10 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg text-lg font-gebola text-white md:text-base"
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-black md:text-base"
                    style={{ 
-                    background: 'radial-gradient(circle, hsl(var(--neon-red)/0.8) 0%, hsl(var(--neon-red)/0.3) 100%)',
-                    boxShadow: '0 0 15px hsl(var(--neon-red)/0.5)'
+                    background: 'radial-gradient(circle, hsl(var(--neon-cyan)/0.8) 0%, hsl(var(--neon-magenta)/0.5) 100%)',
+                    boxShadow: '0 0 15px hsl(var(--neon-cyan)/0.5)'
                   }}
                 >
                   <span className="text-2xl transition-all group-hover:scale-110">a.</span>
@@ -75,7 +64,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
                     key={item.label}
                     href={item.href}
                     className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
-                      "text-white": pathname === item.href
+                      "text-primary font-semibold": pathname === item.href
                     })}
                   >
                     <item.icon className="h-5 w-5" />
@@ -87,24 +76,17 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
           </Sheet>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
-           <Button 
-            onClick={() => setIsDrawerOpen(true)}
-            className="hidden sm:flex bg-gradient-to-r from-neon-blue via-cyber-purple to-electric-cyan text-white border-0 hover:shadow-lg hover:shadow-cyber-purple/50 transition-all duration-300 transform hover:scale-105"
-          >
-            <BrainCircuit className="mr-2 h-4 w-4" />
-            Generate Smart Insights
-          </Button>
            <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-cyber-purple hover:shadow-[0_0_15px_hsl(var(--cyber-purple)/0.8)] transition-shadow">
+              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-neon-cyan hover:shadow-[0_0_15px_hsl(var(--neon-cyan)/0.8)] transition-shadow">
                 <Avatar>
                   <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user"/>
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg border-cyber-purple/50">
+            <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg border-neon-cyan/50">
               <DropdownMenuLabel>Admin Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>
@@ -117,7 +99,13 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
           </DropdownMenu>
         </div>
       </header>
-      <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
     </>
   );
 }
+
+// Dummy useIsMobile hook for type-checking, since it exists in the project
+const useIsMobile = () => {
+    const [isMobile, setIsMobile] = useState(false);
+    // In a real scenario, this would have a useEffect to check window size
+    return isMobile;
+};

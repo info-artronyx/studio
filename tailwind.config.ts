@@ -55,6 +55,9 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        'neon-cyan': 'hsl(var(--neon-cyan))',
+        'neon-magenta': 'hsl(var(--neon-magenta))',
+        'electric-yellow': 'hsl(var(--electric-yellow))',
         chart: {
           '1': 'hsl(var(--chart-1))',
           '2': 'hsl(var(--chart-2))',

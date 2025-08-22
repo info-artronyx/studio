@@ -11,49 +11,50 @@
 
 @layer base {
   :root {
-    --background: 240 4% 6%;
-    --foreground: 0 0% 98%;
+    --background: 210 17% 98%; /* #f8f9fb */
+    --foreground: 240 4% 6%; /* Near black for text */
     
-    --card: 240 4% 10%;
-    --card-foreground: 0 0% 98%;
+    --card: 0 0% 100%; /* White cards */
+    --card-foreground: 240 4% 6%;
 
-    --popover: 240 4% 6%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 4% 6%;
 
-    --primary: 188 100% 50%; /* Neon Blue */
+    --primary: 181 100% 50%; /* Neon Cyan #00f7ff */
     --primary-foreground: 240 4% 6%;
 
-    --secondary: 262 74% 63%; /* Cyber Purple */
+    --secondary: 310 100% 58%; /* Neon Magenta #ff2ad4 */
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 4% 15%;
-    --muted-foreground: 240 4% 65%;
+    --muted: 240 5% 90%; /* Light gray for muted backgrounds */
+    --muted-foreground: 240 4% 45%; /* Darker gray for muted text */
 
-    --accent: 169 93% 60%; /* Electric Cyan */
-    --accent-foreground: 240 4% 6%;
+    --accent: 210 17% 95%; /* Very light gray for accents */
+    --accent-foreground: 240 4% 15%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 4% 20%;
-    --input: 240 4% 20%;
-    --ring: 188 100% 50%;
+    --border: 0 0% 86%; /* #dcdcdc */
+    --input: 0 0% 86%;
+    --ring: 181 100% 50%; /* Neon Cyan for focus rings */
 
-    --radius: 0.5rem;
+    --radius: 0.75rem; /* Slightly larger radius */
 
-    --chart-1: 188 100% 50%;
-    --chart-2: 262 74% 63%;
-    --chart-3: 169 93% 60%;
-    --chart-4: 43 74% 66%;
+    --chart-1: 181 100% 50%; /* Neon Cyan */
+    --chart-2: 310 100% 58%; /* Neon Magenta */
+    --chart-3: 61 100% 50%;  /* Electric Yellow */
+    --chart-4: 262 74% 63%; /* Legacy Cyber Purple */
     --chart-5: 27 87% 67%;
 
-    --neon-blue: 188 100% 50%;
-    --cyber-purple: 262 74% 63%;
-    --electric-cyan: 169 93% 60%;
-    --neon-red: 0 100% 50%;
+    /* Custom futuristic colors */
+    --neon-cyan: 181 100% 50%;
+    --neon-magenta: 310 100% 58%;
+    --electric-yellow: 61 100% 50%;
   }
 
   .dark {
+    /* Keeping the original dark theme as a fallback */
     --background: 240 4% 6%;
     --foreground: 0 0% 98%;
     
@@ -63,16 +64,16 @@
     --popover: 240 4% 6%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 188 100% 50%; /* Neon Blue */
+    --primary: 181 100% 50%; /* Neon Cyan */
     --primary-foreground: 240 4% 6%;
 
-    --secondary: 262 74% 63%; /* Cyber Purple */
+    --secondary: 310 100% 58%; /* Neon Magenta */
     --secondary-foreground: 0 0% 98%;
 
     --muted: 240 4% 15%;
     --muted-foreground: 240 4% 65%;
 
-    --accent: 169 93% 60%; /* Electric Cyan */
+    --accent: 181 100% 50%; /* Neon Cyan for accent */
     --accent-foreground: 240 4% 6%;
 
     --destructive: 0 84.2% 60.2%;
@@ -80,7 +81,13 @@
 
     --border: 240 4% 20%;
     --input: 240 4% 20%;
-    --ring: 188 100% 50%;
+    --ring: 181 100% 50%;
+
+    --chart-1: 181 100% 50%;
+    --chart-2: 310 100% 58%;
+    --chart-3: 61 100% 50%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
   }
 }
 
@@ -90,5 +97,6 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: 'Poppins', sans-serif;
   }
 }

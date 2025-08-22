@@ -126,21 +126,21 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--neon-blue))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--neon-blue))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0}/>
                                         </linearGradient>
                                         <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--cyber-purple))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--cyber-purple))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)" />
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `৳ ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-cyan))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
+                                    <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--neon-magenta))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--neon-blue))" fill="url(#colorSales)" name="Sales" />
-                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--cyber-purple))" fill="url(#colorExpenses)" name="Expenses" />
+                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--neon-cyan))" fill="url(#colorSales)" name="Sales" />
+                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--neon-magenta))" fill="url(#colorExpenses)" name="Expenses" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>
@@ -155,16 +155,16 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--electric-cyan))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--electric-cyan))" stopOpacity={0.1}/>
+                                            <stop offset="5%" stopColor="hsl(var(--electric-yellow))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--electric-yellow))" stopOpacity={0.1}/>
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)"/>
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `৳ ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-cyan))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
+                                    <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-yellow))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--electric-cyan))" fill="url(#colorProfit)" name="Profit" />
+                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--electric-yellow))" fill="url(#colorProfit)" name="Profit" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>

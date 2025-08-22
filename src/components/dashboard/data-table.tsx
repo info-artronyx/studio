@@ -768,9 +768,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.orderId,
             order.items.map(item => item.name).join(', '),
-            `BDT ${order.purchasePrice.toLocaleString()}`,
-            `BDT ${order.sellPrice.toLocaleString()}`,
-            `BDT ${order.profit.toLocaleString()}`,
+            `৳${order.purchasePrice.toLocaleString()}`,
+            `৳${order.sellPrice.toLocaleString()}`,
+            `৳${order.profit.toLocaleString()}`,
         ]);
 
         (doc as any).autoTable({
@@ -903,16 +903,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const value = order[field as keyof Order] || 0;
             const isNegative = field === 'profit' && Number(value) < 0;
 
-            const currencyPrefix = <span className="sm:hidden">৳</span>;
-            const currencyPrefixDesktop = <span className="hidden sm:inline">BDT </span>;
-
+            const currencyPrefix = '৳';
+            
             if (field === 'profit') {
                  return (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <span className={cn("flex items-center gap-1", isNegative ? "text-destructive" : "")}>
-                                    {currencyPrefix}{currencyPrefixDesktop}{Number(value).toLocaleString('en-IN')}
+                                    {currencyPrefix}{Number(value).toLocaleString('en-IN')}
                                     <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
                                 </span>
                             </TooltipTrigger>
@@ -928,7 +927,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  );
             }
 
-            return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{currencyPrefixDesktop}{Number(value).toLocaleString('en-IN')}</span>;
+            return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
@@ -1366,8 +1365,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
-                            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm bg-gradient-to-r from-neon-blue/20 via-cyber-purple/20 to-electric-cyan/20">
-                                <TableRow className="border-b border-cyber-purple/30 hover:bg-transparent">
+                            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm bg-gradient-to-r from-neon-cyan/80 to-neon-magenta/80 text-black">
+                                <TableRow className="border-b border-neon-cyan/30 hover:bg-transparent">
                                     <TableHead className="px-2">
                                         <Checkbox
                                             checked={isAllSelected}
@@ -1394,7 +1393,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableRow 
                                         key={order.id} 
                                         data-state={selectedRows.includes(order.id) ? 'selected' : ''}
-                                        className="border-b border-cyber-purple/20 hover:bg-cyber-purple/10 data-[state=selected]:bg-cyber-purple/20"
                                     >
                                         <TableCell className="px-2">
                                             <Checkbox

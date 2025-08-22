@@ -60,7 +60,7 @@ async function sendToSteadfast(order: Order, clientId: string, clientSecret: str
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
       recipient_address: order.customerAddress,
-      cod_amount: order.sellPrice,
+      cod_amount: order.sellPrice + order.deliveryCost,
       note: order.notes,
       items: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
   };

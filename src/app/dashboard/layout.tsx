@@ -46,11 +46,15 @@ export default function DashboardLayout({
   const visibleNavItems = navItems.filter(item => !item.adminOnly || MOCK_USER_ROLE === 'Admin');
 
   const renderDesktopNav = () => (
-    <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
+    <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-black/30 backdrop-blur-lg sm:flex">
       <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
         <Link
           href="/dashboard"
-          className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-[5%] bg-red-600 text-lg font-gebola text-white md:h-8 md:w-8 md:text-base"
+          className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg text-lg font-gebola text-white md:h-9 md:w-9 md:text-base"
+          style={{ 
+            background: 'radial-gradient(circle, hsl(var(--neon-red)/0.8) 0%, hsl(var(--neon-red)/0.3) 100%)',
+            boxShadow: '0 0 15px hsl(var(--neon-red)/0.5)'
+          }}
         >
           <span className="text-xl transition-all group-hover:scale-110">a.</span>
           <span className="sr-only">Artronyx Vision</span>
@@ -61,8 +65,8 @@ export default function DashboardLayout({
               <Link
                 href={item.href}
                 className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
-                  { "bg-accent text-accent-foreground": pathname === item.href }
+                  "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 hover:bg-cyber-purple/20 hover:shadow-[0_0_15px_hsl(var(--cyber-purple)/0.5)]",
+                  { "bg-cyber-purple/30 text-white shadow-[0_0_15px_hsl(var(--cyber-purple)/0.5)]": pathname === item.href }
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -70,7 +74,7 @@ export default function DashboardLayout({
                 <span className="sr-only">{item.label}</span>
               </Link>
             </TooltipTrigger>
-            <TooltipContent side="right">{item.label}</TooltipContent>
+            <TooltipContent side="right" className="bg-cyber-purple text-white border-cyber-purple/50">{item.label}</TooltipContent>
           </Tooltip>
         ))}
       </nav>
@@ -79,15 +83,15 @@ export default function DashboardLayout({
           <TooltipTrigger asChild>
             <Link
               href={settingsNav.href}
-              className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8",
-               { "bg-accent text-accent-foreground": pathname.startsWith(settingsNav.href) }
+              className={cn("flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 hover:bg-cyber-purple/20 hover:shadow-[0_0_15px_hsl(var(--cyber-purple)/0.5)]",
+               { "bg-cyber-purple/30 text-white shadow-[0_0_15px_hsl(var(--cyber-purple)/0.5)]": pathname.startsWith(settingsNav.href) }
               )}
             >
               <Settings className="h-5 w-5" />
               <span className="sr-only">Settings</span>
             </Link>
           </TooltipTrigger>
-          <TooltipContent side="right">Settings</TooltipContent>
+          <TooltipContent side="right" className="bg-cyber-purple text-white border-cyber-purple/50">Settings</TooltipContent>
         </Tooltip>
       </nav>
     </aside>
@@ -95,9 +99,9 @@ export default function DashboardLayout({
 
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex min-h-screen w-full flex-col bg-background">
         {renderDesktopNav()}
-        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-20">
           <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} />
           <main className="flex-1 p-4 sm:px-6 sm:py-0">{children}</main>
         </div>

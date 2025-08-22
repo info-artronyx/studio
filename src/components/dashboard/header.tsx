@@ -45,15 +45,15 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
   
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border/50 bg-background/50 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
           <Sheet>
             <SheetTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden">
+              <Button size="icon" variant="outline" className="sm:hidden bg-transparent border-cyber-purple/50">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Toggle Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="sm:max-w-xs">
+            <SheetContent side="left" className="sm:max-w-xs bg-black/80 backdrop-blur-lg border-r-cyber-purple/50">
               <SheetHeader className="sr-only">
                   <SheetTitle>Navigation Menu</SheetTitle>
                   <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
@@ -61,7 +61,11 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
               <nav className="grid gap-6 text-lg font-medium">
                 <Link
                   href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-[5%] bg-red-600 text-lg font-gebola text-white md:text-base"
+                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg text-lg font-gebola text-white md:text-base"
+                   style={{ 
+                    background: 'radial-gradient(circle, hsl(var(--neon-red)/0.8) 0%, hsl(var(--neon-red)/0.3) 100%)',
+                    boxShadow: '0 0 15px hsl(var(--neon-red)/0.5)'
+                  }}
                 >
                   <span className="text-2xl transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
@@ -71,7 +75,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
                     key={item.label}
                     href={item.href}
                     className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
-                      "text-foreground": pathname === item.href
+                      "text-white": pathname === item.href
                     })}
                   >
                     <item.icon className="h-5 w-5" />
@@ -83,43 +87,24 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
           </Sheet>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
-           {isMobile ? (
-             <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-              <DrawerTrigger asChild>
-                <Button size="icon" variant="outline">
-                    <BrainCircuit className="h-4 w-4" />
-                    <span className="sr-only">Generate Insights</span>
-                </Button>
-              </DrawerTrigger>
-              <DrawerContent>
-                 <DrawerHeader>
-                  <DrawerTitle>Smart Insights Generator</DrawerTitle>
-                  <DrawerDescription>
-                    Use AI to analyze your current business data and get actionable marketing suggestions.
-                  </DrawerDescription>
-                </DrawerHeader>
-                 <div className="p-4">
-                    <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
-                 </div>
-              </DrawerContent>
-            </Drawer>
-           ) : (
-            <Button onClick={() => setIsDrawerOpen(true)} className="hidden sm:flex bg-primary hover:bg-primary/90">
-              <BrainCircuit className="mr-2 h-4 w-4" />
-              Generate Smart Insights
-            </Button>
-           )}
+           <Button 
+            onClick={() => setIsDrawerOpen(true)}
+            className="hidden sm:flex bg-gradient-to-r from-neon-blue via-cyber-purple to-electric-cyan text-white border-0 hover:shadow-lg hover:shadow-cyber-purple/50 transition-all duration-300 transform hover:scale-105"
+          >
+            <BrainCircuit className="mr-2 h-4 w-4" />
+            Generate Smart Insights
+          </Button>
            <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary">
+              <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-cyber-purple hover:shadow-[0_0_15px_hsl(var(--cyber-purple)/0.8)] transition-shadow">
                 <Avatar>
                   <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user"/>
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg border-cyber-purple/50">
               <DropdownMenuLabel>Admin Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>
@@ -132,7 +117,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
           </DropdownMenu>
         </div>
       </header>
-       {!isMobile && <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />}
+      <InsightsDrawer isOpen={isDrawerOpen} setIsOpen={setIsDrawerOpen} orders={orders} />
     </>
   );
 }

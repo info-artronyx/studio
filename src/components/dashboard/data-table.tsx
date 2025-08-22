@@ -30,7 +30,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 import CourierEntryDialog from './courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Calendar as CalendarIcon } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
@@ -85,6 +84,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
+    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
     const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
@@ -1366,9 +1366,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
-                            <TableHeader className="sticky top-0 z-10 bg-secondary">
-                                <TableRow>
-                                    <TableHead padding="checkbox">
+                            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm bg-gradient-to-r from-neon-blue/20 via-cyber-purple/20 to-electric-cyan/20">
+                                <TableRow className="border-b border-cyber-purple/30 hover:bg-transparent">
+                                    <TableHead className="px-2">
                                         <Checkbox
                                             checked={isAllSelected}
                                             onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
@@ -1391,8 +1391,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </TableHeader>
                             <TableBody>
                                 {filteredOrders.map(order => (
-                                    <TableRow key={order.id} data-state={selectedRows.includes(order.id) ? 'selected' : ''}>
-                                        <TableCell padding="checkbox">
+                                    <TableRow 
+                                        key={order.id} 
+                                        data-state={selectedRows.includes(order.id) ? 'selected' : ''}
+                                        className="border-b border-cyber-purple/20 hover:bg-cyber-purple/10 data-[state=selected]:bg-cyber-purple/20"
+                                    >
+                                        <TableCell className="px-2">
                                             <Checkbox
                                                 checked={selectedRows.includes(order.id)}
                                                 onCheckedChange={(checked) => handleRowSelect(order.id, Boolean(checked))}

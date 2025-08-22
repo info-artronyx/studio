@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
-import AnalyticsSection from '@/components/dashboard/analytics-section';
 import { DataTable } from '@/components/dashboard/data-table';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
@@ -127,21 +126,21 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--neon-blue))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--neon-blue))" stopOpacity={0}/>
                                         </linearGradient>
                                         <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--cyber-purple))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--cyber-purple))" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
-                                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                                    <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)" />
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `BDT ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} />
+                                    <YAxis tickFormatter={(val) => `৳ ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-cyan))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorSales)" name="Sales" />
-                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorExpenses)" name="Expenses" />
+                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--neon-blue))" fill="url(#colorSales)" name="Sales" />
+                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--cyber-purple))" fill="url(#colorExpenses)" name="Expenses" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>
@@ -156,23 +155,23 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1}/>
+                                            <stop offset="5%" stopColor="hsl(var(--electric-cyan))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--electric-cyan))" stopOpacity={0.1}/>
                                         </linearGradient>
                                     </defs>
-                                    <CartesianGrid strokeDasharray="3 3" />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)"/>
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `BDT ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} />
+                                    <YAxis tickFormatter={(val) => `৳ ${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-cyan))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-1))" fill="url(#colorProfit)" name="Profit" />
+                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--electric-cyan))" fill="url(#colorProfit)" name="Profit" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>
                     </Card>
                 </div>
                  <Tabs defaultValue="orders">
-                  <TabsList className="h-auto flex-nowrap overflow-x-auto justify-start sm:justify-center p-2 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
+                  <TabsList>
                     <TabsTrigger value="orders">Orders</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="expenses">Expenses</TabsTrigger>

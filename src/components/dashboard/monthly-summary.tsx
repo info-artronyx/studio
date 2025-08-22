@@ -9,6 +9,7 @@ import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles,
 import type { Order, Expense, InventoryItem } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { cn } from '@/lib/utils';
 
 type MonthlySummaryProps = {
     orders: Order[];
@@ -74,8 +75,8 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
     }, [selectedMonth, orders, expenses, inventory]);
 
     return (
-        <Card>
-            <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Card className="border-0 shadow-none bg-transparent">
+            <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between px-2">
                 <div>
                     <CardTitle>Monthly Financial Summary</CardTitle>
                     <CardDescription>
@@ -95,11 +96,9 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </SelectContent>
                 </Select>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange"/>
-                <StatCard title="Walk-in Sales" value={summary.walkInRevenue} icon={UserCheck} color="purple"/>
-                <StatCard title="Delivered Revenue" value={summary.deliveredRevenue} icon={PackageCheck} color="indigo"/>
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green"/>
                 <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal"/>
             </CardContent>
@@ -111,34 +110,44 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray' }
     const isNegative = isProfit && value < 0;
 
     const colorClasses = {
-        blue: 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-300',
-        orange: 'bg-orange-50 border-orange-200 text-orange-800 dark:bg-orange-900/20 dark:border-orange-800 dark:text-orange-300',
-        green: 'bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300',
-        purple: 'bg-purple-50 border-purple-200 text-purple-800 dark:bg-purple-900/20 dark:border-purple-800 dark:text-purple-300',
-        indigo: 'bg-indigo-50 border-indigo-200 text-indigo-800 dark:bg-indigo-900/20 dark:border-indigo-800 dark:text-indigo-300',
-        teal: 'bg-teal-50 border-teal-200 text-teal-800 dark:bg-teal-900/20 dark:border-teal-800 dark:text-teal-300',
-        gray: 'bg-card text-card-foreground'
+        blue: "border-neon-blue/30 hover:shadow-neon-blue/20",
+        orange: "border-orange-500/30 hover:shadow-orange-500/20",
+        green: "border-electric-cyan/30 hover:shadow-electric-cyan/20",
+        purple: "border-cyber-purple/30 hover:shadow-cyber-purple/20",
+        indigo: "border-indigo-500/30 hover:shadow-indigo-500/20",
+        teal: "border-teal-500/30 hover:shadow-teal-500/20",
+        gray: 'border-border'
     };
+    
+    const iconColorClasses = {
+        blue: "text-neon-blue",
+        orange: "text-orange-500",
+        green: "text-electric-cyan",
+        purple: "text-cyber-purple",
+        indigo: "text-indigo-400",
+        teal: "text-teal-400",
+        gray: 'text-muted-foreground'
+    }
 
     const currencyPrefix = <span className="sm:hidden">৳</span>;
-    const currencyPrefixDesktop = <span className="hidden sm:inline">BDT </span>;
+    const currencyPrefixDesktop = <span className="hidden sm:inline">৳</span>;
 
     return (
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <div className={`rounded-lg border p-4 transition-all hover:shadow-md ${colorClasses[color as keyof typeof colorClasses]}`}>
+                    <div className={cn("rounded-2xl border bg-card text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1", colorClasses[color as keyof typeof colorClasses])}>
                         <div className="flex items-center justify-between pb-2">
                             <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
-                            <Icon className="h-4 w-4 text-muted-foreground" />
+                            <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
                         </div>
-                        <div className={`text-2xl font-bold ${isNegative ? 'text-destructive' : ''}`}>
+                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
                            {currencyPrefix}{currencyPrefixDesktop}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </div>
                     </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                    <p>BDT {value.toLocaleString('en-IN')}</p>
+                    <p>৳ {value.toLocaleString('en-IN')}</p>
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>

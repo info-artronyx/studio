@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -14,7 +15,8 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-12 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground gap-1",
+      "inline-flex h-auto items-center justify-start sm:justify-center rounded-xl p-1 text-muted-foreground gap-1 bg-black/20 backdrop-blur-sm border border-cyber-purple/20",
+      "flex-nowrap overflow-x-auto",
       className
     )}
     {...props}
@@ -29,7 +31,9 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-base font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=inactive]:hover:bg-muted/70",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-4 py-2 text-base font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "data-[state=active]:bg-gradient-to-r from-neon-blue/80 via-cyber-purple/80 to-electric-cyan/80 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-cyber-purple/30",
+      "data-[state=inactive]:hover:bg-muted/30 data-[state=inactive]:text-muted-foreground",
       className
     )}
     {...props}

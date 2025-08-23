@@ -25,6 +25,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Checkbox } from '@/components/ui/checkbox';
+
 
 export default function TasksPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -251,3 +253,5 @@ export default function TasksPage() {
         </div>
     );
 }
+
+    

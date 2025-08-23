@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, PlugZap } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
@@ -36,6 +36,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', adminOnly: false, icon: Home },
     { href: '/dashboard/customers', label: 'Customers', adminOnly: false, icon: Users },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
+    { href: '/dashboard/tasks', label: 'Tasks', adminOnly: false, icon: ListTodo },
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
     { href: '/dashboard/partners', label: 'Partnership', adminOnly: true, icon: Handshake },
     { href: '/dashboard/investors', label: 'Investors', adminOnly: true, icon: Landmark },
@@ -62,9 +63,11 @@ export default function DashboardLayout({
                 href={item.href}
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 hover:bg-accent hover:shadow-[0_0_15px_hsl(var(--primary)/0.5)]",
-                   pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+                   pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href) && item.href !== '/dashboard/tasks')
                     ? "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
-                    : ""
+                    : "",
+                  { "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]": pathname === item.href },
+                  { "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]": item.href !== '/dashboard' && pathname.startsWith(item.href) }
                 )}
               >
                 <item.icon className="h-5 w-5" />

@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays, format, startOfMonth, endOfMonth } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
-import TaskManager from '@/components/dashboard/task-manager';
 import { BarChart, LineChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
@@ -27,7 +26,6 @@ export default function DashboardPage() {
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
@@ -48,9 +46,6 @@ export default function DashboardPage() {
       }),
       onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
         setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
-      }),
-      onSnapshot(collection(db, 'tasks'), (snapshot) => {
-        setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
       }),
     ];
 
@@ -126,12 +121,12 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
                                         </linearGradient>
                                         <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0}/>
+                                            <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)" />
@@ -139,8 +134,8 @@ export default function DashboardPage() {
                                     <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
                                     <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--neon-magenta))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--neon-cyan))" fill="url(#colorSales)" name="Sales" />
-                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--neon-magenta))" fill="url(#colorExpenses)" name="Expenses" />
+                                    <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorSales)" name="Sales" />
+                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorExpenses)" name="Expenses" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>
@@ -196,7 +191,6 @@ export default function DashboardPage() {
                     <CashFlowSection transactions={cashTransactions} />
                   </TabsContent>
                 </Tabs>
-                 <TaskManager tasks={tasks} />
             </div>
         </div>
       </main>

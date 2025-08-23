@@ -33,12 +33,12 @@ export default function DashboardLayout({
   }, []);
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home, adminOnly: false },
-    { href: '/dashboard/customers', label: 'Customers', icon: Users, adminOnly: false },
-    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart, adminOnly: false },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, adminOnly: false },
-    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, adminOnly: true },
-    { href: '/dashboard/investors', label: 'Investors', icon: Landmark, adminOnly: true },
+    { href: '/dashboard', label: 'Dashboard', adminOnly: false, icon: Home },
+    { href: '/dashboard/customers', label: 'Customers', adminOnly: false, icon: Users },
+    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
+    { href: '/dashboard/partners', label: 'Partnership', adminOnly: true, icon: Handshake },
+    { href: '/dashboard/investors', label: 'Investors', adminOnly: true, icon: Landmark },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
@@ -62,7 +62,9 @@ export default function DashboardLayout({
                 href={item.href}
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 hover:bg-accent hover:shadow-[0_0_15px_hsl(var(--primary)/0.5)]",
-                  { "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]": pathname === item.href }
+                   pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+                    ? "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
+                    : ""
                 )}
               >
                 <item.icon className="h-5 w-5" />

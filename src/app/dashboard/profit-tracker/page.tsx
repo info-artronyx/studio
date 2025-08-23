@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 
-const COLORS = ["#00E0FF", "#9B5DE5", "#38F9D7", "#FF8042", "#8884d8", "#82ca9d"];
+const COLORS = ["#ff4e50", "#fc913a", "#f9d423", "#38f9d7", "#00f7ff", "#9b5de5"];
 
 
 export default function ProfitTrackerPage() {
@@ -223,11 +223,11 @@ export default function ProfitTrackerPage() {
     return (
         <div className="p-2 sm:p-4 md:p-6 space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <h2 className="text-2xl font-bold tracking-tight" style={{ textShadow: '0 0 8px hsl(var(--primary)/50%)' }}>Profit Tracker</h2>
+                <h2 className="text-2xl font-bold tracking-tight text-primary" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.7)' }}>Profit Tracker</h2>
                 <div className="flex w-full sm:w-auto items-center gap-2">
                      <Popover>
                         <PopoverTrigger asChild>
-                          <Button id="date" variant={"outline"} className="w-full sm:w-[300px] justify-start text-left font-normal bg-transparent border-neon-cyan/50">
+                          <Button id="date" variant={"outline"} className="w-full sm:w-[300px] justify-start text-left font-normal">
                             <CalendarIcon className="mr-2 h-4 w-4" />
                             {dateRange?.from ? (
                               dateRange.to ? (
@@ -254,7 +254,7 @@ export default function ProfitTrackerPage() {
                           />
                         </PopoverContent>
                     </Popover>
-                    <Button onClick={handleDownloadPdf} variant="outline" className="bg-transparent border-neon-cyan/50">
+                    <Button onClick={handleDownloadPdf} variant="outline">
                         <Download className="h-4 w-4" />
                         <span className="sr-only sm:not-sr-only sm:ml-2">Download PDF</span>
                     </Button>
@@ -392,7 +392,7 @@ export default function ProfitTrackerPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-neon-cyan" />
+                        <TrendingUp className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">৳{summary.totalSales.toLocaleString()}</div>
@@ -401,7 +401,7 @@ export default function ProfitTrackerPage() {
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Online Delivered</CardTitle>
-                        <PackageCheck className="h-4 w-4 text-neon-cyan" />
+                        <PackageCheck className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">৳{summary.onlineDeliveredSales.toLocaleString()}</div>
@@ -410,7 +410,7 @@ export default function ProfitTrackerPage() {
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Walk-in Sales</CardTitle>
-                        <UserCheck className="h-4 w-4 text-neon-magenta" />
+                        <UserCheck className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">৳{summary.walkInSales.toLocaleString()}</div>
@@ -438,32 +438,32 @@ export default function ProfitTrackerPage() {
 
              <Card className="bg-transparent backdrop-blur-none border-0 shadow-none">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5 text-neon-cyan"/> Total Sales & Profit Trend</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5 text-primary"/> Total Sales & Profit Trend</CardTitle>
                     <CardDescription>Visual representation of your sales and profit for the selected period.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      <ChartContainer config={{
-                        sales: { label: "Sales", color: "hsl(var(--neon-cyan))" },
-                        profit: { label: "Profit", color: "hsl(var(--neon-magenta))" },
+                        sales: { label: "Sales", color: "hsl(var(--chart-1))" },
+                        profit: { label: "Profit", color: "hsl(var(--chart-2))" },
                      }} className="w-full h-[300px]">
                         <AreaChart data={dailyChartData} margin={{ left: -20, right: 10, top: 10 }}>
                             <defs>
                                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0.8}/>
-                                    <stop offset="95%" stopColor="hsl(var(--neon-cyan))" stopOpacity={0}/>
+                                    <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                    <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
                                 </linearGradient>
                                 <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0.8}/>
-                                    <stop offset="95%" stopColor="hsl(var(--neon-magenta))" stopOpacity={0}/>
+                                    <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                                    <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/20)" vertical={false} />
                             <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} tickMargin={10} axisLine={false} tickLine={false} />
                             <YAxis tickFormatter={(value) => `৳${Number(value)/1000}k`} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-                            <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--neon-magenta))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
+                            <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                             <Legend />
-                            <Area type="monotone" dataKey="sales" stroke="hsl(var(--neon-cyan))" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
-                            <Area type="monotone" dataKey="profit" stroke="hsl(var(--neon-magenta))" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" />
+                            <Area type="monotone" dataKey="sales" stroke="hsl(var(--chart-1))" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
+                            <Area type="monotone" dataKey="profit" stroke="hsl(var(--chart-2))" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" />
                         </AreaChart>
                      </ChartContainer>
                 </CardContent>
@@ -473,20 +473,20 @@ export default function ProfitTrackerPage() {
             <div className="grid gap-6 md:grid-cols-2">
                  <Card>
                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Truck className="h-5 w-5 text-neon-magenta"/> Profit by Source</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Truck className="h-5 w-5 text-primary"/> Profit by Source</CardTitle>
                         <CardDescription>Profit generated from each supplier or from store stock.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                         <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--neon-magenta))" } }} className={cn("w-full h-[300px]", { 'h-[250px]': isMobile })}>
+                         <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--primary))" } }} className={cn("w-full h-[300px]", { 'h-[250px]': isMobile })}>
                             <ResponsiveContainer width="100%" height="100%">
                                  <RechartsBarChart data={summary.profitBySource.slice(0, 10)} layout="vertical" margin={{ left: 10, right:10, top:10, bottom:10 }}>
                                     <CartesianGrid stroke="hsl(var(--border)/20)" horizontal={false} />
                                     <YAxis dataKey="name" type="category" width={isMobile ? 60 : 80} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} />
                                     <XAxis dataKey="profit" type="number" tickFormatter={(value) => `৳${Number(value)/1000}k`} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{fill: 'hsla(var(--neon-magenta)/0.2)'}} />
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{fill: 'hsla(var(--primary)/0.2)'}} />
                                     <Bar dataKey="profit" name="Profit" radius={[0, 4, 4, 0]}>
                                          {summary.profitBySource.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={index % 2 === 0 ? 'hsl(var(--neon-cyan))' : 'hsl(var(--neon-magenta))'} />
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                         ))}
                                     </Bar>
                                  </RechartsBarChart>
@@ -496,7 +496,7 @@ export default function ProfitTrackerPage() {
                 </Card>
                  <Card>
                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Crown className="h-5 w-5 text-electric-yellow"/>Top 10 Profitable Orders</CardTitle>
+                        <CardTitle className="flex items-center gap-2 text-lg font-semibold"><Crown className="h-5 w-5 text-yellow-400"/>Top 10 Profitable Orders</CardTitle>
                         <CardDescription>Detailed profit from each order in the selected date range.</CardDescription>
                     </CardHeader>
                     <CardContent className="max-h-80 overflow-y-auto">
@@ -506,15 +506,15 @@ export default function ProfitTrackerPage() {
                                     <TableRow className="hover:bg-transparent">
                                         <TableHead>Order ID</TableHead>
                                         <TableHead>Product(s)</TableHead>
-                                        <TableHead className="text-right text-neon-cyan">Profit</TableHead>
+                                        <TableHead className="text-right text-green-400">Profit</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {summary.topProfitableOrders.map(order => (
-                                    <TableRow key={order.id} className="border-b-neon-cyan/20 hover:bg-neon-cyan/10">
+                                    <TableRow key={order.id} className="border-b-primary/20 hover:bg-primary/10">
                                         <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
                                         <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
-                                        <TableCell className="text-right font-medium text-neon-cyan">৳{order.profit.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-400">৳{order.profit.toLocaleString()}</TableCell>
                                     </TableRow>
                                     ))}
                                 </TableBody>

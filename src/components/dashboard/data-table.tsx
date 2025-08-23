@@ -1307,118 +1307,113 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
                         </Button>
                     </div>
-                    <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
-                        <div className="flex w-full sm:w-auto items-center gap-2">
-                            <div className="relative w-full sm:w-auto sm:min-w-[300px]">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    placeholder="Search orders..."
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    className="pl-8 w-full"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full">
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>Filter by Status</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
-                            </div>
+                    <div className="space-y-4 mb-4">
+                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                placeholder="Search orders..."
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="pl-8 w-full"
+                            />
                         </div>
-
-                        <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
-                             <div className="flex w-full flex-wrap items-center gap-2 justify-end sm:w-auto">
-                                 {selectedRows.length > 0 && (
-                                     <>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                                                    <Edit className="mr-2 h-4 w-4" />
-                                                    Bulk Edit ({selectedRows.length})
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            {renderBulkEditModal()}
-                                        </AlertDialog>
-
-                                        <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="default" size="sm" className="w-full sm:w-auto">
-                                                    <Send className="mr-2 h-4 w-4" />
-                                                    Send to Courier ({selectedRows.length})
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
-                                                </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <div className="py-4">
-                                                <Label htmlFor="courier-select">Courier Partner</Label>
-                                                <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                                                    <SelectTrigger id="courier-select">
-                                                    <SelectValue placeholder="Choose Courier Partner" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                    <SelectItem value="Pathao">Pathao</SelectItem>
-                                                    <SelectItem value="Steadfast">Steadfast</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                </div>
-                                                <AlertDialogFooter>
-                                                <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
-                                                    Confirm & Send
-                                                </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-
-                                        <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
-                                            <Printer className="mr-2 h-4 w-4" />
-                                            Print Invoices ({selectedRows.length})
+                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
+                             <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Filter by Status</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 justify-end flex-wrap mb-4">
+                         {selectedRows.length > 0 && (
+                             <>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            Bulk Edit ({selectedRows.length})
                                         </Button>
+                                    </AlertDialogTrigger>
+                                    {renderBulkEditModal()}
+                                </AlertDialog>
 
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="destructive" size="sm" className="w-full sm:w-auto">
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    Delete ({selectedRows.length})
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This action cannot be undone. This will permanently delete {selectedRows.length} selected orders.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
-                                                        Yes, delete
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                     </>
-                                 )}
-                            </div>
-                        </div>
+                                <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="default" size="sm" className="w-full sm:w-auto">
+                                            <Send className="mr-2 h-4 w-4" />
+                                            Send to Courier ({selectedRows.length})
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <div className="py-4">
+                                        <Label htmlFor="courier-select">Courier Partner</Label>
+                                        <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                                            <SelectTrigger id="courier-select">
+                                            <SelectValue placeholder="Choose Courier Partner" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                            <SelectItem value="Pathao">Pathao</SelectItem>
+                                            <SelectItem value="Steadfast">Steadfast</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        </div>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                                            Confirm & Send
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+
+                                <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
+                                    <Printer className="mr-2 h-4 w-4" />
+                                    Print Invoices ({selectedRows.length})
+                                </Button>
+
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm" className="w-full sm:w-auto">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            Delete ({selectedRows.length})
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action cannot be undone. This will permanently delete {selectedRows.length} selected orders.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
+                                                Yes, delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                             </>
+                         )}
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>

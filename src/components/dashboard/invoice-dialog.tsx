@@ -39,7 +39,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement) return null;
 
         const canvas = await html2canvas(invoiceElement, {
-            scale: 2, // Higher scale for better quality
+            scale: 3, // Increased scale for better quality
             useCORS: true,
             backgroundColor: '#ffffff'
         });
@@ -253,9 +253,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <div className="grid grid-cols-2 gap-8 mb-8">
                         <div>
                             <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">BILL TO</h3>
-                            <div className="space-y-1 text-sm text-gray-800 max-w-[70%]">
+                            <div className="space-y-1 text-sm text-gray-800">
                                 <p className="font-bold text-base">{order.customerName}</p>
-                                <p>{order.customerAddress}</p>
+                                <p className="line-clamp-3 max-w-[70%]">{order.customerAddress}</p>
                                 <p>{order.customerContact}</p>
                             </div>
                         </div>

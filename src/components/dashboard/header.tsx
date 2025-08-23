@@ -27,7 +27,6 @@ type NavItem = {
 };
 
 export default function Header({ orders, navItems, settingsNav }: { orders: Order[], navItems: NavItem[], settingsNav: NavItem }) {
-  const isMobile = useIsMobile();
   const pathname = usePathname();
 
   const allNavItems = [...navItems, settingsNav];
@@ -98,10 +97,3 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
     </>
   );
 }
-
-// Dummy useIsMobile hook for type-checking, since it exists in the project
-const useIsMobile = () => {
-    const [isMobile, setIsMobile] = useState(false);
-    // In a real scenario, this would have a useEffect to check window size
-    return isMobile;
-};

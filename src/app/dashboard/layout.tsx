@@ -63,11 +63,10 @@ export default function DashboardLayout({
                 href={item.href}
                 className={cn(
                   "flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8 hover:bg-accent hover:shadow-[0_0_15px_hsl(var(--primary)/0.5)]",
-                   pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href) && item.href !== '/dashboard/tasks')
+                  pathname === item.href ? "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
+                  : item.href !== '/dashboard' && pathname.startsWith(item.href)
                     ? "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]"
-                    : "",
-                  { "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]": pathname === item.href },
-                  { "bg-primary/20 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.5)]": item.href !== '/dashboard' && pathname.startsWith(item.href) }
+                    : ""
                 )}
               >
                 <item.icon className="h-5 w-5" />

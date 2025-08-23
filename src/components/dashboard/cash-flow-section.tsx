@@ -7,12 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Filter } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 
 type CashFlowSectionProps = {
@@ -32,6 +33,18 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     }
     return transactions.filter(t => t.type === filter).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transactions, filter]);
+
+  const cashBalance = useMemo(() => {
+    return transactions.reduce((balance, t) => {
+        if (t.type === 'reserve') {
+            return balance + t.amount;
+        }
+        if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) {
+            return balance - t.amount;
+        }
+        return balance;
+    }, 0);
+  }, [transactions]);
 
 
   const handleAddTransaction = async () => {
@@ -54,8 +67,28 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   };
   
   const handleDelete = async (id: string) => {
-    await deleteDoc(doc(db, "cashTransactions", id));
-    toast({ variant: 'destructive', title: "Deleted", description: "Transaction has been removed." });
+    const transactionToDelete = transactions.find(t => t.id === id);
+    if (!transactionToDelete) return;
+
+    const performDelete = async () => {
+        await deleteDoc(doc(db, "cashTransactions", id));
+    };
+
+    toast({
+        variant: 'destructive',
+        title: 'Transaction Removed',
+        description: `Transaction of BDT ${transactionToDelete.amount} has been removed.`,
+        duration: 7000,
+        onUndo: async () => {
+            await addDoc(collection(db, 'cashTransactions'), { id, ...transactionToDelete});
+            toast({title: 'Undo Successful', description: 'The transaction has been restored.'});
+        },
+        onDismiss: (wasUndo) => {
+            if (!wasUndo) {
+                performDelete();
+            }
+        }
+    });
   };
 
   const handleEdit = (transaction: CashTransaction) => {
@@ -122,8 +155,21 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cash Balance Transactions</CardTitle>
-        <CardDescription>Manage reserve and withdraw transactions for your cash balance.</CardDescription>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+            <div>
+                 <CardTitle>Cash Balance Transactions</CardTitle>
+                 <CardDescription>Manage reserve and withdraw transactions for your cash balance.</CardDescription>
+            </div>
+            <div className="mt-4 sm:mt-0 text-left sm:text-right">
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                    <Banknote className="h-4 w-4"/>
+                    Current Cash Balance
+                </p>
+                <p className={cn("text-3xl font-bold", cashBalance >= 0 ? "text-green-600" : "text-destructive")}>
+                    BDT {cashBalance.toLocaleString()}
+                </p>
+            </div>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 p-4 border rounded-lg">

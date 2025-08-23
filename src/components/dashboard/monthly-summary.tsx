@@ -57,17 +57,21 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         
         const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
+        const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
 
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
         const pendingProfit = pendingOrders.reduce((sum, order) => sum + order.profit, 0);
 
         const potentialProfit = netProfit + inventoryValuation + pendingProfit;
-        
+        const potentialProfitMargin = totalSales > 0 ? (potentialProfit / totalSales) * 100 : 0;
+
         return {
             totalSales,
             totalExpenses,
             netProfit,
             potentialProfit,
+            netProfitMargin,
+            potentialProfitMargin,
         };
     }, [selectedMonth, orders, expenses, inventory]);
 
@@ -96,31 +100,31 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange"/>
-                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green"/>
-                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal"/>
+                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
+                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal" percentage={summary.potentialProfitMargin}/>
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray' }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string }) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number }) => {
     const isNegative = isProfit && value < 0;
 
     const colorClasses = {
-        blue: "border-neon-cyan/30 hover:shadow-neon-cyan/20",
-        orange: "border-electric-yellow/30 hover:shadow-electric-yellow/20",
+        blue: "border-red-500/30 hover:shadow-red-500/20",
+        orange: "border-yellow-500/30 hover:shadow-yellow-500/20",
         green: "border-green-500/30 hover:shadow-green-500/20",
-        purple: "border-neon-magenta/30 hover:shadow-neon-magenta/20",
+        purple: "border-purple-500/30 hover:shadow-purple-500/20",
         indigo: "border-indigo-500/30 hover:shadow-indigo-500/20",
         teal: "border-teal-500/30 hover:shadow-teal-500/20",
         gray: 'border-border'
     };
     
     const iconColorClasses = {
-        blue: "text-neon-cyan",
-        orange: "text-electric-yellow",
+        blue: "text-red-500",
+        orange: "text-yellow-500",
         green: "text-green-500",
-        purple: "text-neon-magenta",
+        purple: "text-purple-400",
         indigo: "text-indigo-400",
         teal: "text-teal-400",
         gray: 'text-muted-foreground'
@@ -132,10 +136,17 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray' }
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                     <div className={cn("rounded-2xl border bg-card text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 bg-white/60", colorClasses[color as keyof typeof colorClasses])}>
+                     <div className={cn("rounded-2xl border bg-card/10 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm", colorClasses[color as keyof typeof colorClasses])}>
                         <div className="flex items-center justify-between pb-2">
                             <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
-                            <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
+                             <div className="flex items-center gap-2">
+                                {percentage !== undefined && (
+                                    <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
+                                        {percentage.toFixed(1)}%
+                                    </span>
+                                )}
+                                <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
+                            </div>
                         </div>
                         <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
                            {currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}

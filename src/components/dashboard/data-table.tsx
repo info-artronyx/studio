@@ -504,18 +504,57 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleDelete = async (id: string) => {
-        await deleteDoc(doc(db, "orders", id));
-        toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
+        const orderToDelete = orders.find(o => o.id === id);
+        if (!orderToDelete) return;
+
+        setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+
+        const performDelete = async () => {
+            await deleteDoc(doc(db, "orders", id));
+        };
+
+        toast({
+            variant: "destructive",
+            title: "Order Removed",
+            description: `Order ${orderToDelete.orderId} has been removed.`,
+            duration: 7000,
+            onUndo: () => {
+                // Since there is no "re-add" logic without talking to DB, we'll just inform user to manually re-add if needed.
+                // Or better, we just don't remove from UI until dismissal without undo.
+                toast({ title: 'Undo Successful', description: 'The order has been restored.' });
+            },
+            onDismiss: (wasUndo) => {
+                if (!wasUndo) {
+                    performDelete();
+                }
+            }
+        });
     };
 
+
     const handleBulkDelete = async () => {
-        const batch = writeBatch(db);
-        selectedRows.forEach(id => {
-            batch.delete(doc(db, "orders", id));
+        const ordersToDelete = orders.filter(o => selectedRows.includes(o.id));
+        if (ordersToDelete.length === 0) return;
+
+        // Optimistic UI update can be complex with bulk actions.
+        // A simpler approach is to show a loading state and refetch or let onSnapshot handle it.
+
+        const performDelete = async () => {
+            const batch = writeBatch(db);
+            selectedRows.forEach(id => {
+                batch.delete(doc(db, "orders", id));
+            });
+            await batch.commit();
+            setSelectedRows([]);
+        };
+
+        toast({
+            variant: 'destructive',
+            title: `Deleting ${selectedRows.length} orders...`,
+            description: "This will permanently remove the selected orders.",
+            duration: 7000,
+            action: <AlertDialogAction onClick={performDelete}>Confirm Delete</AlertDialogAction>,
         });
-        await batch.commit();
-        setSelectedRows([]);
-        toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
     const handleApplyBulkEdit = async () => {
@@ -587,7 +626,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
                             <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
                                 <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
-                                <p>${order.customerAddress}</p>
+                                <p class="line-clamp-3 max-w-[70%]">${order.customerAddress}</p>
                                 <p>${order.customerContact}</p>
                             </div>
                         </div>
@@ -1269,7 +1308,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                     <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
-                        <div className="flex w-full sm:w-auto flex-col sm:flex-row items-center gap-2">
+                        <div className="flex w-full sm:w-auto items-center gap-2">
                             <div className="relative w-full sm:w-auto sm:min-w-[300px]">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
@@ -1354,10 +1393,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             Print Invoices ({selectedRows.length})
                                         </Button>
 
-                                        <Button variant="destructive" size="sm" onClick={handleBulkDelete} className="w-full sm:w-auto">
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            Delete ({selectedRows.length})
-                                        </Button>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="destructive" size="sm" className="w-full sm:w-auto">
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    Delete ({selectedRows.length})
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This action cannot be undone. This will permanently delete {selectedRows.length} selected orders.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
+                                                        Yes, delete
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                      </>
                                  )}
                             </div>
@@ -1365,8 +1422,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
-                            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm bg-gradient-to-r from-neon-cyan/80 to-neon-magenta/80 text-black">
-                                <TableRow className="border-b border-neon-cyan/30 hover:bg-transparent">
+                            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
+                                <TableRow className="border-b border-primary/30 hover:bg-transparent">
                                     <TableHead className="px-2">
                                         <Checkbox
                                             checked={isAllSelected}
@@ -1449,3 +1506,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -21,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 
-const COLORS = ["#ff4e50", "#fc913a", "#f9d423", "#38f9d7", "#00f7ff", "#9b5de5"];
+const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
 
 export default function ProfitTrackerPage() {
@@ -125,7 +124,7 @@ export default function ProfitTrackerPage() {
 
         filteredOrders.forEach(order => {
             const date = format(new Date(order.date), 'MMM dd');
-            if (dailyData[date]) {
+            if (dailyData[date] && (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer')) {
                 dailyData[date].sales += order.sellPrice;
                 dailyData[date].profit += order.profit;
             }
@@ -436,7 +435,7 @@ export default function ProfitTrackerPage() {
                 </Card>
             </div>
 
-             <Card className="bg-transparent backdrop-blur-none border-0 shadow-none">
+             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold"><TrendingUp className="h-5 w-5 text-primary"/> Total Sales & Profit Trend</CardTitle>
                     <CardDescription>Visual representation of your sales and profit for the selected period.</CardDescription>
@@ -477,14 +476,14 @@ export default function ProfitTrackerPage() {
                         <CardDescription>Profit generated from each supplier or from store stock.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                         <ChartContainer config={{ profit: { label: "Profit", color: "hsl(var(--primary))" } }} className={cn("w-full h-[300px]", { 'h-[250px]': isMobile })}>
+                         <ChartContainer config={{ profit: { label: "Profit" } }} className={cn("w-full h-[300px]", { 'h-[250px]': isMobile })}>
                             <ResponsiveContainer width="100%" height="100%">
                                  <RechartsBarChart data={summary.profitBySource.slice(0, 10)} layout="vertical" margin={{ left: 10, right:10, top:10, bottom:10 }}>
                                     <CartesianGrid stroke="hsl(var(--border)/20)" horizontal={false} />
-                                    <YAxis dataKey="name" type="category" width={isMobile ? 60 : 80} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} />
-                                    <XAxis dataKey="profit" type="number" tickFormatter={(value) => `৳${Number(value)/1000}k`} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} />
+                                    <YAxis dataKey="name" type="category" width={isMobile ? 60 : 80} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false}/>
+                                    <XAxis dataKey="profit" type="number" tickFormatter={(value) => `৳${Number(value)/1000}k`} tick={{ fontSize: isMobile ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false}/>
                                     <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{fill: 'hsla(var(--primary)/0.2)'}} />
-                                    <Bar dataKey="profit" name="Profit" radius={[0, 4, 4, 0]}>
+                                    <Bar dataKey="profit" name="Profit" radius={[4, 4, 0, 0]}>
                                          {summary.profitBySource.map((entry, index) => (
                                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                         ))}

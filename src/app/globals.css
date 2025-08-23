@@ -11,10 +11,10 @@
 
 @layer base {
   :root {
-    --background: 240 5% 96%; /* Off-white */
+    --background: 240 10% 97%; /* Light Gray */
     --foreground: 240 6% 10%; /* Near black */
 
-    --card: 240 5% 100%;
+    --card: 255 100% 100% / 0.6; /* White glass */
     --card-foreground: 240 6% 10%;
 
     --popover: 240 5% 100%;
@@ -29,8 +29,8 @@
     --muted: 240 5% 90%;
     --muted-foreground: 240 4% 45%;
 
-    --accent: 240 5% 90%;
-    --accent-foreground: 240 6% 10%;
+    --accent: 0 84% 60% / 0.1;
+    --accent-foreground: 0 84% 60%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
@@ -42,8 +42,8 @@
     --radius: 0.75rem;
 
     /* Charts */
-    --chart-1: 0 84% 60%; /* Red */
-    --chart-2: 0 72% 51%; /* Darker Red */
+    --chart-1: 0 84% 60%; /* Red for Sales */
+    --chart-2: 145 63% 42%; /* Green for Profit */
     --chart-3: 340 82% 52%; /* Pink/Red */
     --chart-4: 20 80% 55%; /* Orange/Red */
     --chart-5: 0 60% 45%; /* Deep Red */
@@ -53,7 +53,7 @@
     --background: 0 0% 4%; /* Deep Space Black */
     --foreground: 0 0% 98%; /* White */
 
-    --card: 0 0% 10%;
+    --card: 0 0% 10% / 0.6; /* Dark glass */
     --card-foreground: 0 0% 98%;
 
     --popover: 0 0% 4%;
@@ -68,18 +68,19 @@
     --muted: 0 0% 15%;
     --muted-foreground: 0 0% 63%;
 
-    --accent: 0 0% 15%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 0 84% 60% / 0.1;
+    --accent-foreground: 0 84% 60%;
 
-    --destructive: 0 63% 31%;
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 0 0% 15%;
     --input: 0 0% 15%;
     --ring: 0 84% 60%; /* Red */
 
-    --chart-1: 0 84% 60%; /* Red */
-    --chart-2: 0 72% 51%; /* Darker Red */
+    /* Charts */
+    --chart-1: 0 84% 60%; /* Red for Sales */
+    --chart-2: 145 63% 42%; /* Green for Profit */
     --chart-3: 340 82% 52%; /* Pink/Red */
     --chart-4: 20 80% 55%; /* Orange/Red */
     --chart-5: 0 60% 45%; /* Deep Red */

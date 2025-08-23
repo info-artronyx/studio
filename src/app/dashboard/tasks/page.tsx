@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -96,9 +95,32 @@ export default function TasksPage() {
         toast({ title: 'Task Updated', description: `Task marked as ${newStatus}.` });
     };
 
-    const handleDeleteTask = async (taskId: string) => {
-        await deleteDoc(doc(db, 'tasks', taskId));
-        toast({ variant: 'destructive', title: 'Task Deleted', description: 'The task has been removed.' });
+    const handleDeleteTask = (taskId: string) => {
+        const taskToDelete = tasks.find(t => t.id === taskId);
+        if (!taskToDelete) return;
+
+        // Optimistic UI update
+        setTasks(tasks.filter(t => t.id !== taskId));
+
+        const performDelete = async () => {
+            await deleteDoc(doc(db, 'tasks', taskId));
+        };
+
+        toast({
+            variant: "destructive",
+            title: "Task Deleted",
+            description: `${taskToDelete.name} has been removed.`,
+            duration: 7000,
+            onUndo: () => {
+                setTasks(prev => [...prev, taskToDelete].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+                toast({ title: 'Undo Successful', description: 'The task has been restored.' });
+            },
+            onDismiss: (wasUndo) => {
+                if (!wasUndo) {
+                    performDelete();
+                }
+            }
+        });
     };
 
     const getPriorityClass = (priority: 'Low' | 'Medium' | 'High') => {
@@ -175,7 +197,7 @@ export default function TasksPage() {
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsEditing(task)}><Edit className="h-4 w-4" /></Button>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                   <Button variant="ghost" size="icon" className="h-8 w-8"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                   <Button variant="ghost" size="icon" className="h-8 w-8" onSelect={(e) => e.preventDefault()}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                      <AlertDialogHeader>
@@ -253,5 +275,3 @@ export default function TasksPage() {
         </div>
     );
 }
-
-    

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import type { Customer, Order } from '@/types';
@@ -74,9 +73,36 @@ export default function CustomersPage() {
         setIsEditing(null);
     };
 
-    const handleRemoveCustomer = async (customerId: string) => {
-        await deleteDoc(doc(db, 'customers', customerId));
-        toast({ variant: 'destructive', title: 'Customer Removed', description: 'The customer has been removed.' });
+    const handleRemoveCustomer = (customerId: string) => {
+        const customerToDelete = customers.find(c => c.id === customerId);
+        if (!customerToDelete) return;
+
+        // Temporarily remove from UI for optimistic update
+        setCustomers(customers.filter(c => c.id !== customerId));
+
+        const { id, ...undoData } = customerToDelete;
+
+        const performDelete = async () => {
+            await deleteDoc(doc(db, 'customers', customerId));
+        };
+
+        toast({
+            variant: "destructive",
+            title: "Customer Removed",
+            description: `${customerToDelete.name} has been removed.`,
+            duration: 7000,
+            onUndo: async () => {
+                // Re-add to UI
+                setCustomers(prev => [...prev, customerToDelete].sort((a,b) => a.name.localeCompare(b.name)));
+                // No need to talk to DB as it was never deleted
+                toast({ title: 'Undo Successful', description: 'The customer has been restored.' });
+            },
+            onDismiss: (wasUndo) => {
+                if (!wasUndo) {
+                    performDelete();
+                }
+            }
+        });
     };
 
     const handleEditingChange = (field: keyof Customer, value: any) => {
@@ -198,7 +224,7 @@ export default function CustomersPage() {
                                                             <Edit className="mr-2 h-4 w-4" /> Edit
                                                         </DropdownMenuItem>
                                                         <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
                                                                 <Trash2 className="mr-2 h-4 w-4" /> Remove
                                                             </DropdownMenuItem>
                                                         </AlertDialogTrigger>

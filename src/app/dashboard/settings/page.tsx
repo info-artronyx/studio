@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import type { User, UserRole } from '@/types';
@@ -58,9 +57,32 @@ export default function UserSettingsPage() {
         setIsEditing(null);
     };
 
-    const handleRemoveUser = async (userId: string) => {
-        await deleteDoc(doc(db, 'users', userId));
-        toast({ variant: 'destructive', title: 'User Removed', description: 'The user has been removed from the system.' });
+    const handleRemoveUser = (userId: string) => {
+        const userToDelete = users.find(u => u.id === userId);
+        if (!userToDelete) return;
+
+        // Optimistic UI update
+        setUsers(users.filter(u => u.id !== userId));
+
+        const performDelete = async () => {
+            await deleteDoc(doc(db, 'users', userId));
+        };
+
+        toast({
+            variant: "destructive",
+            title: "User Removed",
+            description: `${userToDelete.name} has been removed.`,
+            duration: 7000,
+            onUndo: () => {
+                setUsers(prev => [...prev, userToDelete].sort((a,b) => a.name.localeCompare(b.name)));
+                toast({ title: 'Undo Successful', description: 'The user has been restored.' });
+            },
+            onDismiss: (wasUndo) => {
+                if (!wasUndo) {
+                    performDelete();
+                }
+            }
+        });
     };
 
     return (
@@ -161,7 +183,7 @@ export default function UserSettingsPage() {
                                                         <Edit className="mr-2 h-4 w-4" /> Edit Role
                                                     </DropdownMenuItem>
                                                     <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
                                                             <Trash2 className="mr-2 h-4 w-4" /> Remove User
                                                         </DropdownMenuItem>
                                                     </AlertDialogTrigger>

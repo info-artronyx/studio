@@ -7,6 +7,8 @@ import type {
   ToastActionElement,
   ToastProps,
 } from "@/components/ui/toast"
+import { Button } from "@/components/ui/button"
+import { Undo2 } from "lucide-react"
 
 const TOAST_LIMIT = 1
 const TOAST_REMOVE_DELAY = 1000000
@@ -15,7 +17,9 @@ type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
   description?: React.ReactNode
-  action?: ToastActionElement
+  action?: ToastActionElement;
+  onUndo?: () => void;
+  onDismiss?: (wasUndo: boolean) => void;
 }
 
 const actionTypes = {
@@ -92,6 +96,14 @@ export const reducer = (state: State, action: Action): State => {
 
     case "DISMISS_TOAST": {
       const { toastId } = action
+      
+      const toast = state.toasts.find(t => t.id === toastId);
+      if (toast && toast.onDismiss) {
+          // This assumes the undo action has already been handled and flagged.
+          // In our implementation, we'll track the undo state separately before calling dismiss.
+          const wasUndo = (toast as any).wasUndo || false;
+          toast.onDismiss(wasUndo);
+      }
 
       // ! Side effects ! - This could be extracted into a dismissToast() action,
       // but I'll keep it here for simplicity
@@ -144,13 +156,34 @@ type Toast = Omit<ToasterToast, "id">
 
 function toast({ ...props }: Toast) {
   const id = genId()
+  let wasUndo = false;
+  let dismissTimeout: ReturnType<typeof setTimeout>;
 
   const update = (props: ToasterToast) =>
     dispatch({
       type: "UPDATE_TOAST",
       toast: { ...props, id },
     })
-  const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
+    
+  const dismiss = () => {
+    clearTimeout(dismissTimeout);
+    dispatch({ type: "DISMISS_TOAST", toastId: id })
+  }
+
+  const handleUndo = () => {
+    wasUndo = true;
+    if (props.onUndo) {
+        props.onUndo();
+    }
+    dismiss();
+  };
+
+  const action = props.onUndo ? (
+    <Button variant="outline" size="sm" onClick={handleUndo} className="gap-1.5 text-xs h-7">
+      <Undo2 className="h-3.5 w-3.5"/>
+      Undo
+    </Button>
+  ) : props.action;
 
   dispatch({
     type: "ADD_TOAST",
@@ -158,11 +191,23 @@ function toast({ ...props }: Toast) {
       ...props,
       id,
       open: true,
+      action: action,
       onOpenChange: (open) => {
-        if (!open) dismiss()
+        if (!open) {
+          // The toast is being closed, either by swipe or by timeout.
+          // We call onDismiss here.
+          if (props.onDismiss) {
+            props.onDismiss(wasUndo);
+          }
+          dismiss();
+        }
       },
     },
   })
+  
+  if (props.duration) {
+      dismissTimeout = setTimeout(dismiss, props.duration);
+  }
 
   return {
     id: id,

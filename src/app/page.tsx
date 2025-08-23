@@ -12,13 +12,13 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl bg-card border-primary/30 backdrop-blur-xl">
         <CardHeader className="text-center p-6 sm:p-8">
            <div className="mx-auto mb-6 flex h-auto w-auto items-center justify-center rounded-lg px-4 py-2 font-gebola">
-                <span className="text-5xl text-foreground" style={{ textShadow: '0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--secondary))' }}>a.</span>
+                <span className="text-5xl text-primary">a.</span>
            </div>
         </CardHeader>
         <CardContent className="px-6 sm:px-8 pb-6 sm:pb-8">
           <form className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground/80" style={{ textShadow: '0 0 5px hsl(var(--primary)/70%)' }}>Email</Label>
+              <Label htmlFor="email" className="text-foreground/80">Email</Label>
               <Input 
                 id="email" 
                 type="email" 
@@ -30,7 +30,7 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-center">
-                <Label htmlFor="password" className="text-foreground/80" style={{ textShadow: '0 0 5px hsl(var(--primary)/70%)' }}>Password</Label>
+                <Label htmlFor="password" className="text-foreground/80">Password</Label>
                 <Link href="#" className="ml-auto inline-block text-sm text-primary hover:underline hover:text-secondary transition-colors" prefetch={false}>
                   Forgot your password?
                 </Link>

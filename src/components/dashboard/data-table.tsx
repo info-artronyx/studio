@@ -504,49 +504,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleDelete = async (id: string) => {
-        const orderToDelete = orders.find(o => o.id === id);
-        if (!orderToDelete) return;
-
-        setSelectedRows(prev => prev.filter(rowId => rowId !== id));
-
-        const performDelete = async () => {
-            await deleteDoc(doc(db, "orders", id));
-        };
-
-        toast({
-            variant: "destructive",
-            title: "Order Removed",
-            description: `Order ${orderToDelete.orderId} has been removed.`,
-            duration: 7000,
-            onDismiss: (wasUndo) => {
-                if (!wasUndo) {
-                    performDelete();
-                }
-            }
-        });
+        await deleteDoc(doc(db, "orders", id));
+        toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
-
     const handleBulkDelete = async () => {
-        const ordersToDelete = orders.filter(o => selectedRows.includes(o.id));
-        if (ordersToDelete.length === 0) return;
-
-        const performDelete = async () => {
-            const batch = writeBatch(db);
-            selectedRows.forEach(id => {
-                batch.delete(doc(db, "orders", id));
-            });
-            await batch.commit();
-            setSelectedRows([]);
-        };
-
-        toast({
-            variant: 'destructive',
-            title: `Deleting ${selectedRows.length} orders...`,
-            description: "This will permanently remove the selected orders.",
-            duration: 7000,
-            action: <AlertDialogAction onClick={performDelete}>Confirm Delete</AlertDialogAction>,
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            batch.delete(doc(db, "orders", id));
         });
+        await batch.commit();
+        setSelectedRows([]);
+        toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
     const handleApplyBulkEdit = async () => {

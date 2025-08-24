@@ -31,6 +31,9 @@ export type Order = {
   recipientCity?: number;
   recipientZone?: number;
   recipientArea?: number;
+  recipientCityName?: string;
+  recipientZoneName?: string;
+  recipientAreaName?: string;
   distributedAdCost?: number;
   codCharge: number;
   profit: number;

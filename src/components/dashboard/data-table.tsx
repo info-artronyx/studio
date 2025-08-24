@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +34,7 @@ import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
 import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
+import { parseAddress } from '@/ai/flows/address-parser-flow';
 
 
 const RETURN_CHARGE = 20;
@@ -92,6 +93,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+    const [isParsingAddress, setIsParsingAddress] = useState(false);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -418,6 +420,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
+
+    const handleParseAddress = async () => {
+        if (!currentRowData?.customerAddress) return;
+        setIsParsingAddress(true);
+        try {
+            const result = await parseAddress({ text: currentRowData.customerAddress });
+            const updatedData = { ...currentRowData };
+            if(result.customerName) updatedData.customerName = result.customerName;
+            if(result.customerContact) updatedData.customerContact = result.customerContact;
+            if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
+            if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
+            if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
+            setCurrentRowData(updatedData);
+            toast({ title: "Address Parsed", description: "Customer details extracted successfully." });
+        } catch (error) {
+            console.error("AI address parsing failed:", error);
+            toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
+        } finally {
+            setIsParsingAddress(false);
+        }
+    };
+
 
     const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
         if (!currentRowData || !currentRowData.items) return;
@@ -1116,7 +1140,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                             <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                            <div className="md:col-span-2 relative">
+                                <Label>Customer Address</Label>
+                                <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
+                                <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8" onClick={handleParseAddress} disabled={isParsingAddress}>
+                                    {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
+                                </Button>
+                            </div>
                             <div><Label>Customer Email</Label><Input type="email" value={currentRowData?.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
                              <div><Label>Order Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
                         </div>

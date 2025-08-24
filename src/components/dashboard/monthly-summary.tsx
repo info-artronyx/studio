@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -18,43 +19,15 @@ type MonthlySummaryProps = {
 };
 
 export default function MonthlySummary({ orders, expenses, inventory }: MonthlySummaryProps) {
-    const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
-
-    const monthOptions = useMemo(() => {
-        const end = new Date();
-        const start = subMonths(end, 12);
-        return eachMonthOfInterval({ start, end })
-            .map(date => ({
-                value: format(date, 'yyyy-MM'),
-                label: format(date, 'MMMM yyyy'),
-            }))
-            .reverse();
-    }, []);
-
     const summary = useMemo(() => {
-        const year = parseInt(selectedMonth.split('-')[0]);
-        const month = parseInt(selectedMonth.split('-')[1]) - 1;
-        const startDate = startOfMonth(new Date(year, month));
-        const endDate = endOfMonth(new Date(year, month));
-
-        const filteredOrders = orders.filter(order => {
-            const orderDate = new Date(order.date);
-            return orderDate >= startDate && orderDate <= endDate;
-        });
-
-        const filteredExpenses = expenses.filter(expense => {
-            const expenseDate = new Date(expense.date);
-            return expenseDate >= startDate && expenseDate <= endDate;
-        });
-
-        const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered');
-        const walkInOrders = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer');
-        const pendingOrders = filteredOrders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
+        const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered');
+        const walkInOrders = orders.filter(o => o.deliveryStatus === 'Walk-in Customer');
+        const pendingOrders = orders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
 
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const walkInRevenue = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
         
         const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
@@ -77,29 +50,17 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
             onlineDeliveredSales: deliveredRevenue,
             onlineDeliveredOrdersCount: deliveredOrders.length,
         };
-    }, [selectedMonth, orders, expenses, inventory]);
+    }, [orders, expenses, inventory]);
 
     return (
         <Card className="border-0 shadow-none bg-transparent">
             <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between px-2">
                 <div>
-                    <CardTitle>Monthly Financial Summary</CardTitle>
+                    <CardTitle>This Month's Financial Summary</CardTitle>
                     <CardDescription>
-                        An overview of your finances for the selected month.
+                        An overview of your finances for {format(new Date(), 'MMMM yyyy')}.
                     </CardDescription>
                 </div>
-                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                    <SelectTrigger className="w-full md:w-[200px] mt-4 md:mt-0">
-                        <SelectValue placeholder="Select a month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {monthOptions.map(option => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
             </CardHeader>
             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />

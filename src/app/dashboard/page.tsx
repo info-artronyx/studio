@@ -53,21 +53,32 @@ export default function DashboardPage() {
     return () => unsubscribes.forEach(unsub => unsub());
   }, []);
   
-  const chartData = useMemo(() => {
+  const { monthlyOrders, monthlyExpenses, chartData } = useMemo(() => {
     const monthStart = startOfMonth(new Date());
+    const today = new Date();
+
+    const monthlyOrders = orders.filter(order => {
+        const orderDate = new Date(order.date);
+        return orderDate >= monthStart && orderDate <= today;
+    });
+
+    const monthlyExpenses = expenses.filter(expense => {
+        const expenseDate = new Date(expense.date);
+        return expenseDate >= monthStart && expenseDate <= today;
+    });
+
     const dataByDay: { [key: string]: { date: string, sales: number, expenses: number, profit: number } } = {};
 
-    for (let i = 0; i < new Date().getDate(); i++) {
+    for (let i = 0; i < today.getDate(); i++) {
         const day = new Date(monthStart);
         day.setDate(monthStart.getDate() + i);
         const formattedDate = format(day, 'MMM dd');
         dataByDay[formattedDate] = { date: formattedDate, sales: 0, expenses: 0, profit: 0 };
     }
 
-    orders.forEach(order => {
-        const orderDate = new Date(order.date);
-        if (orderDate >= monthStart && order.deliveryStatus === 'Delivered') {
-            const formattedDate = format(orderDate, 'MMM dd');
+    monthlyOrders.forEach(order => {
+        if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+            const formattedDate = format(new Date(order.date), 'MMM dd');
             if(dataByDay[formattedDate]) {
                 dataByDay[formattedDate].sales += order.sellPrice;
                 dataByDay[formattedDate].profit += order.profit;
@@ -75,41 +86,16 @@ export default function DashboardPage() {
         }
     });
     
-    expenses.forEach(expense => {
-        const expenseDate = new Date(expense.date);
-        if (expenseDate >= monthStart) {
-             const formattedDate = format(expenseDate, 'MMM dd');
-             if(dataByDay[formattedDate]) {
-                dataByDay[formattedDate].expenses += expense.amount;
-             }
+    monthlyExpenses.forEach(expense => {
+        const formattedDate = format(new Date(expense.date), 'MMM dd');
+        if(dataByDay[formattedDate]) {
+           dataByDay[formattedDate].expenses += expense.amount;
         }
     });
 
-    return Object.values(dataByDay);
+    return { monthlyOrders, monthlyExpenses, chartData: Object.values(dataByDay) };
   }, [orders, expenses]);
 
-  const { totalExpenses, cashBalance, todaysSales, suppliersDue } = useMemo(() => {
-      const today = format(new Date(), 'yyyy-MM-dd');
-      const todaysSales = orders
-          .filter(o => o.date === today && (o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer'))
-          .reduce((sum, o) => sum + o.sellPrice, 0);
-
-      const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
-
-      const cashBalance = cashTransactions.reduce((balance, t) => {
-          if (t.type === 'reserve') return balance + t.amount;
-          if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
-          return balance;
-      }, 0);
-
-      const totalDueToSuppliers = orders
-          .filter(o => o.deliveryStatus === 'Delivered' && o.supplierName)
-          .reduce((sum, o) => sum + o.purchasePrice, 0);
-      const totalPaidToSuppliers = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
-      const suppliersDue = totalDueToSuppliers - totalPaidToSuppliers;
-
-      return { totalExpenses, cashBalance, todaysSales, suppliersDue };
-  }, [orders, expenses, cashTransactions, supplierPayments]);
   
   if(loading) {
     return (
@@ -129,14 +115,8 @@ export default function DashboardPage() {
       <main className="flex flex-1 flex-col gap-4 py-4">
         {MOCK_USER_ROLE === 'Admin' && (
            <>
-              <AnalyticsSection orders={orders} totalExpenses={totalExpenses} cashBalance={cashBalance} todaysSales={todaysSales} supplierPayments={supplierPayments} />
-              <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} />
-           </>
-        )}
-        
-        <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-4">
-                 <div className="hidden md:grid grid-cols-1 md:grid-cols-2 gap-4">
+              <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} />
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Sales vs Expenses</CardTitle>
@@ -158,7 +138,7 @@ export default function DashboardPage() {
                                     <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)" />
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
                                     <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--neon-magenta))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
                                     <Area type="monotone" dataKey="sales" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorSales)" name="Sales" />
                                     <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorExpenses)" name="Expenses" />
@@ -176,21 +156,26 @@ export default function DashboardPage() {
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
                                         <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--electric-yellow))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--electric-yellow))" stopOpacity={0.1}/>
+                                            <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1}/>
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)"/>
                                     <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
                                     <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--electric-yellow))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
+                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--chart-2))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--electric-yellow))" fill="url(#colorProfit)" name="Profit" />
+                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-2))" fill="url(#colorProfit)" name="Profit" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>
                     </Card>
                 </div>
+           </>
+        )}
+        
+        <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-4">
                  <Tabs defaultValue="orders">
                   <TabsList>
                     <TabsTrigger value="orders">Orders</TabsTrigger>
@@ -217,6 +202,8 @@ export default function DashboardPage() {
                     <CashFlowSection transactions={cashTransactions} />
                   </TabsContent>
                 </Tabs>
+
+                {MOCK_USER_ROLE === 'Admin' && <AnalyticsSection orders={orders} />}
             </div>
         </div>
       </main>

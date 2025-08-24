@@ -72,6 +72,10 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
             potentialProfit,
             netProfitMargin,
             potentialProfitMargin,
+            walkInSales: walkInRevenue,
+            walkInOrdersCount: walkInOrders.length,
+            onlineDeliveredSales: deliveredRevenue,
+            onlineDeliveredOrdersCount: deliveredOrders.length,
         };
     }, [selectedMonth, orders, expenses, inventory]);
 
@@ -97,21 +101,23 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </SelectContent>
                 </Select>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 px-2">
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange"/>
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
+                <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal" percentage={summary.potentialProfitMargin}/>
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number }) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number }) => {
     const isNegative = isProfit && value < 0;
 
     const colorClasses = {
-        blue: "border-red-500/30 hover:shadow-red-500/20",
+        blue: "border-blue-500/30 hover:shadow-blue-500/20",
         orange: "border-yellow-500/30 hover:shadow-yellow-500/20",
         green: "border-green-500/30 hover:shadow-green-500/20",
         purple: "border-purple-500/30 hover:shadow-purple-500/20",
@@ -121,7 +127,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
     };
     
     const iconColorClasses = {
-        blue: "text-red-500",
+        blue: "text-blue-500",
         orange: "text-yellow-500",
         green: "text-green-500",
         purple: "text-purple-400",
@@ -151,6 +157,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
                         <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
                            {currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </div>
+                        {count !== undefined && <p className="text-xs text-muted-foreground">{count} orders</p>}
                     </div>
                 </TooltipTrigger>
                 <TooltipContent>

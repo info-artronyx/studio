@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import InventorySection from '@/components/dashboard/inventory-section';
+import AnalyticsSection from '@/components/dashboard/analytics-section';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -87,6 +88,28 @@ export default function DashboardPage() {
     return Object.values(dataByDay);
   }, [orders, expenses]);
 
+  const { totalExpenses, cashBalance, todaysSales, suppliersDue } = useMemo(() => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const todaysSales = orders
+          .filter(o => o.date === today && (o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer'))
+          .reduce((sum, o) => sum + o.sellPrice, 0);
+
+      const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+
+      const cashBalance = cashTransactions.reduce((balance, t) => {
+          if (t.type === 'reserve') return balance + t.amount;
+          if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
+          return balance;
+      }, 0);
+
+      const totalDueToSuppliers = orders
+          .filter(o => o.deliveryStatus === 'Delivered' && o.supplierName)
+          .reduce((sum, o) => sum + o.purchasePrice, 0);
+      const totalPaidToSuppliers = supplierPayments.reduce((sum, p) => sum + p.amount, 0);
+      const suppliersDue = totalDueToSuppliers - totalPaidToSuppliers;
+
+      return { totalExpenses, cashBalance, todaysSales, suppliersDue };
+  }, [orders, expenses, cashTransactions, supplierPayments]);
   
   if(loading) {
     return (
@@ -105,7 +128,10 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex flex-1 flex-col gap-4 py-4">
         {MOCK_USER_ROLE === 'Admin' && (
-           <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} />
+           <>
+              <AnalyticsSection orders={orders} totalExpenses={totalExpenses} cashBalance={cashBalance} todaysSales={todaysSales} supplierPayments={supplierPayments} />
+              <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} />
+           </>
         )}
         
         <div className="grid grid-cols-1 gap-4">

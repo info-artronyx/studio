@@ -21,7 +21,7 @@ async function getNewPathaoToken(clientId: string, clientSecret: string): Promis
         body: JSON.stringify({
             client_id: clientId,
             client_secret: clientSecret,
-            grant_type: 'client_credential',
+            grant_type: 'client_credentials',
         })
     });
 

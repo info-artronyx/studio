@@ -31,8 +31,6 @@ export async function POST(req: NextRequest) {
     const webhookSecret = pathaoConfig?.webhookSecret;
 
     // Handle Pathao's initial webhook integration check BEFORE signature validation
-    // because the integration payload might not be signed in the same way.
-    // The presence of the secret is what matters.
     if (webhookSecret) {
         try {
             const payloadCheck = JSON.parse(rawBody);
@@ -46,6 +44,7 @@ export async function POST(req: NextRequest) {
             // Not a valid JSON, probably a regular webhook. Proceed.
         }
     }
+
 
     if (!webhookSecret || !signature) {
         console.warn('Pathao webhook received without secret or signature. Ignoring.');

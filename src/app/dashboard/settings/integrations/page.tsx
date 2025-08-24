@@ -290,7 +290,17 @@ export default function IntegrationsPage() {
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="pathao-key">Auth Token (Bearer)</Label>
+                                            <Label htmlFor="pathao-key" className="flex items-center gap-1">
+                                                Auth Token (Bearer)
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Info className="h-3 w-3 cursor-help"/>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p className="max-w-xs">Use Pathao's Client ID & Secret to generate a Bearer Token, then paste it here.</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </Label>
                                             <div className="flex items-center gap-2">
                                                 <Input id="pathao-key" type={showSecrets['pathao-key'] ? 'text' : 'password'} placeholder="Enter Pathao Bearer Token" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
                                                 <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-key')}>{showSecrets['pathao-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
@@ -311,6 +321,8 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="pathao-webhook-secret">Webhook Secret</Label>
                                              <div className="flex items-center gap-2">
                                                 <Input id="pathao-webhook-secret" type={showSecrets['pathao-webhook-secret'] ? 'text' : 'password'} placeholder="Generate a strong secret" value={integrations.pathao.webhookSecret} onChange={e => handleInputChange('pathao', 'webhookSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-webhook-secret')} title="Show/Hide secret">{showSecrets['pathao-webhook-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.pathao.webhookSecret, 'Pathao Webhook Secret')} title="Copy secret"><Copy className="h-4 w-4" /></Button>
                                                 <Button variant="outline" size="icon" onClick={() => generateRandomToken('pathao', 'webhookSecret')} title="Generate new secret"><RefreshCw className="h-4 w-4" /></Button>
                                             </div>
                                         </div>

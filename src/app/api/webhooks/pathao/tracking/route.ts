@@ -10,7 +10,7 @@ import crypto from 'crypto';
 // Map Pathao statuses to internal statuses
 const statusMap: { [key: string]: DeliveryStatus } = {
     'Delivered': 'Delivered',
-    'On The Way': 'On The Way',
+    'On The Way': 'Sent to Courier',
     'Cancelled': 'Cancelled',
     'Return': 'Returned',
     // Add other relevant Pathao statuses and their corresponding internal statuses

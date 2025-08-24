@@ -30,6 +30,19 @@ export async function POST(req: NextRequest) {
     const pathaoConfig = await getIntegration('pathao');
     const webhookSecret = pathaoConfig?.webhookSecret;
 
+    // Handle Pathao's initial webhook integration check BEFORE signature validation
+    // because the integration payload might not be signed in the same way.
+    // The presence of the secret is what matters.
+    if (webhookSecret) {
+        const payloadCheck = JSON.parse(rawBody);
+        if (payloadCheck.event === 'webhook_integration') {
+            console.log('Received Pathao webhook_integration event. Responding with 202.');
+            const responseHeaders = new Headers();
+            responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
+            return NextResponse.json({ message: 'Webhook integration successful.' }, { status: 202, headers: responseHeaders });
+        }
+    }
+
     if (!webhookSecret || !signature) {
         console.warn('Pathao webhook received without secret or signature. Ignoring.');
         return NextResponse.json({ message: 'Configuration error.' }, { status: 400 });
@@ -41,14 +54,6 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = JSON.parse(rawBody);
-
-    // Handle Pathao's initial webhook integration check
-    if (payload.event === 'webhook_integration') {
-        console.log('Received Pathao webhook_integration event. Responding with 202.');
-        const responseHeaders = new Headers();
-        responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
-        return NextResponse.json({ message: 'Webhook integration successful.' }, { status: 202, headers: responseHeaders });
-    }
     
     console.log('Received Authenticated Pathao Webhook:', JSON.stringify(payload, null, 2));
 
@@ -70,8 +75,8 @@ export async function POST(req: NextRequest) {
 
     if (querySnapshot.empty) {
         console.warn(`Webhook received for unknown Order ID: ${orderId}`);
-        // Respond with 202 to acknowledge receipt and prevent retries from Pathao
-        return NextResponse.json({ message: 'Webhook received for unknown ID, ignored.' }, { status: 202 });
+        // Respond with 200 to acknowledge receipt and prevent retries from Pathao
+        return NextResponse.json({ message: 'Webhook received for unknown ID, ignored.' }, { status: 200 });
     }
 
     const orderDoc = querySnapshot.docs[0];
@@ -103,11 +108,7 @@ export async function POST(req: NextRequest) {
         console.log(`No updates required for order ${orderId}.`);
     }
 
-    // Pathao expects a 202 response with a specific header
-    const responseHeaders = new Headers();
-    responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
-
-    return NextResponse.json({ message: 'Webhook processed successfully' }, { status: 202, headers: responseHeaders });
+    return NextResponse.json({ message: 'Webhook processed successfully' }, { status: 200 });
 
   } catch (error) {
     console.error('Error processing Pathao webhook:', error);

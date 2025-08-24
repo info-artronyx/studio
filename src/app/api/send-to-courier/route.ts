@@ -21,9 +21,9 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
       recipient_address: order.customerAddress,
-      recipient_city: 'Chittagong', // Example, you might need to extract this from the address
-      recipient_zone: 'Chittagong', // Example
-      recipient_area: 'Khulshi', // Example
+      recipient_city: 1, // Example: 1 for Chittagong
+      recipient_zone: 10, // Example: 10 for a zone in Chittagong
+      recipient_area: 15, // Example: 15 for an area in a zone
       delivery_type: 48, // 48 for standard, 24 for on-demand
       item_type: 2, // 2 for parcel
       special_instruction: order.notes,

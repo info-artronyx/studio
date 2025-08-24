@@ -6,17 +6,20 @@ import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
 import type {Order, Courier, WhatsAppStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { getPathaoAccessToken } from '@/lib/pathao';
 
 // --- Placeholder Functions for Courier APIs ---
 // Replace these with actual API calls to Pathao and Steadfast
 
-async function sendToPathao(order: Order, apiKey: string, shopId: string) {
+async function sendToPathao(order: Order, config: any) {
   console.log(`Sending order ${order.orderId} to Pathao...`);
+
+  const accessToken = await getPathaoAccessToken(config.clientId, config.clientSecret);
 
   // This is a placeholder payload. You will need to construct the actual
   // payload according to the Pathao API documentation.
   const payload = {
-      store_id: shopId,
+      store_id: config.shopId,
       merchant_order_id: order.orderId,
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
@@ -39,7 +42,7 @@ async function sendToPathao(order: Order, apiKey: string, shopId: string) {
   const response = await fetch('https://api-hermes.pathao.com/aladdin/api/v1/orders', { // Use the correct Pathao API endpoint
     method: 'POST',
     headers: { 
-      'Authorization': `Bearer ${apiKey}`, 
+      'Authorization': `Bearer ${accessToken}`, 
       'Content-Type': 'application/json', 
       'Accept': 'application/json' 
     },
@@ -134,8 +137,8 @@ export async function POST(req: NextRequest) {
     const pathaoConfig = await getIntegration('pathao');
     const steadfastConfig = await getIntegration('steadfast');
 
-    if (courier === 'Pathao' && (!pathaoConfig?.apiKey || !pathaoConfig?.shopId)) {
-        return NextResponse.json({ error: 'Pathao API is not configured in settings.' }, { status: 400 });
+    if (courier === 'Pathao' && (!pathaoConfig?.clientId || !pathaoConfig?.clientSecret || !pathaoConfig?.shopId)) {
+        return NextResponse.json({ error: 'Pathao API is not fully configured in settings.' }, { status: 400 });
     }
     if (courier === 'Steadfast' && (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey)) {
         return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
@@ -165,7 +168,7 @@ export async function POST(req: NextRequest) {
       try {
         let courierResponse;
         if (courier === 'Pathao') {
-            courierResponse = await sendToPathao(order, pathaoConfig.apiKey, pathaoConfig.shopId);
+            courierResponse = await sendToPathao(order, pathaoConfig);
         } else if (courier === 'Steadfast') {
             courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
         } else {

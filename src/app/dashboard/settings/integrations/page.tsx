@@ -1,4 +1,3 @@
-
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,16 +8,18 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getIntegration, saveIntegration } from '@/lib/integrations';
+import { getIntegration, saveIntegration, testPathaoConnection } from '@/lib/integrations';
 import crypto from 'crypto';
+import { cn } from '@/lib/utils';
 
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState<{[key: string]: boolean}>({});
     const [showSecrets, setShowSecrets] = useState<{[key: string]: boolean}>({});
+    const [pathaoStatus, setPathaoStatus] = useState<{connected: boolean; message: string} | null>(null);
 
     const [integrations, setIntegrations] = useState({
         woocommerce: {
@@ -32,7 +33,8 @@ export default function IntegrationsPage() {
         },
         pathao: {
             enabled: false,
-            apiKey: '', 
+            clientId: '',
+            clientSecret: '',
             shopId: '',
             webhookUrl: '',
             webhookSecret: '',
@@ -129,6 +131,7 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toast]);
 
 
@@ -160,6 +163,26 @@ export default function IntegrationsPage() {
             toast({ variant: 'destructive', title: 'Save Error', description: `Could not save ${service} settings.` });
         } finally {
             setLoading(prev => ({ ...prev, [service]: false }));
+        }
+    };
+    
+    const handleTestAndSavePathao = async () => {
+        setLoading(prev => ({...prev, pathao: true}));
+        setPathaoStatus(null);
+        try {
+            const result = await testPathaoConnection(integrations.pathao);
+            setPathaoStatus(result);
+            if (result.connected) {
+                await handleSave('pathao'); // Save if connection is successful
+            } else {
+                 toast({ variant: 'destructive', title: 'Connection Failed', description: result.message });
+            }
+        } catch (error: any) {
+            const errorMessage = error.message || 'An unknown error occurred during connection test.';
+            setPathaoStatus({connected: false, message: errorMessage});
+            toast({ variant: 'destructive', title: 'Connection Error', description: errorMessage });
+        } finally {
+            setLoading(prev => ({...prev, pathao: false}));
         }
     };
 
@@ -289,21 +312,18 @@ export default function IntegrationsPage() {
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="pathao-key" className="flex items-center gap-1">
-                                                Auth Token (Bearer)
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                        <Info className="h-3 w-3 cursor-help"/>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p className="max-w-xs">Use Pathao's Client ID & Secret to generate a Bearer Token, then paste it here.</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            </Label>
+                                         <div className="space-y-2">
+                                            <Label htmlFor="pathao-client-id">Client ID</Label>
                                             <div className="flex items-center gap-2">
-                                                <Input id="pathao-key" type={showSecrets['pathao-key'] ? 'text' : 'password'} placeholder="Enter Pathao Bearer Token" value={integrations.pathao.apiKey} onChange={(e) => handleInputChange('pathao', 'apiKey', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-key')}>{showSecrets['pathao-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                <Input id="pathao-client-id" type={showSecrets['pathao-client-id'] ? 'text' : 'password'} placeholder="Enter Pathao Client ID" value={integrations.pathao.clientId} onChange={(e) => handleInputChange('pathao', 'clientId', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-client-id')}>{showSecrets['pathao-client-id'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="pathao-client-secret">Client Secret</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="pathao-client-secret" type={showSecrets['pathao-client-secret'] ? 'text' : 'password'} placeholder="Enter Pathao Client Secret" value={integrations.pathao.clientSecret} onChange={(e) => handleInputChange('pathao', 'clientSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-client-secret')}>{showSecrets['pathao-client-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
                                             </div>
                                         </div>
                                          <div className="space-y-2">
@@ -317,7 +337,7 @@ export default function IntegrationsPage() {
                                                 <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.pathao.webhookUrl, 'Pathao Webhook URL')}><Copy className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
-                                        <div className="space-y-2">
+                                        <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="pathao-webhook-secret">Webhook Secret</Label>
                                              <div className="flex items-center gap-2">
                                                 <Input id="pathao-webhook-secret" type={showSecrets['pathao-webhook-secret'] ? 'text' : 'password'} placeholder="Generate a strong secret" value={integrations.pathao.webhookSecret} onChange={e => handleInputChange('pathao', 'webhookSecret', e.target.value)} />
@@ -327,10 +347,18 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                     </div>
-                                    <Button onClick={() => handleSave('pathao')} disabled={loading['pathao']}>
-                                      {loading['pathao'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                      Save Pathao
-                                    </Button>
+                                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                                        <Button onClick={handleTestAndSavePathao} disabled={loading['pathao']}>
+                                          {loading['pathao'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <TestTube className="mr-2 h-4 w-4" />}
+                                          Test & Save Pathao
+                                        </Button>
+                                        {pathaoStatus && (
+                                            <div className={cn("flex items-center gap-2 text-sm", pathaoStatus.connected ? "text-green-600" : "text-destructive")}>
+                                                {pathaoStatus.connected ? <CheckCircle2 className="h-4 w-4"/> : <AlertTriangle className="h-4 w-4" />}
+                                                <span>{pathaoStatus.message}</span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                                 {/* Steadfast */}
                                 <div className="space-y-4 p-4 border rounded-lg">

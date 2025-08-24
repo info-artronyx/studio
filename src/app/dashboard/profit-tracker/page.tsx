@@ -74,14 +74,13 @@ export default function ProfitTrackerPage() {
     }, [orders, expenses, dateRange]);
 
     const summary = useMemo(() => {
-        const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered');
-        const walkInOrders = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer');
+        const deliveredOrders = filteredOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
-        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const onlineDeliveredSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const walkInSales = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const onlineDeliveredSales = filteredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0);
+        const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
-        const totalProfitFromOrders = filteredOrders.reduce((sum, order) => sum + order.profit, 0);
+        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
         const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const netProfit = totalProfitFromOrders - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
@@ -89,15 +88,15 @@ export default function ProfitTrackerPage() {
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
 
         const profitBySource: { [key: string]: number } = {};
-        filteredOrders.forEach(order => {
+        deliveredOrders.forEach(order => {
             const source = order.supplierName || 'Store Stock';
             profitBySource[source] = (profitBySource[source] || 0) + order.profit;
         });
 
-        const topProfitableOrders = [...filteredOrders].sort((a,b) => b.profit - a.profit).slice(0, 10);
+        const topProfitableOrders = [...deliveredOrders].sort((a,b) => b.profit - a.profit).slice(0, 10);
         
         return {
-            totalOrders: filteredOrders.length,
+            totalOrders: deliveredOrders.length,
             totalSales,
             totalProfit: totalProfitFromOrders,
             totalExpenses,
@@ -155,7 +154,7 @@ export default function ProfitTrackerPage() {
 
         try {
             const canvas = await html2canvas(clonedElement, {
-                scale: 2,
+                scale: 3,
                 useCORS: true,
                 backgroundColor: '#ffffff',
                 windowWidth: clonedElement.scrollWidth,

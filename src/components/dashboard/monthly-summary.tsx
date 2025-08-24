@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -22,7 +20,7 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
     const summary = useMemo(() => {
         const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered');
         const walkInOrders = orders.filter(o => o.deliveryStatus === 'Walk-in Customer');
-        const pendingOrders = orders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned');
+        const pendingOrders = orders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned' && o.deliveryStatus !== 'Failed');
 
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
@@ -31,24 +29,20 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         
         const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+        
+        const successfulOrdersCount = deliveredOrders.length + walkInOrders.length;
 
-        const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-        const pendingProfit = pendingOrders.reduce((sum, order) => sum + order.profit, 0);
-
-        const potentialProfit = netProfit + inventoryValuation + pendingProfit;
-        const potentialProfitMargin = totalSales > 0 ? (potentialProfit / totalSales) * 100 : 0;
 
         return {
             totalSales,
             totalExpenses,
             netProfit,
-            potentialProfit,
             netProfitMargin,
-            potentialProfitMargin,
             walkInSales: walkInRevenue,
             walkInOrdersCount: walkInOrders.length,
             onlineDeliveredSales: deliveredRevenue,
             onlineDeliveredOrdersCount: deliveredOrders.length,
+            successfulOrdersCount,
         };
     }, [orders, expenses, inventory]);
 
@@ -68,13 +62,13 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
-                <StatCard title="Potential Profit" value={summary.potentialProfit} icon={Sparkles} isProfit color="teal" percentage={summary.potentialProfitMargin}/>
+                <StatCard title="Successful Orders" value={summary.successfulOrdersCount} icon={Package} color="teal" isCount/>
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number }) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count, isCount = false }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number, isCount?: boolean }) => {
     const isNegative = isProfit && value < 0;
 
     const colorClasses = {
@@ -116,14 +110,14 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
                             </div>
                         </div>
                         <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
-                           {currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                           {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                         </div>
                         {count !== undefined && <p className="text-xs text-muted-foreground">{count} orders</p>}
                     </div>
                 </TooltipTrigger>
-                <TooltipContent>
+                 {!isCount && <TooltipContent>
                     <p>৳ {value.toLocaleString('en-IN')}</p>
-                </TooltipContent>
+                </TooltipContent>}
             </Tooltip>
         </TooltipProvider>
     );

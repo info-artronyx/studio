@@ -14,6 +14,10 @@ import { getPathaoAccessToken } from '@/lib/pathao';
 async function sendToPathao(order: Order, config: any) {
   console.log(`Sending order ${order.orderId} to Pathao...`);
 
+  if (!order.recipientCity || !order.recipientZone) {
+      throw new Error('City and Zone are required for Pathao delivery.');
+  }
+
   const accessToken = await getPathaoAccessToken(config.clientId, config.clientSecret);
 
   // This is a placeholder payload. You will need to construct the actual
@@ -24,9 +28,9 @@ async function sendToPathao(order: Order, config: any) {
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
       recipient_address: order.customerAddress,
-      recipient_city: 1, // Example: 1 for Chittagong
-      recipient_zone: 10, // Example: 10 for a zone in Chittagong
-      recipient_area: 15, // Example: 15 for an area in a zone
+      recipient_city: order.recipientCity,
+      recipient_zone: order.recipientZone,
+      recipient_area: order.recipientArea,
       delivery_type: 48, // 48 for standard, 24 for on-demand
       item_type: 2, // 2 for parcel
       special_instruction: order.notes,

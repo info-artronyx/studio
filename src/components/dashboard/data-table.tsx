@@ -33,6 +33,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
+import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 
 
 const RETURN_CHARGE = 20;
@@ -389,10 +390,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost'];
+        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-             updatedData[field as 'deliveryCost'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea'] = isNaN(parsedValue) ? undefined : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -404,6 +405,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
             }
         }
+        
+        if (field === 'recipientCity') {
+            updatedData.recipientZone = undefined;
+            updatedData.recipientArea = undefined;
+        }
+        if(field === 'recipientZone') {
+            updatedData.recipientArea = undefined;
+        }
+
 
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
@@ -1178,6 +1188,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="md:col-span-2">
                                 <Label>Tracking ID</Label>
                                 <Input placeholder="Enter consignment/tracking ID" value={currentRowData?.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
+                            </div>
+                            <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <Label>City</Label>
+                                    <Select value={currentRowData?.recipientCity?.toString()} onValueChange={(val) => handleChange('recipientCity', val)}>
+                                        <SelectTrigger><SelectValue placeholder="Select City" /></SelectTrigger>
+                                        <SelectContent>
+                                            {CITIES.map(c => <SelectItem key={c.city_id} value={c.city_id.toString()}>{c.city_name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                 <div>
+                                    <Label>Zone / Thana</Label>
+                                    <Select value={currentRowData?.recipientZone?.toString()} onValueChange={(val) => handleChange('recipientZone', val)} disabled={!currentRowData?.recipientCity}>
+                                        <SelectTrigger><SelectValue placeholder="Select Zone" /></SelectTrigger>
+                                        <SelectContent>
+                                            {ZONES.filter(z => z.city_id === currentRowData?.recipientCity).map(z => <SelectItem key={z.zone_id} value={z.zone_id.toString()}>{z.zone_name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                 <div>
+                                    <Label>Area</Label>
+                                    <Select value={currentRowData?.recipientArea?.toString()} onValueChange={(val) => handleChange('recipientArea', val)} disabled={!currentRowData?.recipientZone}>
+                                        <SelectTrigger><SelectValue placeholder="Select Area" /></SelectTrigger>
+                                        <SelectContent>
+                                            {AREAS.filter(a => a.zone_id === currentRowData?.recipientZone).map(a => <SelectItem key={a.area_id} value={a.area_id.toString()}>{a.area_name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

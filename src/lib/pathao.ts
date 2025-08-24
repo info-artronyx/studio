@@ -21,9 +21,7 @@ async function getNewPathaoToken(clientId: string, clientSecret: string): Promis
         body: JSON.stringify({
             client_id: clientId,
             client_secret: clientSecret,
-            username: process.env.PATHAO_USERNAME, // You might need to add these to your .env or settings
-            password: process.env.PATHAO_PASSWORD, // You might need to add these to your .env or settings
-            grant_type: 'password',
+            grant_type: 'client_credentials',
         })
     });
 

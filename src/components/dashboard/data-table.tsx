@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -36,7 +36,8 @@ import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
 import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
-
+import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
+import { Check } from 'lucide-react';
 
 const RETURN_CHARGE = 20;
 
@@ -95,6 +96,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
+    const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
+    const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -1125,6 +1128,76 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </AlertDialogContent>
     );
 
+    const LocationCombobox = ({ value, onSelect, placeholder, items }: { value?: number, onSelect: (value: string) => void, placeholder: string, items: { id: number, name: string }[] }) => {
+        const [open, setOpen] = useState(false);
+        return (
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+                        {value ? items.find(item => item.id === value)?.name : placeholder}
+                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                    <Command>
+                        <CommandInput placeholder={`Search ${placeholder.toLowerCase()}...`} />
+                        <CommandList>
+                            <CommandEmpty>No results found.</CommandEmpty>
+                            <CommandGroup>
+                                {items.map(item => (
+                                    <CommandItem key={item.id} value={item.name} onSelect={() => { onSelect(item.id.toString()); setOpen(false); }}>
+                                        <Check className={cn("mr-2 h-4 w-4", value === item.id ? "opacity-100" : "opacity-0")} />
+                                        {item.name}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+        );
+    };
+    
+    const renderViewOrderDialog = () => {
+        if (!viewOrderData) return null;
+        const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
+        const detailsToCopy = [
+            viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+            viewOrderData.customerName,
+            viewOrderData.customerContact,
+            viewOrderData.customerAddress,
+            viewOrderData.customerEmail || '',
+            `Total: ৳${total.toLocaleString()}`
+        ].join('\n');
+        
+        return (
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Order Details: #{viewOrderData.orderId}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-2 py-4 text-sm">
+                        <p>{viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p>{viewOrderData.customerName}</p>
+                        <p>{viewOrderData.customerContact}</p>
+                        <p>{viewOrderData.customerAddress}</p>
+                        {viewOrderData.customerEmail && <p>{viewOrderData.customerEmail}</p>}
+                        <p className="font-bold pt-2">Total Price: ৳{total.toLocaleString()}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
+                        <Button onClick={() => {
+                            navigator.clipboard.writeText(detailsToCopy);
+                            toast({ title: 'Copied!', description: 'Order details copied to clipboard.' });
+                        }}>
+                           <Copy className="mr-2 h-4 w-4" /> Copy Details
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
+    };
+
     const renderEditDialog = () => {
         if (!editingRowId) return null;
         
@@ -1223,30 +1296,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <Label>City</Label>
-                                    <Select value={currentRowData?.recipientCity?.toString()} onValueChange={(val) => handleChange('recipientCity', val)}>
-                                        <SelectTrigger><SelectValue placeholder="Select City" /></SelectTrigger>
-                                        <SelectContent>
-                                            {CITIES.map(c => <SelectItem key={c.city_id} value={c.city_id.toString()}>{c.city_name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <LocationCombobox
+                                        placeholder="Select City"
+                                        value={currentRowData?.recipientCity}
+                                        onSelect={(val) => handleChange('recipientCity', val)}
+                                        items={CITIES.map(c => ({ id: c.city_id, name: c.city_name }))}
+                                    />
                                 </div>
                                  <div>
                                     <Label>Zone / Thana</Label>
-                                    <Select value={currentRowData?.recipientZone?.toString()} onValueChange={(val) => handleChange('recipientZone', val)}>
-                                        <SelectTrigger><SelectValue placeholder="Select Zone" /></SelectTrigger>
-                                        <SelectContent>
-                                            {ZONES.map(z => <SelectItem key={z.zone_id} value={z.zone_id.toString()}>{z.zone_name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <LocationCombobox
+                                        placeholder="Select Zone"
+                                        value={currentRowData?.recipientZone}
+                                        onSelect={(val) => handleChange('recipientZone', val)}
+                                        items={ZONES.map(z => ({ id: z.zone_id, name: z.zone_name }))}
+                                    />
                                 </div>
                                  <div>
                                     <Label>Area</Label>
-                                    <Select value={currentRowData?.recipientArea?.toString()} onValueChange={(val) => handleChange('recipientArea', val)}>
-                                        <SelectTrigger><SelectValue placeholder="Select Area" /></SelectTrigger>
-                                        <SelectContent>
-                                            {AREAS.map(a => <SelectItem key={a.area_id} value={a.area_id.toString()}>{a.area_name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <LocationCombobox
+                                        placeholder="Select Area"
+                                        value={currentRowData?.recipientArea}
+                                        onSelect={(val) => handleChange('recipientArea', val)}
+                                        items={AREAS.map(a => ({ id: a.area_id, name: a.area_name }))}
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -1502,8 +1575,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}>Add Courier Info</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4"/>Add Courier Info</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1521,6 +1595,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardContent>
             </Card>
             {renderEditDialog()}
+            {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 

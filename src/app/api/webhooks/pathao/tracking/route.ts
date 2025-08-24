@@ -34,12 +34,16 @@ export async function POST(req: NextRequest) {
     // because the integration payload might not be signed in the same way.
     // The presence of the secret is what matters.
     if (webhookSecret) {
-        const payloadCheck = JSON.parse(rawBody);
-        if (payloadCheck.event === 'webhook_integration') {
-            console.log('Received Pathao webhook_integration event. Responding with 202.');
-            const responseHeaders = new Headers();
-            responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
-            return NextResponse.json({ message: 'Webhook integration successful.' }, { status: 202, headers: responseHeaders });
+        try {
+            const payloadCheck = JSON.parse(rawBody);
+            if (payloadCheck.event === 'webhook_integration') {
+                console.log('Received Pathao webhook_integration event. Responding with 202.');
+                const responseHeaders = new Headers();
+                responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
+                return new NextResponse(null, { status: 202, headers: responseHeaders });
+            }
+        } catch (e) {
+            // Not a valid JSON, probably a regular webhook. Proceed.
         }
     }
 

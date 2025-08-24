@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
         codCharge: codCharge, // Recalculated later
         profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, // Recalculated later
         profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, // Recalculated later
-        supplierName: 'WooCommerce', // Default supplier for WC orders
+        supplierName: '', // Supplier is not known from WooCommerce, user can set it manually.
         notes: wooCommerceOrder.customer_note || '',
     };
 

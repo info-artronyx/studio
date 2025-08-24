@@ -518,11 +518,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             title: "Order Removed",
             description: `Order ${orderToDelete.orderId} has been removed.`,
             duration: 7000,
-            onUndo: () => {
-                // Since there is no "re-add" logic without talking to DB, we'll just inform user to manually re-add if needed.
-                // Or better, we just don't remove from UI until dismissal without undo.
-                toast({ title: 'Undo Successful', description: 'The order has been restored.' });
-            },
             onDismiss: (wasUndo) => {
                 if (!wasUndo) {
                     performDelete();
@@ -535,9 +530,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleBulkDelete = async () => {
         const ordersToDelete = orders.filter(o => selectedRows.includes(o.id));
         if (ordersToDelete.length === 0) return;
-
-        // Optimistic UI update can be complex with bulk actions.
-        // A simpler approach is to show a loading state and refetch or let onSnapshot handle it.
 
         const performDelete = async () => {
             const batch = writeBatch(db);
@@ -626,7 +618,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
                             <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
                                 <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
-                                <p class="line-clamp-3 max-w-[70%]">${order.customerAddress}</p>
+                                <p class="line-clamp-3" style="max-width: 70%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${order.customerAddress}</p>
                                 <p>${order.customerContact}</p>
                             </div>
                         </div>

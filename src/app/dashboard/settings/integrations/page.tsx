@@ -168,13 +168,18 @@ export default function IntegrationsPage() {
     };
     
     const handleTestAndSavePathao = async () => {
-        setLoading(prev => ({...prev, pathao: true}));
+        setLoading(prev => ({ ...prev, pathao: true }));
         setPathaoStatus(null);
         try {
+            await saveIntegration('pathao', integrations.pathao);
+            toast({
+                title: "Settings Saved",
+                description: `Your Pathao API settings have been saved. Now testing connection...`,
+            });
             const result = await testPathaoConnection(integrations.pathao);
             setPathaoStatus(result);
             if (result.connected) {
-                await handleSave('pathao'); // Save if connection is successful
+                toast({ title: 'Connection Successful', description: result.message });
             } else {
                  toast({ variant: 'destructive', title: 'Connection Failed', description: result.message });
             }

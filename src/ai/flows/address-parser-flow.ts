@@ -51,6 +51,8 @@ The phone number should be a standard Bangladeshi mobile number.
 The customer name is usually at the beginning.
 The address may contain landmarks, but focus on the core address components for matching.
 
+If a zone/thana is mentioned, use its corresponding city ID from the zone list to determine the correct city. For example, if the address says "Badda", the zone list shows "Badda (under city 1)", so you must select City ID 1 (Dhaka).
+
 If you are highly confident about a match, provide its corresponding ID. If you cannot find a confident match for a city, zone, or area, leave its ID and name fields empty.
 
 **Input Text:**

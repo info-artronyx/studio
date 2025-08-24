@@ -72,11 +72,11 @@ export async function sendWhatsAppMessage(order: Order) {
         const twilio = require('twilio');
         const client = twilio(accountSid, authToken);
         
-        // Ensure the 'from' number also has the 'whatsapp:' prefix
-        const fromNumber = whatsAppConfig.phoneId.startsWith('whatsapp:')
-          ? whatsAppConfig.phoneId
-          : `whatsapp:${whatsAppConfig.phoneId}`;
-
+        let fromNumber = whatsAppConfig.phoneId.replace(/\D/g, ''); // Clean the number
+        if (!fromNumber.startsWith('whatsapp:+')) {
+          fromNumber = `whatsapp:+${fromNumber}`;
+        }
+        
         await client.messages.create({
           from: fromNumber,
           to: `whatsapp:+${to}`,

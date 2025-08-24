@@ -41,6 +41,15 @@ export async function POST(req: NextRequest) {
     }
 
     const payload = JSON.parse(rawBody);
+
+    // Handle Pathao's initial webhook integration check
+    if (payload.event === 'webhook_integration') {
+        console.log('Received Pathao webhook_integration event. Responding with 202.');
+        const responseHeaders = new Headers();
+        responseHeaders.set('X-Pathao-Merchant-Webhook-Integration-Secret', webhookSecret);
+        return NextResponse.json({ message: 'Webhook integration successful.' }, { status: 202, headers: responseHeaders });
+    }
+    
     console.log('Received Authenticated Pathao Webhook:', JSON.stringify(payload, null, 2));
 
     const {

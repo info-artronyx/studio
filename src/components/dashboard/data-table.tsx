@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -43,14 +44,16 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.applyCodCharge !== false;
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
-    if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
+    if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
         profit = sellPrice - purchasePrice - distributedAdCost - codCharge - deliveryCost;
+    } else if (order.deliveryStatus === 'Cancelled') {
+        profit = 0;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -1052,9 +1055,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <SelectContent>
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
+                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
+                                <SelectItem value="Failed">Failed</SelectItem>
                                 <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                             </SelectContent>
                         </Select>

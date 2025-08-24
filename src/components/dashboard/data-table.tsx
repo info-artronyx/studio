@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -1143,7 +1144,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="md:col-span-2 relative">
                                 <Label>Customer Address</Label>
                                 <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
-                                <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8" onClick={handleParseAddress} disabled={isParsingAddress}>
+                                <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
                                     {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
                                 </Button>
                             </div>
@@ -1231,19 +1232,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                  <div>
                                     <Label>Zone / Thana</Label>
-                                    <Select value={currentRowData?.recipientZone?.toString()} onValueChange={(val) => handleChange('recipientZone', val)} disabled={!currentRowData?.recipientCity}>
+                                    <Select value={currentRowData?.recipientZone?.toString()} onValueChange={(val) => handleChange('recipientZone', val)}>
                                         <SelectTrigger><SelectValue placeholder="Select Zone" /></SelectTrigger>
                                         <SelectContent>
-                                            {ZONES.filter(z => z.city_id === currentRowData?.recipientCity).map(z => <SelectItem key={z.zone_id} value={z.zone_id.toString()}>{z.zone_name}</SelectItem>)}
+                                            {ZONES.map(z => <SelectItem key={z.zone_id} value={z.zone_id.toString()}>{z.zone_name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
                                  <div>
                                     <Label>Area</Label>
-                                    <Select value={currentRowData?.recipientArea?.toString()} onValueChange={(val) => handleChange('recipientArea', val)} disabled={!currentRowData?.recipientZone}>
+                                    <Select value={currentRowData?.recipientArea?.toString()} onValueChange={(val) => handleChange('recipientArea', val)}>
                                         <SelectTrigger><SelectValue placeholder="Select Area" /></SelectTrigger>
                                         <SelectContent>
-                                            {AREAS.filter(a => a.zone_id === currentRowData?.recipientZone).map(a => <SelectItem key={a.area_id} value={a.area_id.toString()}>{a.area_name}</SelectItem>)}
+                                            {AREAS.map(a => <SelectItem key={a.area_id} value={a.area_id.toString()}>{a.area_name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -1538,3 +1539,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+    

@@ -1,3 +1,4 @@
+
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -327,7 +328,17 @@ export default function IntegrationsPage() {
                                             </div>
                                         </div>
                                          <div className="space-y-2">
-                                            <Label htmlFor="pathao-shopid">Shop ID (Store ID)</Label>
+                                            <Label htmlFor="pathao-shopid" className="flex items-center gap-1">
+                                                Shop ID (Store ID)
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Find your Store ID in your Pathao merchant panel.</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </Label>
                                             <Input id="pathao-shopid" placeholder="Enter Pathao Shop ID" value={integrations.pathao.shopId} onChange={(e) => handleInputChange('pathao', 'shopId', e.target.value)} />
                                         </div>
                                          <div className="space-y-2">

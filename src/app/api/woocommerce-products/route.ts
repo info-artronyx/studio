@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const querySnapshot = await getDocs(q);
 
     const newProduct: Omit<InventoryItem, 'id'> = {
-        name: productData.name || '',
+        name: productData.name?.substring(0, 50) || '',
         sku: productData.sku || '',
         barcode: productData.sku || '', // Default barcode to SKU, can be updated manually
         quantity: productData.stock_quantity ?? 0,

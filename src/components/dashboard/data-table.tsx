@@ -264,9 +264,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const newStatus = newOrder.deliveryStatus;
     
         if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
+            const revenue = newOrder.sellPrice - newOrder.codCharge;
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
                 date: new Date().toISOString().split('T')[0],
-                amount: newOrder.sellPrice,
+                amount: revenue,
                 type: 'reserve',
                 memo: `Revenue from Order ID: ${newOrder.orderId}`,
                 orderId: newOrder.id,
@@ -793,7 +794,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const handleExportExcel = () => {
-        const ordersToExport = getFilteredOrdersForExport();
+        const ordersToExport = getFilteredOrdersForExport().map(order => {
+            return {
+                ...order,
+                items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
+            };
+        });
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
@@ -912,6 +918,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
         
         if (field === 'items') {
+            if (order.items.length > 2) {
+                return (
+                    <div>
+                        {order.items.map((item, index) => (
+                            <div key={index}>{item.name} (x{item.quantity})</div>
+                        ))}
+                    </div>
+                );
+            }
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
         }
         if (field === 'deliveryStatus') {

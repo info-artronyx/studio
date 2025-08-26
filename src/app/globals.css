@@ -95,4 +95,7 @@
     @apply bg-background text-foreground;
     font-family: 'Poppins', sans-serif;
   }
+  .font-gebola {
+    font-family: 'Gegola', sans-serif;
+  }
 }

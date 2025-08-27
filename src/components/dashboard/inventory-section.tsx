@@ -210,24 +210,27 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             return;
         }
 
-        const doc = new jsPDF();
+        const doc = new jsPDF('p', 'a4');
         const pageWidth = doc.internal.pageSize.getWidth();
-        
-        doc.setFontSize(16);
-        doc.setFont('helvetica', 'bold');
-        doc.text("ARTRONYX IMPORT/PURCHASE PRICE LIST", pageWidth / 2, 15, { align: 'center' });
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 15;
+        const usableWidth = pageWidth - 2 * margin;
 
+        // Header
+        doc.setFillColor(245, 245, 245);
+        doc.rect(0, 0, pageWidth, 55, 'F');
+        doc.setFontSize(20);
+        doc.setFont('helvetica', 'bold');
+        doc.text("ARTRONYX IMPORT/PURCHASE PRICE LIST", pageWidth / 2, 20, { align: 'center' });
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
-        doc.text("Date: _________________________", 14, 25);
-        
-        doc.text("Supplier Name: ________________________________________________", 14, 32);
-        doc.text("Contact Number: _______________________________________________", 14, 39);
-        doc.text("Address: _____________________________________________________", 14, 46);
+        doc.text("Date: _________________________", margin, 35);
+        doc.text("Supplier Name: ________________________________________________", margin, 42);
+        doc.text("Contact Number: _______________________________________________", margin, 49);
 
-        const tableColumn = ["Product Name", "Barcode", "Rate", "Price", "Qty"];
+        // Table
+        const tableColumn = ["Product Name", "Barcode", "Rate", "Qty", "Price"];
         const tableRows: any[][] = [];
-        
         const barcodeCanvas = document.createElement('canvas');
 
         selectedProducts.forEach(product => {
@@ -237,9 +240,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     jsbarcode(barcodeCanvas, product.barcode, {
                         format: "CODE128",
                         displayValue: false,
-                        width: 2,
-                        height: 40,
-                        margin: 0
+                        width: 1.5,
+                        height: 30,
+                        margin: 0,
                     });
                     barcodeImage = barcodeCanvas.toDataURL('image/png');
                 } catch (e) {
@@ -249,38 +252,70 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             
             const productData = [
                 product.name,
-                { image: barcodeImage, width: 30, height: 10 },
+                { image: barcodeImage, width: 25, height: 8 },
                 '', // Rate
-                '', // Price
-                ''  // Qty
+                '', // Qty
+                ''  // Price
             ];
             tableRows.push(productData);
         });
+        
+        let finalY = 60;
 
         (doc as any).autoTable({
             head: [tableColumn],
             body: tableRows,
-            startY: 55,
+            startY: finalY,
             theme: 'grid',
-            headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold', halign: 'center' },
-            styles: { cellPadding: 2, fontSize: 9, minCellHeight: 15, valign: 'middle' },
+            margin: { left: margin, right: margin },
+            headStyles: { fillColor: [40, 40, 40], textColor: 255, fontStyle: 'bold', halign: 'center' },
+            styles: { cellPadding: 2, fontSize: 9, minCellHeight: 12, valign: 'middle' },
             columnStyles: {
-                0: { cellWidth: 70 }, // Product Name
-                1: { cellWidth: 35, halign: 'center' }, // Barcode
-                2: { cellWidth: 25 }, // Rate
-                3: { cellWidth: 25 }, // Price
-                4: { cellWidth: 15, halign: 'center' }, // Qty
+                0: { cellWidth: 'auto' }, 
+                1: { cellWidth: 30, halign: 'center' }, 
+                2: { cellWidth: 25 }, 
+                3: { cellWidth: 15, halign: 'center' },
+                4: { cellWidth: 25 }, 
             },
             didDrawCell: (data: any) => {
               if (data.column.index === 1 && data.cell.section === 'body' && data.cell.raw.image) {
-                  doc.addImage(data.cell.raw.image, 'PNG', data.cell.x + 2.5, data.cell.y + 2.5, data.cell.raw.width, data.cell.raw.height);
+                  doc.addImage(data.cell.raw.image, 'PNG', data.cell.x + 2.5, data.cell.y + 2, data.cell.raw.width, data.cell.raw.height);
               }
+            },
+            didDrawPage: (data: any) => {
+              finalY = data.cursor.y;
             }
         });
+
+        // Fill remaining page with blank rows
+        const rowHeight = 12.4; // Approximate height from minCellHeight + cellPadding
+        const remainingSpace = pageHeight - finalY - margin; // Space left at bottom
+        const blankRowsCount = Math.floor(remainingSpace / rowHeight);
+
+        if (blankRowsCount > 0) {
+            const blankRow = [['', '', '', '', '']];
+            const blankRows = Array(blankRowsCount).fill(blankRow).flat();
+             (doc as any).autoTable({
+                body: blankRows,
+                startY: finalY,
+                theme: 'grid',
+                margin: { left: margin, right: margin },
+                styles: { cellPadding: 2, fontSize: 9, minCellHeight: 12 },
+                 columnStyles: {
+                    0: { cellWidth: 'auto' }, 
+                    1: { cellWidth: 30 }, 
+                    2: { cellWidth: 25 }, 
+                    3: { cellWidth: 15 },
+                    4: { cellWidth: 25 }, 
+                },
+            });
+        }
+
 
         doc.save(`Artronyx_Price_List_${new Date().toISOString().split('T')[0]}.pdf`);
         toast({ title: 'PDF Exported', description: `${selectedProducts.length} products have been exported to a price list.` });
     };
+
 
   const renderCell = (item: InventoryItem, field: keyof InventoryItem) => {
     const isEditing = editingRowId === item.id;

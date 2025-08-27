@@ -70,44 +70,45 @@ async function sendToPathao(order: Order, config: any) {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.orderId} to Steadfast...`);
-
-    const payload = new URLSearchParams({
+    const steadfastOrder = {
         invoice: order.orderId,
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
         cod_amount: order.sellPrice.toString(),
         note: order.notes || '',
-    });
+    };
 
-    console.log('Steadfast Payload:', payload.toString());
+    const payload = {
+        api_key: apiKey,
+        secret_key: secretKey,
+        data: [steadfastOrder]
+    };
 
-    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
+    console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
+
+    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order/bulk-order', {
         method: 'POST',
         headers: {
-            'Api-Key': apiKey,
-            'Secret-Key': secretKey,
-            'Content-Type': 'application/x-www-form-urlencoded',
+            'Content-Type': 'application/json',
         },
-        body: payload,
+        body: JSON.stringify(payload),
     });
     
-    // Check if the response is successful and has a JSON content type
     const contentType = response.headers.get('content-type');
     if (response.ok && contentType && contentType.includes('application/json')) {
         const data = await response.json();
         
-        if (data.status === 200) {
-            const trackingId = data.consignment.consignment_id;
-            const trackingUrl = `https://steadfast.com.bd/track/${data.consignment.tracking_code}`;
+        if (data.status === 200 && data.data && data.data.length > 0) {
+            const consignment = data.data[0];
+            const trackingId = consignment.consignment_id;
+            const trackingUrl = `https://steadfast.com.bd/track/${consignment.tracking_code}`;
             return { trackingId, trackingUrl };
         } else {
-            // The API returned a JSON object, but with an error status
             console.error('Steadfast API Error (JSON):', data);
             throw new Error(data.message || `Steadfast API returned status ${data.status}`);
         }
     } else {
-        // The response was not successful or not JSON
         const responseText = await response.text();
         console.error("Steadfast API returned a non-JSON or error response. Status:", response.status);
         console.error("Response Body:", responseText);
@@ -115,7 +116,6 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         const cleanText = responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
         const errorMessage = cleanText.substring(0, 200);
 
-        // Create a more user-friendly error
         throw new Error(`Steadfast returned an invalid response. Please check your API keys and ensure their server is operational. Details: ${errorMessage}...`);
     }
 }

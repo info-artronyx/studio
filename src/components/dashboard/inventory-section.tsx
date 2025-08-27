@@ -1,7 +1,7 @@
 
 
 'use client';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -211,7 +211,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         }
         const fileName = `Quotation_List_ARTRONYX_${new Date().toISOString().split('T')[0]}.pdf`;
 
-        const doc = new jsPDF('p', 'a4');
+        const doc = new jsPDF('p', 'mm', 'a4');
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
         const margin = 15;

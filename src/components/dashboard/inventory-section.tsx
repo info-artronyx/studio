@@ -6,11 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer, Search } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer, Search, FileDown } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import BarcodePrintDialog from './barcode-print-dialog';
 import { Label } from '../ui/label';
 import { db } from '@/lib/firebase';
@@ -199,6 +201,66 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     reader.readAsArrayBuffer(file);
   };
   
+    const handleExportPriceListPdf = () => {
+        const selectedProducts = inventory.filter(item => selectedRows.includes(item.id));
+        if (selectedProducts.length === 0) {
+            toast({ variant: 'destructive', title: 'No Products Selected', description: 'Please select products to export.' });
+            return;
+        }
+
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        
+        // Header
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text("ARTRONYX IMPORT/PURCHASE PRICE LIST", pageWidth / 2, 15, { align: 'center' });
+
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text("Date: _________________________", 14, 25);
+        
+        doc.text("Supplier Name: ________________________________________________", 14, 32);
+        doc.text("Contact Number: _______________________________________________", 14, 39);
+        doc.text("Address: _____________________________________________________", 14, 46);
+
+        // Table
+        const tableColumn = ["Product Name", "Barcode", "SKU", "Rate A", "Rate B", "Quantity"];
+        const tableRows: (string | number)[][] = [];
+
+        selectedProducts.forEach(product => {
+            const productData = [
+                product.name,
+                product.barcode,
+                product.sku,
+                '', // Rate A - empty for handwriting
+                '', // Rate B - empty for handwriting
+                ''  // Quantity - empty for handwriting
+            ];
+            tableRows.push(productData);
+        });
+
+        (doc as any).autoTable({
+            head: [tableColumn],
+            body: tableRows,
+            startY: 55,
+            theme: 'grid',
+            headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold' },
+            styles: { cellPadding: 3.5, fontSize: 10 },
+            columnStyles: {
+                0: { cellWidth: 70 }, // Product Name
+                1: { cellWidth: 30 }, // Barcode
+                2: { cellWidth: 25 }, // SKU
+                3: { cellWidth: 20 }, // Rate A
+                4: { cellWidth: 20 }, // Rate B
+                5: { cellWidth: 20 }, // Quantity
+            }
+        });
+
+        doc.save(`Artronyx_Price_List_${new Date().toISOString().split('T')[0]}.pdf`);
+        toast({ title: 'PDF Exported', description: `${selectedProducts.length} products have been exported to a price list.` });
+    };
+
   const renderCell = (item: InventoryItem, field: keyof InventoryItem) => {
     const isEditing = editingRowId === item.id;
     const value = isEditing && currentRowData ? currentRowData[field] : item[field];
@@ -270,7 +332,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             </Button>
         </div>
         <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex flex-col sm:flex-row items-center gap-4 flex-grow">
+            <div className="flex flex-col sm:flex-row items-center gap-4 flex-grow w-full">
                 <div className="relative flex-grow w-full sm:w-auto">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -290,6 +352,10 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
 
             {selectedRows.length > 0 && (
                 <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportPriceListPdf}>
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Export Price List ({selectedRows.length})
+                    </Button>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button variant="destructive" size="sm">
@@ -319,7 +385,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
           <Table>
             <TableHeader>
               <TableRow>
-                 <TableHead padding="checkbox">
+                 <TableHead>
                     <Checkbox
                         checked={isAllSelected}
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
@@ -339,7 +405,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             <TableBody>
               {filteredInventory.map((item) => (
                 <TableRow key={item.id} data-state={selectedRows.includes(item.id) ? 'selected' : ''}>
-                  <TableCell padding="checkbox">
+                  <TableCell>
                         <Checkbox
                             checked={selectedRows.includes(item.id)}
                             onCheckedChange={(checked) => handleRowSelect(item.id, Boolean(checked))}

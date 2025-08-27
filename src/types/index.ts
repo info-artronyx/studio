@@ -198,3 +198,24 @@ export type NotificationSettings = {
         Returned: NotificationPreferences;
     };
 };
+
+export type PurchaseReceiptItem = {
+    productId: string;
+    name: string;
+    sku: string;
+    quantity: number;
+    purchasePrice: number;
+};
+
+export type PurchaseReceipt = {
+    id: string;
+    supplierId: string;
+    invoiceNo?: string;
+    date: string;
+    items: PurchaseReceiptItem[];
+    status: 'draft' | 'confirmed' | 'cancelled';
+    notes?: string;
+    attachmentUrl?: string;
+    createdBy: string;
+    createdAt: string; // ISO String
+};

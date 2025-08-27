@@ -3,7 +3,7 @@ import {NextRequest, NextResponse} from 'next/server';
 import type { InventoryItem } from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, updateDoc, doc, limit, orderBy } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
@@ -49,14 +49,15 @@ export async function POST(req: NextRequest) {
     const inventoryCollection = collection(db, 'inventory');
     const q = query(inventoryCollection, where("sku", "==", productData.sku));
     const querySnapshot = await getDocs(q);
-
-    const newProduct: Omit<InventoryItem, 'id'> = {
+    
+    const sellPrice = productData.on_sale ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
+    
+    const newProduct: Partial<Omit<InventoryItem, 'id'>> = {
         name: productData.name?.substring(0, 50) || '',
         sku: productData.sku || '',
-        barcode: productData.sku || '', // Default barcode to SKU, can be updated manually
         quantity: productData.stock_quantity ?? 0,
-        purchasePrice: parseFloat(productData.regular_price) || 0, // Assuming regular_price is purchase price
-        sellPrice: parseFloat(productData.price) || 0,
+        purchasePrice: parseFloat(productData.regular_price) || 0, // Default to regular_price
+        sellPrice: sellPrice || 0,
         imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
         websiteUrl: productData.permalink || '',
     };
@@ -64,6 +65,8 @@ export async function POST(req: NextRequest) {
     if (querySnapshot.empty) {
       // Product doesn't exist, create it
       if ((topic === 'product.created' || topic === 'product.updated') && newProduct.name && newProduct.sku) {
+        // Auto-generate barcode if empty
+        newProduct.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
         const docRef = await addDoc(inventoryCollection, newProduct);
         return NextResponse.json({ message: 'Product created successfully', productId: docRef.id }, { status: 201 });
       }
@@ -71,6 +74,10 @@ export async function POST(req: NextRequest) {
       // Product exists, update it
        if (topic === 'product.updated') {
         const docId = querySnapshot.docs[0].id;
+        const existingData = querySnapshot.docs[0].data();
+        if(!newProduct.barcode && !existingData.barcode) {
+             newProduct.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+        }
         await updateDoc(doc(db, 'inventory', docId), newProduct);
         return NextResponse.json({ message: 'Product updated successfully', productId: docId }, { status: 200 });
        }

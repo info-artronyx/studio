@@ -214,14 +214,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
         const margin = 15;
-        const usableWidth = pageWidth - 2 * margin;
 
         // Header
         doc.setFillColor(245, 245, 245);
         doc.rect(0, 0, pageWidth, 55, 'F');
         doc.setFontSize(20);
         doc.setFont('helvetica', 'bold');
-        doc.text("ARTRONYX IMPORT/PURCHASE PRICE LIST", pageWidth / 2, 20, { align: 'center' });
+        doc.text("ARTRONYX Product Quotation List", pageWidth / 2, 20, { align: 'center' });
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
         doc.text("Date: _________________________", margin, 35);
@@ -240,8 +239,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     jsbarcode(barcodeCanvas, product.barcode, {
                         format: "CODE128",
                         displayValue: false,
-                        width: 1.5,
-                        height: 30,
+                        width: 1,
+                        height: 20,
                         margin: 0,
                     });
                     barcodeImage = barcodeCanvas.toDataURL('image/png');
@@ -269,7 +268,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             theme: 'grid',
             margin: { left: margin, right: margin },
             headStyles: { fillColor: [40, 40, 40], textColor: 255, fontStyle: 'bold', halign: 'center' },
-            styles: { cellPadding: 2, fontSize: 9, minCellHeight: 12, valign: 'middle' },
+            styles: { cellPadding: 2, fontSize: 9, minCellHeight: 11, valign: 'middle' },
             columnStyles: {
                 0: { cellWidth: 'auto' }, 
                 1: { cellWidth: 30, halign: 'center' }, 
@@ -279,7 +278,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             },
             didDrawCell: (data: any) => {
               if (data.column.index === 1 && data.cell.section === 'body' && data.cell.raw.image) {
-                  doc.addImage(data.cell.raw.image, 'PNG', data.cell.x + 2.5, data.cell.y + 2, data.cell.raw.width, data.cell.raw.height);
+                  doc.addImage(data.cell.raw.image, 'PNG', data.cell.x + 2.5, data.cell.y + 1.5, data.cell.raw.width, data.cell.raw.height);
               }
             },
             didDrawPage: (data: any) => {
@@ -288,7 +287,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         });
 
         // Fill remaining page with blank rows
-        const rowHeight = 12.4; // Approximate height from minCellHeight + cellPadding
+        const rowHeight = 11.4; // Approximate height from minCellHeight + cellPadding
         const remainingSpace = pageHeight - finalY - margin; // Space left at bottom
         const blankRowsCount = Math.floor(remainingSpace / rowHeight);
 
@@ -300,7 +299,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 startY: finalY,
                 theme: 'grid',
                 margin: { left: margin, right: margin },
-                styles: { cellPadding: 2, fontSize: 9, minCellHeight: 12 },
+                styles: { cellPadding: 2, fontSize: 9, minCellHeight: 11 },
                  columnStyles: {
                     0: { cellWidth: 'auto' }, 
                     1: { cellWidth: 30 }, 
@@ -312,7 +311,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         }
 
 
-        doc.save(`Artronyx_Price_List_${new Date().toISOString().split('T')[0]}.pdf`);
+        doc.save(`Artronyx_Quotation_List_${new Date().toISOString().split('T')[0]}.pdf`);
         toast({ title: 'PDF Exported', description: `${selectedProducts.length} products have been exported to a price list.` });
     };
 

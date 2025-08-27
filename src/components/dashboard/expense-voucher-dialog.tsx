@@ -20,6 +20,9 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
     const handleDownload = async () => {
         const voucherElement = voucherRef.current;
         if (!voucherElement || !expense) return;
+        
+        const voucherId = `#EXP${parseInt(expense.id.slice(-6), 16).toString().padStart(5, '0')}`;
+        const fileName = `${expense.category === 'Supplier Payment' ? "PaymentVoucher" : "ExpenseVoucher"}_${voucherId.replace('#', '')}.pdf`;
 
         const canvas = await html2canvas(voucherElement, {
             scale: 2,
@@ -48,7 +51,7 @@ export default function ExpenseVoucherDialog({ isOpen, onOpenChange, expense }: 
         const y = 0;
 
         pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
-        pdf.save(`ExpenseVoucher_ARTRONYX_${new Date().toISOString().split('T')[0]}_${expense.id.slice(-4)}.pdf`);
+        pdf.save(fileName);
     };
 
     if (!expense) return null;

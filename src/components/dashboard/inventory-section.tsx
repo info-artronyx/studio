@@ -209,6 +209,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             toast({ variant: 'destructive', title: 'No Products Selected', description: 'Please select products to export.' });
             return;
         }
+        const fileName = `Quotation_List_ARTRONYX_${new Date().toISOString().split('T')[0]}.pdf`;
 
         const doc = new jsPDF('p', 'a4');
         const pageWidth = doc.internal.pageSize.getWidth();
@@ -311,7 +312,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         }
 
 
-        doc.save(`Artronyx_Quotation_List_${new Date().toISOString().split('T')[0]}.pdf`);
+        doc.save(fileName);
         toast({ title: 'PDF Exported', description: `${selectedProducts.length} products have been exported to a price list.` });
     };
 

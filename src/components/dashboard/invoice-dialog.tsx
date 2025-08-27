@@ -73,7 +73,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const handleDownload = async () => {
         const pdf = await generatePdf();
         if (pdf && order) {
-            pdf.save(`invoice-${order.orderId}.pdf`);
+            pdf.save(`Invoice_ARTRONYX_${order.orderId}.pdf`);
         }
     };
     

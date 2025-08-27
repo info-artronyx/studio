@@ -19,6 +19,8 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { Checkbox } from '../ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { cn } from '@/lib/utils';
+import jsbarcode from 'jsbarcode';
 
 
 type InventorySectionProps = {
@@ -211,7 +213,6 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.getWidth();
         
-        // Header
         doc.setFontSize(16);
         doc.setFont('helvetica', 'bold');
         doc.text("ARTRONYX IMPORT/PURCHASE PRICE LIST", pageWidth / 2, 15, { align: 'center' });
@@ -224,18 +225,34 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         doc.text("Contact Number: _______________________________________________", 14, 39);
         doc.text("Address: _____________________________________________________", 14, 46);
 
-        // Table
-        const tableColumn = ["Product Name", "Barcode", "SKU", "Rate A", "Rate B", "Quantity"];
-        const tableRows: (string | number)[][] = [];
+        const tableColumn = ["Product Name", "Barcode", "Rate", "Price", "Qty"];
+        const tableRows: any[][] = [];
+        
+        const barcodeCanvas = document.createElement('canvas');
 
         selectedProducts.forEach(product => {
+            let barcodeImage = '';
+            if (product.barcode) {
+                try {
+                    jsbarcode(barcodeCanvas, product.barcode, {
+                        format: "CODE128",
+                        displayValue: false,
+                        width: 2,
+                        height: 40,
+                        margin: 0
+                    });
+                    barcodeImage = barcodeCanvas.toDataURL('image/png');
+                } catch (e) {
+                    console.error("Barcode generation failed for", product.barcode, e);
+                }
+            }
+            
             const productData = [
                 product.name,
-                product.barcode,
-                product.sku,
-                '', // Rate A - empty for handwriting
-                '', // Rate B - empty for handwriting
-                ''  // Quantity - empty for handwriting
+                { image: barcodeImage, width: 30, height: 10 },
+                '', // Rate
+                '', // Price
+                ''  // Qty
             ];
             tableRows.push(productData);
         });
@@ -245,15 +262,19 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             body: tableRows,
             startY: 55,
             theme: 'grid',
-            headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold' },
-            styles: { cellPadding: 3.5, fontSize: 10 },
+            headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold', halign: 'center' },
+            styles: { cellPadding: 2, fontSize: 9, minCellHeight: 15, valign: 'middle' },
             columnStyles: {
                 0: { cellWidth: 70 }, // Product Name
-                1: { cellWidth: 30 }, // Barcode
-                2: { cellWidth: 25 }, // SKU
-                3: { cellWidth: 20 }, // Rate A
-                4: { cellWidth: 20 }, // Rate B
-                5: { cellWidth: 20 }, // Quantity
+                1: { cellWidth: 35, halign: 'center' }, // Barcode
+                2: { cellWidth: 25 }, // Rate
+                3: { cellWidth: 25 }, // Price
+                4: { cellWidth: 15, halign: 'center' }, // Qty
+            },
+            didDrawCell: (data: any) => {
+              if (data.column.index === 1 && data.cell.section === 'body' && data.cell.raw.image) {
+                  doc.addImage(data.cell.raw.image, 'PNG', data.cell.x + 2.5, data.cell.y + 2.5, data.cell.raw.width, data.cell.raw.height);
+              }
             }
         });
 
@@ -381,9 +402,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 </div>
             )}
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative max-h-[65vh] overflow-auto">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
               <TableRow>
                  <TableHead>
                     <Checkbox

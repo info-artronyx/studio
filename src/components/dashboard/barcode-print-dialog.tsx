@@ -1,6 +1,6 @@
 
 'use client';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,8 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Printer } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import jsbarcode from 'jsbarcode';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { useToast } from '@/hooks/use-toast';
 
 type BarcodePrintDialogProps = {
@@ -18,79 +16,88 @@ type BarcodePrintDialogProps = {
   product: InventoryItem | null;
 };
 
-const Barcode = ({ value }: { value: string }) => {
-  const ref = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    if (ref.current) {
-      try {
-        jsbarcode(ref.current, value, {
-          format: 'CODE128',
-          displayValue: true,
-          fontSize: 14,
-          width: 1.5,
-          height: 50,
-          margin: 10,
-        });
-      } catch (e) {
-        console.error("JsBarcode error:", e);
-      }
-    }
-  }, [value]);
-
-  return <svg ref={ref} />;
-};
-
 export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: BarcodePrintDialogProps) {
   const [quantity, setQuantity] = useState(12);
-  const printRef = useRef<HTMLDivElement>(null);
+  const printContainerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const handlePrint = async () => {
-    const sheet = printRef.current;
-    if (!sheet) return;
+  const handlePrint = () => {
+    const sheet = printContainerRef.current;
+    if (!sheet || !product) return;
 
-    try {
-      const canvas = await html2canvas(sheet, { scale: 3, backgroundColor: '#ffffff', useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
+    // Temporarily create barcodes for printing
+    const barcodesToPrint = Array.from({ length: quantity });
+    const barcodeElements = barcodesToPrint.map((_, i) => {
+        const container = document.createElement('div');
+        container.style.display = 'flex';
+        container.style.flexDirection = 'column';
+        container.style.alignItems = 'center';
+        container.style.justifyContent = 'center';
+        container.style.padding = '10px';
+        container.style.border = '1px dashed #999';
+        container.style.pageBreakInside = 'avoid';
+        container.style.fontFamily = 'Poppins, sans-serif';
+        container.style.background = 'white';
 
-      if (!imgData || imgData === 'data:,') {
-           toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'Could not capture barcode content as an image.' });
-           return;
-      }
+        const nameEl = document.createElement('p');
+        nameEl.style.fontSize = '16px';
+        nameEl.style.fontWeight = '600';
+        nameEl.style.maxWidth = '100%';
+        nameEl.style.textAlign = 'center';
+        nameEl.style.marginBottom = '8px';
+        nameEl.style.wordBreak = 'break-word';
+        nameEl.innerText = product.name;
 
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
-      const ratio = canvasWidth / canvasHeight;
-      let imgWidth = pdfWidth - 20; // with margin
-      let imgHeight = imgWidth / ratio;
-      
-      if (imgHeight > pdfHeight - 20) {
-        imgHeight = pdfHeight - 20;
-        imgWidth = imgHeight * ratio;
-      }
+        const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        try {
+            jsbarcode(svgEl, product.barcode, {
+                format: 'CODE128',
+                displayValue: true,
+                fontSize: 14,
+                width: 1.5,
+                height: 50,
+                margin: 10,
+            });
+        } catch (e) {
+            console.error("JsBarcode error:", e);
+        }
+        
+        const priceEl = document.createElement('p');
+        priceEl.style.fontSize = '16px';
+        priceEl.style.fontWeight = 'bold';
+        priceEl.style.marginTop = '4px';
+        priceEl.innerText = `BDT ${product.sellPrice.toLocaleString()}`;
 
-      const x = (pdfWidth - imgWidth) / 2;
-      const y = 10;
+        container.appendChild(nameEl);
+        container.appendChild(svgEl);
+        container.appendChild(priceEl);
+        return container;
+    });
 
-      pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST');
-      
-      // Open PDF in new window for printing
-      const blob = pdf.output('blob');
-      const url = URL.createObjectURL(blob);
-      const printWindow = window.open(url);
-      if (!printWindow) {
-        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
-      }
-      URL.revokeObjectURL(url);
-
-    } catch(error) {
-      console.error("PDF generation failed", error);
-      toast({ variant: 'destructive', title: 'PDF Generation Error', description: 'An unexpected error occurred while creating the PDF.' });
+    const printWindow = window.open('', '', 'height=1123,width=794');
+    if (!printWindow) {
+        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable pop-up blocker.' });
+        return;
     }
+
+    printWindow.document.write('<html><head><title>Print Barcodes</title>');
+    printWindow.document.write('<style>@page { size: A4; margin: 20mm; } body { margin: 0; }</style>');
+    printWindow.document.write('</head><body>');
+    
+    const printContent = document.createElement('div');
+    printContent.style.display = 'grid';
+    printContent.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    printContent.style.gap = '20px';
+    barcodeElements.forEach(el => printContent.appendChild(el));
+    
+    printWindow.document.body.appendChild(printContent);
+    printWindow.document.write('</body></html>');
+    
+    printWindow.document.close();
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
   };
   
   if (!product) return null;
@@ -117,19 +124,8 @@ export default function BarcodePrintDialog({ isOpen, onOpenChange, product }: Ba
             />
         </div>
 
-        <div className="fixed -left-[9999px] top-0">
-             <div ref={printRef} style={{ padding: '20px', backgroundColor: 'white' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
-                    {Array.from({ length: quantity }).map((_, i) => (
-                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px', border: '1px dashed #999', pageBreakInside: 'avoid', fontFamily: 'Poppins, sans-serif', background: 'white' }}>
-                            <p style={{ fontSize: '16px', fontWeight: 600, maxWidth: '100%', textAlign: 'center', marginBottom: '8px', wordBreak: 'break-word' }}>{product.name}</p>
-                            <Barcode value={product.barcode} />
-                            <p style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '4px' }}>BDT {product.sellPrice.toLocaleString()}</p>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </div>
+        {/* This div is just for reference and not directly used for printing to avoid performance issues */}
+        <div ref={printContainerRef} className="hidden"></div>
         
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

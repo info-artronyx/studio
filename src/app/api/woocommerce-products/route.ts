@@ -9,25 +9,28 @@ import { getIntegration } from '@/lib/integrations';
 
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any}> {
     const signature = req.headers.get('x-wc-webhook-signature');
-    const bodyBuffer = await req.text();
+    const bodyText = await req.text();
     
-    // Always parse the body to return it, regardless of signature verification
     let body;
     try {
-        body = JSON.parse(bodyBuffer);
+        body = JSON.parse(bodyText);
     } catch (e) {
         console.error("Failed to parse webhook body:", e);
         return { isValid: false, body: {} };
     }
 
-    if (!signature || !secret) {
-        console.warn('Webhook received without a signature or secret. Skipping verification.');
-        // Allow processing without verification if secret is not set, but log a warning.
+    if (!secret) {
+        console.warn('Webhook received without a secret. Skipping verification. Ensure a secret is set in both WooCommerce and here for security.');
         return { isValid: true, body };
+    }
+    
+    if (!signature) {
+        console.error('Webhook received without a signature.');
+        return { isValid: false, body };
     }
 
     try {
-        const hash = crypto.createHmac('sha256', secret).update(bodyBuffer, 'utf8').digest('base64');
+        const hash = crypto.createHmac('sha256', secret).update(bodyText, 'utf8').digest('base64');
         const isValid = hash === signature;
         if (!isValid) {
             console.warn('Invalid webhook signature received.');
@@ -41,10 +44,8 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
 }
 
 export async function POST(req: NextRequest) {
-  // Clone the request so we can read the body in `verifySignature` and still have it available here.
-  const reqClone = req.clone();
   try {
-    const topic = reqClone.headers.get('x-wc-webhook-topic');
+    const topic = req.headers.get('x-wc-webhook-topic');
     const wooCommerceConfig = await getIntegration('woocommerce');
     const secret = wooCommerceConfig?.webhookSecret;
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     const q = query(inventoryCollection, where("sku", "==", productData.sku));
     const querySnapshot = await getDocs(q);
     
-    const sellPrice = productData.on_sale ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
+    const sellPrice = productData.on_sale && productData.sale_price ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
     
     const newProductData: Partial<Omit<InventoryItem, 'id'>> = {
         name: productData.name?.substring(0, 50) || '',

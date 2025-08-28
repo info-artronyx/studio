@@ -10,18 +10,28 @@ import { parseAddress } from '@/ai/flows/address-parser-flow';
 
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any}> {
     const signature = req.headers.get('x-wc-webhook-signature');
-    const bodyBuffer = await req.text();
-    const body = JSON.parse(bodyBuffer);
+    const bodyText = await req.text();
     
-    if (!signature || !secret) {
-        console.warn('Webhook received without a signature or secret. Skipping verification.');
-        // In a production environment, you might want to enforce signature validation.
-        // For now, we'll allow it to pass but log a warning.
+    let body;
+    try {
+        body = JSON.parse(bodyText);
+    } catch (e) {
+        console.error("Failed to parse webhook body:", e);
+        return { isValid: false, body: {} };
+    }
+
+    if (!secret) {
+        console.warn('Webhook received without a secret. Skipping verification. Ensure a secret is set in both WooCommerce and here for security.');
         return { isValid: true, body };
+    }
+    
+    if (!signature) {
+        console.error('Webhook received without a signature.');
+        return { isValid: false, body };
     }
 
     try {
-        const hash = crypto.createHmac('sha256', secret).update(bodyBuffer, 'utf8').digest('base64');
+        const hash = crypto.createHmac('sha256', secret).update(bodyText, 'utf8').digest('base64');
         const isValid = hash === signature;
         if (!isValid) {
             console.warn('Invalid webhook signature received.');

@@ -70,25 +70,6 @@ export default function IntegrationsPage() {
             senderEmail: '',
             enableInvoice: true,
         },
-        sslcommerz: {
-            enabled: false,
-            storeId: '',
-            storePassword: '',
-            sandbox: true,
-            webhookUrl: ''
-        },
-        bkash: {
-            enabled: false,
-            appKey: '',
-            appSecret: '',
-            callbackUrl: ''
-        },
-        stripe: {
-            enabled: false,
-            clientId: '',
-            clientSecret: '',
-            currency: 'USD'
-        }
     });
 
     useEffect(() => {
@@ -116,8 +97,6 @@ export default function IntegrationsPage() {
                     newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
                     newIntegrationsState.pathao.webhookUrl = `${origin}/api/webhooks/pathao/tracking`;
                     newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
-                    newIntegrationsState.sslcommerz.webhookUrl = `${origin}/api/webhooks/sslcommerz`;
-                    newIntegrationsState.bkash.callbackUrl = `${origin}/api/webhooks/bkash`;
                 }
 
                 setIntegrations(newIntegrationsState);
@@ -268,6 +247,8 @@ export default function IntegrationsPage() {
                                             <Label htmlFor="wc-webhook-secret">Webhook Secret</Label>
                                              <div className="flex items-center gap-2">
                                                 <Input id="wc-webhook-secret" type={showSecrets['wc-webhook-secret'] ? 'text' : 'password'} placeholder="Generate a strong secret" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wc-webhook-secret')} title="Show/Hide secret">{showSecrets['wc-webhook-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookSecret, 'WooCommerce Webhook Secret')} title="Copy secret"><Copy className="h-4 w-4" /></Button>
                                                 <Button variant="outline" size="icon" onClick={() => generateRandomToken('woocommerce', 'webhookSecret')} title="Generate new secret"><RefreshCw className="h-4 w-4" /></Button>
                                             </div>
                                         </div>
@@ -585,136 +566,6 @@ export default function IntegrationsPage() {
                         </AccordionItem>
                      </Card>
 
-                    {/* Payment Gateways */}
-                    <Card>
-                        <AccordionItem value="payment" className="border-b-0">
-                            <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
-                                <div className="flex items-center gap-3">
-                                    <Banknote className="h-5 w-5" />
-                                    <div className="text-left">
-                                        <h3 className="font-semibold">Payment Gateways</h3>
-                                        <p className="text-sm text-muted-foreground font-normal">Connect to SSLCommerz, bKash, and more.</p>
-                                    </div>
-                                </div>
-                            </AccordionTrigger>
-                             <AccordionContent className="p-6 space-y-6">
-                                <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">SSLCommerz / ShurjoPay</h4>
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="ssl-enabled" className="text-sm">Enable</Label>
-                                            <Switch id="ssl-enabled" checked={integrations.sslcommerz.enabled} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'enabled', checked)} />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="ssl-store-id">Store ID</Label>
-                                            <Input id="ssl-store-id" placeholder="Enter Store ID" value={integrations.sslcommerz.storeId} onChange={(e) => handleInputChange('sslcommerz', 'storeId', e.target.value)} />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="ssl-store-password">Store Password</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="ssl-store-password" type={showSecrets['ssl-store-password'] ? 'text' : 'password'} placeholder="Enter Store Password" value={integrations.sslcommerz.storePassword} onChange={(e) => handleInputChange('sslcommerz', 'storePassword', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('ssl-store-password')}>{showSecrets['ssl-store-password'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="ssl-webhook">Payment Webhook URL</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="ssl-webhook" value={integrations.sslcommerz.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.sslcommerz.webhookUrl, 'SSLCommerz Webhook URL')}><Copy className="h-4 w-4"/></Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Switch id="ssl-sandbox" checked={integrations.sslcommerz.sandbox} onCheckedChange={(checked) => handleInputChange('sslcommerz', 'sandbox', checked)} />
-                                        <Label htmlFor="ssl-sandbox">Enable Sandbox/Test Mode</Label>
-                                    </div>
-                                    <Button onClick={() => handleSave('sslcommerz')} disabled={loading['sslcommerz']}>
-                                        {loading['sslcommerz'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        Save SSLCommerz
-                                    </Button>
-                                </div>
-                                <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">bKash / Nagad API</h4>
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="bkash-enabled" className="text-sm">Enable</Label>
-                                            <Switch id="bkash-enabled" checked={integrations.bkash.enabled} onCheckedChange={(checked) => handleInputChange('bkash', 'enabled', checked)} />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="bkash-app-key">App Key</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="bkash-app-key" type={showSecrets['bkash-app-key'] ? 'text' : 'password'} placeholder="Enter App Key" value={integrations.bkash.appKey} onChange={(e) => handleInputChange('bkash', 'appKey', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('bkash-app-key')}>{showSecrets['bkash-app-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                         <div className="space-y-2">
-                                            <Label htmlFor="bkash-app-secret">App Secret</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="bkash-app-secret" type={showSecrets['bkash-app-secret'] ? 'text' : 'password'} placeholder="Enter App Secret" value={integrations.bkash.appSecret} onChange={(e) => handleInputChange('bkash', 'appSecret', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('bkash-app-secret')}>{showSecrets['bkash-app-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="bkash-callback">Payment Callback URL</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="bkash-callback" value={integrations.bkash.callbackUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.bkash.callbackUrl, 'bKash/Nagad Callback URL')}><Copy className="h-4 w-4"/></Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <Button onClick={() => handleSave('bkash')} disabled={loading['bkash']}>
-                                        {loading['bkash'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        Save bKash/Nagad
-                                    </Button>
-                                </div>
-                                <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">Stripe / PayPal</h4>
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="stripe-enabled" className="text-sm">Enable</Label>
-                                            <Switch id="stripe-enabled" checked={integrations.stripe.enabled} onCheckedChange={(checked) => handleInputChange('stripe', 'enabled', checked)} />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="stripe-client-id">Client ID / Public Key</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="stripe-client-id" type={showSecrets['stripe-client-id'] ? 'text' : 'password'} placeholder="Enter Client ID" value={integrations.stripe.clientId} onChange={(e) => handleInputChange('stripe', 'clientId', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('stripe-client-id')}>{showSecrets['stripe-client-id'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="stripe-secret">Client Secret</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="stripe-secret" type={showSecrets['stripe-secret'] ? 'text' : 'password'} placeholder="Enter Client Secret" value={integrations.stripe.clientSecret} onChange={(e) => handleInputChange('stripe', 'clientSecret', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('stripe-secret')}>{showSecrets['stripe-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="stripe-currency">Currency</Label>
-                                            <Select value={integrations.stripe.currency} onValueChange={(value) => handleInputChange('stripe', 'currency', value)}>
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="USD">USD</SelectItem>
-                                                    <SelectItem value="EUR">EUR</SelectItem>
-                                                    <SelectItem value="GBP">GBP</SelectItem>
-                                                    <SelectItem value="BDT">BDT</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                    <Button onClick={() => handleSave('stripe')} disabled={loading['stripe']}>
-                                        {loading['stripe'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        Save Stripe/PayPal
-                                    </Button>
-                                </div>
-                             </AccordionContent>
-                        </AccordionItem>
-                    </Card>
                 </Accordion>
             </div>
         </TooltipProvider>

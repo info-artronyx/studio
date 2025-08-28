@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     
     const sellPrice = productData.on_sale ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
     
-    const newProduct: Partial<Omit<InventoryItem, 'id'>> = {
+    const newProductData: Partial<Omit<InventoryItem, 'id'>> = {
         name: productData.name?.substring(0, 50) || '',
         sku: productData.sku || '',
         quantity: productData.stock_quantity ?? 0,
@@ -62,25 +62,27 @@ export async function POST(req: NextRequest) {
         websiteUrl: productData.permalink || '',
     };
     
-    if (querySnapshot.empty) {
-      // Product doesn't exist, create it
-      if ((topic === 'product.created' || topic === 'product.updated') && newProduct.name && newProduct.sku) {
-        // Auto-generate barcode if empty
-        newProduct.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
-        const docRef = await addDoc(inventoryCollection, newProduct);
-        return NextResponse.json({ message: 'Product created successfully', productId: docRef.id }, { status: 201 });
-      }
-    } else {
-      // Product exists, update it
-       if (topic === 'product.updated') {
-        const docId = querySnapshot.docs[0].id;
-        const existingData = querySnapshot.docs[0].data();
-        if(!newProduct.barcode && !existingData.barcode) {
-             newProduct.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+    if ((topic === 'product.created' || topic === 'product.updated')) {
+        if (!newProductData.name || !newProductData.sku) {
+             return NextResponse.json({ error: 'Product name and SKU are required from webhook.' }, { status: 400 });
         }
-        await updateDoc(doc(db, 'inventory', docId), newProduct);
-        return NextResponse.json({ message: 'Product updated successfully', productId: docId }, { status: 200 });
-       }
+        
+        if (querySnapshot.empty) {
+            // Product doesn't exist, create it
+            newProductData.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+            const docRef = await addDoc(inventoryCollection, newProductData);
+            return NextResponse.json({ message: 'Product created successfully', productId: docRef.id }, { status: 201 });
+        } else {
+            // Product exists, update it
+            const docId = querySnapshot.docs[0].id;
+            const existingData = querySnapshot.docs[0].data();
+            // Ensure barcode is set if it doesn't exist
+            if(!newProductData.barcode && !existingData.barcode) {
+                 newProductData.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+            }
+            await updateDoc(doc(db, 'inventory', docId), newProductData);
+            return NextResponse.json({ message: 'Product updated successfully', productId: docId }, { status: 200 });
+        }
     }
     
     return NextResponse.json({ message: 'Webhook received but no action taken for this topic.', topic }, { status: 200 });

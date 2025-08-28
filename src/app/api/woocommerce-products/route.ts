@@ -10,8 +10,16 @@ import { getIntegration } from '@/lib/integrations';
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any}> {
     const signature = req.headers.get('x-wc-webhook-signature');
     const bodyBuffer = await req.text();
-    const body = JSON.parse(bodyBuffer);
     
+    // Always parse the body to return it, regardless of signature verification
+    let body;
+    try {
+        body = JSON.parse(bodyBuffer);
+    } catch (e) {
+        console.error("Failed to parse webhook body:", e);
+        return { isValid: false, body: {} };
+    }
+
     if (!signature || !secret) {
         console.warn('Webhook received without a signature or secret. Skipping verification.');
         // Allow processing without verification if secret is not set, but log a warning.
@@ -33,8 +41,10 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
 }
 
 export async function POST(req: NextRequest) {
+  // Clone the request so we can read the body in `verifySignature` and still have it available here.
+  const reqClone = req.clone();
   try {
-    const topic = req.headers.get('x-wc-webhook-topic');
+    const topic = reqClone.headers.get('x-wc-webhook-topic');
     const wooCommerceConfig = await getIntegration('woocommerce');
     const secret = wooCommerceConfig?.webhookSecret;
 

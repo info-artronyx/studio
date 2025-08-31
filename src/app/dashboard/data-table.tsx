@@ -476,18 +476,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const handleAddNew = async () => {
         const ordersCollection = collection(db, "orders");
-        const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
+        const q = query(ordersCollection, orderBy("date", "desc"), limit(1));
         const querySnapshot = await getDocs(q);
 
-        let newOrderIdNumber = 202001;
+        let newOrderIdNumber = 202001; // A default starting point
         if (!querySnapshot.empty) {
             const lastOrderId = querySnapshot.docs[0].data().orderId;
-            const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
+            // A simple incrementer assuming orderIds are numeric or can be parsed
+            const lastNumber = parseInt(lastOrderId.replace(/[^0-9]/g, ''), 10);
             if (!isNaN(lastNumber)) {
                 newOrderIdNumber = lastNumber + 1;
+            } else {
+                 newOrderIdNumber = orders.length + 202001;
             }
         }
-        const newOrderId = `#${newOrderIdNumber}`;
+        const newOrderId = `INV-${newOrderIdNumber}`;
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 

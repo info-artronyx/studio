@@ -94,11 +94,20 @@ export async function POST(req: NextRequest) {
     const customerAddressString = [billing.address_1, billing.address_2, billing.city, billing.state, billing.postcode, billing.country].filter(Boolean).join(', ');
     
     let parsedAddressData = {};
-    try {
-        parsedAddressData = await parseAddress({ text: customerAddressString });
-    } catch (e) {
-        console.error("AI Address parsing failed:", e);
+    if(customerAddressString) {
+        try {
+            parsedAddressData = await parseAddress({ text: customerAddressString });
+        } catch (e) {
+            console.error("AI Address parsing failed:", e);
+        }
     }
+    
+    const customerName = `${billing.first_name || ''} ${billing.last_name || ''}`.trim();
+    const customerContact = billing.phone || '';
+
+    const customerNote = wooCommerceOrder.customer_note || '';
+    const wooCommerceOrderId = wooCommerceOrder.id.toString();
+    const combinedNotes = `[WC Order #${wooCommerceOrderId}] ${customerNote}`.trim();
 
 
     const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
@@ -107,9 +116,9 @@ export async function POST(req: NextRequest) {
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
-        orderId: wooCommerceOrder.id.toString(),
-        customerName: `${billing.first_name || ''} ${billing.last_name || ''}`.trim(),
-        customerContact: billing.phone || '',
+        orderId: `WC-${wooCommerceOrderId}`,
+        customerName: customerName,
+        customerContact: customerContact,
         customerAddress: customerAddressString,
         orderSource: 'WooCommerce',
         items: lineItems,
@@ -121,7 +130,7 @@ export async function POST(req: NextRequest) {
         profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, // Recalculated later
         profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, // Recalculated later
         supplierName: '', // Supplier is not known from WooCommerce, user can set it manually.
-        notes: wooCommerceOrder.customer_note || '',
+        notes: combinedNotes,
         ...parsedAddressData,
     };
 

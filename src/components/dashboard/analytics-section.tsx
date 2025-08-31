@@ -21,7 +21,7 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
 
   const productPerformance = useMemo(() => {
     const productSalesData: { [key: string]: { name: string, quantity: number, imageUrl?: string } } = {};
-    const productProfitData: { [key: string]: { name: string, profit: number, imageUrl?: string } } = {};
+    const productProfitData: { [key: string]: { name: string, profitPercentage: number, imageUrl?: string } } = {};
 
     // Calculate total units sold
     orders.forEach(order => {
@@ -36,13 +36,15 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
         });
     });
 
-    // Calculate single sale profit for each inventory item
+    // Calculate single sale profit percentage for each inventory item
     inventory.forEach(item => {
-        productProfitData[item.name] = {
-            name: item.name,
-            profit: item.sellPrice - item.purchasePrice,
-            imageUrl: item.imageUrl
-        };
+        if (item.purchasePrice > 0) {
+            productProfitData[item.name] = {
+                name: item.name,
+                profitPercentage: ((item.sellPrice - item.purchasePrice) / item.purchasePrice) * 100,
+                imageUrl: item.imageUrl
+            };
+        }
     });
     
     const salesArray = Object.values(productSalesData);
@@ -50,11 +52,11 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
 
     return {
         topSellers: [...salesArray].sort((a,b) => b.quantity - a.quantity).slice(0,10),
-        topProfitMakers: [...profitArray].sort((a,b) => b.profit - a.profit).slice(0,10),
+        topProfitMakers: [...profitArray].sort((a,b) => b.profitPercentage - a.profitPercentage).slice(0,10),
     };
   }, [orders, inventory]);
 
-  const ProductPerformanceTable = ({ title, description, data, dataKey, unit }: { title: string, description: string, data: (typeof productPerformance.topSellers | typeof productPerformance.topProfitMakers), dataKey: 'quantity' | 'profit', unit: 'units' | 'BDT' }) => (
+  const ProductPerformanceTable = ({ title, description, data, dataKey, unit }: { title: string, description: string, data: any[], dataKey: 'quantity' | 'profitPercentage', unit: 'units' | '%' }) => (
      <Card>
         <CardHeader>
             <CardTitle>{title}</CardTitle>
@@ -66,7 +68,7 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
                     <TableRow>
                         <TableHead className="w-[80px]">Image</TableHead>
                         <TableHead>Product Name</TableHead>
-                        <TableHead className="text-right">{unit === 'units' ? 'Units Sold' : 'Profit'}</TableHead>
+                        <TableHead className="text-right">{unit === 'units' ? 'Units Sold' : 'Profit %'}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -83,9 +85,8 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
                             </TableCell>
                             <TableCell className="font-medium">{product.name}</TableCell>
                             <TableCell className="text-right font-semibold">
-                                {unit === 'BDT' && '৳'}
                                 {(product as any)[dataKey].toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                                {unit === 'units' && ` ${unit}`}
+                                {` ${unit}`}
                             </TableCell>
                         </TableRow>
                     ))}
@@ -107,10 +108,10 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
         />
         <ProductPerformanceTable
             title="Top 10 Most Profitable Products"
-            description="Products generating the most profit per single sale."
+            description="Products generating the most profit per single sale by percentage."
             data={productPerformance.topProfitMakers}
-            dataKey="profit"
-            unit="BDT"
+            dataKey="profitPercentage"
+            unit="%"
         />
         </div>
     </>

@@ -16,7 +16,7 @@ import 'jspdf-autotable';
 import BarcodePrintDialog from './barcode-print-dialog';
 import { Label } from '../ui/label';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
 import { Checkbox } from '../ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
@@ -158,38 +158,52 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             const worksheet = workbook.Sheets[sheetName];
             const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
+            let lastSkuNumber = 0;
             const q = query(collection(db, "inventory"), orderBy("sku", "desc"), limit(1));
             const querySnapshot = await getDocs(q);
-            let lastSkuNumber = 0;
             if (!querySnapshot.empty) {
                 const lastSku = querySnapshot.docs[0].data().sku;
                 lastSkuNumber = parseInt(lastSku.replace('ART', ''), 10) || 0;
             }
 
+            const inventoryCollection = collection(db, "inventory");
             const batch = writeBatch(db);
-            json.forEach((row, index) => {
+
+            for (const [index, row] of json.entries()) {
+                const sku = row['SKU']?.toString().trim();
+                if (!sku) continue; 
+
                 const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular price']) || 0;
                 const purchasePrice = parseFloat(row['Purchase Price']) || parseFloat(row['Cost Price']) || 0;
                 
-                const productData: Omit<InventoryItem, 'id'> = {
+                const productData: Partial<InventoryItem> = {
                     name: row['Name'] || row['Product Name'] || '',
-                    sku: row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
+                    sku: sku,
                     quantity: parseInt(row['Stock'] || row['Quantity'], 10) || 0,
                     purchasePrice: purchasePrice,
                     sellPrice: sellPrice,
                     imageUrl: row['Images']?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
-                    barcode: row['Barcode'] || row['SKU'] || `ART${(lastSkuNumber + index + 1).toString().padStart(4, '0')}`,
+                    barcode: row['Barcode']?.toString().trim() || sku,
                     websiteUrl: row['Website URL'] || '',
                 };
 
                 if (productData.name) {
-                    const docRef = doc(collection(db, "inventory"));
-                    batch.set(docRef, productData);
+                    const existingProductQuery = query(inventoryCollection, where("sku", "==", sku));
+                    const existingDocs = await getDocs(existingProductQuery);
+
+                    if (existingDocs.empty) {
+                        // Add new product
+                        const docRef = doc(inventoryCollection);
+                        batch.set(docRef, productData);
+                    } else {
+                        // Update existing product
+                        const docRef = existingDocs.docs[0].ref;
+                        batch.update(docRef, productData);
+                    }
                 }
-            });
+            }
 
             await batch.commit();
-
             toast({ title: "Success", description: `${json.length} products processed.` });
         } catch (error) {
             console.error("Error parsing Excel file", error);

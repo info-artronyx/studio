@@ -87,11 +87,14 @@ export async function POST(req: NextRequest) {
             // Product exists, update it
             const docId = querySnapshot.docs[0].id;
             const existingData = querySnapshot.docs[0].data();
-            // Ensure barcode is set if it doesn't exist
-            if(!newProductData.barcode && !existingData.barcode) {
-                 newProductData.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+            const dataToUpdate = { ...newProductData };
+            
+            // Ensure barcode is set if it doesn't exist on the incoming data
+            if(!dataToUpdate.barcode) {
+                dataToUpdate.barcode = existingData.barcode || productData.sku || `ART${Date.now().toString().slice(-6)}`;
             }
-            await updateDoc(doc(db, 'inventory', docId), newProductData);
+            
+            await updateDoc(doc(db, 'inventory', docId), dataToUpdate);
             return NextResponse.json({ message: 'Product updated successfully', productId: docId }, { status: 200 });
         }
     }

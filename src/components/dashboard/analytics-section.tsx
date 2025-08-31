@@ -1,16 +1,14 @@
 
-
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ShoppingBag, TrendingUp, TrendingDown, DollarSign, Landmark, AlertTriangle, Star, Sparkles, Truck, CalendarDays } from 'lucide-react';
-import type { Order, SupplierPayment } from '@/types';
+import type { Order, SupplierPayment, InventoryItem } from '@/types';
 import { useMemo } from 'react';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Image from 'next/image';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { cn } from '@/lib/utils';
 
-export default function AnalyticsSection({ orders }: { orders: Order[] }) {
+export default function AnalyticsSection({ orders, inventory }: { orders: Order[], inventory: InventoryItem[] }) {
   const isMobile = useIsMobile();
   const stats = useMemo(() => {
     const totalOrders = orders.length;
@@ -22,14 +20,15 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
   }, [orders]);
 
   const productPerformance = useMemo(() => {
-    const productData: { [key: string]: { quantity: number; profit: number } } = {};
+    const productData: { [key: string]: { name: string, quantity: number; profit: number, imageUrl?: string } } = {};
 
     orders.forEach(order => {
         if(order.deliveryStatus !== 'Delivered' && order.deliveryStatus !== 'Walk-in Customer') return;
         
         order.items.forEach(item => {
             if (!productData[item.name]) {
-                productData[item.name] = { quantity: 0, profit: 0 };
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                productData[item.name] = { name: item.name, quantity: 0, profit: 0, imageUrl: inventoryItem?.imageUrl };
             }
             productData[item.name].quantity += item.quantity;
             const itemRevenue = item.price * item.quantity - (item.discount || 0);
@@ -39,71 +38,72 @@ export default function AnalyticsSection({ orders }: { orders: Order[] }) {
         });
     });
     
-    const performanceArray = Object.entries(productData).map(([name, data]) => ({ name, ...data }));
+    const performanceArray = Object.values(productData);
 
     return {
         topSellers: [...performanceArray].sort((a,b) => b.quantity - a.quantity).slice(0,10),
         topProfitMakers: [...performanceArray].sort((a,b) => b.profit - a.profit).slice(0,10),
     };
-  }, [orders]);
+  }, [orders, inventory]);
 
-  if (isMobile) {
-    return null;
-  }
+  const ProductPerformanceTable = ({ title, description, data, dataKey, unit }: { title: string, description: string, data: typeof productPerformance.topSellers, dataKey: 'quantity' | 'profit', unit: 'units' | 'BDT' }) => (
+     <Card>
+        <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="w-[80px]">Image</TableHead>
+                        <TableHead>Product Name</TableHead>
+                        <TableHead className="text-right">{unit === 'units' ? 'Units Sold' : 'Profit'}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {data.map(product => (
+                        <TableRow key={product.name}>
+                            <TableCell>
+                                <Image 
+                                    src={product.imageUrl || 'https://placehold.co/400x400.png'} 
+                                    alt={product.name} 
+                                    width={40} 
+                                    height={40} 
+                                    className="rounded-md object-cover" 
+                                />
+                            </TableCell>
+                            <TableCell className="font-medium">{product.name}</TableCell>
+                            <TableCell className="text-right font-semibold">
+                                {unit === 'BDT' && '৳'}
+                                {product[dataKey].toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                                {unit === 'units' && ` ${unit}`}
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </CardContent>
+    </Card>
+  );
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2 mt-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Top 10 Best Selling Products</CardTitle>
-                    <CardDescription>Products with the highest number of units sold.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={{}} className="w-full h-[350px]">
-                        <RechartsBarChart data={productPerformance.topSellers} layout="vertical" margin={{ left: 20, right: 20 }}>
-                            <CartesianGrid horizontal={false} />
-                            <XAxis type="number" dataKey="quantity" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                            <Tooltip
-                                cursor={{ fill: 'hsl(var(--muted))' }}
-                                contentStyle={{
-                                    backgroundColor: 'hsl(var(--background))',
-                                    border: '1px solid hsl(var(--border))',
-                                    borderRadius: 'var(--radius)',
-                                }}
-                                content={<ChartTooltipContent hideLabel />} 
-                            />
-                            <Bar dataKey="quantity" name="Units Sold" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} barSize={20} />
-                        </RechartsBarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Top 10 Most Profitable Products</CardTitle>
-                    <CardDescription>Products generating the most profit.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <ChartContainer config={{}} className="w-full h-[350px]">
-                        <RechartsBarChart data={productPerformance.topProfitMakers} layout="vertical" margin={{ left: 20, right: 20 }}>
-                            <CartesianGrid horizontal={false} />
-                            <XAxis type="number" dataKey="profit" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(value) => `BDT ${Number(value)/1000}k`} />
-                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                            <Tooltip
-                                cursor={{ fill: 'hsl(var(--muted))' }}
-                                contentStyle={{
-                                    backgroundColor: 'hsl(var(--background))',
-                                    border: '1px solid hsl(var(--border))',
-                                    borderRadius: 'var(--radius)',
-                                }}
-                                content={<ChartTooltipContent hideLabel formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
-                            />
-                            <Bar dataKey="profit" name="Profit" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} barSize={20} />
-                        </RechartsBarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
+      <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2 mt-6">
+        <ProductPerformanceTable
+            title="Top 10 Best Selling Products"
+            description="Products with the highest number of units sold."
+            data={productPerformance.topSellers}
+            dataKey="quantity"
+            unit="units"
+        />
+        <ProductPerformanceTable
+            title="Top 10 Most Profitable Products"
+            description="Products generating the most profit."
+            data={productPerformance.topProfitMakers}
+            dataKey="profit"
+            unit="BDT"
+        />
         </div>
     </>
   );

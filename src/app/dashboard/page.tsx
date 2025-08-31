@@ -203,7 +203,7 @@ export default function DashboardPage() {
                   </TabsContent>
                 </Tabs>
 
-                {MOCK_USER_ROLE === 'Admin' && <AnalyticsSection orders={orders} />}
+                {MOCK_USER_ROLE === 'Admin' && <AnalyticsSection orders={orders} inventory={inventory} />}
             </div>
         </div>
       </main>

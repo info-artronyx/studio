@@ -20,33 +20,41 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
   }, [orders]);
 
   const productPerformance = useMemo(() => {
-    const productData: { [key: string]: { name: string, quantity: number; profit: number, imageUrl?: string } } = {};
+    const productSalesData: { [key: string]: { name: string, quantity: number, imageUrl?: string } } = {};
+    const productProfitData: { [key: string]: { name: string, profit: number, imageUrl?: string } } = {};
 
+    // Calculate total units sold
     orders.forEach(order => {
         if(order.deliveryStatus !== 'Delivered' && order.deliveryStatus !== 'Walk-in Customer') return;
         
         order.items.forEach(item => {
-            if (!productData[item.name]) {
+            if (!productSalesData[item.name]) {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
-                productData[item.name] = { name: item.name, quantity: 0, profit: 0, imageUrl: inventoryItem?.imageUrl };
+                productSalesData[item.name] = { name: item.name, quantity: 0, imageUrl: inventoryItem?.imageUrl };
             }
-            productData[item.name].quantity += item.quantity;
-            const itemRevenue = item.price * item.quantity - (item.discount || 0);
-            const orderTotalRevenue = order.sellPrice > 0 ? order.sellPrice : 1;
-            const itemProfitShare = (itemRevenue / orderTotalRevenue) * order.profit;
-            productData[item.name].profit += itemProfitShare;
+            productSalesData[item.name].quantity += item.quantity;
         });
     });
+
+    // Calculate single sale profit for each inventory item
+    inventory.forEach(item => {
+        productProfitData[item.name] = {
+            name: item.name,
+            profit: item.sellPrice - item.purchasePrice,
+            imageUrl: item.imageUrl
+        };
+    });
     
-    const performanceArray = Object.values(productData);
+    const salesArray = Object.values(productSalesData);
+    const profitArray = Object.values(productProfitData);
 
     return {
-        topSellers: [...performanceArray].sort((a,b) => b.quantity - a.quantity).slice(0,10),
-        topProfitMakers: [...performanceArray].sort((a,b) => b.profit - a.profit).slice(0,10),
+        topSellers: [...salesArray].sort((a,b) => b.quantity - a.quantity).slice(0,10),
+        topProfitMakers: [...profitArray].sort((a,b) => b.profit - a.profit).slice(0,10),
     };
   }, [orders, inventory]);
 
-  const ProductPerformanceTable = ({ title, description, data, dataKey, unit }: { title: string, description: string, data: typeof productPerformance.topSellers, dataKey: 'quantity' | 'profit', unit: 'units' | 'BDT' }) => (
+  const ProductPerformanceTable = ({ title, description, data, dataKey, unit }: { title: string, description: string, data: (typeof productPerformance.topSellers | typeof productPerformance.topProfitMakers), dataKey: 'quantity' | 'profit', unit: 'units' | 'BDT' }) => (
      <Card>
         <CardHeader>
             <CardTitle>{title}</CardTitle>
@@ -76,7 +84,7 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
                             <TableCell className="font-medium">{product.name}</TableCell>
                             <TableCell className="text-right font-semibold">
                                 {unit === 'BDT' && '৳'}
-                                {product[dataKey].toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                                {(product as any)[dataKey].toLocaleString(undefined, { maximumFractionDigits: 0 })}
                                 {unit === 'units' && ` ${unit}`}
                             </TableCell>
                         </TableRow>
@@ -99,7 +107,7 @@ export default function AnalyticsSection({ orders, inventory }: { orders: Order[
         />
         <ProductPerformanceTable
             title="Top 10 Most Profitable Products"
-            description="Products generating the most profit."
+            description="Products generating the most profit per single sale."
             data={productPerformance.topProfitMakers}
             dataKey="profit"
             unit="BDT"

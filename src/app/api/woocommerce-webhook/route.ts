@@ -91,16 +91,7 @@ export async function POST(req: NextRequest) {
     
     const billing = wooCommerceOrder.billing || {};
     const shipping = wooCommerceOrder.shipping || {};
-    const customerAddressString = [billing.address_1, billing.address_2, billing.city, billing.state, billing.postcode, billing.country].filter(Boolean).join(', ');
-    
-    let parsedAddressData = {};
-    if(customerAddressString) {
-        try {
-            parsedAddressData = await parseAddress({ text: customerAddressString });
-        } catch (e) {
-            console.error("AI Address parsing failed:", e);
-        }
-    }
+    const customerAddressString = [shipping.address_1, shipping.address_2, shipping.city, shipping.state, shipping.postcode, shipping.country].filter(Boolean).join(', ');
     
     const customerName = `${billing.first_name || ''} ${billing.last_name || ''}`.trim();
     const customerContact = billing.phone || '';
@@ -131,7 +122,6 @@ export async function POST(req: NextRequest) {
         profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, // Recalculated later
         supplierName: '', // Supplier is not known from WooCommerce, user can set it manually.
         notes: combinedNotes,
-        ...parsedAddressData,
     };
 
     const docRef = await addDoc(collection(db, 'orders'), newOrder);

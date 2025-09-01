@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import type { User, UserRole } from '@/types';
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -23,11 +24,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { Label } from '@/components/ui/label';
 
+const MOCK_CURRENT_USER = {
+    name: 'Admin User',
+    email: 'admin@example.com',
+    avatarUrl: 'https://placehold.co/100x100.png',
+}
 
 export default function UserSettingsPage() {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
+    const [isEditingProfile, setIsEditingProfile] = useState(false);
+    const [profileData, setProfileData] = useState(MOCK_CURRENT_USER);
     const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: ''});
     const { toast } = useToast();
 
@@ -85,8 +94,68 @@ export default function UserSettingsPage() {
         });
     };
 
+    const handleProfileUpdate = () => {
+        // Here you would typically call an API to update the user's profile
+        console.log("Updating profile with:", profileData);
+        toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
+        setIsEditingProfile(false);
+    };
+
     return (
         <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>My Profile</CardTitle>
+                    <CardDescription>Manage your personal profile information.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isEditingProfile ? (
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-4">
+                                <Avatar className="h-20 w-20">
+                                    <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
+                                    <AvatarFallback>{profileData.name ? profileData.name.charAt(0) : 'U'}</AvatarFallback>
+                                </Avatar>
+                                <Button size="sm" variant="outline" asChild><label htmlFor="avatar-upload" className="cursor-pointer"><Upload className="mr-2 h-4 w-4" /> Change Photo</label></Button>
+                                <Input id="avatar-upload" type="file" className="hidden" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="profile-name">Full Name</Label>
+                                <Input id="profile-name" value={profileData.name} onChange={e => setProfileData({...profileData, name: e.target.value})} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="profile-email">Email</Label>
+                                <Input id="profile-email" type="email" value={profileData.email} disabled />
+                            </div>
+                             <div className="space-y-2">
+                                <Label htmlFor="profile-password">New Password</Label>
+                                <Input id="profile-password" type="password" placeholder="Enter new password (optional)" />
+                            </div>
+                            <div className="flex gap-2">
+                                <Button onClick={handleProfileUpdate}>Save Changes</Button>
+                                <Button variant="outline" onClick={() => setIsEditingProfile(false)}>Cancel</Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <Avatar className="h-16 w-16">
+                                    <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
+                                    <AvatarFallback>{profileData.name ? profileData.name.charAt(0) : 'U'}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-bold text-lg">{profileData.name}</p>
+                                    <p className="text-sm text-muted-foreground">{profileData.email}</p>
+                                </div>
+                            </div>
+                            <Button variant="outline" onClick={() => setIsEditingProfile(true)}>
+                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                            </Button>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Invite New User</CardTitle>

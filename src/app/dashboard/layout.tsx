@@ -33,9 +33,19 @@ export default function DashboardLayout({
             const userDocRef = doc(db, "users", firebaseUser.uid);
             const userDocSnap = await getDoc(userDocRef);
             if (userDocSnap.exists()) {
-                setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+                const userData = { id: userDocSnap.id, ...userDocSnap.data() } as User;
+                if (!userData.avatarUrl) {
+                    userData.avatarUrl = `https://avatar.vercel.sh/${userData.email}.png`
+                }
+                setUser(userData);
             } else {
-                 setUser({ id: firebaseUser.uid, email: firebaseUser.email || '', name: firebaseUser.displayName || 'Unnamed User', role: 'Viewer' });
+                 setUser({ 
+                     id: firebaseUser.uid, 
+                     email: firebaseUser.email || '', 
+                     name: firebaseUser.displayName || 'Unnamed User', 
+                     role: 'Viewer',
+                     avatarUrl: `https://avatar.vercel.sh/${firebaseUser.email}.png`
+                });
             }
         } else {
             setUser(null);
@@ -138,6 +148,16 @@ export default function DashboardLayout({
   if (!user) {
     return null; // The redirect is handled in the effect
   }
+  
+  // Pass user and setUser to specific pages that need them
+  const childrenWithProps = React.Children.map(children, child => {
+    if (React.isValidElement(child)) {
+      if (pathname.startsWith('/dashboard/settings')) {
+         return React.cloneElement(child, { user, setUser } as { user: User, setUser: React.Dispatch<React.SetStateAction<User | null>> });
+      }
+    }
+    return child;
+  });
 
   return (
     <TooltipProvider>
@@ -146,7 +166,7 @@ export default function DashboardLayout({
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-20">
           <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} user={user} />
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
-             {React.cloneElement(children as React.ReactElement, { user, setProfileData: setUser })}
+             {childrenWithProps}
           </main>
         </div>
       </div>

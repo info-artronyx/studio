@@ -27,16 +27,23 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/fire
 import { Label } from '@/components/ui/label';
 
 type SettingsPageProps = {
-  profileData: { name: string; email: string; avatarUrl: string };
-  setProfileData: React.Dispatch<React.SetStateAction<{ name: string; email: string; avatarUrl: string }>>;
+  user: User | null;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
 };
 
-export default function UserSettingsPage({ profileData, setProfileData }: SettingsPageProps) {
+export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: ''});
+    const [profileData, setProfileData] = useState<Partial<User>>({});
     const { toast } = useToast();
+
+    useEffect(() => {
+        if(user) {
+            setProfileData(user);
+        }
+    }, [user]);
 
     useEffect(() => {
         const unsubscribe = onSnapshot(collection(db, 'users'), (snapshot) => {
@@ -103,9 +110,21 @@ export default function UserSettingsPage({ profileData, setProfileData }: Settin
         }
     };
 
-    const handleProfileUpdate = () => {
+    const handleProfileUpdate = async () => {
+        if (!user) return;
+        
         // Here you would typically call an API to update the user's profile
-        console.log("Updating profile with:", profileData);
+        const userRef = doc(db, 'users', user.id);
+        const dataToUpdate: Partial<User> = {
+            name: profileData.name,
+            avatarUrl: profileData.avatarUrl
+        };
+        
+        await updateDoc(userRef, dataToUpdate);
+
+        // Update the user state in the parent layout component
+        setUser(prev => prev ? { ...prev, ...dataToUpdate } : null);
+
         toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
         setIsEditingProfile(false);
     };
@@ -130,11 +149,11 @@ export default function UserSettingsPage({ profileData, setProfileData }: Settin
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="profile-name">Full Name</Label>
-                                <Input id="profile-name" value={profileData.name} onChange={e => setProfileData({...profileData, name: e.target.value})} />
+                                <Input id="profile-name" value={profileData.name || ''} onChange={e => setProfileData({...profileData, name: e.target.value})} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="profile-email">Email</Label>
-                                <Input id="profile-email" type="email" value={profileData.email} disabled />
+                                <Input id="profile-email" type="email" value={profileData.email || ''} disabled />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="profile-password">New Password</Label>
@@ -142,7 +161,7 @@ export default function UserSettingsPage({ profileData, setProfileData }: Settin
                             </div>
                             <div className="flex gap-2">
                                 <Button onClick={handleProfileUpdate}>Save Changes</Button>
-                                <Button variant="outline" onClick={() => setIsEditingProfile(false)}>Cancel</Button>
+                                <Button variant="outline" onClick={() => { setIsEditingProfile(false); setProfileData(user || {}); }}>Cancel</Button>
                             </div>
                         </div>
                     ) : (

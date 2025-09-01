@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { BrainCircuit, Menu, type LucideIcon } from 'lucide-react';
+import { Menu, type LucideIcon } from 'lucide-react';
 import type { Order } from '@/types';
 import { useState } from 'react';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
@@ -61,7 +61,7 @@ export default function Header({ orders, navItems, settingsNav, profileData }: H
                   href="/dashboard"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
                 >
-                  <BrainCircuit className="h-6 w-6 text-primary-foreground transition-all group-hover:scale-110" />
+                  <span className="text-xl transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
                 {allNavItems.map(item => (

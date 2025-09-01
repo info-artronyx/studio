@@ -13,7 +13,6 @@ import type { Order, UserRole } from '@/types';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Image from 'next/image';
-import { BrainCircuit } from '@/components/icons';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin';
@@ -60,7 +59,7 @@ export default function DashboardLayout({
           href="/dashboard"
           className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:h-9 md:w-9 md:text-base bg-primary shadow-lg shadow-primary/30"
         >
-           <BrainCircuit className="h-6 w-6 text-primary-foreground transition-all group-hover:scale-110" />
+           <span className="text-xl transition-all group-hover:scale-110">a.</span>
           <span className="sr-only">Artronyx Vision</span>
         </Link>
         {visibleNavItems.map((item) => (

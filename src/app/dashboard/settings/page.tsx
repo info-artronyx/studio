@@ -93,6 +93,17 @@ export default function UserSettingsPage() {
             }
         });
     };
+    
+    const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files && event.target.files[0]) {
+            const file = event.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setProfileData(prev => ({...prev, avatarUrl: e.target?.result as string}));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleProfileUpdate = () => {
         // Here you would typically call an API to update the user's profile
@@ -117,7 +128,7 @@ export default function UserSettingsPage() {
                                     <AvatarFallback>{profileData.name ? profileData.name.charAt(0) : 'U'}</AvatarFallback>
                                 </Avatar>
                                 <Button size="sm" variant="outline" asChild><label htmlFor="avatar-upload" className="cursor-pointer"><Upload className="mr-2 h-4 w-4" /> Change Photo</label></Button>
-                                <Input id="avatar-upload" type="file" className="hidden" />
+                                <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="profile-name">Full Name</Label>

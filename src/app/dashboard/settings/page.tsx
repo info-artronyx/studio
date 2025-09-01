@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2 } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -23,9 +23,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { db, auth, storage } from '@/lib/firebase';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 
 type SettingsPageProps = {
@@ -42,6 +42,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     const { toast } = useToast();
     const [isInviting, setIsInviting] = useState(false);
     const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
 
     useEffect(() => {
         if(user) {
@@ -70,11 +71,9 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         }
         
         try {
-            // Create the new user
             const userCredential = await createUserWithEmailAndPassword(auth, newUser.email, newUser.password);
             const newFirebaseUser = userCredential.user;
 
-            // Save user details to Firestore
             const userData: Omit<User, 'id'> = {
                 name: newUser.name,
                 email: newUser.email,
@@ -86,7 +85,6 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
             toast({ title: 'User Created', description: `${newUser.name} has been successfully added.`});
             setNewUser({email: '', role: 'Moderator', name: '', password: ''});
 
-            // Re-authenticate the admin user
             if(process.env.NEXT_PUBLIC_ADMIN_EMAIL && process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
                 await signInWithEmailAndPassword(auth, process.env.NEXT_PUBLIC_ADMIN_EMAIL, process.env.NEXT_PUBLIC_ADMIN_PASSWORD);
             }
@@ -110,27 +108,15 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         const userToDelete = users.find(u => u.id === userId);
         if (!userToDelete) return;
 
-        // Optimistic UI update
-        setUsers(users.filter(u => u.id !== userId));
-
         const performDelete = async () => {
             await deleteDoc(doc(db, 'users', userId));
         };
 
+        performDelete();
         toast({
             variant: "destructive",
             title: "User Removed",
-            description: `${userToDelete.name} has been removed.`,
-            duration: 7000,
-            onUndo: () => {
-                setUsers(prev => [...prev, userToDelete].sort((a,b) => a.name.localeCompare(b.name)));
-                toast({ title: 'Undo Successful', description: 'The user has been restored.' });
-            },
-            onDismiss: (wasUndo) => {
-                if (!wasUndo) {
-                    performDelete();
-                }
-            }
+            description: `${userToDelete.name} has been removed.`
         });
     };
     
@@ -152,7 +138,6 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         const userRef = doc(db, 'users', user.id);
         const dataToUpdate: Partial<User> = { name: profileData.name };
 
-        // Check if avatar has changed (it will be a data URL)
         if (profileData.avatarUrl && profileData.avatarUrl.startsWith('data:image')) {
             try {
                 const storageRef = ref(storage, `avatars/${user.id}`);
@@ -174,6 +159,43 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         setIsEditingProfile(false);
         setIsUpdatingProfile(false);
     };
+    
+     const handleResetHistory = async () => {
+        setIsResetting(true);
+        try {
+            const batch = writeBatch(db);
+
+            // 1. Delete all orders that are not 'Processing'
+            const ordersRef = collection(db, 'orders');
+            const ordersQuery = query(ordersRef, where('deliveryStatus', '!=', 'Processing'));
+            const ordersSnapshot = await getDocs(ordersQuery);
+            ordersSnapshot.forEach(doc => batch.delete(doc.ref));
+            
+            // 2. Delete all other financial records
+            const collectionsToDelete = ['expenses', 'cashTransactions', 'supplierPayments', 'partnerWithdrawals'];
+            for (const collectionName of collectionsToDelete) {
+                const snapshot = await getDocs(collection(db, collectionName));
+                snapshot.forEach(doc => batch.delete(doc.ref));
+            }
+
+            // 3. Clear customer order history
+            const customersSnapshot = await getDocs(collection(db, 'customers'));
+            customersSnapshot.forEach(customerDoc => {
+                batch.update(customerDoc.ref, { orderHistory: [] });
+            });
+            
+            await batch.commit();
+            
+            toast({ title: 'History Reset Successful', description: 'All calculations and non-processing orders have been deleted.' });
+
+        } catch (error) {
+            console.error("Error resetting history:", error);
+            toast({ variant: 'destructive', title: 'Reset Failed', description: 'An error occurred while resetting the history.' });
+        } finally {
+            setIsResetting(false);
+        }
+    };
+
 
     return (
         <div className="space-y-6">
@@ -232,139 +254,182 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Add New User</CardTitle>
-                    <CardDescription>Create a new user with a name, email, password, and role.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input
-                            placeholder="Full Name*"
-                            value={newUser.name}
-                            onChange={(e) => setNewUser({...newUser, name: e.target.value})}
-                        />
-                        <Input
-                            type="email"
-                            placeholder="user@example.com*"
-                            value={newUser.email}
-                            onChange={(e) => setNewUser({...newUser, email: e.target.value})}
-                        />
-                         <Input
-                            type="password"
-                            placeholder="Set a password*"
-                            value={newUser.password}
-                            onChange={(e) => setNewUser({...newUser, password: e.target.value})}
-                        />
-                        <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a role" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Admin">Admin</SelectItem>
-                                <SelectItem value="Moderator">Moderator</SelectItem>
-                                <SelectItem value="Staff">Staff</SelectItem>
-                                <SelectItem value="Viewer">Viewer</SelectItem>
-                            </SelectContent>
-                        </Select>
-                       
-                    </div>
-                     <Button onClick={handleInviteUser} disabled={isInviting}>
-                            {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                            Create User
-                        </Button>
-                </CardContent>
-            </Card>
+            {(user?.role === 'Admin' || user?.role === 'Supreme Admin') && (
+                <>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Add New User</CardTitle>
+                            <CardDescription>Create a new user with a name, email, password, and role.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <Input
+                                    placeholder="Full Name*"
+                                    value={newUser.name}
+                                    onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                                />
+                                <Input
+                                    type="email"
+                                    placeholder="user@example.com*"
+                                    value={newUser.email}
+                                    onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+                                />
+                                 <Input
+                                    type="password"
+                                    placeholder="Set a password*"
+                                    value={newUser.password}
+                                    onChange={(e) => setNewUser({...newUser, password: e.target.value})}
+                                />
+                                <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a role" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Admin">Admin</SelectItem>
+                                        <SelectItem value="Moderator">Moderator</SelectItem>
+                                        <SelectItem value="Staff">Staff</SelectItem>
+                                        <SelectItem value="Viewer">Viewer</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                               
+                            </div>
+                             <Button onClick={handleInviteUser} disabled={isInviting}>
+                                    {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                                    Create User
+                                </Button>
+                        </CardContent>
+                    </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Manage Users</CardTitle>
-                    <CardDescription>Edit roles or remove existing users from the system.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead><div className="flex items-center gap-2"><UserIcon className="h-4 w-4" />User</div></TableHead>
-                                    <TableHead>Email</TableHead>
-                                    <TableHead>Role</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {users.map((user) => (
-                                    <TableRow key={user.id}>
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <Avatar>
-                                                    <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="avatar user"/>
-                                                    <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
-                                                </Avatar>
-                                                <span className="font-medium">{user.name}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{user.email}</TableCell>
-                                        <TableCell>
-                                            {isEditing?.id === user.id ? (
-                                                <Select defaultValue={user.role} onValueChange={(role) => handleUpdateRole(user.id, role as UserRole)}>
-                                                    <SelectTrigger className="w-[180px]">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="Admin">Admin</SelectItem>
-                                                        <SelectItem value="Moderator">Moderator</SelectItem>
-                                                        <SelectItem value="Staff">Staff</SelectItem>
-                                                        <SelectItem value="Viewer">Viewer</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            ) : (
-                                                <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.role === 'Admin' ? 'bg-primary/20 text-primary' : 'bg-muted-foreground/20 text-muted-foreground'}`}>{user.role}</span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                             <AlertDialog>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" className="h-8 w-8 p-0">
-                                                            <span className="sr-only">Open menu</span>
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onClick={() => setIsEditing(user)}>
-                                                            <Edit className="mr-2 h-4 w-4" /> Edit Role
-                                                        </DropdownMenuItem>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                <Trash2 className="mr-2 h-4 w-4" /> Remove User
-                                                            </DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            This action cannot be undone. This will permanently remove the user from the system.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleRemoveUser(user.id)} className="bg-destructive hover:bg-destructive/90">
-                                                            Yes, remove user
-                                                        </AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-            </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Manage Users</CardTitle>
+                            <CardDescription>Edit roles or remove existing users from the system.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead><div className="flex items-center gap-2"><UserIcon className="h-4 w-4" />User</div></TableHead>
+                                            <TableHead>Email</TableHead>
+                                            <TableHead>Role</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {users.map((u) => (
+                                            <TableRow key={u.id}>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-3">
+                                                        <Avatar>
+                                                            <AvatarImage src={u.avatarUrl} alt={u.name} data-ai-hint="avatar user"/>
+                                                            <AvatarFallback>{u.name ? u.name.charAt(0) : 'U'}</AvatarFallback>
+                                                        </Avatar>
+                                                        <span className="font-medium">{u.name}</span>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>{u.email}</TableCell>
+                                                <TableCell>
+                                                    {isEditing?.id === u.id ? (
+                                                        <Select defaultValue={u.role} onValueChange={(role) => handleUpdateRole(u.id, role as UserRole)}>
+                                                            <SelectTrigger className="w-[180px]">
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="Admin">Admin</SelectItem>
+                                                                <SelectItem value="Moderator">Moderator</SelectItem>
+                                                                <SelectItem value="Staff">Staff</SelectItem>
+                                                                <SelectItem value="Viewer">Viewer</SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    ) : (
+                                                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${u.role === 'Admin' ? 'bg-primary/20 text-primary' : 'bg-muted-foreground/20 text-muted-foreground'}`}>{u.role}</span>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                     <AlertDialog>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                    <span className="sr-only">Open menu</span>
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem onClick={() => setIsEditing(u)}>
+                                                                    <Edit className="mr-2 h-4 w-4" /> Edit Role
+                                                                </DropdownMenuItem>
+                                                                <AlertDialogTrigger asChild>
+                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                                        <Trash2 className="mr-2 h-4 w-4" /> Remove User
+                                                                    </DropdownMenuItem>
+                                                                </AlertDialogTrigger>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    This action cannot be undone. This will permanently remove the user from the system.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleRemoveUser(u.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                    Yes, remove user
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                     <Card className="border-destructive/50">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-destructive">
+                                <AlertTriangle className="h-5 w-5" />
+                                Danger Zone
+                            </CardTitle>
+                            <CardDescription>
+                                These actions are destructive and cannot be undone.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" disabled={isResetting}>
+                                       {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4" />}
+                                       Reset Calculation History
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This action will delete all historical data, including completed orders, expenses, and all financial records. Only orders currently in "Processing" status will remain. This cannot be undone.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleResetHistory} className="bg-destructive hover:bg-destructive/90">
+                                            Yes, reset history
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                             <p className="text-xs text-muted-foreground mt-2">
+                                This will delete all orders (except 'Processing'), expenses, cash transactions, and payments.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </>
+            )}
         </div>
     );
 }

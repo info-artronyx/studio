@@ -26,17 +26,15 @@ import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
 
-const MOCK_CURRENT_USER = {
-    name: 'Admin User',
-    email: 'admin@example.com',
-    avatarUrl: 'https://placehold.co/100x100.png',
-}
+type SettingsPageProps = {
+  profileData: { name: string; email: string; avatarUrl: string };
+  setProfileData: React.Dispatch<React.SetStateAction<{ name: string; email: string; avatarUrl: string }>>;
+};
 
-export default function UserSettingsPage() {
+export default function UserSettingsPage({ profileData, setProfileData }: SettingsPageProps) {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
-    const [profileData, setProfileData] = useState(MOCK_CURRENT_USER);
     const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: ''});
     const { toast } = useToast();
 

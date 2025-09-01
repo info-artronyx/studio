@@ -15,7 +15,12 @@ import { db } from '@/lib/firebase';
 import Image from 'next/image';
 
 // This would come from your authentication context in a real app
-const MOCK_USER_ROLE: UserRole = 'Admin'; 
+const MOCK_USER_ROLE: UserRole = 'Admin';
+const MOCK_CURRENT_USER = {
+    name: 'Admin User',
+    email: 'admin@example.com',
+    avatarUrl: 'https://placehold.co/100x100.png',
+};
 
 export default function DashboardLayout({
   children,
@@ -24,6 +29,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [profileData, setProfileData] = React.useState(MOCK_CURRENT_USER);
 
   React.useEffect(() => {
     const unsubscribe = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -53,7 +59,7 @@ export default function DashboardLayout({
           href="/dashboard"
           className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:h-9 md:w-9 md:text-base bg-primary shadow-lg shadow-primary/30"
         >
-          <span className="text-xl transition-all group-hover:scale-110">a.</span>
+           <BrainCircuit className="h-6 w-6 text-primary-foreground transition-all group-hover:scale-110" />
           <span className="sr-only">Artronyx Vision</span>
         </Link>
         {visibleNavItems.map((item) => (
@@ -102,8 +108,10 @@ export default function DashboardLayout({
       <div className="flex min-h-screen w-full flex-col bg-background">
         {renderDesktopNav()}
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-20">
-          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} />
-          <main className="flex-1 p-4 sm:px-6 sm:py-0">{children}</main>
+          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} profileData={profileData}/>
+          <main className="flex-1 p-4 sm:px-6 sm:py-0">
+             {React.cloneElement(children as React.ReactElement, { profileData, setProfileData })}
+          </main>
         </div>
       </div>
     </TooltipProvider>

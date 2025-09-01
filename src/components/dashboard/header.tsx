@@ -26,7 +26,17 @@ type NavItem = {
   icon: LucideIcon;
 };
 
-export default function Header({ orders, navItems, settingsNav }: { orders: Order[], navItems: NavItem[], settingsNav: NavItem }) {
+type HeaderProps = {
+  orders: Order[];
+  navItems: NavItem[];
+  settingsNav: NavItem;
+  profileData: {
+    name: string;
+    avatarUrl: string;
+  };
+};
+
+export default function Header({ orders, navItems, settingsNav, profileData }: HeaderProps) {
   const pathname = usePathname();
 
   const allNavItems = [...navItems, settingsNav];
@@ -51,7 +61,7 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
                   href="/dashboard"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
                 >
-                  <span className="text-2xl transition-all group-hover:scale-110">a.</span>
+                  <BrainCircuit className="h-6 w-6 text-primary-foreground transition-all group-hover:scale-110" />
                   <span className="sr-only">Artronyx Vision</span>
                 </Link>
                 {allNavItems.map(item => (
@@ -76,8 +86,8 @@ export default function Header({ orders, navItems, settingsNav }: { orders: Orde
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.8)] transition-shadow">
                 <Avatar>
-                  <AvatarImage src="https://placehold.co/32x32" alt="Admin" data-ai-hint="avatar user"/>
-                  <AvatarFallback>AD</AvatarFallback>
+                  <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
+                  <AvatarFallback>{profileData.name ? profileData.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>

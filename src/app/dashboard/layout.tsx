@@ -1,26 +1,20 @@
 
 'use client';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
 import { cn } from '@/lib/utils';
-import type { Order, UserRole } from '@/types';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import type { Order, UserRole, User } from '@/types';
+import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
 import Image from 'next/image';
-
-// This would come from your authentication context in a real app
-const MOCK_USER_ROLE: UserRole = 'Admin';
-const MOCK_CURRENT_USER = {
-    name: 'Admin User',
-    email: 'admin@example.com',
-    avatarUrl: 'https://placehold.co/100x100.png',
-};
+import { onAuthStateChanged } from 'firebase/auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardLayout({
   children,
@@ -28,15 +22,37 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [orders, setOrders] = React.useState<Order[]>([]);
-  const [profileData, setProfileData] = React.useState(MOCK_CURRENT_USER);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  React.useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, 'orders'), (snapshot) => {
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+            const userDocRef = doc(db, "users", firebaseUser.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (userDocSnap.exists()) {
+                setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+            } else {
+                 setUser({ id: firebaseUser.uid, email: firebaseUser.email || '', name: firebaseUser.displayName || 'Unnamed User', role: 'Viewer' });
+            }
+        } else {
+            setUser(null);
+            router.push('/');
+        }
+        setLoading(false);
+    });
+
+    const unsubscribeOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
     });
-    return () => unsubscribe();
-  }, []);
+
+    return () => {
+        unsubscribeAuth();
+        unsubscribeOrders();
+    };
+  }, [router]);
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', adminOnly: false, icon: Home },
@@ -50,7 +66,7 @@ export default function DashboardLayout({
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
   
-  const visibleNavItems = navItems.filter(item => !item.adminOnly || MOCK_USER_ROLE === 'Admin');
+  const visibleNavItems = navItems.filter(item => !item.adminOnly || user?.role === 'Admin');
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">
@@ -103,14 +119,34 @@ export default function DashboardLayout({
     </aside>
   );
 
+  if (loading) {
+    return (
+        <div className="flex items-center justify-center min-h-screen bg-background">
+            <div className="flex flex-col items-center gap-4">
+                 <div className="font-gebola text-6xl">
+                    <span className="text-primary">a.</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-4 w-4 rounded-full animate-pulse" />
+                    <p className="text-muted-foreground">Authenticating...</p>
+                </div>
+            </div>
+        </div>
+    );
+  }
+  
+  if (!user) {
+    return null; // The redirect is handled in the effect
+  }
+
   return (
     <TooltipProvider>
       <div className="flex min-h-screen w-full flex-col bg-background">
         {renderDesktopNav()}
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-20">
-          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} profileData={profileData}/>
+          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} user={user} />
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
-             {React.cloneElement(children as React.ReactElement, { profileData, setProfileData })}
+             {React.cloneElement(children as React.ReactElement, { user, setProfileData: setUser })}
           </main>
         </div>
       </div>

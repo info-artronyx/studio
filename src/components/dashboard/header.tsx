@@ -12,13 +12,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Menu, type LucideIcon } from 'lucide-react';
-import type { Order } from '@/types';
+import type { Order, User } from '@/types';
 import { useState } from 'react';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
 import { cn } from '@/lib/utils';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { ThemeToggle } from './theme-toggle';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 type NavItem = {
   href: string;
@@ -30,14 +33,24 @@ type HeaderProps = {
   orders: Order[];
   navItems: NavItem[];
   settingsNav: NavItem;
-  profileData: {
-    name: string;
-    avatarUrl: string;
-  };
+  user: User | null;
 };
 
-export default function Header({ orders, navItems, settingsNav, profileData }: HeaderProps) {
+export default function Header({ orders, navItems, settingsNav, user }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+        await signOut(auth);
+        toast({ title: "Logged Out", description: "You have been successfully logged out." });
+        router.push('/');
+    } catch (error) {
+        console.error("Logout Error:", error);
+        toast({ variant: 'destructive', title: "Logout Failed", description: "An error occurred while logging out." });
+    }
+  };
 
   const allNavItems = [...navItems, settingsNav];
   
@@ -86,19 +99,19 @@ export default function Header({ orders, navItems, settingsNav, profileData }: H
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.8)] transition-shadow">
                 <Avatar>
-                  <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
-                  <AvatarFallback>{profileData.name ? profileData.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+                  <AvatarImage src={user?.avatarUrl} alt={user?.name} />
+                  <AvatarFallback>{user?.name ? user.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg">
-              <DropdownMenuLabel>Admin Account</DropdownMenuLabel>
+              <DropdownMenuLabel>{user?.name || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/">Logout</Link>
+              <DropdownMenuItem onClick={handleLogout}>
+                Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -8,8 +8,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,11 +19,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       setIsLoading(true);
       try {
+          const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+          await setPersistence(auth, persistenceType);
           await signInWithEmailAndPassword(auth, email, password);
           toast({
               title: "Login Successful",
@@ -60,15 +64,13 @@ export default function LoginPage() {
                 required 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
                 className="h-12 text-base bg-background/50 border-primary/50 focus:border-secondary focus:ring-secondary text-foreground shadow-inner shadow-primary/20" 
               />
             </div>
             <div className="space-y-2">
               <div className="flex items-center">
                 <Label htmlFor="password" className="text-foreground/80">Password</Label>
-                <Link href="#" className="ml-auto inline-block text-sm text-primary hover:underline hover:text-secondary transition-colors" prefetch={false}>
-                  Forgot your password?
-                </Link>
               </div>
               <div className="relative">
                 <Input 
@@ -77,6 +79,7 @@ export default function LoginPage() {
                   required 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
                   className="h-12 text-base bg-background/50 border-primary/50 focus:border-secondary focus:ring-secondary text-foreground shadow-inner shadow-primary/20 pr-10" 
                 />
                 <Button
@@ -90,6 +93,15 @@ export default function LoginPage() {
                   <span className="sr-only">{showPassword ? 'Hide password' : 'Show password'}</span>
                 </Button>
               </div>
+            </div>
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                     <Checkbox id="remember-me" checked={rememberMe} onCheckedChange={(checked) => setRememberMe(Boolean(checked))} />
+                    <Label htmlFor="remember-me" className="text-sm font-normal text-muted-foreground">Remember me</Label>
+                </div>
+                <Link href="#" className="ml-auto inline-block text-sm text-primary hover:underline hover:text-secondary transition-colors" prefetch={false}>
+                  Forgot password?
+                </Link>
             </div>
             <Button 
                 type="submit"

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -59,7 +60,7 @@ export default function ProfitTrackerPage() {
     }, []);
 
     const { filteredOrders, filteredExpenses } = useMemo(() => {
-        if (!dateRange.from || !dateRange.to) {
+        if (!dateRange || !dateRange.from || !dateRange.to) {
             return { filteredOrders: [], filteredExpenses: [] };
         }
         const fOrders = orders.filter(order => {
@@ -111,7 +112,7 @@ export default function ProfitTrackerPage() {
     }, [filteredOrders, filteredExpenses, inventory]);
 
     const dailyChartData = useMemo(() => {
-        if (!dateRange.from || !dateRange.to) return [];
+        if (!dateRange || !dateRange.from || !dateRange.to) return [];
 
         const dailyData: { [key: string]: { date: string, sales: number, profit: number } } = {};
         
@@ -262,11 +263,9 @@ export default function ProfitTrackerPage() {
             <div className="fixed -left-[9999px] top-0">
                 <div id="profit-tracker-content" ref={printRef} className="space-y-6 bg-white p-8 font-sans">
                     <header className="flex justify-between items-start pb-4 border-b-2">
-                         <div>
-                            <h1 className="font-gebola text-4xl font-bold">
+                         <div className="font-gebola text-4xl font-bold">
                                <span className="text-black">artronyx</span><span className="text-red-600">.</span>
-                            </h1>
-                        </div>
+                            </div>
                         <div className="text-right">
                             <h2 className="text-xl font-semibold text-gray-800">Summarized Data Report</h2>
                             <p className="text-xs text-gray-500">Generated on: {generatedDate ? format(generatedDate, 'PPpp') : '...'}</p>

@@ -13,6 +13,7 @@ import type { Order, UserRole } from '@/types';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Image from 'next/image';
+import { BrainCircuit } from '@/components/icons';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin';

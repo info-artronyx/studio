@@ -70,13 +70,13 @@ export default function DashboardLayout({
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
     { href: '/dashboard/tasks', label: 'Tasks', adminOnly: false, icon: ListTodo },
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
-    { href: '/dashboard/partners', label: 'Partnership', adminOnly: true, icon: Handshake },
-    { href: '/dashboard/investors', label: 'Investors', adminOnly: true, icon: Landmark },
+    { href: '/dashboard/partners', label: 'Partnership', adminOnly: false, icon: Handshake },
+    { href: '/dashboard/investors', label: 'Investors', adminOnly: false, icon: Landmark },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
   
-  const visibleNavItems = navItems.filter(item => !item.adminOnly || user?.role === 'Admin');
+  const visibleNavItems = navItems.filter(item => !item.adminOnly || user?.role === 'Admin' || user?.role === 'Supreme Admin');
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">
@@ -152,7 +152,7 @@ export default function DashboardLayout({
   // Pass user and setUser to specific pages that need them
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-      if (pathname.startsWith('/dashboard/settings')) {
+      if (pathname.startsWith('/dashboard/settings') || pathname === '/dashboard' || pathname.startsWith('/dashboard/profit-tracker') || pathname.startsWith('/dashboard/partners') || pathname.startsWith('/dashboard/investors')) {
          return React.cloneElement(child, { user, setUser } as { user: User, setUser: React.Dispatch<React.SetStateAction<User | null>> });
       }
     }

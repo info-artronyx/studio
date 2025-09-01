@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -22,9 +22,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db, auth, storage } from '@/lib/firebase';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 
 type SettingsPageProps = {
   user: User | null;
@@ -35,9 +37,11 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
-    const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: ''});
+    const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: '', password: ''});
     const [profileData, setProfileData] = useState<Partial<User>>({});
     const { toast } = useToast();
+    const [isInviting, setIsInviting] = useState(false);
+    const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
 
     useEffect(() => {
         if(user) {
@@ -52,16 +56,47 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         return () => unsubscribe();
     }, []);
 
-    const handleInviteUser = () => {
-        if (!newUser.email || !newUser.name) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter the user\'s full name and email address.' });
+    const handleInviteUser = async () => {
+        if (!newUser.email || !newUser.name || !newUser.password) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please fill in all required fields.' });
             return;
         }
-        // In a real app, this would trigger a backend function to send an email invitation
-        // and create a user document in firestore. For now, we simulate.
-        console.log(`Inviting ${newUser.name} <${newUser.email}> as ${newUser.role}`);
-        toast({ title: 'Invitation Sent', description: `An invitation has been sent to ${newUser.email} for the role of ${newUser.role}.`});
-        setNewUser({email: '', role: 'Moderator', name: ''});
+        setIsInviting(true);
+        const currentAdmin = auth.currentUser;
+        if (!currentAdmin) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Admin user not found. Please re-login.' });
+            setIsInviting(false);
+            return;
+        }
+        
+        try {
+            // Create the new user
+            const userCredential = await createUserWithEmailAndPassword(auth, newUser.email, newUser.password);
+            const newFirebaseUser = userCredential.user;
+
+            // Save user details to Firestore
+            const userData: Omit<User, 'id'> = {
+                name: newUser.name,
+                email: newUser.email,
+                role: newUser.role,
+                avatarUrl: `https://avatar.vercel.sh/${newUser.email}.png`
+            };
+            await setDoc(doc(db, "users", newFirebaseUser.uid), userData);
+
+            toast({ title: 'User Created', description: `${newUser.name} has been successfully added.`});
+            setNewUser({email: '', role: 'Moderator', name: '', password: ''});
+
+            // Re-authenticate the admin user
+            if(process.env.NEXT_PUBLIC_ADMIN_EMAIL && process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
+                await signInWithEmailAndPassword(auth, process.env.NEXT_PUBLIC_ADMIN_EMAIL, process.env.NEXT_PUBLIC_ADMIN_PASSWORD);
+            }
+
+        } catch (error: any) {
+            console.error("Error creating user:", error);
+            toast({ variant: 'destructive', title: 'Invitation Failed', description: error.message });
+        } finally {
+            setIsInviting(false);
+        }
     };
 
     const handleUpdateRole = async (userId: string, newRole: UserRole) => {
@@ -112,21 +147,32 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
 
     const handleProfileUpdate = async () => {
         if (!user) return;
-        
-        // Here you would typically call an API to update the user's profile
+        setIsUpdatingProfile(true);
+
         const userRef = doc(db, 'users', user.id);
-        const dataToUpdate: Partial<User> = {
-            name: profileData.name,
-            avatarUrl: profileData.avatarUrl
-        };
+        const dataToUpdate: Partial<User> = { name: profileData.name };
+
+        // Check if avatar has changed (it will be a data URL)
+        if (profileData.avatarUrl && profileData.avatarUrl.startsWith('data:image')) {
+            try {
+                const storageRef = ref(storage, `avatars/${user.id}`);
+                const snapshot = await uploadString(storageRef, profileData.avatarUrl, 'data_url');
+                dataToUpdate.avatarUrl = await getDownloadURL(snapshot.ref);
+            } catch (error) {
+                console.error("Error uploading avatar:", error);
+                toast({ variant: 'destructive', title: 'Image Upload Failed', description: 'Could not update your profile picture.'});
+                setIsUpdatingProfile(false);
+                return;
+            }
+        }
         
         await updateDoc(userRef, dataToUpdate);
 
-        // Update the user state in the parent layout component
         setUser(prev => prev ? { ...prev, ...dataToUpdate } : null);
 
         toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
         setIsEditingProfile(false);
+        setIsUpdatingProfile(false);
     };
 
     return (
@@ -160,7 +206,9 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                 <Input id="profile-password" type="password" placeholder="Enter new password (optional)" />
                             </div>
                             <div className="flex gap-2">
-                                <Button onClick={handleProfileUpdate}>Save Changes</Button>
+                                <Button onClick={handleProfileUpdate} disabled={isUpdatingProfile}>
+                                   {isUpdatingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null} Save Changes
+                                </Button>
                                 <Button variant="outline" onClick={() => { setIsEditingProfile(false); setProfileData(user || {}); }}>Cancel</Button>
                             </div>
                         </div>
@@ -186,25 +234,30 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Invite New User</CardTitle>
-                    <CardDescription>Send an invitation to a new user to join the platform.</CardDescription>
+                    <CardTitle>Add New User</CardTitle>
+                    <CardDescription>Create a new user with a name, email, password, and role.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input
-                            placeholder="Full Name"
+                            placeholder="Full Name*"
                             value={newUser.name}
                             onChange={(e) => setNewUser({...newUser, name: e.target.value})}
                         />
                         <Input
                             type="email"
-                            placeholder="user@example.com"
+                            placeholder="user@example.com*"
                             value={newUser.email}
                             onChange={(e) => setNewUser({...newUser, email: e.target.value})}
-                            className="flex-grow"
+                        />
+                         <Input
+                            type="password"
+                            placeholder="Set a password*"
+                            value={newUser.password}
+                            onChange={(e) => setNewUser({...newUser, password: e.target.value})}
                         />
                         <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
-                            <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectTrigger>
                                 <SelectValue placeholder="Select a role" />
                             </SelectTrigger>
                             <SelectContent>
@@ -214,10 +267,12 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                 <SelectItem value="Viewer">Viewer</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Button onClick={handleInviteUser} className="w-full sm:w-auto">
-                            <Send className="mr-2 h-4 w-4" /> Send Invitation
-                        </Button>
+                       
                     </div>
+                     <Button onClick={handleInviteUser} disabled={isInviting}>
+                            {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                            Create User
+                        </Button>
                 </CardContent>
             </Card>
 

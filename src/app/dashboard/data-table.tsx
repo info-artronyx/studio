@@ -355,27 +355,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
                 return;
             }
-            
-            if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
-                finalData.whatsAppStatus = 'Pending';
-                shouldSendWhatsApp = true;
-            }
-
-            await updateInventoryForStatusChange(originalOrder, finalData, batch);
-            await updateCashFlowForStatusChange(originalOrder, finalData, batch);
-            
-            const { id, ...dataToSave } = finalData;
-            batch.set(doc(db, "orders", id), dataToSave);
-        } else { // It's a new order
+        } else { // It's a new order, create a "blank" original order to trigger status change logic
+            originalOrder = { ...finalData, deliveryStatus: 'Processing' } as Order;
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
-            batch.set(orderRef, finalData);
-            
-            // For new orders, check if cash flow needs update
-             const emptyOrder: Order = { ...finalData, deliveryStatus: 'Processing' }; // a fake old order
-             await updateCashFlowForStatusChange(emptyOrder, finalData, batch);
         }
 
+        if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
+            shouldSendWhatsApp = true;
+            finalData.whatsAppStatus = 'Pending';
+        }
+
+        await updateInventoryForStatusChange(originalOrder, finalData, batch);
+        await updateCashFlowForStatusChange(originalOrder, finalData, batch);
+
+        const { id, ...dataToSave } = finalData;
+        batch.set(doc(db, "orders", id), dataToSave);
+        
         await autoCreateOrUpdateCustomer(finalData, batch);
         
         await batch.commit();

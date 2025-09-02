@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -34,7 +34,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
-
+import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
+import { parseAddress } from '@/ai/flows/address-parser-flow';
+import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
+import { Check } from 'lucide-react';
 
 const RETURN_CHARGE = 20;
 
@@ -45,14 +48,16 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.applyCodCharge !== false;
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let profit = 0;
-    if (order.deliveryStatus === 'Cancelled' || order.deliveryStatus === 'Returned') {
+    if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
-    } else {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge - deliveryCost;
+    } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
+    } else if (order.deliveryStatus === 'Cancelled') {
+        profit = 0;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -90,6 +95,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+    const [isParsingAddress, setIsParsingAddress] = useState(false);
+    const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
+    const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -330,12 +338,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             finalData.deliveryStatus = 'Sent to Courier';
         }
 
-        // Handle Walk-in Customer
-        if (!finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
+        // Handle Walk-in Customer case where customer info might be blank
+        if (finalData.deliveryStatus === 'Walk-in Customer' && !finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
             finalData.customerName = 'Walk-in Customer';
-            finalData.deliveryStatus = 'Walk-in Customer';
         }
-
+        
         finalData = { ...finalData, ...calculateDerivedFields(finalData) } as Order;
 
         const batch = writeBatch(db);
@@ -348,7 +355,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
                 return;
             }
-
+            
             if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
                 finalData.whatsAppStatus = 'Pending';
                 shouldSendWhatsApp = true;
@@ -363,6 +370,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
             batch.set(orderRef, finalData);
+            
+            // For new orders, check if cash flow needs update
+             const emptyOrder: Order = { ...finalData, deliveryStatus: 'Processing' }; // a fake old order
+             await updateCashFlowForStatusChange(emptyOrder, finalData, batch);
         }
 
         await autoCreateOrUpdateCustomer(finalData, batch);
@@ -390,10 +401,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost'];
+        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-             updatedData[field as 'deliveryCost'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea'] = isNaN(parsedValue) ? undefined : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -405,10 +416,41 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
             }
         }
+        
+        if (field === 'recipientCity') {
+            updatedData.recipientZone = undefined;
+            updatedData.recipientArea = undefined;
+        }
+        if(field === 'recipientZone') {
+            updatedData.recipientArea = undefined;
+        }
+
 
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
+
+    const handleParseAddress = async () => {
+        if (!currentRowData?.customerAddress) return;
+        setIsParsingAddress(true);
+        try {
+            const result = await parseAddress({ text: currentRowData.customerAddress });
+            const updatedData = { ...currentRowData };
+            if(result.customerName) updatedData.customerName = result.customerName;
+            if(result.customerContact) updatedData.customerContact = result.customerContact;
+            if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
+            if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
+            if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
+            setCurrentRowData(updatedData);
+            toast({ title: "Address Parsed", description: "Customer details extracted successfully." });
+        } catch (error) {
+            console.error("AI address parsing failed:", error);
+            toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
+        } finally {
+            setIsParsingAddress(false);
+        }
+    };
+
 
     const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
         if (!currentRowData || !currentRowData.items) return;
@@ -482,18 +524,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
         const querySnapshot = await getDocs(q);
 
-        let newOrderIdNumber = 202001; // A default starting point
+        let newOrderIdNumber = 202001;
         if (!querySnapshot.empty) {
             const lastOrderId = querySnapshot.docs[0].data().orderId;
-            // A simple incrementer assuming orderIds are numeric or can be parsed
-            const lastNumber = parseInt(lastOrderId.replace(/[^0-9]/g, ''), 10);
+            const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
             if (!isNaN(lastNumber)) {
                 newOrderIdNumber = lastNumber + 1;
-            } else {
-                 newOrderIdNumber = orders.length + 202001;
             }
         }
-        const newOrderId = `INV-${newOrderIdNumber}`;
+        const newOrderId = `#${newOrderIdNumber}`;
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
@@ -593,7 +632,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
                             <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
                                 <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
-                                <p>${order.customerAddress}</p>
+                                <p class="line-clamp-3" style="max-width: 70%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${order.customerAddress}</p>
                                 <p>${order.customerContact}</p>
                             </div>
                         </div>
@@ -844,6 +883,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
             case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
             case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
+            case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle };
             default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
         }
     };
@@ -1072,9 +1112,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <SelectContent>
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
+                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
+                                <SelectItem value="Failed">Failed</SelectItem>
                                 <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                             </SelectContent>
                         </Select>
@@ -1105,6 +1147,76 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </AlertDialogContent>
     );
 
+    const LocationCombobox = ({ value, onSelect, placeholder, items }: { value?: number, onSelect: (value: string) => void, placeholder: string, items: { id: number, name: string }[] }) => {
+        const [open, setOpen] = useState(false);
+        return (
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+                        {value ? items.find(item => item.id === value)?.name : placeholder}
+                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                    <Command>
+                        <CommandInput placeholder={`Search ${placeholder.toLowerCase()}...`} />
+                        <CommandList>
+                            <CommandEmpty>No results found.</CommandEmpty>
+                            <CommandGroup>
+                                {items.map(item => (
+                                    <CommandItem key={item.id} value={item.name} onSelect={() => { onSelect(item.id.toString()); setOpen(false); }}>
+                                        <Check className={cn("mr-2 h-4 w-4", value === item.id ? "opacity-100" : "opacity-0")} />
+                                        {item.name}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+        );
+    };
+    
+    const renderViewOrderDialog = () => {
+        if (!viewOrderData) return null;
+        const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
+        const detailsToCopy = [
+            viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+            viewOrderData.customerName,
+            viewOrderData.customerContact,
+            viewOrderData.customerAddress,
+            viewOrderData.customerEmail || '',
+            `Total: ৳${total.toLocaleString()}`
+        ].join('\n');
+        
+        return (
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Order Details: #{viewOrderData.orderId}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-2 py-4 text-sm">
+                        <p>{viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p>{viewOrderData.customerName}</p>
+                        <p>{viewOrderData.customerContact}</p>
+                        <p>{viewOrderData.customerAddress}</p>
+                        {viewOrderData.customerEmail && <p>{viewOrderData.customerEmail}</p>}
+                        <p className="font-bold pt-2">Total Price: ৳{total.toLocaleString()}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
+                        <Button onClick={() => {
+                            navigator.clipboard.writeText(detailsToCopy);
+                            toast({ title: 'Copied!', description: 'Order details copied to clipboard.' });
+                        }}>
+                           <Copy className="mr-2 h-4 w-4" /> Copy Details
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
+    };
+
     const renderEditDialog = () => {
         if (!editingRowId) return null;
         
@@ -1121,7 +1233,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                             <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                            <div className="md:col-span-2 relative">
+                                <Label>Customer Address</Label>
+                                <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
+                                <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
+                                    {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
+                                </Button>
+                            </div>
                             <div><Label>Customer Email</Label><Input type="email" value={currentRowData?.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
                              <div><Label>Order Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
                         </div>
@@ -1194,6 +1312,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Label>Tracking ID</Label>
                                 <Input placeholder="Enter consignment/tracking ID" value={currentRowData?.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
                             </div>
+                            <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <Label>City</Label>
+                                    <LocationCombobox
+                                        placeholder="Select City"
+                                        value={currentRowData?.recipientCity}
+                                        onSelect={(val) => handleChange('recipientCity', val)}
+                                        items={CITIES.map(c => ({ id: c.city_id, name: c.city_name }))}
+                                    />
+                                </div>
+                                 <div>
+                                    <Label>Zone / Thana</Label>
+                                    <LocationCombobox
+                                        placeholder="Select Zone"
+                                        value={currentRowData?.recipientZone}
+                                        onSelect={(val) => handleChange('recipientZone', val)}
+                                        items={ZONES.map(z => ({ id: z.zone_id, name: z.zone_name }))}
+                                    />
+                                </div>
+                                 <div>
+                                    <Label>Area</Label>
+                                    <LocationCombobox
+                                        placeholder="Select Area"
+                                        value={currentRowData?.recipientArea}
+                                        onSelect={(val) => handleChange('recipientArea', val)}
+                                        items={AREAS.map(a => ({ id: a.area_id, name: a.area_name }))}
+                                    />
+                                </div>
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -1209,6 +1356,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>
+                                      <SelectItem value="Failed">Failed</SelectItem>
                                       <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -1288,100 +1436,114 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
                         </Button>
                     </div>
-                    <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4">
-                        <div className="flex w-full sm:w-auto flex-col sm:flex-row items-center gap-2">
-                            <div className="relative w-full sm:w-auto sm:min-w-[300px]">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    placeholder="Search orders..."
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    className="pl-8 w-full"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto w-full">
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>Filter by Status</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
-                                <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
-                            </div>
+                    <div className="space-y-4 mb-4">
+                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                placeholder="Search orders..."
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="pl-8 w-full"
+                            />
                         </div>
-
-                        <div className="flex items-center gap-2 self-end sm:self-center flex-wrap justify-end">
-                             <div className="flex w-full flex-wrap items-center gap-2 justify-end sm:w-auto">
-                                 {selectedRows.length > 0 && (
-                                     <>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                                                    <Edit className="mr-2 h-4 w-4" />
-                                                    Bulk Edit ({selectedRows.length})
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            {renderBulkEditModal()}
-                                        </AlertDialog>
-
-                                        <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="default" size="sm" className="w-full sm:w-auto">
-                                                    <Send className="mr-2 h-4 w-4" />
-                                                    Send to Courier ({selectedRows.length})
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
-                                                </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <div className="py-4">
-                                                <Label htmlFor="courier-select">Courier Partner</Label>
-                                                <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                                                    <SelectTrigger id="courier-select">
-                                                    <SelectValue placeholder="Choose Courier Partner" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                    <SelectItem value="Pathao">Pathao</SelectItem>
-                                                    <SelectItem value="Steadfast">Steadfast</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                                </div>
-                                                <AlertDialogFooter>
-                                                <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
-                                                    Confirm & Send
-                                                </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-
-                                        <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
-                                            <Printer className="mr-2 h-4 w-4" />
-                                            Print Invoices ({selectedRows.length})
+                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
+                             <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Filter by Status</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Failed'))} size="sm" onClick={() => setStatusFilter('Failed')}><AlertCircle className="h-4 w-4" />Failed</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 justify-end flex-wrap mb-4">
+                         {selectedRows.length > 0 && (
+                             <>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            Bulk Edit ({selectedRows.length})
                                         </Button>
+                                    </AlertDialogTrigger>
+                                    {renderBulkEditModal()}
+                                </AlertDialog>
 
-                                        <Button variant="destructive" size="sm" onClick={handleBulkDelete} className="w-full sm:w-auto">
+                                <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="default" size="sm" className="w-full sm:w-auto">
+                                            <Send className="mr-2 h-4 w-4" />
+                                            Send to Courier ({selectedRows.length})
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <div className="py-4">
+                                        <Label htmlFor="courier-select">Courier Partner</Label>
+                                        <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                                            <SelectTrigger id="courier-select">
+                                            <SelectValue placeholder="Choose Courier Partner" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                            <SelectItem value="Pathao">Pathao</SelectItem>
+                                            <SelectItem value="Steadfast">Steadfast</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        </div>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                                            Confirm & Send
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+
+                                <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
+                                    <Printer className="mr-2 h-4 w-4" />
+                                    Print Invoices ({selectedRows.length})
+                                </Button>
+
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm" className="w-full sm:w-auto">
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             Delete ({selectedRows.length})
                                         </Button>
-                                     </>
-                                 )}
-                            </div>
-                        </div>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action cannot be undone. This will permanently delete {selectedRows.length} selected orders.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
+                                                Yes, delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                             </>
+                         )}
                     </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
@@ -1432,8 +1594,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}>Add Courier Info</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4"/>Add Courier Info</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1451,6 +1614,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardContent>
             </Card>
             {renderEditDialog()}
+            {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
@@ -1470,3 +1634,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     );
 }
 
+    

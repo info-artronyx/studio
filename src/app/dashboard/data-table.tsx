@@ -477,7 +477,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const handleAddNew = async () => {
         const ordersCollection = collection(db, "orders");
-        const q = query(ordersCollection, orderBy("date", "desc"), limit(1));
+        const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
         const querySnapshot = await getDocs(q);
 
         let newOrderIdNumber = 202001; // A default starting point
@@ -875,7 +875,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
         
         if (field === 'items') {
-            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+            return (
+                <div>
+                    {order.items.map((item, index) => (
+                        <div key={item.id || index}>{item.name} (x{item.quantity})</div>
+                    ))}
+                </div>
+            );
         }
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
@@ -1453,3 +1459,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

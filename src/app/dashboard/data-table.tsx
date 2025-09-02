@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -857,8 +858,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare },
-        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio },
+        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare, className: 'hidden md:table-cell' },
+        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio, className: 'hidden md:table-cell' },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
         { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },

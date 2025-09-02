@@ -901,8 +901,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare },
-        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio },
+        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare, className: 'hidden md:table-cell' },
+        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio, className: 'hidden md:table-cell' },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
         { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
@@ -918,11 +918,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
         
         if (field === 'items') {
-            if (order.items.length > 2) {
+            if (order.items.length > 1) {
                 return (
                     <div>
                         {order.items.map((item, index) => (
-                            <div key={index}>{item.name} (x{item.quantity})</div>
+                            <div key={item.id || index}>{item.name} (x{item.quantity})</div>
                         ))}
                     </div>
                 );

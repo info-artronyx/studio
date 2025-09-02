@@ -420,6 +420,7 @@ export default function ProfitTrackerPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">৳{summary.inventoryValuation.toLocaleString()}</div>
+                        <p className="text-xs text-muted-foreground">Total cost of all items in stock</p>
                     </CardContent>
                 </Card>
                  <Card className={cn(summary.netProfit < 0 ? "border-red-500/30" : "border-green-500/30")}>

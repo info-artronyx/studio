@@ -51,12 +51,12 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
-    let profit = 0;
-    if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
+    let profit;
+    if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+        profit = sellPrice - purchasePrice - deliveryCost - distributedAdCost - codCharge;
+    } else if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
-    } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
-    } else if (order.deliveryStatus === 'Cancelled') {
+    } else { // For Processing, Cancelled, Unapproved, Sent to Courier
         profit = 0;
     }
     
@@ -266,9 +266,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const isCashTransactionStatus = (status: DeliveryStatus) => ['Delivered', 'Walk-in Customer'].includes(status);
     
         if (isCashTransactionStatus(newStatus) && !isCashTransactionStatus(oldStatus)) {
+            const revenue = newOrder.sellPrice - newOrder.codCharge;
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
                 date: new Date().toISOString().split('T')[0],
-                amount: newOrder.sellPrice,
+                amount: revenue,
                 type: 'reserve',
                 memo: `Revenue from Order ID: ${newOrder.orderId}`,
                 orderId: newOrder.id,
@@ -356,9 +357,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 return;
             }
         } else { // It's a new order, create a "blank" original order to trigger status change logic
-            originalOrder = { ...finalData, deliveryStatus: 'Processing' } as Order;
+            originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
+            originalOrder.id = finalData.id;
         }
 
         if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {

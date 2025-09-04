@@ -259,27 +259,32 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return inventoryNeedsUpdate;
     };
     
-    const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
-        const oldStatus = oldOrder.deliveryStatus;
-        const newStatus = newOrder.deliveryStatus;
+    const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
+        const existingCashTransactions = await getDocs(cashQuery);
     
-        if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
-            const revenue = newOrder.sellPrice - newOrder.codCharge;
-            const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                date: new Date().toISOString().split('T')[0],
-                amount: revenue,
-                type: 'reserve',
-                memo: `Revenue from Order ID: ${newOrder.orderId}`,
-                orderId: newOrder.id,
-            };
-            const cashRef = doc(collection(db, 'cashTransactions'));
-            batch.set(cashRef, cashTransactionData);
-        } else if (oldStatus === 'Delivered' && newStatus !== 'Delivered') {
-            const q = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id), where("type", "==", "reserve"));
-            const querySnapshot = await getDocs(q);
-            querySnapshot.forEach(doc => {
-                batch.delete(doc.ref);
-            });
+        if (isCashStatus) {
+            // If it should have a cash transaction and doesn't, create one.
+            if (existingCashTransactions.empty) {
+                const revenue = order.sellPrice - (order.codCharge || 0);
+                const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: revenue,
+                    type: 'reserve',
+                    memo: `Revenue from Order ID: ${order.orderId}`,
+                    orderId: order.id,
+                };
+                const cashRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cashRef, cashTransactionData);
+            }
+        } else {
+            // If it shouldn't have a cash transaction but does, delete it.
+            if (!existingCashTransactions.empty) {
+                existingCashTransactions.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+            }
         }
     };
     
@@ -326,64 +331,57 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
     
-    const handleSave = async (manualCourierData?: {courier: Courier, trackingId: string}) => {
+    const handleSave = async () => {
         if (!currentRowData) return;
 
         let finalData = { ...currentRowData };
         
-        if (manualCourierData) {
-            finalData.courier = manualCourierData.courier;
-            finalData.trackingId = manualCourierData.trackingId;
-            finalData.deliveryStatus = 'Sent to Courier';
-        }
-
-        // Handle Walk-in Customer
-        if (!finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
+        // Handle Walk-in Customer case where customer info might be blank
+        if (finalData.deliveryStatus === 'Walk-in Customer' && !finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
             finalData.customerName = 'Walk-in Customer';
-            finalData.deliveryStatus = 'Walk-in Customer';
         }
-
+        
         finalData = { ...finalData, ...calculateDerivedFields(finalData) } as Order;
 
         const batch = writeBatch(db);
         let originalOrder = null;
         let shouldSendWhatsApp = false;
 
-        if (currentRowData.id) { // It's an existing order
+        if (currentRowData.id && currentRowData.id !== 'new_order') { // It's an existing order
             originalOrder = orders.find(o => o.id === currentRowData.id);
             if (!originalOrder) {
                 toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
                 return;
             }
-
-            if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
-                finalData.whatsAppStatus = 'Pending';
+             if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
                 shouldSendWhatsApp = true;
+                finalData.whatsAppStatus = 'Pending';
             }
-
-            await updateInventoryForStatusChange(originalOrder, finalData, batch);
-            await updateCashFlowForStatusChange(originalOrder, finalData, batch);
-            
-            const { id, ...dataToSave } = finalData;
-            batch.set(doc(db, "orders", id), dataToSave);
+            await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
         } else { // It's a new order
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
-            batch.set(orderRef, finalData);
+            originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order; // create a "blank" original order
         }
+        
+        // Always check cash flow based on the final status
+        await updateCashFlowForStatusChange(finalData as Order, batch);
 
-        await autoCreateOrUpdateCustomer(finalData, batch);
+        const { id, ...dataToSave } = finalData;
+        batch.set(doc(db, "orders", id!), dataToSave);
+        
+        await autoCreateOrUpdateCustomer(finalData as Order, batch);
         
         await batch.commit();
 
         if (shouldSendWhatsApp) {
             try {
                 await sendWhatsAppMessage(finalData as Order);
-                await updateDoc(doc(db, 'orders', finalData.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+                await updateDoc(doc(db, 'orders', finalData.id!), { whatsAppStatus: 'Sent' as WhatsAppStatus });
                 toast({ title: 'WhatsApp Sent', description: `Status update sent to ${finalData.customerName}.` });
             } catch (error) {
                 console.error("WhatsApp Error:", error);
-                await updateDoc(doc(db, 'orders', finalData.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+                await updateDoc(doc(db, 'orders', finalData.id!), { whatsAppStatus: 'Failed' as WhatsAppStatus });
                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
             }
         }
@@ -516,18 +514,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleAddNew = async () => {
-        const ordersCollection = collection(db, "orders");
-        const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
-        const querySnapshot = await getDocs(q);
-
-        let newOrderIdNumber = 202001;
-        if (!querySnapshot.empty) {
-            const lastOrderId = querySnapshot.docs[0].data().orderId;
-            const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
-            if (!isNaN(lastNumber)) {
-                newOrderIdNumber = lastNumber + 1;
+        let maxId = 0;
+        orders.forEach(order => {
+            if (order.orderId.startsWith('#')) {
+                const idNumber = parseInt(order.orderId.substring(1), 10);
+                if (!isNaN(idNumber) && idNumber > maxId) {
+                    maxId = idNumber;
+                }
             }
-        }
+        });
+        const newOrderIdNumber = maxId > 0 ? maxId + 1 : 202001;
         const newOrderId = `#${newOrderIdNumber}`;
 
         const newOrderData: Partial<Order> = {
@@ -571,7 +567,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
                     await updateInventoryForStatusChange(order, updatedOrderForStatus, batch);
-                    await updateCashFlowForStatusChange(order, updatedOrderForStatus, batch);
+                    await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }

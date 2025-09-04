@@ -55,7 +55,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - deliveryCost - distributedAdCost - codCharge;
+        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
     } else { // For Processing, Cancelled, Unapproved, Sent to Courier
         profit = 0;
     }
@@ -514,7 +514,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleAddNew = async () => {
-        let maxId = 202000;
+        let maxId = 0;
         orders.forEach(order => {
             if (order.orderId.startsWith('#')) {
                 const idNumber = parseInt(order.orderId.substring(1), 10);
@@ -523,7 +523,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
             }
         });
-        const newOrderId = `#${maxId + 1}`;
+        const newOrderId = `#${maxId === 0 ? 202001 : maxId + 1}`;
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 

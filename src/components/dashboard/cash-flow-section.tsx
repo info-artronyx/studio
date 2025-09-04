@@ -257,5 +257,4 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         </div>
       </CardContent>
     </Card>
-  );
-}
+    </>

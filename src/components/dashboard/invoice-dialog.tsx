@@ -73,7 +73,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const handleDownload = async () => {
         const pdf = await generatePdf();
         if (pdf && order) {
-            pdf.save(`Invoice_ARTRONYX_${order.orderId}.pdf`);
+            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
         }
     };
     
@@ -81,13 +81,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         const pdf = await generatePdf();
         if (pdf && order) {
             const pdfBlob = pdf.output('blob');
-            const file = new File([pdfBlob], `invoice-${order.orderId}.pdf`, { type: 'application/pdf' });
+            const file = new File([pdfBlob], `invoice-${order.invoiceId}.pdf`, { type: 'application/pdf' });
             
             if (navigator.share) {
                 try {
                     await navigator.share({
-                        title: `Invoice ${order.orderId}`,
-                        text: `Here is the invoice for order ${order.orderId}`,
+                        title: `Invoice ${order.invoiceId}`,
+                        text: `Here is the invoice for order ${order.invoiceId}`,
                         files: [file],
                     });
                 } catch (error) {
@@ -179,7 +179,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </div>
             <hr className="border-dashed border-black my-2"/>
             <div className="text-left text-[10px]">
-                <p>Invoice #: {order.orderId}</p>
+                <p>Invoice #: {order.invoiceId}</p>
                 <p>Date: {new Date(order.date).toLocaleString('en-GB')}</p>
                 <p>Customer: {order.customerName}</p>
                 <p>Contact: {order.customerContact}</p>
@@ -224,8 +224,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl font-body p-0 border-0 w-screen sm:w-auto h-screen sm:h-auto flex flex-col items-center justify-start sm:justify-center bg-gray-200 overflow-y-auto">
                 <DialogHeader className="sr-only">
-                  <DialogTitle>Invoice for Order {order.orderId}</DialogTitle>
-                  <DialogDescription>View, print, or download the invoice for order {order.orderId}.</DialogDescription>
+                  <DialogTitle>Invoice for Order {order.invoiceId}</DialogTitle>
+                  <DialogDescription>View, print, or download the invoice for order {order.invoiceId}.</DialogDescription>
                 </DialogHeader>
                 
                 <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-8 shadow-2xl my-4 sm:my-8 w-[210mm] min-h-[297mm] origin-top sm:origin-center scale-[0.4] xs:scale-50 sm:scale-75 md:scale-90 lg:scale-100 flex flex-col", { 'hidden': printFormat === 'pos' })}>
@@ -236,7 +236,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <div className="text-right">
                            <h1 className="text-2xl font-bold text-gray-900">Invoice</h1>
                            <div className="mt-1 text-gray-500 text-xs">
-                                <div><span className="font-semibold text-gray-700">Invoice #:</span> {order.orderId}</div>
+                                <div><span className="font-semibold text-gray-700">Invoice #:</span> {order.invoiceId}</div>
                                 <div><span className="font-semibold text-gray-700">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
                            </div>
                         </div>
@@ -356,7 +356,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         <hr className="border-dashed border-black my-2"/>
                         <div className="text-left text-[10px]">
-                            <p>Invoice #: {order.orderId}</p>
+                            <p>Invoice #: {order.invoiceId}</p>
                             <p>Date: {new Date(order.date).toLocaleString('en-GB')}</p>
                             <p>Customer: {order.customerName}</p>
                             <p>Contact: {order.customerContact}</p>

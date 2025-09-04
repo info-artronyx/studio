@@ -59,18 +59,16 @@ export async function POST(req: NextRequest) {
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 
     const ordersCollection = collection(db, "orders");
-    const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
+    const q = query(ordersCollection, orderBy("invoiceId", "desc"), limit(1));
     const querySnapshot = await getDocs(q);
 
-    let newOrderIdNumber = 202001;
+    let newInvoiceId = 2021;
     if (!querySnapshot.empty) {
-        const lastOrderId = querySnapshot.docs[0].data().orderId;
-        const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
-        if (!isNaN(lastNumber)) {
-            newOrderIdNumber = lastNumber + 1;
+        const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
+        if (lastInvoiceId) {
+            newInvoiceId = lastInvoiceId + 1;
         }
     }
-    const newOrderId = `#${newOrderIdNumber}`;
 
 
     let totalPurchasePrice = 0;
@@ -122,7 +120,7 @@ export async function POST(req: NextRequest) {
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
-        orderId: newOrderId,
+        invoiceId: newInvoiceId,
         customerName: customerName,
         customerContact: customerContact,
         customerAddress: customerAddressString,

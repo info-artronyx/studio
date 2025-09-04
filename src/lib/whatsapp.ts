@@ -53,7 +53,7 @@ export async function sendWhatsAppMessage(order: Order) {
 
   
   if (!order.customerContact) {
-      throw new Error(`Customer contact for order ${order.orderId} is missing.`);
+      throw new Error(`Customer contact for order ${order.invoiceId} is missing.`);
   }
   
   const to = formatPhoneNumber(order.customerContact);
@@ -63,7 +63,7 @@ export async function sendWhatsAppMessage(order: Order) {
   if (order.deliveryStatus === 'Walk-in Customer') {
      templateText = `Hello ${order.customerName},\n\nThank you for purchasing from ARTRONYX. We appreciate your business!`;
   } else {
-     templateText = `Hello ${order.customerName},\nYour order #${order.orderId} containing ${order.items.map(i => i.name).join(', ')} is now ${order.deliveryStatus}.\n\n${order.trackingId ? `Tracking ID: ${order.trackingId}\n` : ''}${order.trackingUrl ? `Track your order here: ${order.trackingUrl}\n` : ''}\nThank you for shopping with ARTRONYX.\nPlease keep an unboxing video for any future support.`;
+     templateText = `Hello ${order.customerName},\nYour order #${order.invoiceId} containing ${order.items.map(i => i.name).join(', ')} is now ${order.deliveryStatus}.\n\n${order.trackingId ? `Tracking ID: ${order.trackingId}\n` : ''}${order.trackingUrl ? `Track your order here: ${order.trackingUrl}\n` : ''}\nThank you for shopping with ARTRONYX.\nPlease keep an unboxing video for any future support.`;
   }
 
 
@@ -83,7 +83,7 @@ export async function sendWhatsAppMessage(order: Order) {
           body: templateText,
         });
         
-        console.log(`WhatsApp message sent to ${to} for order ${order.orderId} via Twilio.`);
+        console.log(`WhatsApp message sent to ${to} for order ${order.invoiceId} via Twilio.`);
       } catch (error: any) {
         console.error('Failed to send WhatsApp message via Twilio:', error);
         // Re-throw the original error to get more details in the logs
@@ -115,7 +115,7 @@ export async function sendWhatsAppMessage(order: Order) {
           throw new Error(responseData.error?.message || `WhatsApp API request failed with status ${response.status}.`);
       }
 
-      console.log(`WhatsApp message sent to ${to} for order ${order.orderId} via ${vendor}.`);
+      console.log(`WhatsApp message sent to ${to} for order ${order.invoiceId} via ${vendor}.`);
   }
 
   return { success: true, message: `Message sent to ${to} via ${vendor}.` };

@@ -175,18 +175,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
-                order.orderId.toLowerCase().includes(lowercasedQuery) ||
+                order.invoiceId.toString().toLowerCase().includes(lowercasedQuery) ||
                 order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
                 (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
                 (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
         }
         
-        return filtered.sort((a, b) => {
-            const idA = parseInt(a.orderId.replace('#', ''), 10);
-            const idB = parseInt(b.orderId.replace('#', ''), 10);
-            return idB - idA;
-        });
+        return filtered.sort((a, b) => b.invoiceId - a.invoiceId);
     }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
 
 
@@ -276,7 +272,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     date: new Date().toISOString().split('T')[0],
                     amount: revenue,
                     type: 'reserve',
-                    memo: `Revenue from Order ID: ${order.orderId}`,
+                    memo: `Revenue from Invoice ID: ${order.invoiceId}`,
                     orderId: order.id,
                 };
                 const cashRef = doc(collection(db, 'cashTransactions'));
@@ -518,20 +514,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleAddNew = async () => {
         let maxId = 0;
         orders.forEach(order => {
-            if (order.orderId.startsWith('#')) {
-                const idNumber = parseInt(order.orderId.substring(1), 10);
-                if (!isNaN(idNumber) && idNumber > maxId) {
-                    maxId = idNumber;
-                }
+            if (order.invoiceId > maxId) {
+                maxId = order.invoiceId;
             }
         });
-        const newOrderIdNumber = maxId > 0 ? maxId + 1 : 202001;
-        const newOrderId = `#${newOrderIdNumber}`;
+        const newInvoiceId = maxId > 0 ? maxId + 1 : 2021;
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
             items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], 
-            orderId: newOrderId,
+            invoiceId: newInvoiceId,
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
@@ -624,7 +616,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div>
                            <h1 style="font-size: 36px; font-weight: 700; color: #111827;">INVOICE</h1>
                            <div style="margin-top: 8px; color: #6b7280; font-size: 14px;">
-                                <div><span style="font-weight: 600; color: #374151;">Invoice #:</span> ${order.orderId}</div>
+                                <div><span style="font-weight: 600; color: #374151;">Invoice #:</span> ${order.invoiceId}</div>
                                 <div><span style="font-weight: 600; color: #374151;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
                            </div>
                         </div>
@@ -712,10 +704,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
         const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus, otherExpenses: 0 };
+        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus };
         const derived = calculateDerivedFields(orderData);
         const newOrder: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], orderId: wooCommerceId, supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
+            date: new Date().toISOString().split('T')[0], invoiceId: parseInt(wooCommerceId), supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
         };
         
         await addDoc(collection(db, "orders"), newOrder);
@@ -761,14 +753,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
                         deliveryCost,
                         deliveryStatus: 'Unapproved' as DeliveryStatus,
-                        otherExpenses: 0,
                     };
 
                     const derived = calculateDerivedFields(baseData);
                     
                     const newOrder: Omit<Order, 'id'> = {
                         date: orderDate.toISOString().split('T')[0],
-                        orderId: row['Order ID']?.toString() || '',
+                        invoiceId: row['Order ID']?.toString() || 0,
                         customerContact: row['Recipient Phone']?.toString() || '',
                         customerName: row['Recipient Name'] || '',
                         customerAddress: row['Recipient Address'] || '',
@@ -825,9 +816,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleExportPdf = () => {
         const ordersToExport = getFilteredOrdersForExport();
         const doc = new jsPDF();
-        const pdfHeaders = ['Order ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
+        const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
         const body = ordersToExport.map(order => [
-            order.orderId,
+            order.invoiceId,
             order.items.map(item => item.name).join(', '),
             `৳${order.purchasePrice.toLocaleString()}`,
             `৳${order.sellPrice.toLocaleString()}`,
@@ -847,18 +838,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
             
-            const ordersCollection = collection(db, "orders");
-            let maxId = 0;
-            orders.forEach(order => {
-                if (order.orderId.startsWith('#')) {
-                    const idNumber = parseInt(order.orderId.substring(1), 10);
-                    if (!isNaN(idNumber) && idNumber > maxId) {
-                        maxId = idNumber;
-                    }
+            const q = query(collection(db, 'orders'), orderBy("invoiceId", "desc"), limit(1));
+            const querySnapshot = await getDocs(q);
+
+            let newInvoiceId = 2021;
+            if (!querySnapshot.empty) {
+                const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
+                if (lastInvoiceId) {
+                    newInvoiceId = lastInvoiceId + 1;
                 }
-            });
-            const newOrderIdNumber = maxId > 0 ? maxId + 1 : 202001;
-            const newOrderId = `#${newOrderIdNumber}`;
+            }
 
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],
@@ -870,7 +859,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     purchasePrice: product.purchasePrice,
                     discount: 0
                 }],
-                orderId: newOrderId,
+                invoiceId: newInvoiceId,
                 deliveryStatus: 'Processing',
                 orderSource: 'Direct',
             };
@@ -908,7 +897,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'orderId', label: 'Order ID', icon: Hash },
+        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
@@ -1203,7 +1192,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Order Details: #{viewOrderData.orderId}</DialogTitle>
+                        <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
                         <p>{viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
@@ -1236,7 +1225,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <DialogHeader>
                         <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
-                            Order ID: {currentRowData?.orderId}
+                            Invoice ID: {currentRowData?.invoiceId}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">

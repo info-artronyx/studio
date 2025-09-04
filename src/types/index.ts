@@ -17,7 +17,7 @@ export type Order = {
   id: string;
   date: string;
   items: OrderItem[];
-  orderId: string;
+  invoiceId: number;
   purchasePrice: number;
   sellPrice: number;
   deliveryCost: number;

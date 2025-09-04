@@ -12,7 +12,7 @@ import { getPathaoAccessToken } from '@/lib/pathao';
 // Replace these with actual API calls to Pathao and Steadfast
 
 async function sendToPathao(order: Order, config: any) {
-  console.log(`Sending order ${order.orderId} to Pathao...`);
+  console.log(`Sending order ${order.invoiceId} to Pathao...`);
 
   if (!order.recipientCity || !order.recipientZone) {
       throw new Error('City and Zone are required for Pathao delivery.');
@@ -24,7 +24,7 @@ async function sendToPathao(order: Order, config: any) {
   // payload according to the Pathao API documentation.
   const payload = {
       store_id: config.shopId,
-      merchant_order_id: order.orderId,
+      merchant_order_id: order.invoiceId.toString(),
       recipient_name: order.customerName,
       recipient_phone: order.customerContact,
       recipient_address: order.customerAddress,
@@ -69,9 +69,9 @@ async function sendToPathao(order: Order, config: any) {
 }
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
-    console.log(`Sending order ${order.orderId} to Steadfast...`);
+    console.log(`Sending order ${order.invoiceId} to Steadfast...`);
     const steadfastOrder = {
-        invoice: order.orderId,
+        invoice: order.invoiceId.toString(),
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
       const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
       
       if (order.deliveryStatus !== 'Processing' && order.deliveryStatus !== 'Unapproved') {
-          results.push({ orderId: order.orderId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
+          results.push({ orderId: order.invoiceId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
           continue;
       }
 
@@ -188,12 +188,12 @@ export async function POST(req: NextRequest) {
         };
         
         batch.update(orderRef, updatedOrderData);
-        results.push({orderId: order.orderId, success: true, trackingId: courierResponse.trackingId});
+        results.push({orderId: order.invoiceId, success: true, trackingId: courierResponse.trackingId});
         ordersForWhatsApp.push({ ...order, ...updatedOrderData });
 
       } catch (error: any) {
-        console.error(`Failed to send order ${order.orderId} to ${courier}:`, error);
-        results.push({orderId: order.orderId, success: false, error: error.message});
+        console.error(`Failed to send order ${order.invoiceId} to ${courier}:`, error);
+        results.push({orderId: order.invoiceId, success: false, error: error.message});
       }
     }
 
@@ -205,7 +205,7 @@ export async function POST(req: NextRequest) {
             await sendWhatsAppMessage(order);
             await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
         } catch (e) {
-            console.error(`WhatsApp failed for order ${order.orderId}`, e);
+            console.error(`WhatsApp failed for order ${order.invoiceId}`, e);
             await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
         }
     }

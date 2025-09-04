@@ -51,12 +51,12 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
-    let profit;
+    let profit = 0;
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
         profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
-    } else { // For Processing, Cancelled, Unapproved, Sent to Courier
+    } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
     
@@ -182,7 +182,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         
-        return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        return filtered.sort((a, b) => {
+            const idA = parseInt(a.orderId.replace('#', ''), 10);
+            const idB = parseInt(b.orderId.replace('#', ''), 10);
+            return idB - idA;
+        });
     }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
 
 
@@ -336,7 +340,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         let finalData = { ...currentRowData };
         
-        // Handle Walk-in Customer case where customer info might be blank
         if (finalData.deliveryStatus === 'Walk-in Customer' && !finalData.customerName?.trim() && !finalData.customerContact?.trim() && !finalData.customerAddress?.trim()) {
             finalData.customerName = 'Walk-in Customer';
         }
@@ -347,7 +350,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         let originalOrder = null;
         let shouldSendWhatsApp = false;
 
-        if (currentRowData.id && currentRowData.id !== 'new_order') { // It's an existing order
+        if (currentRowData.id && currentRowData.id !== 'new_order') { 
             originalOrder = orders.find(o => o.id === currentRowData.id);
             if (!originalOrder) {
                 toast({ variant: 'destructive', title: "Error", description: "Original order not found." });
@@ -357,14 +360,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 shouldSendWhatsApp = true;
                 finalData.whatsAppStatus = 'Pending';
             }
-            await updateInventoryForStatusChange(originalOrder, finalData, batch);
-        } else { // It's a new order
+            await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
+        } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
-            originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order; // create a "blank" original order
+            originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
         
-        // Always check cash flow based on the final status
         await updateCashFlowForStatusChange(finalData as Order, batch);
 
         const { id, ...dataToSave } = finalData;
@@ -541,16 +543,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleDelete = async (id: string) => {
-        await deleteDoc(doc(db, "orders", id));
+        const batch = writeBatch(db);
+        
+        const orderRef = doc(db, "orders", id);
+        batch.delete(orderRef);
+        
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", id));
+        const cashTransactions = await getDocs(cashQuery);
+        cashTransactions.forEach(doc => batch.delete(doc.ref));
+        
+        await batch.commit();
+
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
     const handleBulkDelete = async () => {
         const batch = writeBatch(db);
+        
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "in", selectedRows));
+        const cashTransactions = await getDocs(cashQuery);
+        cashTransactions.forEach(doc => batch.delete(doc.ref));
+        
         selectedRows.forEach(id => {
             batch.delete(doc(db, "orders", id));
         });
+        
         await batch.commit();
+        
         setSelectedRows([]);
         toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
@@ -566,7 +585,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  let valueToApply: any = bulkEditValue;
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
-                    await updateInventoryForStatusChange(order, updatedOrderForStatus, batch);
+                    await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
                     await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
@@ -828,6 +847,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
             
+            const ordersCollection = collection(db, "orders");
             let maxId = 0;
             orders.forEach(order => {
                 if (order.orderId.startsWith('#')) {

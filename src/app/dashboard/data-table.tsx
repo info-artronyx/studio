@@ -827,19 +827,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
             
-            const ordersCollection = collection(db, "orders");
-            const q = query(ordersCollection, orderBy("orderId", "desc"), limit(1));
-            const querySnapshot = await getDocs(q);
-
-            let newOrderIdNumber = 202001;
-            if (!querySnapshot.empty) {
-                 const lastOrderId = querySnapshot.docs[0].data().orderId;
-                const lastNumber = parseInt(lastOrderId.replace('#', ''), 10);
-                if (!isNaN(lastNumber)) {
-                    newOrderIdNumber = lastNumber + 1;
+            let maxId = 0;
+            orders.forEach(order => {
+                if (order.orderId.startsWith('#')) {
+                    const idNumber = parseInt(order.orderId.substring(1), 10);
+                    if (!isNaN(idNumber) && idNumber > maxId) {
+                        maxId = idNumber;
+                    }
                 }
-            }
-            const newOrderId = `#${newOrderIdNumber}`;
+            });
+            const newOrderId = `#${maxId === 0 ? 202001 : maxId + 1}`;
 
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],

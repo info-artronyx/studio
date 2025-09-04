@@ -523,7 +523,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
             }
         });
-        const newOrderId = `#${maxId === 0 ? 202001 : maxId + 1}`;
+        const newOrderIdNumber = maxId > 0 ? maxId + 1 : 202001;
+        const newOrderId = `#${newOrderIdNumber}`;
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
@@ -836,7 +837,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     }
                 }
             });
-            const newOrderId = `#${maxId === 0 ? 202001 : maxId + 1}`;
+            const newOrderIdNumber = maxId > 0 ? maxId + 1 : 202001;
+            const newOrderId = `#${newOrderIdNumber}`;
 
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],

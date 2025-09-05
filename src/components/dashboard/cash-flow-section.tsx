@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 
@@ -67,28 +67,8 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   };
   
   const handleDelete = async (id: string) => {
-    const transactionToDelete = transactions.find(t => t.id === id);
-    if (!transactionToDelete) return;
-
-    const performDelete = async () => {
-        await deleteDoc(doc(db, "cashTransactions", id));
-    };
-
-    toast({
-        variant: 'destructive',
-        title: 'Transaction Removed',
-        description: `Transaction of BDT ${transactionToDelete.amount} has been removed.`,
-        duration: 7000,
-        onUndo: async () => {
-            await addDoc(collection(db, 'cashTransactions'), { id, ...transactionToDelete});
-            toast({title: 'Undo Successful', description: 'The transaction has been restored.'});
-        },
-        onDismiss: (wasUndo) => {
-            if (!wasUndo) {
-                performDelete();
-            }
-        }
-    });
+    await deleteDoc(doc(db, "cashTransactions", id));
+    toast({ variant: 'destructive', title: "Deleted", description: "Transaction has been removed." });
   };
 
   const handleEdit = (transaction: CashTransaction) => {
@@ -153,6 +133,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
@@ -258,3 +239,5 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
       </CardContent>
     </Card>
     </>
+  );
+}

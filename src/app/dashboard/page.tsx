@@ -17,6 +17,7 @@ import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as Rechart
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import InventorySection from '@/components/dashboard/inventory-section';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
+import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 
 // This would come from your authentication context in a real app
 const MOCK_USER_ROLE: UserRole = 'Admin'; 
@@ -116,37 +117,9 @@ export default function DashboardPage() {
         {MOCK_USER_ROLE === 'Admin' && (
            <>
               <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} />
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><BarChart className="h-5 w-5" /> Profit vs Expenses</CardTitle>
-                            <CardDescription>This month's daily profit and expenses.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <ChartContainer config={{}} className="w-full h-[250px]">
-                                <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
-                                    <defs>
-                                        <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
-                                        </linearGradient>
-                                        <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
-                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/>
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                    <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false}/>
-                                    <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
-                                    <Legend />
-                                    <Area type="monotone" dataKey="profit" strokeWidth={2} stroke="hsl(var(--chart-2))" fill="url(#colorProfit)" name="Profit" />
-                                    <Area type="monotone" dataKey="expenses" strokeWidth={2} stroke="hsl(var(--chart-1))" fill="url(#colorExpenses)" name="Expenses" />
-                                </AreaChart>
-                            </ChartContainer>
-                        </CardContent>
-                    </Card>
-                     <Card>
+               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <DashboardCashFlow transactions={cashTransactions} />
+                     <Card className="md:col-span-2">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><LineChart className="h-5 w-5" /> Profit Trend</CardTitle>
                             <CardDescription>This month's daily profit trend.</CardDescription>

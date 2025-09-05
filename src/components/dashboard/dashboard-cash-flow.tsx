@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Banknote, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import type { CashTransaction } from '@/types';
 import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ScrollArea } from '../ui/scroll-area';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
@@ -64,35 +63,33 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
         <div className="space-y-2">
             <h4 className="text-sm font-medium text-muted-foreground">Recent Transactions</h4>
             {recentTransactions.length > 0 ? (
-                <ScrollArea className="h-64 w-full">
-                   <div className="overflow-x-auto">
-                       <Table className="min-w-full">
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="whitespace-nowrap">Date</TableHead>
-                                    <TableHead className="whitespace-nowrap">Memo</TableHead>
-                                    <TableHead className="text-right whitespace-nowrap">Amount</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {recentTransactions.map(t => {
-                                    const { color } = getTransactionInfo(t.type);
-                                    const isIncome = t.type === 'reserve';
+                 <div className="relative max-h-64 overflow-auto">
+                   <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="whitespace-nowrap">Date</TableHead>
+                                <TableHead className="whitespace-nowrap">Memo</TableHead>
+                                <TableHead className="text-right whitespace-nowrap">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {recentTransactions.map(t => {
+                                const { color } = getTransactionInfo(t.type);
+                                const isIncome = t.type === 'reserve';
 
-                                    return (
-                                        <TableRow key={t.id}>
-                                            <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(t.date).toLocaleDateString('en-GB')}</TableCell>
-                                            <TableCell className="text-sm font-medium truncate whitespace-nowrap">{t.memo}</TableCell>
-                                            <TableCell className={cn("text-right font-semibold whitespace-nowrap", color)}>
-                                                {isIncome ? '+' : '-'}৳{t.amount.toLocaleString()}
-                                            </TableCell>
-                                        </TableRow>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
-                   </div>
-                </ScrollArea>
+                                return (
+                                    <TableRow key={t.id}>
+                                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(t.date).toLocaleDateString('en-GB')}</TableCell>
+                                        <TableCell className="text-sm font-medium truncate whitespace-nowrap">{t.memo}</TableCell>
+                                        <TableCell className={cn("text-right font-semibold whitespace-nowrap", color)}>
+                                            {isIncome ? '+' : '-'}৳{t.amount.toLocaleString()}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
             ) : (
                 <p className="text-sm text-center text-muted-foreground py-4">No transactions yet.</p>
             )}

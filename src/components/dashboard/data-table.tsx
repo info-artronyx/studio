@@ -516,7 +516,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleAddNew = async () => {
         let maxId = 0;
         orders.forEach(order => {
-            if (order.orderId.startsWith('#')) {
+            if (order.orderId && order.orderId.startsWith('#')) {
                 const idNumber = parseInt(order.orderId.substring(1), 10);
                 if (!isNaN(idNumber) && idNumber > maxId) {
                     maxId = idNumber;

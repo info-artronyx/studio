@@ -175,14 +175,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
-                order.invoiceId.toString().toLowerCase().includes(lowercasedQuery) ||
+                String(order.invoiceId).toLowerCase().includes(lowercasedQuery) ||
                 order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
                 (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
                 (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
         }
         
-        return filtered.sort((a, b) => b.invoiceId - a.invoiceId);
+        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
 
 
@@ -514,8 +514,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleAddNew = async () => {
         let maxId = 0;
         orders.forEach(order => {
-            if (order.invoiceId > maxId) {
-                maxId = order.invoiceId;
+            const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
+            if (!isNaN(idAsNumber) && idAsNumber > maxId) {
+                maxId = idAsNumber;
             }
         });
         const newInvoiceId = maxId > 0 ? maxId + 1 : 2021;
@@ -838,16 +839,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const product = inventory.find(item => item.barcode === barcode);
         if (product) {
             
-            const q = query(collection(db, 'orders'), orderBy("invoiceId", "desc"), limit(1));
+            const ordersCollection = collection(db, "orders");
+            const q = query(ordersCollection, orderBy("invoiceId", "desc"), limit(1));
             const querySnapshot = await getDocs(q);
 
             let newInvoiceId = 2021;
             if (!querySnapshot.empty) {
-                const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
-                if (lastInvoiceId) {
+                 const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
+                if (typeof lastInvoiceId === 'number') {
                     newInvoiceId = lastInvoiceId + 1;
                 }
             }
+            
 
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],

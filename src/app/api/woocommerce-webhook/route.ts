@@ -56,18 +56,6 @@ export async function POST(req: NextRequest) {
     
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
 
-    const ordersCollection = collection(db, "orders");
-    const q = query(ordersCollection, orderBy("invoiceId", "desc"), limit(1));
-    const querySnapshot = await getDocs(q);
-
-    let newInvoiceId = 2021;
-    if (!querySnapshot.empty) {
-        const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
-        if (lastInvoiceId) {
-            newInvoiceId = lastInvoiceId + 1;
-        }
-    }
-
 
     let totalPurchasePrice = 0;
     const inventoryCollection = collection(db, 'inventory');
@@ -107,18 +95,13 @@ export async function POST(req: NextRequest) {
     const customerName = `${billing.first_name || ''} ${billing.last_name || ''}`.trim();
     const customerContact = billing.phone || '';
 
-    const customerNote = wooCommerceOrder.customer_note || '';
-    const wooCommerceOrderId = wooCommerceOrder.id.toString();
-    const combinedNotes = `[WC Order #${wooCommerceOrderId}] ${customerNote}`.trim();
-
-
     const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
     const deliveryCost = parseFloat(wooCommerceOrder.shipping_total) || 0;
     const codCharge = 0; // COD handled later based on payment method logic
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
-        invoiceId: newInvoiceId,
+        invoiceId: wooCommerceOrder.id,
         customerName: customerName,
         customerContact: customerContact,
         customerAddress: customerAddressString,
@@ -132,7 +115,7 @@ export async function POST(req: NextRequest) {
         profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, // Recalculated later
         profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, // Recalculated later
         supplierName: '', // Supplier is not known from WooCommerce, user can set it manually.
-        notes: combinedNotes,
+        notes: wooCommerceOrder.customer_note || '',
         applyCodCharge: true,
     };
 

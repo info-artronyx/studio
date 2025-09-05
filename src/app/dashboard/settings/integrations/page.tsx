@@ -90,13 +90,17 @@ export default function IntegrationsPage() {
                         };
                     }
                 }
+                
+                // Use environment variable for base URL
+                const origin = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
 
-                if (typeof window !== 'undefined') {
-                    const origin = window.location.origin;
+                if (origin) {
                     newIntegrationsState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
                     newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
                     newIntegrationsState.pathao.webhookUrl = `${origin}/api/webhooks/pathao/tracking`;
                     newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
+                } else {
+                     console.warn("Could not determine origin for webhook URLs. Please set NEXT_PUBLIC_SITE_URL environment variable.");
                 }
 
                 setIntegrations(newIntegrationsState);
@@ -173,7 +177,7 @@ export default function IntegrationsPage() {
 
     const copyToClipboard = (text: string, service: string) => {
         if(!text) {
-            toast({ variant: 'destructive', title: 'Nothing to Copy', description: 'The field is empty.' });
+            toast({ variant: 'destructive', title: 'Nothing to Copy', description: 'The field is empty. Ensure NEXT_PUBLIC_SITE_URL is set in your environment.' });
             return;
         }
         navigator.clipboard.writeText(text);

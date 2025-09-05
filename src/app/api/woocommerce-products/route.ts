@@ -7,26 +7,23 @@ import { collection, query, where, getDocs, addDoc, updateDoc, doc, limit, order
 import { getIntegration } from '@/lib/integrations';
 
 
-async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any}> {
+async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any, error?: string}> {
     const signature = req.headers.get('x-wc-webhook-signature');
     const bodyText = await req.text();
-    
-    let body;
-    try {
-        body = JSON.parse(bodyText);
-    } catch (e) {
-        console.error("Failed to parse webhook body:", e);
-        return { isValid: false, body: {} };
-    }
 
     if (!secret) {
         console.warn('Webhook received without a secret. Skipping verification. Ensure a secret is set in both WooCommerce and here for security.');
-        return { isValid: true, body };
+        try {
+            return { isValid: true, body: JSON.parse(bodyText) };
+        } catch (e: any) {
+            console.error("Failed to parse webhook body:", e.message);
+            return { isValid: false, body: {}, error: "Invalid JSON body." };
+        }
     }
     
     if (!signature) {
         console.error('Webhook received without a signature.');
-        return { isValid: false, body };
+        return { isValid: false, body: {}, error: "Missing signature." };
     }
 
     try {
@@ -34,12 +31,13 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
         const isValid = hash === signature;
         if (!isValid) {
             console.warn('Invalid webhook signature received.');
+            return { isValid: false, body: {}, error: "Invalid signature." };
         }
-        return { isValid, body };
-
-    } catch (error) {
-        console.error('Error during signature verification:', error);
-        return { isValid: false, body };
+        // Parse body only after successful validation
+        return { isValid: true, body: JSON.parse(bodyText) };
+    } catch (error: any) {
+        console.error('Error during signature verification:', error.message);
+        return { isValid: false, body: {}, error: error.message };
     }
 }
 
@@ -49,10 +47,10 @@ export async function POST(req: NextRequest) {
     const wooCommerceConfig = await getIntegration('woocommerce');
     const secret = wooCommerceConfig?.webhookSecret;
 
-    const { isValid, body: productData } = await verifySignature(req, secret);
+    const { isValid, body: productData, error: verificationError } = await verifySignature(req, secret);
     
     if (!isValid) {
-      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid signature', details: verificationError }, { status: 401 });
     }
     
     console.log(`Received WooCommerce Product Webhook (${topic}):`, JSON.stringify(productData, null, 2));

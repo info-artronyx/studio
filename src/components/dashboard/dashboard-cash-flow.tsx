@@ -64,13 +64,13 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
         <div className="space-y-2">
             <h4 className="text-sm font-medium text-muted-foreground">Recent Transactions</h4>
             {recentTransactions.length > 0 ? (
-                <ScrollArea className="h-64">
-                   <Table>
+                <ScrollArea className="h-64 w-full">
+                   <Table className="min-w-full">
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Memo</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead className="whitespace-nowrap">Date</TableHead>
+                                <TableHead className="whitespace-nowrap">Memo</TableHead>
+                                <TableHead className="text-right whitespace-nowrap">Amount</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -80,9 +80,9 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
 
                                 return (
                                     <TableRow key={t.id}>
-                                        <TableCell className="text-xs text-muted-foreground">{new Date(t.date).toLocaleDateString('en-GB')}</TableCell>
-                                        <TableCell className="text-sm font-medium truncate">{t.memo}</TableCell>
-                                        <TableCell className={cn("text-right font-semibold", color)}>
+                                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{new Date(t.date).toLocaleDateString('en-GB')}</TableCell>
+                                        <TableCell className="text-sm font-medium truncate whitespace-nowrap">{t.memo}</TableCell>
+                                        <TableCell className={cn("text-right font-semibold whitespace-nowrap", color)}>
                                             {isIncome ? '+' : '-'}৳{t.amount.toLocaleString()}
                                         </TableCell>
                                     </TableRow>

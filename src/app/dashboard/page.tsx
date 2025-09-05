@@ -121,16 +121,23 @@ export default function DashboardPage() {
                     <DashboardCashFlow transactions={cashTransactions} />
                      <Card className="md:col-span-2">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><LineChart className="h-5 w-5" /> Profit Trend</CardTitle>
-                            <CardDescription>This month's daily profit trend.</CardDescription>
+                            <CardTitle className="flex items-center gap-2"><LineChart className="h-5 w-5" /> Profit vs Expense</CardTitle>
+                            <CardDescription>This month's daily profit and expense comparison.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                             <ChartContainer config={{}} className="w-full h-[250px]">
+                             <ChartContainer config={{
+                                profit: { label: "Profit", color: "hsl(var(--chart-2))" },
+                                expenses: { label: "Expense", color: "hsl(var(--chart-1))" },
+                             }} className="w-full h-[250px]">
                                 <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
                                     <defs>
-                                        <linearGradient id="colorProfitTrend" x1="0" y1="0" x2="0" y2="1">
+                                        <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
                                             <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1}/>
+                                        </linearGradient>
+                                         <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1}/>
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)"/>
@@ -138,7 +145,8 @@ export default function DashboardPage() {
                                     <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
                                     <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--chart-2))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
                                     <Legend />
-                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-2))" fill="url(#colorProfitTrend)" name="Profit" />
+                                    <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-2))" fill="url(#colorProfit)" name="Profit" />
+                                    <Area type="monotone" dataKey="expenses" strokeWidth={3} stroke="hsl(var(--chart-1))" fill="url(#colorExpense)" name="Expense" />
                                 </AreaChart>
                             </ChartContainer>
                         </CardContent>

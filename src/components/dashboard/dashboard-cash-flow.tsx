@@ -6,7 +6,8 @@ import { Banknote, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import type { CashTransaction } from '@/types';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { ScrollArea, ScrollBar } from '../ui/scroll-area';
+import { ScrollArea } from '../ui/scroll-area';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 type DashboardCashFlowProps = {
   transactions: CashTransaction[];
@@ -63,44 +64,32 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
         <div className="space-y-2">
             <h4 className="text-sm font-medium text-muted-foreground">Recent Transactions</h4>
             {recentTransactions.length > 0 ? (
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <div className="flex w-max space-x-4 pb-4">
-                    {recentTransactions.map(t => {
-                        const { icon: Icon, color, bgColor } = getTransactionInfo(t.type);
-                        const isIncome = t.type === 'reserve';
+                <ScrollArea className="h-64">
+                   <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Memo</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {recentTransactions.map(t => {
+                                const { color } = getTransactionInfo(t.type);
+                                const isIncome = t.type === 'reserve';
 
-                        return (
-                            <div key={t.id} className="flex-shrink-0 w-64">
-                                <div className="flex flex-col h-full rounded-lg border bg-card/50 p-3 text-left">
-                                     <div className="flex items-center gap-3">
-                                        <div className={cn("flex h-8 w-8 items-center justify-center rounded-full", bgColor)}>
-                                            <Icon className={cn("h-4 w-4", color)} />
-                                        </div>
-                                        <div className="flex-1">
-                                            <TooltipProvider>
-                                              <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                  <p className="text-sm font-medium truncate">{t.memo}</p>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                  <p>{t.memo}</p>
-                                                </TooltipContent>
-                                              </Tooltip>
-                                            </TooltipProvider>
-                                            <p className="text-xs text-muted-foreground">{new Date(t.date).toLocaleDateString('en-GB')}</p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-auto pt-2 text-right">
-                                       <p className={cn("text-lg font-semibold", color)}>
-                                          {isIncome ? '+' : '-'}৳{t.amount.toLocaleString()}
-                                      </p>
-                                    </div>
-                                </div>
-                            </div>
-                        )
-                    })}
-                  </div>
-                  <ScrollBar orientation="horizontal" />
+                                return (
+                                    <TableRow key={t.id}>
+                                        <TableCell className="text-xs text-muted-foreground">{new Date(t.date).toLocaleDateString('en-GB')}</TableCell>
+                                        <TableCell className="text-sm font-medium truncate">{t.memo}</TableCell>
+                                        <TableCell className={cn("text-right font-semibold", color)}>
+                                            {isIncome ? '+' : '-'}৳{t.amount.toLocaleString()}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
                 </ScrollArea>
             ) : (
                 <p className="text-sm text-center text-muted-foreground py-4">No transactions yet.</p>

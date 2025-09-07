@@ -402,38 +402,22 @@ export default function SupplierPaymentsPage() {
 
                         <div className="space-y-2">
                              <h4 className="font-medium">Line Items</h4>
-                            <div className="w-full">
-                               <Table>
-                                 <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-2/5">Product</TableHead>
-                                        <TableHead className="w-1/5">Quantity</TableHead>
-                                        <TableHead className="w-1/5">Unit Price</TableHead>
-                                        <TableHead className="w-1/5 text-right">Actions</TableHead>
-                                    </TableRow>
-                                 </TableHeader>
-                                 <TableBody>
-                                 {newReceipt.items?.map((item, index) => (
-                                    <TableRow key={index} className="align-top">
-                                        <TableCell className="p-1 align-middle">
+                            <div className="w-full space-y-2">
+                                {newReceipt.items?.map((item, index) => (
+                                    <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 border rounded-md">
+                                        <div className="w-full sm:w-2/5">
                                             <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
-                                        </TableCell>
-                                        <TableCell className="p-1 align-middle">
-                                            <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
-                                        </TableCell>
-                                         <TableCell className="p-1 align-middle">
+                                        </div>
+                                        <div className="w-full sm:w-3/5 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            <Input type="number" placeholder="Quantity" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
                                             <Input type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
-                                        </TableCell>
-                                         <TableCell className="p-1 align-middle text-right">
-                                           <div className="flex justify-end gap-1">
+                                            <div className="flex justify-end gap-1 col-span-2 sm:col-span-1">
                                                 {index === (newReceipt.items?.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
                                                 {(newReceipt.items?.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
                                             </div>
-                                        </TableCell>
-                                    </TableRow>
+                                        </div>
+                                    </div>
                                 ))}
-                                 </TableBody>
-                               </Table>
                             </div>
                         </div>
                         

@@ -31,7 +31,7 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
         
         // Cost of Sales (COS) Calculation
         const cos_productPurchase = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
-        const cos_transport = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        const cos_transport = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
         const cos_marketing = expenses.filter(e => e.category === 'Marketing' || e.category === 'Packaging').reduce((sum, expense) => sum + expense.amount, 0);
         const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
         const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;

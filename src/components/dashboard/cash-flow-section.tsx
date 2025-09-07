@@ -28,10 +28,11 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const { toast } = useToast();
   
   const filteredTransactions = useMemo(() => {
+    let sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     if (filter === 'all') {
-      return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      return sortedTransactions;
     }
-    return transactions.filter(t => t.type === filter).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return sortedTransactions.filter(t => t.type === filter);
   }, [transactions, filter]);
 
   const cashBalance = useMemo(() => {
@@ -105,7 +106,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         if (field === 'memo') return <Input value={value as string} onChange={(e) => handleChange('memo', e.target.value)} className="h-8" />;
         if (field === 'date') return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
         if (field === 'type') return (
-            <Select value={value as any} onValueChange={val => handleChange('type', val)} disabled={transaction.type === 'supplier_payment' || transaction.orderId !== undefined}>
+            <Select value={value as any} onValueChange={val => handleChange('type', val)} disabled={transaction.type === 'supplier_payment' || transaction.orderId !== undefined || transaction.expenseId !== undefined}>
                 <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="reserve">Reserve</SelectItem>
@@ -119,13 +120,13 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     if (field === 'date') return new Date(value as string).toLocaleDateString('en-CA');
     if (field === 'type') {
       let colorClass = '';
-      if (value === 'reserve') colorClass = 'bg-green-100 text-green-800';
-      else if (value === 'withdraw' || value === 'manual_expense') colorClass = 'bg-red-100 text-red-800';
-      else if (value === 'supplier_payment') colorClass = 'bg-yellow-100 text-yellow-800';
+      if (value === 'reserve') colorClass = 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300';
+      else if (value === 'withdraw' || value === 'manual_expense') colorClass = 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300';
+      else if (value === 'supplier_payment') colorClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300';
       
       return (
         <span className={`capitalize px-2 py-1 text-xs font-medium rounded-full ${colorClass}`}>
-            { (value as string).replace('_', ' ')}
+            { (value as string).replace(/_/g, ' ')}
         </span>
       );
     }
@@ -222,7 +223,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                         </div>
                     ) : (
                         <div className="flex items-center gap-1 justify-end">
-                          {transaction.type !== 'supplier_payment' && transaction.orderId === undefined && (
+                          {transaction.type !== 'supplier_payment' && transaction.orderId === undefined && transaction.expenseId === undefined &&(
                             <>
                               <Button variant="ghost" size="icon" onClick={() => handleEdit(transaction)}><Edit className="h-4 w-4" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => handleDelete(transaction.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>

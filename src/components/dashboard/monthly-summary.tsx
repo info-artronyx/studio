@@ -82,7 +82,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 </div>
             </CardHeader>
              <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-8 px-2">
-                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
+                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                  <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
                     <div className="flex items-center justify-between pb-2">

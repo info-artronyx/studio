@@ -54,9 +54,11 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
           aria-expanded={open}
           className="w-full justify-between h-8 font-normal"
         >
+          <span className="truncate">
           {internalValue
             ? inventory.find((item) => item.name.toLowerCase() === internalValue.toLowerCase())?.name
             : "Select product..."}
+          </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

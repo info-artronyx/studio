@@ -6,11 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box } from 'lucide-react';
-import type { Order, Expense, InventoryItem } from '@/types';
+import type { Order, Expense, InventoryItem, Supplier } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { cn } from '@/lib/utils';
-import { Carousel, CarouselContent, CarouselItem } from '../ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
 
 
@@ -18,41 +18,46 @@ type MonthlySummaryProps = {
     orders: Order[];
     expenses: Expense[];
     inventory: InventoryItem[];
+    suppliers: Supplier[];
 };
 
-export default function MonthlySummary({ orders, expenses, inventory }: MonthlySummaryProps) {
+export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
     const summary = useMemo(() => {
         const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
-        const pendingOrders = orders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned' && o.deliveryStatus !== 'Failed');
-
-        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const deliveredRevenue = deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0);
-        const walkInRevenue = deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
         
-        // Cost of Sales (COS) Calculation
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        
         const cos_productPurchase = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
         const cos_transport = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
         const cos_marketing = expenses.filter(e => e.category === 'Marketing' || e.category === 'Packaging').reduce((sum, expense) => sum + expense.amount, 0);
         const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
         const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
 
-        // General Expenses for Net Profit Calculation
         const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
 
         const netProfit = totalSales - totalCOS - generalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const successfulOrdersCount = deliveredOrders.length;
+        
+        const supplierSummary = suppliers.map(supplier => {
+            const supplierOrders = deliveredOrders.filter(o => o.supplierName === supplier.name);
+            return {
+                name: supplier.name,
+                orderCount: supplierOrders.length,
+                totalPurchase: supplierOrders.reduce((sum, order) => sum + order.purchasePrice, 0),
+            };
+        }).filter(s => s.orderCount > 0);
 
 
         return {
             totalSales,
-            totalExpenses: generalExpenses + totalCOS,
+            totalExpenses: generalExpenses,
             netProfit,
             netProfitMargin,
-            walkInSales: walkInRevenue,
+            walkInSales: deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0),
             walkInOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').length,
-            onlineDeliveredSales: deliveredRevenue,
+            onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
             totalCOS,
@@ -61,9 +66,10 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                 { name: 'Transport Cost', value: cos_transport, icon: Truck },
                 { name: 'Marketing/Packaging', value: cos_marketing, icon: Box },
                 { name: 'Advertisement', value: cos_advertising, icon: Megaphone }
-            ]
+            ],
+            supplierSummary
         };
-    }, [orders, expenses, inventory]);
+    }, [orders, expenses, inventory, suppliers]);
 
     return (
         <Card className="border-0 shadow-none bg-transparent">
@@ -75,7 +81,7 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-7 px-2">
+             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-8 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                  <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
@@ -114,9 +120,46 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                         </CarouselContent>
                     </Carousel>
                 </Card>
-                <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
-                <StatCard title="Successful Orders" value={summary.successfulOrdersCount} icon={Package} color="teal" isCount/>
+                <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                 <Card className="col-span-2 md:col-span-2 lg:col-span-2 rounded-2xl border-purple-500/30 hover:shadow-purple-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
+                    <div className="flex items-center justify-between pb-2">
+                        <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Supplier Summary</h3>
+                        <Truck className="h-4 w-4 text-purple-400" />
+                    </div>
+                     <Carousel
+                        opts={{
+                            align: "start",
+                            loop: summary.supplierSummary.length > 1,
+                        }}
+                         plugins={[
+                            Autoplay({
+                              delay: 5000,
+                              stopOnInteraction: false,
+                            }),
+                          ]}
+                        className="w-full"
+                        >
+                        <CarouselContent>
+                            {summary.supplierSummary.map((item, index) => (
+                            <CarouselItem key={index}>
+                                 <div className="text-lg font-bold text-foreground -mb-1">{item.name}</div>
+                                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
+                                    <span>Total Orders: {item.orderCount}</span>
+                                    <span className="font-semibold">Purchase: ৳{item.totalPurchase.toLocaleString()}</span>
+                                </div>
+                            </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                        {summary.supplierSummary.length > 1 && (
+                            <>
+                                <CarouselPrevious className="absolute left-[-8px] top-1/2 -translate-y-1/2 h-6 w-6" />
+                                <CarouselNext className="absolute right-[-8px] top-1/2 -translate-y-1/2 h-6 w-6" />
+                            </>
+                        )}
+                    </Carousel>
+                </Card>
             </CardContent>
         </Card>
     );
@@ -127,7 +170,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
 
     const colorClasses = {
         blue: "border-blue-500/30 hover:shadow-blue-500/20",
-        orange: "border-yellow-500/30 hover:shadow-yellow-500/20",
+        orange: "border-orange-500/30 hover:shadow-orange-500/20",
         green: "border-green-500/30 hover:shadow-green-500/20",
         purple: "border-purple-500/30 hover:shadow-purple-500/20",
         indigo: "border-indigo-500/30 hover:shadow-indigo-500/20",
@@ -137,7 +180,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
     
     const iconColorClasses = {
         blue: "text-blue-500",
-        orange: "text-yellow-500",
+        orange: "text-orange-500",
         green: "text-green-500",
         purple: "text-purple-400",
         indigo: "text-indigo-400",

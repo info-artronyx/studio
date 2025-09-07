@@ -30,6 +30,9 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { Label } from '@/components/ui/label';
 
 
 export default function SupplierPaymentsPage() {
@@ -54,16 +57,16 @@ export default function SupplierPaymentsPage() {
     const proofImageInputRef = useRef<HTMLInputElement>(null);
 
      // State for Receive Stock
+    const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [newReceipt, setNewReceipt] = useState<Partial<PurchaseReceipt>>({
         supplierId: '',
         invoiceNo: '',
         date: new Date().toISOString().split('T')[0],
-        items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }],
+        items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0 }],
         notes: '',
         status: 'draft',
     });
-    const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
-    const [isParsing, setIsParsing] = useState(false);
+    const [isSubmittingStock, setIsSubmittingStock] = useState(false);
 
     useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -234,13 +237,16 @@ export default function SupplierPaymentsPage() {
         updatedItems.splice(index, 1);
         setNewReceipt(prev => ({ ...prev, items: updatedItems }));
     };
+
     const handleConfirmReceive = async () => {
         if (!newReceipt.supplierId || !newReceipt.items?.every(item => item.productId && item.quantity > 0)) {
             toast({ variant: 'destructive', title: 'Validation Error', description: 'Please select a supplier and ensure all items have a selected product and quantity.' });
             return;
         }
+        setIsSubmittingStock(true);
 
         const batch = writeBatch(db);
+        let totalCost = 0;
         
         newReceipt.items.forEach(item => {
             const inventoryRef = doc(db, 'inventory', item.productId);
@@ -248,16 +254,31 @@ export default function SupplierPaymentsPage() {
             if (inventoryItem) {
                 const newQuantity = inventoryItem.quantity + item.quantity;
                 batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice });
+                totalCost += item.purchasePrice * item.quantity;
             }
         });
         
         const receiptRef = doc(collection(db, 'purchaseReceipts'));
-        batch.set(receiptRef, { ...newReceipt, status: 'confirmed', createdAt: new Date().toISOString() });
+        batch.set(receiptRef, { ...newReceipt, status: 'confirmed', createdBy: 'Admin', createdAt: new Date().toISOString() });
+        
+        const supplier = suppliers.find(s => s.id === newReceipt.supplierId);
+        const cashTransactionData: Omit<CashTransaction, 'id'> = {
+            date: newReceipt.date!,
+            amount: totalCost,
+            type: 'supplier_payment',
+            memo: `Stock purchase from ${supplier?.name}. Invoice: ${newReceipt.invoiceNo || receiptRef.id}`,
+            supplierId: newReceipt.supplierId,
+            expenseId: receiptRef.id,
+        };
+        const cashRef = doc(collection(db, 'cashTransactions'));
+        batch.set(cashRef, cashTransactionData);
 
         await batch.commit();
 
-        toast({ title: 'Stock Received', description: 'Inventory has been updated successfully.' });
+        toast({ title: 'Stock Received', description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
         setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
+        setIsReceiveStockOpen(false);
+        setIsSubmittingStock(false);
     };
 
     const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
@@ -308,7 +329,12 @@ export default function SupplierPaymentsPage() {
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
+                 <Button onClick={() => setIsReceiveStockOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Receive New Stock
+                </Button>
+            </div>
              {!isMobile && (
                 <Card>
                     <CardHeader>
@@ -343,56 +369,72 @@ export default function SupplierPaymentsPage() {
                 </Card>
              )}
             
-             <Card>
-                <CardHeader>
-                    <CardTitle>Receive Stock / New Supply</CardTitle>
-                    <CardDescription>Record new inventory received from a supplier. You can upload an invoice to parse items automatically.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Select onValueChange={(val) => setNewReceipt(prev => ({...prev, supplierId: val}))} value={newReceipt.supplierId}>
-                            <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                            <SelectContent>
-                                {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Input placeholder="Invoice No / Ref" value={newReceipt.invoiceNo} onChange={e => setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))}/>
-                        <Input type="date" value={newReceipt.date} onChange={e => setNewReceipt(prev => ({...prev, date: e.target.value}))}/>
-                    </div>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                        <div>
-                             <label className="text-sm font-medium">Invoice Attachment (Image/PDF)</label>
-                            <Input type="file" accept="image/*,application/pdf" onChange={e => setInvoiceFile(e.target.files ? e.target.files[0] : null)} className="mt-1"/>
-                        </div>
-                        <Button disabled={!invoiceFile || isParsing} onClick={() => {}}>
-                           {isParsing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Sparkles className="mr-2 h-4 w-4" />}
-                           Parse Invoice (AI)
-                        </Button>
-                    </div>
-
-                    <div className="space-y-2 pt-4">
-                         <h4 className="font-medium">Line Items</h4>
-                        {newReceipt.items?.map((item, index) => (
-                            <div key={index} className="grid grid-cols-12 gap-2 items-center">
-                                <div className="col-span-5">
-                                    <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
-                                </div>
-                                <Input className="col-span-2 h-8" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
-                                <Input className="col-span-3 h-8" type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
-                                 <div className="col-span-2 flex justify-end gap-1">
-                                    {index === (newReceipt.items?.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
-                                    {(newReceipt.items?.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
-                                </div>
+             <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Receive New Stock from Supplier</DialogTitle>
+                        <DialogDescription>
+                            Record new inventory received from a supplier. The total purchase cost will be deducted from your cash balance upon confirmation.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                             <div className="space-y-1.5">
+                                <Label>Select Supplier</Label>
+                                <Select onValueChange={(val) => setNewReceipt(prev => ({...prev, supplierId: val}))} value={newReceipt.supplierId}>
+                                    <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
-                        ))}
+                             <div className="space-y-1.5">
+                                <Label>Invoice No / Ref</Label>
+                                <Input placeholder="e.g., #INV-12345" value={newReceipt.invoiceNo} onChange={e => setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))}/>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Date</Label>
+                                <Input type="date" value={newReceipt.date} onChange={e => setNewReceipt(prev => ({...prev, date: e.target.value}))}/>
+                            </div>
+                        </div>
+
+                        <Separator className="my-4"/>
+
+                        <div className="space-y-2">
+                             <h4 className="font-medium">Line Items</h4>
+                            {newReceipt.items?.map((item, index) => (
+                                <div key={index} className="grid grid-cols-12 gap-2 items-center">
+                                    <div className="col-span-5">
+                                        <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
+                                    </div>
+                                    <Input className="col-span-2 h-8" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
+                                    <Input className="col-span-3 h-8" type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
+                                     <div className="col-span-2 flex justify-end gap-1">
+                                        {index === (newReceipt.items?.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
+                                        {(newReceipt.items?.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        
+                         <Separator className="my-4"/>
+
+                        <div className="space-y-1.5">
+                            <Label>Notes (Optional)</Label>
+                            <Textarea placeholder="Any additional notes about this supply..." value={newReceipt.notes} onChange={e => setNewReceipt(prev => ({...prev, notes: e.target.value}))} />
+                        </div>
                     </div>
-                    <Textarea placeholder="Notes..." value={newReceipt.notes} onChange={e => setNewReceipt(prev => ({...prev, notes: e.target.value}))} />
-                     <div className="flex justify-end gap-2">
-                        <Button variant="outline" onClick={() => {}}>Save Draft</Button>
-                        <Button onClick={handleConfirmReceive}>Confirm & Receive Stock</Button>
-                    </div>
-                </CardContent>
-             </Card>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="secondary">Cancel</Button>
+                        </DialogClose>
+                        <Button type="button" onClick={handleConfirmReceive} disabled={isSubmittingStock}>
+                             {isSubmittingStock && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Confirm & Receive Stock
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+             </Dialog>
 
             <Card>
                 <CardHeader>

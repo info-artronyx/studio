@@ -33,14 +33,14 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
         const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
 
-        const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
+        const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign', 'Supplier Payment'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
 
         const netProfit = totalSales - totalCOS - generalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const successfulOrdersCount = deliveredOrders.length;
         
-        const supplierSummary = suppliers.map(supplier => {
+        const supplierSummary = (suppliers || []).map(supplier => {
             const supplierOrders = deliveredOrders.filter(o => o.supplierName === supplier.name);
             return {
                 name: supplier.name,

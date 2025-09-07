@@ -54,7 +54,7 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
           aria-expanded={open}
           className="w-full justify-between h-8 font-normal"
         >
-          <span className="truncate">
+          <span className="block truncate">
           {internalValue
             ? inventory.find((item) => item.name.toLowerCase() === internalValue.toLowerCase())?.name
             : "Select product..."}

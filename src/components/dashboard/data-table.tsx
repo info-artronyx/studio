@@ -46,7 +46,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
     const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
     
-    const deliveryCost = Number(order.deliveryCost) || 0;
+    let deliveryCost = Number(order.deliveryCost) || 0;
     
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
@@ -56,6 +56,9 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
         profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
+        if(order.deductDeliveryCost) {
+          profit -= deliveryCost;
+        }
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -218,7 +221,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
 
-        if (oldStatus === newStatus || newOrder.supplierName) {
+        if (oldStatus === newStatus || newOrder.supplierName === 'By Cash Balance') {
             return false; 
         }
     
@@ -270,7 +273,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (newStatusIsCash && !oldStatusIsCash) {
             // Add revenue transaction if it doesn't exist
             if (!existingCashTransactions.docs.some(d => d.data().type === 'reserve')) {
-                const revenue = newOrder.sellPrice - (newOrder.codCharge || 0);
+                const revenue = newOrder.sellPrice - (newOrder.codCharge || 0) + (newOrder.deductDeliveryCost ? 0 : (newOrder.deliveryCost || 0));
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
                     date: new Date().toISOString().split('T')[0],
                     amount: revenue,
@@ -547,6 +550,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
+            deductDeliveryCost: false,
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -628,7 +632,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
              const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
              const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
              const totalAfterDiscount = subtotal - totalDiscount;
-             const deliveryCost = order.deliveryCost || 0;
+             const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
              const codCharge = order.codCharge || 0;
              const total = totalAfterDiscount + deliveryCost + codCharge;
              
@@ -790,6 +794,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         ...baseData,
                         ...derived,
                         applyCodCharge: true,
+                        deductDeliveryCost: false,
                     };
                     
                     const orderRef = doc(collection(db, 'orders'));
@@ -1323,7 +1328,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div className="space-y-2">
+                                <Label>Delivery Cost</Label>
+                                <div className="flex items-center gap-2">
+                                <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
+                                 <div className="flex items-center space-x-2">
+                                    <Checkbox id="deduct-delivery-cost" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                    <label htmlFor="deduct-delivery-cost" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                        Deduct from profit
+                                    </label>
+                                </div>
+                                </div>
+                            </div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>

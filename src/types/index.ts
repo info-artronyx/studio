@@ -21,6 +21,7 @@ export type Order = {
   purchasePrice: number;
   sellPrice: number;
   deliveryCost: number;
+  deductDeliveryCost?: boolean;
   deliveryStatus: DeliveryStatus;
   supplierName: string | 'By Cash Balance';
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel' | 'Facebook' | 'Instagram' | 'Website' | 'Store';

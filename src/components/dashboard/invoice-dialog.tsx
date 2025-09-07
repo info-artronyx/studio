@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -162,7 +163,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
     const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
     const totalAfterDiscount = subtotal - totalDiscount;
-    const deliveryCost = order.deliveryCost || 0;
+    const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge;
 

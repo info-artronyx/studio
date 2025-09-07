@@ -22,7 +22,7 @@ export type Order = {
   sellPrice: number;
   deliveryCost: number;
   deliveryStatus: DeliveryStatus;
-  supplierName: string;
+  supplierName: string | 'By Cash Balance';
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel' | 'Facebook' | 'Instagram' | 'Website' | 'Store';
   customerContact: string;
   customerName: string;

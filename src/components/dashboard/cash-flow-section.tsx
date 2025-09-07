@@ -32,6 +32,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     if (filter === 'all') {
       return sortedTransactions;
     }
+     if (filter === 'manual_expense') {
+      // This will now also include COGS from "By Cash Balance" orders
+      return sortedTransactions.filter(t => t.type === 'manual_expense');
+    }
     return sortedTransactions.filter(t => t.type === filter);
   }, [transactions, filter]);
 
@@ -193,7 +197,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                     <SelectItem value="reserve">Reserve</SelectItem>
                     <SelectItem value="withdraw">Withdraw</SelectItem>
                     <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
-                    <SelectItem value="manual_expense">Manual Expenses</SelectItem>
+                    <SelectItem value="manual_expense">Manual & COGS Expenses</SelectItem>
                 </SelectContent>
             </Select>
         </div>

@@ -263,12 +263,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const oldStatusIsCash = ['Delivered', 'Walk-in Customer'].includes(oldOrder.deliveryStatus);
         const newStatusIsCash = ['Delivered', 'Walk-in Customer'].includes(newOrder.deliveryStatus);
     
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id), where("type", "==", "reserve"));
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
         // Case 1: Status changed TO a cash-generating status from a non-cash one
         if (newStatusIsCash && !oldStatusIsCash) {
-            if (existingCashTransactions.empty) {
+            // Add revenue transaction if it doesn't exist
+            if (!existingCashTransactions.docs.some(d => d.data().type === 'reserve')) {
                 const revenue = newOrder.sellPrice - (newOrder.codCharge || 0);
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
                     date: new Date().toISOString().split('T')[0],
@@ -280,9 +281,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 const cashRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cashRef, cashTransactionData);
             }
+             // Add COGS expense transaction for "By Cash Balance" orders
+            if (newOrder.supplierName === 'By Cash Balance' && !existingCashTransactions.docs.some(d => d.data().type === 'manual_expense')) {
+                const cogsData: Omit<CashTransaction, 'id'> = {
+                     date: new Date().toISOString().split('T')[0],
+                     amount: newOrder.purchasePrice,
+                     type: 'manual_expense',
+                     memo: `COGS for Order: #${newOrder.invoiceId}`,
+                     orderId: newOrder.id
+                };
+                const cogsRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cogsRef, cogsData);
+            }
         }
         // Case 2: Status changed FROM a cash-generating status to a non-cash one
         else if (!newStatusIsCash && oldStatusIsCash) {
+            // Delete all transactions (revenue and cogs) associated with this order
             if (!existingCashTransactions.empty) {
                 existingCashTransactions.forEach(doc => {
                     batch.delete(doc.ref);
@@ -1136,6 +1150,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </SelectTrigger>
                             <SelectContent>
                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                               <SelectItem value="By Cash Balance">By Cash Balance</SelectItem>
                             </SelectContent>
                         </Select>
                     ) : (
@@ -1286,6 +1301,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="By Cash Balance">By Cash Balance</SelectItem>
+                                        <Separator/>
                                         {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>

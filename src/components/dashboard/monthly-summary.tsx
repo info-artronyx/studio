@@ -1,14 +1,18 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box } from 'lucide-react';
 import type { Order, Expense, InventoryItem } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { cn } from '@/lib/utils';
+import { Carousel, CarouselContent, CarouselItem } from '../ui/carousel';
+import Autoplay from "embla-carousel-autoplay"
+
 
 type MonthlySummaryProps = {
     orders: Order[];
@@ -18,31 +22,46 @@ type MonthlySummaryProps = {
 
 export default function MonthlySummary({ orders, expenses, inventory }: MonthlySummaryProps) {
     const summary = useMemo(() => {
-        const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered');
-        const walkInOrders = orders.filter(o => o.deliveryStatus === 'Walk-in Customer');
+        const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         const pendingOrders = orders.filter(o => o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Cancelled' && o.deliveryStatus !== 'Returned' && o.deliveryStatus !== 'Failed');
 
-        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0) + walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const walkInRevenue = walkInOrders.reduce((sum, order) => sum + order.sellPrice, 0);
-        const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
+        const deliveredRevenue = deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0);
+        const walkInRevenue = deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const netProfit = deliveredOrders.reduce((sum, order) => sum + order.profit, 0) + walkInOrders.reduce((sum, order) => sum + order.profit, 0) - totalExpenses;
+        // Cost of Sales (COS) Calculation
+        const cos_productPurchase = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
+        const cos_transport = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        const cos_marketing = expenses.filter(e => e.category === 'Marketing' || e.category === 'Packaging').reduce((sum, expense) => sum + expense.amount, 0);
+        const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
+        const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
+
+        // General Expenses for Net Profit Calculation
+        const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
+
+        const netProfit = totalSales - totalCOS - generalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
-        const successfulOrdersCount = deliveredOrders.length + walkInOrders.length;
+        const successfulOrdersCount = deliveredOrders.length;
 
 
         return {
             totalSales,
-            totalExpenses,
+            totalExpenses: generalExpenses + totalCOS,
             netProfit,
             netProfitMargin,
             walkInSales: walkInRevenue,
-            walkInOrdersCount: walkInOrders.length,
+            walkInOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').length,
             onlineDeliveredSales: deliveredRevenue,
-            onlineDeliveredOrdersCount: deliveredOrders.length,
+            onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
+            totalCOS,
+            cosBreakdown: [
+                { name: 'Product Cost', value: cos_productPurchase, icon: ShoppingCart },
+                { name: 'Transport Cost', value: cos_transport, icon: Truck },
+                { name: 'Marketing/Packaging', value: cos_marketing, icon: Box },
+                { name: 'Advertisement', value: cos_advertising, icon: Megaphone }
+            ]
         };
     }, [orders, expenses, inventory]);
 
@@ -56,10 +75,45 @@ export default function MonthlySummary({ orders, expenses, inventory }: MonthlyS
                     </CardDescription>
                 </div>
             </CardHeader>
-            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-6 px-2">
+            <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-7 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" />
-                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange"/>
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
+                 <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
+                    <div className="flex items-center justify-between pb-2">
+                        <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
+                        <TrendingDown className="h-4 w-4 text-yellow-500" />
+                    </div>
+                    <div className="text-2xl font-bold text-foreground">
+                        ৳{summary.totalCOS.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                    </div>
+                     <Carousel
+                        opts={{
+                            align: "start",
+                            loop: true,
+                        }}
+                         plugins={[
+                            Autoplay({
+                              delay: 3000,
+                              stopOnInteraction: false,
+                            }),
+                          ]}
+                        className="w-full mt-2"
+                        >
+                        <CarouselContent className="-ml-2">
+                            {summary.cosBreakdown.map((item, index) => (
+                            <CarouselItem key={index} className="pl-2 basis-full">
+                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                    <div className="flex items-center gap-1.5">
+                                      <item.icon className="h-3 w-3" />
+                                      <span>{item.name}</span>
+                                    </div>
+                                    <span className="font-semibold">৳{item.value.toLocaleString()}</span>
+                                </div>
+                            </CarouselItem>
+                            ))}
+                        </CarouselContent>
+                    </Carousel>
+                </Card>
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 <StatCard title="Successful Orders" value={summary.successfulOrdersCount} icon={Package} color="teal" isCount/>

@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 
 type MonthlySummaryProps = {
@@ -23,6 +24,8 @@ type MonthlySummaryProps = {
 };
 
 export default function MonthlySummary({ orders, expenses, inventory, suppliers, tasks }: MonthlySummaryProps) {
+    const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+    
     const summary = useMemo(() => {
         const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
@@ -41,7 +44,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const successfulOrdersCount = deliveredOrders.length;
         
-        const supplierSummary = (suppliers || []).map(supplier => {
+        const supplierSummary = suppliers.map(supplier => {
             const supplierOrders = deliveredOrders.filter(o => o.supplierName === supplier.name);
             return {
                 name: supplier.name,
@@ -131,29 +134,19 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
-                 <div className="col-span-2 md:col-span-1 md:hidden lg:block lg:col-span-2">
-                     <Card className="h-full rounded-2xl border-indigo-500/30 hover:shadow-indigo-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
-                        <div className="flex items-center justify-between pb-2">
-                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Latest Task</h3>
-                            <ListTodo className="h-4 w-4 text-indigo-400" />
-                        </div>
-                        {latestTask ? (
-                            <>
-                            <div className="text-lg font-bold text-foreground truncate">{latestTask.name}</div>
-                            <p className="text-xs text-muted-foreground">{format(new Date(latestTask.date), 'PP')}</p>
-                            </>
-                        ) : (
-                             <p className="text-sm text-muted-foreground">No upcoming tasks.</p>
-                        )}
-                    </Card>
-                 </div>
-                 <div className="col-span-2 hidden md:block lg:hidden">
-                    <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
-                </div>
-                 <div className="col-span-2 hidden md:block lg:hidden">
-                    <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
-                </div>
-                 <Card className="col-span-2 md:col-span-2 lg:col-span-2 rounded-2xl border-purple-500/30 hover:shadow-purple-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
+
+                {latestTask && (
+                     <div className="md:hidden col-span-2">
+                         <button onClick={() => setSelectedTask(latestTask)} className="w-full h-full text-left">
+                           <StatCard title="Latest Task" value={0} icon={ListTodo} color="indigo" isCount>
+                             <div className="text-sm font-bold text-foreground truncate">{latestTask.name}</div>
+                             <p className="text-xs text-muted-foreground">{format(new Date(latestTask.date), 'PP')}</p>
+                           </StatCard>
+                        </button>
+                    </div>
+                )}
+                 
+                 <Card className="col-span-2 hidden md:block md:col-span-2 lg:col-span-2 rounded-2xl border-purple-500/30 hover:shadow-purple-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
                     <div className="flex items-center justify-between pb-2">
                         <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Supplier Summary</h3>
                         <Truck className="h-4 w-4 text-purple-400" />
@@ -190,12 +183,26 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         )}
                     </Carousel>
                 </Card>
+
+                {selectedTask && (
+                    <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{selectedTask.name}</DialogTitle>
+                                <DialogDescription>
+                                    Due on {format(new Date(selectedTask.date), 'PPP')} {selectedTask.time ? `at ${selectedTask.time}` : ''}
+                                </DialogDescription>
+                            </DialogHeader>
+                            {selectedTask.notes && <p className="py-4 text-sm">{selectedTask.notes}</p>}
+                        </DialogContent>
+                    </Dialog>
+                )}
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count, isCount = false }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number, isCount?: boolean }) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count, isCount = false, children }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number, isCount?: boolean, children?: React.ReactNode }) => {
     const isNegative = isProfit && value < 0;
 
     const colorClasses = {
@@ -224,22 +231,28 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', 
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                     <div className={cn("rounded-2xl border bg-card/10 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm", colorClasses[color as keyof typeof colorClasses])}>
-                        <div className="flex items-center justify-between pb-2">
-                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
-                             <div className="flex items-center gap-2">
-                                {percentage !== undefined && (
-                                    <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
-                                        {percentage.toFixed(1)}%
-                                    </span>
-                                )}
-                                <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
+                     <div className={cn("rounded-2xl border bg-card/10 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between", colorClasses[color as keyof typeof colorClasses])}>
+                        <div>
+                            <div className="flex items-center justify-between pb-2">
+                                <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
+                                <div className="flex items-center gap-2">
+                                    {percentage !== undefined && (
+                                        <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
+                                            {percentage.toFixed(1)}%
+                                        </span>
+                                    )}
+                                    <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
+                                </div>
                             </div>
+                            {children ? (
+                                <div className="mt-1">{children}</div>
+                            ) : (
+                                <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
+                                {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                                </div>
+                            )}
                         </div>
-                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
-                           {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                        </div>
-                        {count !== undefined && <p className="text-xs text-muted-foreground">{count} orders</p>}
+                        {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
                     </div>
                 </TooltipTrigger>
                  {!isCount && <TooltipContent>

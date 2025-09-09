@@ -136,7 +136,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
 
                 {latestTask && (
-                     <div className="md:hidden col-span-2">
+                     <div className="md:hidden col-span-1">
                          <button onClick={() => setSelectedTask(latestTask)} className="w-full h-full text-left">
                            <StatCard title="Latest Task" value={0} icon={ListTodo} color="indigo" isCount>
                              <div className="text-sm font-bold text-foreground truncate">{latestTask.name}</div>

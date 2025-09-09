@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
@@ -49,6 +50,9 @@ export default function DashboardPage() {
       }),
        onSnapshot(collection(db, 'suppliers'), (snapshot) => {
         setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+      }),
+      onSnapshot(collection(db, 'tasks'), (snapshot) => {
+        setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
       }),
       onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
         setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
@@ -120,7 +124,7 @@ export default function DashboardPage() {
       <main className="flex flex-1 flex-col gap-4 py-4">
         {MOCK_USER_ROLE === 'Admin' && (
            <>
-              <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
+              <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <DashboardCashFlow transactions={cashTransactions} />
                      <Card className="md:col-span-2">

@@ -5,8 +5,8 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box } from 'lucide-react';
-import type { Order, Expense, InventoryItem, Supplier } from '@/types';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo } from 'lucide-react';
+import type { Order, Expense, InventoryItem, Supplier, Task } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -19,9 +19,10 @@ type MonthlySummaryProps = {
     expenses: Expense[];
     inventory: InventoryItem[];
     suppliers: Supplier[];
+    tasks: Task[];
 };
 
-export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
+export default function MonthlySummary({ orders, expenses, inventory, suppliers, tasks }: MonthlySummaryProps) {
     const summary = useMemo(() => {
         const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
@@ -70,6 +71,13 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             supplierSummary
         };
     }, [orders, expenses, inventory, suppliers]);
+    
+    const latestTask = useMemo(() => {
+        if (!tasks || tasks.length === 0) return null;
+        return tasks
+            .filter(t => t.status === 'Pending')
+            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
+    }, [tasks]);
 
     return (
         <Card className="border-0 shadow-none bg-transparent">
@@ -81,7 +89,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-8 px-2">
+             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-5 lg:grid-cols-8 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
                 <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                  <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
@@ -123,6 +131,28 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                 <div className="col-span-2 md:col-span-1 md:hidden lg:block lg:col-span-2">
+                     <Card className="h-full rounded-2xl border-indigo-500/30 hover:shadow-indigo-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
+                        <div className="flex items-center justify-between pb-2">
+                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Latest Task</h3>
+                            <ListTodo className="h-4 w-4 text-indigo-400" />
+                        </div>
+                        {latestTask ? (
+                            <>
+                            <div className="text-lg font-bold text-foreground truncate">{latestTask.name}</div>
+                            <p className="text-xs text-muted-foreground">{format(new Date(latestTask.date), 'PP')}</p>
+                            </>
+                        ) : (
+                             <p className="text-sm text-muted-foreground">No upcoming tasks.</p>
+                        )}
+                    </Card>
+                 </div>
+                 <div className="col-span-2 hidden md:block lg:hidden">
+                    <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
+                </div>
+                 <div className="col-span-2 hidden md:block lg:hidden">
+                    <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                </div>
                  <Card className="col-span-2 md:col-span-2 lg:col-span-2 rounded-2xl border-purple-500/30 hover:shadow-purple-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
                     <div className="flex items-center justify-between pb-2">
                         <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Supplier Summary</h3>

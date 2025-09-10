@@ -3,9 +3,9 @@ import {NextRequest, NextResponse} from 'next/server';
 import type {Order, OrderItem, InventoryItem} from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, orderBy, limit, doc, updateDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
-import { parseAddress } from '@/ai/flows/address-parser-flow';
+import { parseAddress, AddressOutput } from '@/ai/flows/address-parser-flow';
 
 
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any; error?: string}> {
@@ -69,9 +69,9 @@ export async function POST(req: NextRequest) {
                 const querySnapshot = await getDocs(q);
                 if (!querySnapshot.empty) {
                     const inventoryDoc = querySnapshot.docs[0].data() as InventoryItem;
-                    itemPurchasePrice = inventoryDoc.purchasePrice || 0;
+                    itemPurchasePrice = inventoryDoc.purchasePrice || 0; // Default to 0 if not set
                 } else {
-                    console.warn(`SKU ${item.sku} from WooCommerce order not found in local inventory.`);
+                    console.warn(`SKU ${item.sku} from WooCommerce order not found in local inventory. Purchase price will be 0.`);
                 }
             }
 
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
 
     const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
     const deliveryCost = parseFloat(wooCommerceOrder.shipping_total) || 0;
-    const codCharge = 0; // COD handled later based on payment method logic
+    const codCharge = 0; 
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
@@ -111,15 +111,40 @@ export async function POST(req: NextRequest) {
         sellPrice: sellPrice,
         deliveryCost: deliveryCost,
         deliveryStatus: 'Unapproved',
-        codCharge: codCharge, // Recalculated later
-        profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, // Recalculated later
-        profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, // Recalculated later
-        supplierName: '', // Supplier is not known from WooCommerce, user can set it manually.
+        codCharge: codCharge, 
+        profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, 
+        profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, 
+        supplierName: '', 
         notes: wooCommerceOrder.customer_note || '',
         applyCodCharge: true,
     };
-
+    
     const docRef = await addDoc(collection(db, 'orders'), newOrder);
+    
+    try {
+        let aiParsedData: AddressOutput | null = null;
+        const fullTextForParsing = [customerName, customerContact, customerAddressString].filter(Boolean).join(' - ');
+        if (fullTextForParsing) {
+            aiParsedData = await parseAddress({ text: fullTextForParsing });
+        }
+
+        if (aiParsedData) {
+            const updateData: Partial<Order> = {};
+            if (aiParsedData.customerName) updateData.customerName = aiParsedData.customerName;
+            if (aiParsedData.customerContact) updateData.customerContact = aiParsedData.customerContact;
+            if (aiParsedData.address) updateData.customerAddress = aiParsedData.address;
+            if (aiParsedData.recipientCityId) updateData.recipientCity = aiParsedData.recipientCityId;
+            if (aiParsedData.recipientZoneId) updateData.recipientZone = aiParsedData.recipientZoneId;
+            if (aiParsedData.recipientAreaId) updateData.recipientArea = aiParsedData.recipientAreaId;
+            
+            if (Object.keys(updateData).length > 0) {
+                await updateDoc(doc(db, 'orders', docRef.id), updateData);
+            }
+        }
+    } catch (aiError) {
+        console.error(`AI address parsing failed for order ${docRef.id}, but the order was created. Error:`, aiError);
+    }
+
 
     return NextResponse.json({ message: 'Order received successfully', orderId: docRef.id }, { status: 200 });
   } catch (error) {

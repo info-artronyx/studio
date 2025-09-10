@@ -84,11 +84,14 @@ export async function POST(req: NextRequest) {
         } else {
             // Product exists, update it
             const docId = querySnapshot.docs[0].id;
-            const existingData = querySnapshot.docs[0].data();
+            const existingData = querySnapshot.docs[0].data() as InventoryItem;
             const dataToUpdate = { ...newProductData };
             
-            // Ensure barcode is set if it doesn't exist on the incoming data
-            if(!dataToUpdate.barcode) {
+            // Retain purchasePrice and barcode if not provided in the webhook
+            if (dataToUpdate.purchasePrice === 0 && existingData.purchasePrice > 0) {
+                dataToUpdate.purchasePrice = existingData.purchasePrice;
+            }
+             if(!dataToUpdate.barcode) {
                 dataToUpdate.barcode = existingData.barcode || productData.sku || `ART${Date.now().toString().slice(-6)}`;
             }
             

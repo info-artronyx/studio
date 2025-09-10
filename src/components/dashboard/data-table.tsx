@@ -96,8 +96,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
     const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
-    const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
-    const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+    const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
+    const [isActionsPopoverOpen, setIsActionsPopoverOpen] = useState(false);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
@@ -174,6 +174,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (statusFilter !== 'all') {
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
+        
+        if (dateRange?.from && dateRange?.to) {
+            filtered = filtered.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
+            });
+        }
+
 
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
@@ -186,7 +194,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRange]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -831,12 +839,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const getFilteredOrdersForExport = () => {
-        if (!exportDateRange?.from || !exportDateRange?.to) {
+        if (!dateRange?.from || !dateRange?.to) {
             return orders;
         }
         return orders.filter(order => {
             const orderDate = new Date(order.date);
-            return orderDate >= (exportDateRange.from as Date) && orderDate <= (exportDateRange.to as Date);
+            return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
         });
     };
 
@@ -850,8 +858,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
-        setIsExportPopoverOpen(false);
+        XLSX.writeFile(workbook, `orders_${format(dateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
+        setIsActionsPopoverOpen(false);
     };
 
     const handleExportPdf = () => {
@@ -870,8 +878,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             head: [pdfHeaders],
             body: body,
         });
-        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
-        setIsExportPopoverOpen(false);
+        doc.save(`orders_summary_${format(dateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
+        setIsActionsPopoverOpen(false);
     };
 
     const onBarcodeScanned = async (barcode: string) => {
@@ -1454,30 +1462,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                           <Popover open={isActionsPopoverOpen} onOpenChange={setIsActionsPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
                                         Actions <ChevronDown className="ml-2 h-4 w-4" />
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="end">
-                                    <div className="p-4 space-y-2">
-                                         <h4 className="font-medium leading-none">Export Options</h4>
-                                         <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
-                                        <AppCalendar
+                                     <div className="p-4">
+                                          <h4 className="font-medium leading-none">Date Range</h4>
+                                         <p className="text-sm text-muted-foreground">Filter orders by date.</p>
+                                         <AppCalendar
                                             mode="range"
-                                            selected={exportDateRange}
-                                            onSelect={setExportDateRange}
+                                            selected={dateRange}
+                                            onSelect={setDateRange}
+                                            className="p-0"
                                         />
-                                        <div className="flex gap-2 pt-2">
-                                            <Button onClick={handleExportExcel} size="sm" className="w-full">
-                                                <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
-                                            </Button>
-                                            <Button onClick={handleExportPdf} size="sm" className="w-full">
-                                                 <Download className="mr-2 h-4 w-4"/> Export PDF
-                                            </Button>
-                                        </div>
-                                    </div>
+                                     </div>
+                                    <DropdownMenuSeparator />
+                                     <Button variant="ghost" className="w-full justify-start" onClick={handleExportExcel}>
+                                        <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
+                                    </Button>
+                                     <Button variant="ghost" className="w-full justify-start" onClick={handleExportPdf}>
+                                        <Download className="mr-2 h-4 w-4"/> Export PDF
+                                    </Button>
                                     <DropdownMenuSeparator />
                                      <Button variant="ghost" className="w-full justify-start" onClick={() => fileInputRef.current?.click()}>
                                         <Upload className="mr-2 h-4 w-4" /> Import from Excel

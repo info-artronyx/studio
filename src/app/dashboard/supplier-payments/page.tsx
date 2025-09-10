@@ -518,7 +518,7 @@ export default function SupplierPaymentsPage() {
                     <CardTitle>Payment History</CardTitle>
                     <CardDescription>A log of all payments made to suppliers.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="relative max-h-80 overflow-y-auto">
                      <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>

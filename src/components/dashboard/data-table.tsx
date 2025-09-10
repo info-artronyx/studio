@@ -101,6 +101,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
+    const [customProductFlags, setCustomProductFlags] = useState<{[itemId: string]: boolean}>({});
+
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -216,6 +218,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleEdit = (order: Order) => {
+        const initialFlags: {[key: string]: boolean} = {};
+        order.items.forEach(item => {
+            // If item is not in inventory, mark it as custom
+            if(!inventory.some(iv => iv.name === item.name)) {
+                initialFlags[item.id] = true;
+            }
+        });
+        setCustomProductFlags(initialFlags);
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
@@ -223,6 +233,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleCancel = () => {
         setEditingRowId(null);
         setCurrentRowData(null);
+        setCustomProductFlags({});
     };
     
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
@@ -562,6 +573,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
+        setCustomProductFlags({});
         setCurrentRowData({ ...newOrderData, ...derivedFields });
         setEditingRowId('new_order');
     };
@@ -869,9 +881,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.invoiceId,
             order.items.map(item => item.name).join(', '),
-            order.purchasePrice.toLocaleString(),
-            order.sellPrice.toLocaleString(),
-            order.profit.toLocaleString(),
+            order.purchasePrice,
+            order.sellPrice,
+            order.profit,
         ]);
 
         (doc as any).autoTable({
@@ -1302,15 +1314,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
-                                             {inventory.some(iv => iv.name === item.name) ? (
+                                            {customProductFlags[item.id] ? (
+                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8" />
+                                            ) : (
                                                 <ProductSearchCombobox 
                                                     inventory={inventory}
                                                     onSelect={(product) => handleProductSelect(item.id, product)}
                                                     value={item.name || ''}
                                                 />
-                                             ) : (
-                                                 <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8" />
-                                             )}
+                                            )}
+                                            <div className="flex items-center space-x-2 mt-1">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                                    Custom Product
+                                                </label>
+                                            </div>
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />

@@ -840,9 +840,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const getFilteredOrdersForExport = () => {
         if (!dateRange?.from || !dateRange?.to) {
-            return orders;
+            return filteredOrders;
         }
-        return orders.filter(order => {
+        return filteredOrders.filter(order => {
             const orderDate = new Date(order.date);
             return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
         });
@@ -869,9 +869,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.invoiceId,
             order.items.map(item => item.name).join(', '),
-            `৳${order.purchasePrice.toLocaleString()}`,
-            `৳${order.sellPrice.toLocaleString()}`,
-            `৳${order.profit.toLocaleString()}`,
+            order.purchasePrice.toLocaleString(),
+            order.sellPrice.toLocaleString(),
+            order.profit.toLocaleString(),
         ]);
 
         (doc as any).autoTable({
@@ -1469,12 +1469,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="end">
-                                    <Button variant="ghost" className="w-full justify-start" onClick={handleExportExcel}>
-                                        <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
-                                    </Button>
-                                     <Button variant="ghost" className="w-full justify-start" onClick={handleExportPdf}>
-                                        <Download className="mr-2 h-4 w-4"/> Export PDF
-                                    </Button>
+                                    <div className="p-4 space-y-2">
+                                         <h4 className="font-medium leading-none">Export Options</h4>
+                                         <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
+                                        <AppCalendar
+                                            mode="range"
+                                            selected={dateRange}
+                                            onSelect={setDateRange}
+                                        />
+                                        <div className="flex gap-2 pt-2">
+                                            <Button onClick={handleExportExcel} size="sm" className="w-full">
+                                                <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
+                                            </Button>
+                                            <Button onClick={handleExportPdf} size="sm" className="w-full">
+                                                 <Download className="mr-2 h-4 w-4"/> Export PDF
+                                            </Button>
+                                        </div>
+                                    </div>
                                     <DropdownMenuSeparator />
                                      <Button variant="ghost" className="w-full justify-start" onClick={() => fileInputRef.current?.click()}>
                                         <Upload className="mr-2 h-4 w-4" /> Import from Excel
@@ -1720,5 +1731,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+    
 
     

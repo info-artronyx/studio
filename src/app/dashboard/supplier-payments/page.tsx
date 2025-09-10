@@ -268,7 +268,7 @@ export default function SupplierPaymentsPage() {
             type: 'supplier_payment',
             memo: `Stock purchase from ${supplier?.name}. Invoice: ${newReceipt.invoiceNo || receiptRef.id}`,
             supplierId: newReceipt.supplierId,
-            expenseId: receiptRef.id,
+            purchaseReceiptId: receiptRef.id,
         };
         const cashRef = doc(collection(db, 'cashTransactions'));
         batch.set(cashRef, cashTransactionData);

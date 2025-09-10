@@ -7,13 +7,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import * as XLSX from 'xlsx';
 
 
 type CashFlowSectionProps = {
@@ -33,7 +34,6 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
       return sortedTransactions;
     }
      if (filter === 'manual_expense') {
-      // This will now also include COGS from "By Cash Balance" orders
       return sortedTransactions.filter(t => t.type === 'manual_expense');
     }
     return sortedTransactions.filter(t => t.type === filter);
@@ -100,9 +100,38 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
       if (!currentRowData) return;
       setCurrentRowData({ ...currentRowData, [field]: value });
   };
+
+  const getSourceId = (transaction: CashTransaction): string => {
+        if (transaction.orderId) return `#${transaction.memo.split('ID: ')[1] || transaction.orderId.slice(-6)}`;
+        if (transaction.expenseId && transaction.memo.toLowerCase().includes('manual expense')) return `#EXP${transaction.expenseId.slice(-6).toUpperCase()}`;
+        if (transaction.expenseId && transaction.memo.toLowerCase().includes('payment')) return `#PAY${transaction.expenseId.slice(-6).toUpperCase()}`;
+        if (transaction.purchaseReceiptId) return `#RCPT${transaction.purchaseReceiptId.slice(-6).toUpperCase()}`;
+        return 'N/A';
+    };
   
-  const renderCell = (transaction: CashTransaction, field: keyof CashTransaction) => {
+    const handleExportExcel = () => {
+        const dataToExport = filteredTransactions.map(t => ({
+            Date: new Date(t.date).toLocaleDateString('en-CA'),
+            Type: t.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+            Memo: t.memo,
+            'Source / Ref ID': getSourceId(t),
+            Amount: t.type === 'reserve' ? t.amount : -t.amount,
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'CashFlow');
+        XLSX.writeFile(workbook, `cash_flow_${new Date().toISOString().split('T')[0]}.xlsx`);
+        toast({ title: 'Export Successful', description: 'Cash flow data has been exported to Excel.' });
+    };
+
+  const renderCell = (transaction: CashTransaction, field: keyof CashTransaction | 'sourceId') => {
     const isEditing = editingRowId === transaction.id;
+
+    if (field === 'sourceId') {
+        return <span className="font-mono text-xs">{getSourceId(transaction)}</span>;
+    }
+    
     const value = isEditing && currentRowData ? currentRowData[field] : transaction[field];
 
     if (isEditing) {
@@ -184,7 +213,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
             <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
           </Button>
         </div>
-        <div className="mb-4">
+        <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-2">
              <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
                 <SelectTrigger className="w-full sm:w-[240px]">
                     <div className="flex items-center gap-2">
@@ -200,6 +229,9 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                     <SelectItem value="manual_expense">Manual & COGS Expenses</SelectItem>
                 </SelectContent>
             </Select>
+            <Button variant="outline" onClick={handleExportExcel}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export to Excel
+            </Button>
         </div>
         <div className="overflow-x-auto">
           <Table>
@@ -208,6 +240,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                 <TableHead>Date</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Memo</TableHead>
+                <TableHead>Source / Ref ID</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="w-[100px] text-right"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
@@ -218,6 +251,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                   <TableCell>{renderCell(transaction, 'date')}</TableCell>
                   <TableCell>{renderCell(transaction, 'type')}</TableCell>
                   <TableCell>{renderCell(transaction, 'memo')}</TableCell>
+                  <TableCell>{renderCell(transaction, 'sourceId')}</TableCell>
                   <TableCell className="text-right">{renderCell(transaction, 'amount')}</TableCell>
                   <TableCell className="text-right">
                      {editingRowId === transaction.id ? (
@@ -227,7 +261,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                         </div>
                     ) : (
                         <div className="flex items-center gap-1 justify-end">
-                          {transaction.type !== 'supplier_payment' && transaction.orderId === undefined && transaction.expenseId === undefined &&(
+                          {transaction.type !== 'supplier_payment' && transaction.orderId === undefined && transaction.expenseId === undefined && transaction.purchaseReceiptId === undefined &&(
                             <>
                               <Button variant="ghost" size="icon" onClick={() => handleEdit(transaction)}><Edit className="h-4 w-4" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => handleDelete(transaction.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>

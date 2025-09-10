@@ -83,6 +83,7 @@ export type CashTransaction = {
   supplierId?: string;
   orderId?: string;
   expenseId?: string;
+  purchaseReceiptId?: string;
 };
 
 export type InventoryItem = {

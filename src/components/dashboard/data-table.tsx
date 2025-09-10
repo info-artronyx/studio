@@ -1469,18 +1469,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="end">
-                                     <div className="p-4">
-                                          <h4 className="font-medium leading-none">Date Range</h4>
-                                         <p className="text-sm text-muted-foreground">Filter orders by date.</p>
-                                         <AppCalendar
-                                            mode="range"
-                                            selected={dateRange}
-                                            onSelect={setDateRange}
-                                            className="p-0"
-                                        />
-                                     </div>
-                                    <DropdownMenuSeparator />
-                                     <Button variant="ghost" className="w-full justify-start" onClick={handleExportExcel}>
+                                    <Button variant="ghost" className="w-full justify-start" onClick={handleExportExcel}>
                                         <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
                                     </Button>
                                      <Button variant="ghost" className="w-full justify-start" onClick={handleExportPdf}>
@@ -1505,15 +1494,45 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                     <div className="space-y-4 mb-4">
-                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                placeholder="Search orders..."
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                className="pl-8 w-full"
-                            />
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative flex-grow">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search orders..."
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    className="pl-8 w-full"
+                                />
+                            </div>
+                             <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button id="date" variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
+                                        <Calendar className="mr-2 h-4 w-4" />
+                                        {dateRange?.from ? ( dateRange.to ? (
+                                                <>
+                                                {format(dateRange.from, "LLL dd, y")} -{" "}
+                                                {format(dateRange.to, "LLL dd, y")}
+                                                </>
+                                            ) : (
+                                                format(dateRange.from, "LLL dd, y")
+                                            )
+                                        ) : (
+                                            <span>Pick a date</span>
+                                        )}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                    <AppCalendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={dateRange?.from}
+                                        selected={dateRange}
+                                        onSelect={setDateRange}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>

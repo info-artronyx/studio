@@ -749,60 +749,74 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         reader.onload = async (e) => {
             try {
                 const data = new Uint8Array(e.target?.result as ArrayBuffer);
-                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const workbook = XLSX.read(data, { type: 'array' });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
                 const batch = writeBatch(db);
-                json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled').forEach((row) => {
-                    const sellPrice = Number(row['COD Amount']) || 0;
-                    const deliveryCost = Number(row['Shipping Charge']) || 0;
-                    
-                    let orderDate = new Date();
-                    if (row['Date']) {
-                       const parsedDate = new Date(row['Date']);
-                       if (!isNaN(parsedDate.getTime())) {
-                           orderDate = parsedDate;
-                       }
+                let newProductsCount = 0;
+                let updatedProductsCount = 0;
+
+                for (const row of json) {
+                    const columnMap = {
+                        name: row['Name'] || row['Product Name'],
+                        sku: row['SKU'] || row['Stock Keeping Unit'],
+                        stock: row['Stock'] || row['Quantity'],
+                        regularPrice: row['Regular price'] || row['Regular Price'],
+                        salePrice: row['Sale price'] || row['Sale Price'],
+                        images: row['Images'],
+                        websiteUrl: row['URL'],
+                        purchasePrice: row['Purchase price'] || row['Purchase Price'] || row['Cost price'] || row['Cost Price'],
+                        barcode: row['Barcode']
+                    };
+
+                    if (!columnMap.sku || !columnMap.name) {
+                        continue;
                     }
 
-                    const items: Omit<OrderItem, 'id'>[] = [{ 
-                        name: row['Invoice'] || 'N/A', 
-                        quantity: 1, 
-                        price: sellPrice,
-                        purchasePrice: 0,
-                        discount: 0
-                    }];
-
-                    const baseData = {
-                        items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
-                        deliveryCost,
-                        deliveryStatus: 'Unapproved' as DeliveryStatus,
+                    const sellPrice = parseFloat(columnMap.salePrice) || parseFloat(columnMap.regularPrice) || 0;
+                    const purchasePrice = parseFloat(columnMap.purchasePrice) || 0;
+                    const stock = parseInt(columnMap.stock, 10) || 0;
+                    
+                    const newProductData = {
+                        name: columnMap.name,
+                        sku: columnMap.sku,
+                        sellPrice: sellPrice,
+                        imageUrl: columnMap.images?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
+                        websiteUrl: columnMap.websiteUrl || '',
                     };
 
-                    const derived = calculateDerivedFields(baseData);
-                    
-                    const newOrder: Omit<Order, 'id'> = {
-                        date: orderDate.toISOString().split('T')[0],
-                        invoiceId: row['Order ID']?.toString() || 0,
-                        customerContact: row['Recipient Phone']?.toString() || '',
-                        customerName: row['Recipient Name'] || '',
-                        customerAddress: row['Recipient Address'] || '',
-                        supplierName: '',
-                        orderSource: 'Excel',
-                        ...baseData,
-                        ...derived,
-                        applyCodCharge: true,
-                        deductDeliveryCost: false,
-                    };
-                    
-                    const orderRef = doc(collection(db, 'orders'));
-                    batch.set(orderRef, newOrder);
-                });
+                    const q = query(collection(db, "inventory"), where("sku", "==", columnMap.sku));
+                    const existingDocs = await getDocs(q);
+
+                    if (existingDocs.empty) {
+                        const productToAdd: Omit<InventoryItem, 'id'> = {
+                            ...newProductData,
+                            quantity: stock,
+                            purchasePrice: purchasePrice,
+                            barcode: columnMap.barcode || columnMap.sku,
+                        };
+                        batch.set(doc(collection(db, "inventory")), productToAdd);
+                        newProductsCount++;
+                    } else {
+                        const docRef = existingDocs.docs[0].ref;
+                        const existingData = existingDocs.docs[0].data();
+                        const dataToUpdate = {
+                            ...newProductData,
+                            quantity: stock,
+                            purchasePrice: purchasePrice !== 0 ? purchasePrice : existingData.purchasePrice,
+                        };
+                        batch.update(docRef, dataToUpdate);
+                        updatedProductsCount++;
+                    }
+                }
 
                 await batch.commit();
-                toast({ title: "Success", description: `Orders imported successfully.` });
+                toast({
+                    title: "Import Successful",
+                    description: `${newProductsCount} products added and ${updatedProductsCount} products updated.`
+                });
 
             } catch (error) {
                 console.error("Error parsing Excel file", error);
@@ -1280,11 +1294,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
-                                            <ProductSearchCombobox 
-                                                inventory={inventory}
-                                                onSelect={(product) => handleProductSelect(item.id, product)}
-                                                value={item.name || ''}
-                                            />
+                                             {inventory.some(iv => iv.name === item.name) ? (
+                                                <ProductSearchCombobox 
+                                                    inventory={inventory}
+                                                    onSelect={(product) => handleProductSelect(item.id, product)}
+                                                    value={item.name || ''}
+                                                />
+                                             ) : (
+                                                 <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8" />
+                                             )}
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />

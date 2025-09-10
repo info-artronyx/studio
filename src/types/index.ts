@@ -203,7 +203,7 @@ export type NotificationSettings = {
 export type PurchaseReceiptItem = {
     productId: string;
     name: string;
-    sku: string;
+    sku?: string;
     quantity: number;
     purchasePrice: number;
 };

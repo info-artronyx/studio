@@ -90,49 +90,63 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-5 lg:grid-cols-8 px-2">
-                <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
-                <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
-                <StatCard title="Profit/Loss" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
-                 <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
-                    <div className="flex items-center justify-between pb-2">
-                        <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
-                        <TrendingDown className="h-4 w-4 text-yellow-500" />
-                    </div>
-                    <div className="text-2xl font-bold text-foreground">
-                        ৳{summary.totalCOS.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                    </div>
-                     <Carousel
-                        opts={{
-                            align: "start",
-                            loop: true,
-                        }}
-                         plugins={[
-                            Autoplay({
-                              delay: 3000,
-                              stopOnInteraction: false,
-                            }),
-                          ]}
-                        className="w-full mt-2"
-                        >
-                        <CarouselContent className="-ml-2">
-                            {summary.cosBreakdown.map((item, index) => (
-                            <CarouselItem key={index} className="pl-2 basis-full">
-                                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                    <div className="flex items-center gap-1.5">
-                                      <item.icon className="h-3 w-3" />
-                                      <span>{item.name}</span>
+             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 px-2">
+                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                    <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
+                </div>
+                 <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                    <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
+                </div>
+                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                     <StatCard title="Profit/Loss" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
+                </div>
+                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                     <Card className="rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm h-full">
+                        <div className="flex items-center justify-between pb-2">
+                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
+                            <TrendingDown className="h-4 w-4 text-yellow-500" />
+                        </div>
+                        <div className="text-2xl font-bold text-foreground">
+                            ৳{summary.totalCOS.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                        </div>
+                         <Carousel
+                            opts={{
+                                align: "start",
+                                loop: true,
+                            }}
+                             plugins={[
+                                Autoplay({
+                                  delay: 3000,
+                                  stopOnInteraction: false,
+                                }),
+                              ]}
+                            className="w-full mt-2"
+                            >
+                            <CarouselContent className="-ml-2">
+                                {summary.cosBreakdown.map((item, index) => (
+                                <CarouselItem key={index} className="pl-2 basis-full">
+                                     <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                        <div className="flex items-center gap-1.5">
+                                          <item.icon className="h-3 w-3" />
+                                          <span>{item.name}</span>
+                                        </div>
+                                        <span className="font-semibold">৳{item.value.toLocaleString()}</span>
                                     </div>
-                                    <span className="font-semibold">৳{item.value.toLocaleString()}</span>
-                                </div>
-                            </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                    </Carousel>
-                </Card>
-                <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
-                <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
-                <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                                </CarouselItem>
+                                ))}
+                            </CarouselContent>
+                        </Carousel>
+                    </Card>
+                </div>
+                <div className="sm:col-span-2 md:col-span-2 lg:col-span-1">
+                     <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
+                </div>
+                <div className="sm:col-span-1 md:col-span-2 lg:col-span-1">
+                    <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
+                </div>
+                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                    <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
+                </div>
 
                 {selectedTask && (
                     <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>

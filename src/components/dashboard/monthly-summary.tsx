@@ -31,20 +31,23 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        // Cost of Goods Sold (COGS) is only the purchase price of the items sold.
         const cogs = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
         
-        // Gross Profit = Sales - COGS
         const grossProfit = totalSales - cogs;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
-        // Operating expenses are all other expenses NOT directly part of producing the goods.
         const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
-        const otherExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-        const totalOperatingExpenses = deliveryCostsDeducted + codCharges + otherExpenses;
         
-        // Net Profit = Gross Profit - Operating Expenses
+        const categorizedExpenses: { [key: string]: number } = {};
+        expenses.forEach(expense => {
+            const category = expense.category || 'Other';
+            categorizedExpenses[category] = (categorizedExpenses[category] || 0) + expense.amount;
+        });
+        
+        const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalOperatingExpenses = deliveryCostsDeducted + codCharges + otherExpensesTotal;
+        
         const netProfit = grossProfit - totalOperatingExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
@@ -59,6 +62,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             };
         }).filter(s => s.orderCount > 0);
 
+        const expenseBreakdown = Object.entries(categorizedExpenses).map(([name, value]) => ({
+            title: name,
+            value,
+            icon: Megaphone, // Default icon, can be customized later
+        }));
+
 
         return {
             totalSales,
@@ -72,11 +81,14 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS: cogs, // Renamed to totalCOS for consistency
+            totalCOS: cogs,
             cosBreakdown: [
-                { name: 'Total Expenses', value: totalOperatingExpenses, icon: TrendingDown },
-                { name: 'Cost of Sales', value: cogs, icon: ShoppingCart },
-            ],
+                { title: 'Total Operating Expenses', value: totalOperatingExpenses, icon: TrendingDown },
+                { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
+                ...expenseBreakdown,
+                 { title: 'Delivery Costs (Deducted)', value: deliveryCostsDeducted, icon: Truck },
+                 { title: 'COD Charges', value: codCharges, icon: DollarSign },
+            ].filter(item => item.value > 0),
             supplierSummary
         };
     }, [orders, expenses, inventory, suppliers]);
@@ -91,23 +103,27 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-2">
-                <CarouselCard
-                    items={[
-                        { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
-                        { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount },
-                        { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount }
-                    ]}
-                />
-                <CarouselCard
-                    items={[
-                        { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
-                        { title: "Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
-                    ]}
-                />
-                 <CarouselCard
-                    items={summary.cosBreakdown.map(item => ({ title: item.name, value: item.value, icon: item.icon }))}
-                />
+             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4 px-2">
+                <div className="lg:col-span-2">
+                    <CarouselCard
+                        items={[
+                            { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
+                            { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount },
+                            { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount }
+                        ]}
+                    />
+                </div>
+                <div className="lg:col-span-2">
+                    <CarouselCard
+                        items={[
+                            { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
+                            { title: "Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
+                        ]}
+                    />
+                </div>
+                 <div className="md:col-span-2 lg:col-span-4">
+                     <CarouselCard items={summary.cosBreakdown} />
+                </div>
             </CardContent>
         </Card>
     );
@@ -117,13 +133,13 @@ const CarouselCard = ({ items }: { items: StatCardProps[] }) => (
     <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
         <Carousel
             opts={{ align: "start", loop: true }}
-            plugins={[ Autoplay({ delay: 4000, stopOnInteraction: false }) ]}
+            plugins={[ Autoplay({ delay: 5000, stopOnInteraction: false }) ]}
             className="w-full"
         >
             <CarouselContent>
                 {items.map((item, index) => (
                     <CarouselItem key={index}>
-                         <div className="p-4">
+                         <div className="p-6">
                             <StatCard {...item} />
                         </div>
                     </CarouselItem>
@@ -145,7 +161,7 @@ type StatCardProps = {
 };
 
 const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false }: StatCardProps) => {
-    const isNegative = isProfit && value < 0;
+    const isNegative = value < 0;
     const currencyPrefix = '৳';
 
     return (
@@ -161,7 +177,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
                                         {percentage.toFixed(1)}%
                                     </span>
                                 )}
-                                <Icon className={cn("h-4 w-4 text-muted-foreground", isNegative ? "text-red-500" : "text-primary")} />
+                                <Icon className={cn("h-4 w-4 text-muted-foreground", isProfit && !isNegative ? "text-green-500" : (isNegative ? "text-red-500" : "text-primary"))} />
                             </div>
                         </div>
                         
@@ -179,4 +195,3 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
-

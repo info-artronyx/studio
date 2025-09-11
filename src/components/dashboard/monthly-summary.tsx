@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, Task } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -37,6 +37,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
         const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
 
+        const grossProfit = totalSales - cos_productPurchase;
+        const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
+
         const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign', 'Supplier Payment'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
 
         const netProfit = totalSales - totalCOS - generalExpenses;
@@ -59,6 +62,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             totalExpenses: generalExpenses,
             netProfit,
             netProfitMargin,
+            grossProfit,
+            grossProfitMargin,
             walkInSales: deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0),
             walkInOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').length,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
@@ -75,13 +80,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         };
     }, [orders, expenses, inventory, suppliers]);
     
-    const latestTask = useMemo(() => {
-        if (!tasks || tasks.length === 0) return null;
-        return tasks
-            .filter(t => t.status === 'Pending')
-            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
-    }, [tasks]);
-
     return (
         <Card className="border-0 shadow-none bg-transparent">
             <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between px-2">
@@ -94,7 +92,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             </CardHeader>
              <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-5 lg:grid-cols-8 px-2">
                 <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
-                <StatCard title="Net Profit" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
+                <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
+                <StatCard title="Profit/Loss" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                  <Card className="col-span-2 md:col-span-1 lg:col-span-2 rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
                     <div className="flex items-center justify-between pb-2">
                         <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
@@ -134,55 +133,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
                 <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
-
-                {latestTask && (
-                     <div className="md:hidden col-span-1">
-                         <button onClick={() => setSelectedTask(latestTask)} className="w-full h-full text-left">
-                           <StatCard title="Latest Task" value={0} icon={ListTodo} color="indigo" isCount>
-                             <div className="text-sm font-bold text-foreground truncate">{latestTask.name}</div>
-                             <p className="text-xs text-muted-foreground">{format(new Date(latestTask.date), 'PP')}</p>
-                           </StatCard>
-                        </button>
-                    </div>
-                )}
-                 
-                 <Card className="col-span-2 hidden md:block md:col-span-2 lg:col-span-2 rounded-2xl border-purple-500/30 hover:shadow-purple-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm">
-                    <div className="flex items-center justify-between pb-2">
-                        <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Supplier Summary</h3>
-                        <Truck className="h-4 w-4 text-purple-400" />
-                    </div>
-                     <Carousel
-                        opts={{
-                            align: "start",
-                            loop: summary.supplierSummary.length > 1,
-                        }}
-                         plugins={[
-                            Autoplay({
-                              delay: 5000,
-                              stopOnInteraction: false,
-                            }),
-                          ]}
-                        className="w-full"
-                        >
-                        <CarouselContent>
-                            {summary.supplierSummary.map((item, index) => (
-                            <CarouselItem key={index}>
-                                 <div className="text-lg font-bold text-foreground -mb-1">{item.name}</div>
-                                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
-                                    <span>Total Orders: {item.orderCount}</span>
-                                    <span className="font-semibold">Purchase: ৳{item.totalPurchase.toLocaleString()}</span>
-                                </div>
-                            </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                        {summary.supplierSummary.length > 1 && (
-                            <>
-                                <CarouselPrevious className="absolute left-[-8px] top-1/2 -translate-y-1/2 h-6 w-6" />
-                                <CarouselNext className="absolute right-[-8px] top-1/2 -translate-y-1/2 h-6 w-6" />
-                            </>
-                        )}
-                    </Carousel>
-                </Card>
 
                 {selectedTask && (
                     <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>

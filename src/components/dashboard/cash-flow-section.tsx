@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet, Search, Copy } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -26,18 +26,26 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
   const [filter, setFilter] = useState<'all' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
   
   const filteredTransactions = useMemo(() => {
     let sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    if (filter === 'all') {
-      return sortedTransactions;
+    
+    if (filter !== 'all') {
+      sortedTransactions = sortedTransactions.filter(t => t.type === filter);
     }
-     if (filter === 'manual_expense') {
-      return sortedTransactions.filter(t => t.type === 'manual_expense');
+    
+    if (searchQuery) {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        sortedTransactions = sortedTransactions.filter(t => 
+            t.memo.toLowerCase().includes(lowercasedQuery) ||
+            getSourceId(t).toLowerCase().includes(lowercasedQuery)
+        );
     }
-    return sortedTransactions.filter(t => t.type === filter);
-  }, [transactions, filter]);
+
+    return sortedTransactions;
+  }, [transactions, filter, searchQuery]);
 
   const cashBalance = useMemo(() => {
     return transactions.reduce((balance, t) => {
@@ -102,7 +110,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   };
 
   const getSourceId = (transaction: CashTransaction): string => {
-        if (transaction.orderId) return `#${transaction.memo.split('ID: ')[1] || transaction.orderId.slice(-6)}`;
+        if (transaction.orderId) {
+            const order = transaction.memo.match(/#(\d+)/);
+            return order ? `#${order[1]}`: `#${transaction.orderId.slice(-6)}`;
+        }
         if (transaction.expenseId && transaction.memo.toLowerCase().includes('manual expense')) return `#EXP${transaction.expenseId.slice(-6).toUpperCase()}`;
         if (transaction.expenseId && transaction.memo.toLowerCase().includes('payment')) return `#PAY${transaction.expenseId.slice(-6).toUpperCase()}`;
         if (transaction.purchaseReceiptId) return `#RCPT${transaction.purchaseReceiptId.slice(-6).toUpperCase()}`;
@@ -125,11 +136,23 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         toast({ title: 'Export Successful', description: 'Cash flow data has been exported to Excel.' });
     };
 
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copied!", description: `${text} copied to clipboard.` });
+  };
+
+
   const renderCell = (transaction: CashTransaction, field: keyof CashTransaction | 'sourceId') => {
     const isEditing = editingRowId === transaction.id;
 
     if (field === 'sourceId') {
-        return <span className="font-mono text-xs">{getSourceId(transaction)}</span>;
+        const id = getSourceId(transaction);
+        if (id === 'N/A') return <span className="text-xs text-muted-foreground">{id}</span>;
+        return (
+            <Button variant="ghost" size="sm" className="font-mono text-xs h-auto p-1" onClick={() => handleCopy(id)}>
+                {id} <Copy className="ml-2 h-3 w-3"/>
+            </Button>
+        );
     }
     
     const value = isEditing && currentRowData ? currentRowData[field] : transaction[field];
@@ -139,7 +162,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         if (field === 'memo') return <Input value={value as string} onChange={(e) => handleChange('memo', e.target.value)} className="h-8" />;
         if (field === 'date') return <Input type="date" value={value as string} onChange={(e) => handleChange('date', e.target.value)} className="h-8" />;
         if (field === 'type') return (
-            <Select value={value as any} onValueChange={val => handleChange('type', val)} disabled={transaction.type === 'supplier_payment' || transaction.orderId !== undefined || transaction.expenseId !== undefined}>
+            <Select value={value as any} onValueChange={val => handleChange('type', val)} disabled={transaction.type === 'supplier_payment' || transaction.orderId !== undefined || transaction.expenseId !== undefined || transaction.purchaseReceiptId !== undefined}>
                 <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     <SelectItem value="reserve">Reserve</SelectItem>
@@ -213,23 +236,34 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
             <PlusCircle className="mr-2 h-4 w-4" /> Add Transaction
           </Button>
         </div>
-        <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-             <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-                <SelectTrigger className="w-full sm:w-[240px]">
-                    <div className="flex items-center gap-2">
-                        <Filter className="h-4 w-4 text-muted-foreground" />
-                        <SelectValue />
-                    </div>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">All Transactions</SelectItem>
-                    <SelectItem value="reserve">Reserve</SelectItem>
-                    <SelectItem value="withdraw">Withdraw</SelectItem>
-                    <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
-                    <SelectItem value="manual_expense">Manual & COGS Expenses</SelectItem>
-                </SelectContent>
-            </Select>
-            <Button variant="outline" onClick={handleExportExcel}>
+        <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-center gap-2 w-full">
+                <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+                    <SelectTrigger className="w-full sm:w-[240px]">
+                        <div className="flex items-center gap-2">
+                            <Filter className="h-4 w-4 text-muted-foreground" />
+                            <SelectValue />
+                        </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Transactions</SelectItem>
+                        <SelectItem value="reserve">Reserve</SelectItem>
+                        <SelectItem value="withdraw">Withdraw</SelectItem>
+                        <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
+                        <SelectItem value="manual_expense">Manual & COGS Expenses</SelectItem>
+                    </SelectContent>
+                </Select>
+                <div className="relative w-full sm:flex-grow">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search memo or ID..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-8"
+                    />
+                </div>
+            </div>
+            <Button variant="outline" onClick={handleExportExcel} className="w-full sm:w-auto flex-shrink-0">
                 <FileSpreadsheet className="mr-2 h-4 w-4" /> Export to Excel
             </Button>
         </div>

@@ -1,12 +1,12 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Customer, Order } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet, Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -30,6 +30,7 @@ export default function CustomersPage() {
     const [isEditing, setIsEditing] = useState<Customer | null>(null);
     const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', address: '', email: '', tags: '' });
     const { toast } = useToast();
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
@@ -43,6 +44,17 @@ export default function CustomersPage() {
             unsubOrders();
         };
     }, []);
+    
+     const filteredCustomers = useMemo(() => {
+        if (!searchQuery) return customers;
+        const lowercasedQuery = searchQuery.toLowerCase();
+        return customers.filter(customer =>
+            customer.name.toLowerCase().includes(lowercasedQuery) ||
+            customer.phone.toLowerCase().includes(lowercasedQuery) ||
+            (customer.email && customer.email.toLowerCase().includes(lowercasedQuery))
+        );
+    }, [customers, searchQuery]);
+
 
     const handleAddCustomer = async () => {
         if (!newCustomer.name || !newCustomer.phone) {
@@ -80,8 +92,6 @@ export default function CustomersPage() {
         // Temporarily remove from UI for optimistic update
         setCustomers(customers.filter(c => c.id !== customerId));
 
-        const { id, ...undoData } = customerToDelete;
-
         const performDelete = async () => {
             await deleteDoc(doc(db, 'customers', customerId));
         };
@@ -111,7 +121,7 @@ export default function CustomersPage() {
     };
 
     const handleExportExcel = () => {
-        const dataToExport = customers.map(c => ({
+        const dataToExport = filteredCustomers.map(c => ({
             Name: c.name,
             Phone: c.phone,
             Email: c.email || '',
@@ -182,6 +192,17 @@ export default function CustomersPage() {
                     </Button>
                 </CardHeader>
                 <CardContent>
+                    <div className="mb-4">
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search customers..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
@@ -196,7 +217,7 @@ export default function CustomersPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {customers.map((customer) => (
+                                {filteredCustomers.map((customer) => (
                                     <TableRow key={customer.id}>
                                         <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
                                         <TableCell>{renderCell(customer, 'phone')}</TableCell>

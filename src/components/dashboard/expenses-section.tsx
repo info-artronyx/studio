@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter, Calendar as CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter, Calendar as CalendarIcon, Check, ChevronsUpDown, Search } from 'lucide-react';
 import type { Expense, CashTransaction, Supplier, SupplierPayment, InventoryItem, AdCampaign } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
@@ -51,6 +51,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const [filter, setFilter] = useState<'all' | 'manual' | 'ad_campaign'>('all');
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [isProductPopoverOpen, setProductPopoverOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
 
    useEffect(() => {
@@ -63,21 +64,28 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     }, []);
 
   const filteredExpenses = useMemo(() => {
-    const sortedExpenses = expenses
+    let sortedExpenses = expenses
         .filter(e => e.category !== 'Supplier Payment') // Exclude supplier payments from this section
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-    if (filter === 'all') {
-      return sortedExpenses;
+    if (filter !== 'all') {
+      if (filter === 'manual') {
+        sortedExpenses = sortedExpenses.filter(e => e.category !== 'Advertising Campaign');
+      } else if (filter === 'ad_campaign') {
+        sortedExpenses = sortedExpenses.filter(e => e.category === 'Advertising Campaign');
+      }
     }
-    if (filter === 'manual') {
-      return sortedExpenses.filter(e => e.category !== 'Advertising Campaign');
+    
+    if(searchQuery) {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        sortedExpenses = sortedExpenses.filter(e => 
+            e.description.toLowerCase().includes(lowercasedQuery) ||
+            (e.user && e.user.toLowerCase().includes(lowercasedQuery))
+        );
     }
-     if (filter === 'ad_campaign') {
-      return sortedExpenses.filter(e => e.category === 'Advertising Campaign');
-    }
+    
     return sortedExpenses;
-  }, [expenses, filter]);
+  }, [expenses, filter, searchQuery]);
 
   const handleOpenVoucher = (expense: Expense) => {
     setVoucherExpense(expense);
@@ -372,18 +380,31 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             <PlusCircle className="mr-2 h-4 w-4" /> Add Record
           </Button>
         </div>
-        <div className="flex items-center gap-2 mb-4">
-            <Filter className="h-5 w-5 text-muted-foreground" />
-            <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
-                <SelectTrigger className="w-full sm:w-[240px]">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">All Expenses</SelectItem>
-                    <SelectItem value="manual">Manual Expenses</SelectItem>
-                    <SelectItem value="ad_campaign">Advertising Campaigns</SelectItem>
-                </SelectContent>
-            </Select>
+        <div className="mb-4 flex flex-col sm:flex-row gap-4">
+            <div className="flex items-center gap-2 flex-grow">
+                <Select value={filter} onValueChange={(value) => setFilter(value as any)}>
+                    <SelectTrigger className="w-full sm:w-[240px]">
+                         <div className="flex items-center gap-2">
+                            <Filter className="h-4 w-4 text-muted-foreground" />
+                            <SelectValue />
+                        </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Expenses</SelectItem>
+                        <SelectItem value="manual">Manual Expenses</SelectItem>
+                        <SelectItem value="ad_campaign">Advertising Campaigns</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <div className="relative w-full">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search by description or user..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-8"
+                    />
+                </div>
+            </div>
         </div>
         <div className="overflow-x-auto">
           <Table>

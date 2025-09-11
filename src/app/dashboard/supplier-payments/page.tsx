@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, updateDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -47,6 +47,7 @@ export default function SupplierPaymentsPage() {
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local' as 'Local' | 'China', notes: '' });
+    const [supplierSearch, setSupplierSearch] = useState('');
 
     // State for new payment
     const [newPayment, setNewPayment] = useState<Partial<Omit<SupplierPayment, 'id' | 'date' | 'supplierName'>> & { proofImage?: File | null }>({
@@ -55,6 +56,7 @@ export default function SupplierPaymentsPage() {
         method: 'Cash',
     });
     const proofImageInputRef = useRef<HTMLInputElement>(null);
+    const [paymentSearch, setPaymentSearch] = useState('');
 
      // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
@@ -127,6 +129,27 @@ export default function SupplierPaymentsPage() {
             .slice(0, 10);
     }, [supplierFinancials]);
     
+     const filteredSuppliers = useMemo(() => {
+        if (!supplierSearch) return suppliers;
+        const query = supplierSearch.toLowerCase();
+        return suppliers.filter(s => 
+            s.name.toLowerCase().includes(query) || 
+            s.contactNumber?.includes(query)
+        );
+    }, [suppliers, supplierSearch]);
+
+    const filteredPayments = useMemo(() => {
+        const sortedPayments = payments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        if (!paymentSearch) return sortedPayments;
+        const query = paymentSearch.toLowerCase();
+        return sortedPayments.filter(p => 
+            p.supplierName.toLowerCase().includes(query) || 
+            p.transactionId?.toLowerCase().includes(query) ||
+            p.notes?.toLowerCase().includes(query)
+        );
+    }, [payments, paymentSearch]);
+
+
     const handleAddSupplier = async () => {
         if (!newSupplier.name) {
             toast({ variant: 'destructive', title: 'Error', description: 'Supplier name is required.' });
@@ -437,8 +460,7 @@ export default function SupplierPaymentsPage() {
                             Confirm & Receive Stock
                         </Button>
                     </DialogFooter>
-                </DialogContent>
-             </Dialog>
+                 </Dialog>
 
             <Card>
                 <CardHeader>
@@ -518,41 +540,54 @@ export default function SupplierPaymentsPage() {
                     <CardTitle>Payment History</CardTitle>
                     <CardDescription>A log of all payments made to suppliers.</CardDescription>
                 </CardHeader>
-                <CardContent className="relative max-h-80 overflow-y-auto">
-                     <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>Supplier</TableHead>
-                                    <TableHead>Method</TableHead>
-                                    <TableHead>Transaction ID / Ref</TableHead>
-                                    <TableHead>Notes</TableHead>
-                                    <TableHead>Proof</TableHead>
-                                    <TableHead className="text-right">Amount Paid</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {payments.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map(p => (
-                                    <TableRow key={p.id}>
-                                        <TableCell>{new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
-                                        <TableCell className="font-medium">{p.supplierName}</TableCell>
-                                        <TableCell><div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div></TableCell>
-                                        <TableCell className="font-mono text-xs">{p.transactionId}</TableCell>
-                                        <TableCell>{p.notes}</TableCell>
-                                        <TableCell>
-                                            {p.proofImageUrl && (
-                                                <a href={p.proofImageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                                    <Link2 className="h-4 w-4" />
-                                                </a>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="text-right font-semibold text-green-600">BDT {p.amount.toLocaleString()}</TableCell>
+                <CardContent>
+                     <div className="mb-4">
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search payments..."
+                                value={paymentSearch}
+                                onChange={(e) => setPaymentSearch(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
+                    <div className="relative max-h-80 overflow-y-auto">
+                         <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Supplier</TableHead>
+                                        <TableHead>Method</TableHead>
+                                        <TableHead>Transaction ID / Ref</TableHead>
+                                        <TableHead>Notes</TableHead>
+                                        <TableHead>Proof</TableHead>
+                                        <TableHead className="text-right">Amount Paid</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                     </div>
+                                </TableHeader>
+                                <TableBody>
+                                    {filteredPayments.map(p => (
+                                        <TableRow key={p.id}>
+                                            <TableCell>{new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
+                                            <TableCell className="font-medium">{p.supplierName}</TableCell>
+                                            <TableCell><div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div></TableCell>
+                                            <TableCell className="font-mono text-xs">{p.transactionId}</TableCell>
+                                            <TableCell>{p.notes}</TableCell>
+                                            <TableCell>
+                                                {p.proofImageUrl && (
+                                                    <a href={p.proofImageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                                        <Link2 className="h-4 w-4" />
+                                                    </a>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-right font-semibold text-green-600">BDT {p.amount.toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                         </div>
+                    </div>
                 </CardContent>
             </Card>
             
@@ -588,6 +623,17 @@ export default function SupplierPaymentsPage() {
                     <CardDescription>View, edit, or remove existing suppliers.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                     <div className="mb-4">
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search suppliers..."
+                                value={supplierSearch}
+                                onChange={(e) => setSupplierSearch(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
@@ -602,7 +648,7 @@ export default function SupplierPaymentsPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {suppliers.map((supplier) => (
+                                {filteredSuppliers.map((supplier) => (
                                     <TableRow key={supplier.id}>
                                         <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
                                         <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>

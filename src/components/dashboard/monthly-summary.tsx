@@ -31,18 +31,21 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const cos_productPurchase = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
-        const cos_transport = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
-        const cos_marketing = expenses.filter(e => e.category === 'Marketing' || e.category === 'Packaging').reduce((sum, expense) => sum + expense.amount, 0);
-        const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
-        const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
-
-        const grossProfit = totalSales - totalCOS;
+        // Cost of Goods Sold (COGS) is only the purchase price of the items sold.
+        const cogs = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
+        
+        // Gross Profit = Sales - COGS
+        const grossProfit = totalSales - cogs;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
-        const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign', 'Supplier Payment'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
-
-        const netProfit = grossProfit - generalExpenses;
+        // Operating expenses are all other expenses NOT directly part of producing the goods.
+        const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
+        const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
+        const otherExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalOperatingExpenses = deliveryCostsDeducted + codCharges + otherExpenses;
+        
+        // Net Profit = Gross Profit - Operating Expenses
+        const netProfit = grossProfit - totalOperatingExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const successfulOrdersCount = deliveredOrders.length;
@@ -59,7 +62,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 
         return {
             totalSales,
-            totalExpenses: generalExpenses,
+            totalExpenses: totalOperatingExpenses,
             netProfit,
             netProfitMargin,
             grossProfit,
@@ -69,12 +72,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS,
+            totalCOS: cogs, // Renamed to totalCOS for consistency
             cosBreakdown: [
-                { name: 'Product Cost', value: cos_productPurchase, icon: ShoppingCart },
-                { name: 'Transport Cost', value: cos_transport, icon: Truck },
-                { name: 'Marketing/Packaging', value: cos_marketing, icon: Box },
-                { name: 'Advertisement', value: cos_advertising, icon: Megaphone }
+                { name: 'Total Expenses', value: totalOperatingExpenses, icon: TrendingDown },
+                { name: 'Cost of Sales', value: cogs, icon: ShoppingCart },
             ],
             supplierSummary
         };
@@ -105,11 +106,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     ]}
                 />
                  <CarouselCard
-                    items={[
-                        { title: "Cost of Sales", value: summary.totalCOS, icon: TrendingDown },
-                        { title: "General Expenses", value: summary.totalExpenses, icon: TrendingDown },
-                         ...summary.cosBreakdown.map(item => ({ title: item.name, value: item.value, icon: item.icon }))
-                    ]}
+                    items={summary.cosBreakdown.map(item => ({ title: item.name, value: item.value, icon: item.icon }))}
                 />
             </CardContent>
         </Card>
@@ -182,3 +179,4 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+

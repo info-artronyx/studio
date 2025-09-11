@@ -90,17 +90,17 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 px-2">
-                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 px-2">
+                <div className="col-span-1">
                     <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
                 </div>
-                 <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
-                    <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
+                <div className="col-span-1">
+                     <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
                 </div>
-                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                 <div className="col-span-2 md:col-span-1 lg:col-span-2">
                      <StatCard title="Profit/Loss" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
                 </div>
-                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                <div className="col-span-2 md:col-span-3 lg:col-span-4">
                      <Card className="rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm h-full">
                         <div className="flex items-center justify-between pb-2">
                             <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
@@ -138,29 +138,15 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         </Carousel>
                     </Card>
                 </div>
-                <div className="sm:col-span-2 md:col-span-2 lg:col-span-1">
-                     <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
-                </div>
-                <div className="sm:col-span-1 md:col-span-2 lg:col-span-1">
+                <div className="col-span-1">
                     <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
                 </div>
-                <div className="sm:col-span-1 md:col-span-2 lg:col-span-2">
+                <div className="col-span-1">
                     <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
                 </div>
-
-                {selectedTask && (
-                    <Dialog open={!!selectedTask} onOpenChange={(open) => !open && setSelectedTask(null)}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>{selectedTask.name}</DialogTitle>
-                                <DialogDescription>
-                                    Due on {format(new Date(selectedTask.date), 'PPP')} {selectedTask.time ? `at ${selectedTask.time}` : ''}
-                                </DialogDescription>
-                            </DialogHeader>
-                            {selectedTask.notes && <p className="py-4 text-sm">{selectedTask.notes}</p>}
-                        </DialogContent>
-                    </Dialog>
-                )}
+                <div className="col-span-2 md:col-span-1">
+                     <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
+                </div>
             </CardContent>
         </Card>
     );

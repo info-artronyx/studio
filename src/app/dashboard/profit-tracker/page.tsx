@@ -60,7 +60,7 @@ export default function ProfitTrackerPage() {
     }, []);
 
     const { filteredOrders, filteredExpenses } = useMemo(() => {
-        if (!dateRange || !dateRange.from || !dateRange.to) {
+        if (!dateRange.from || !dateRange.to) {
             return { filteredOrders: [], filteredExpenses: [] };
         }
         const fOrders = orders.filter(order => {
@@ -112,7 +112,7 @@ export default function ProfitTrackerPage() {
     }, [filteredOrders, filteredExpenses, inventory]);
 
     const dailyChartData = useMemo(() => {
-        if (!dateRange || !dateRange.from || !dateRange.to) return [];
+        if (!dateRange.from || !dateRange.to) return [];
 
         const dailyData: { [key: string]: { date: string, sales: number, profit: number } } = {};
         
@@ -289,7 +289,7 @@ export default function ProfitTrackerPage() {
                         </Card>
                          <Card className="col-span-1">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
+                                <CardTitle className="text-sm font-medium">Profit/Loss</CardTitle>
                                 <DollarSign className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
@@ -420,12 +420,11 @@ export default function ProfitTrackerPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">৳{summary.inventoryValuation.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground">Total cost of all items in stock</p>
                     </CardContent>
                 </Card>
                  <Card className={cn(summary.netProfit < 0 ? "border-red-500/30" : "border-green-500/30")}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
+                        <CardTitle className="text-sm font-medium">Profit/Loss</CardTitle>
                         <DollarSign className={cn("h-4 w-4", summary.netProfit < 0 ? "text-red-500" : "text-green-500")} />
                     </CardHeader>
                     <CardContent>
@@ -510,7 +509,7 @@ export default function ProfitTrackerPage() {
                                 <TableBody>
                                     {summary.topProfitableOrders.map(order => (
                                     <TableRow key={order.id} className="border-b-primary/20 hover:bg-primary/10">
-                                        <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
+                                        <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
                                         <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
                                         <TableCell className="text-right font-medium text-green-400">৳{order.profit.toLocaleString()}</TableCell>
                                     </TableRow>

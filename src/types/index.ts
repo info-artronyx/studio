@@ -211,6 +211,7 @@ export type PurchaseReceiptItem = {
 
 export type PurchaseReceipt = {
     id: string;
+    receiptId: string;
     supplierId: string;
     invoiceNo?: string;
     date: string;

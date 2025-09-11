@@ -26,7 +26,7 @@ export default function PurchaseReceiptDialog({ isOpen, onOpenChange, receipt, s
         const voucherElement = voucherRef.current;
         if (!voucherElement || !receipt) return;
 
-        const voucherId = `#RCPT-${receipt.id.slice(-6).toUpperCase()}`;
+        const voucherId = receipt.receiptId || `#RCPT-UNKNOWN`;
         const fileName = `PurchaseReceipt_${supplier?.name}_${receipt.date}.pdf`;
 
         const canvas = await html2canvas(voucherElement, {
@@ -73,7 +73,7 @@ export default function PurchaseReceiptDialog({ isOpen, onOpenChange, receipt, s
                     <header className="flex justify-between items-start pb-4 border-b-2">
                         <div>
                              <h1 className="text-2xl font-bold text-gray-900">Purchase Receipt</h1>
-                             <p className="text-xs text-gray-500">#{receipt.id.slice(-6).toUpperCase()}</p>
+                             <p className="text-xs text-gray-500">{receipt.receiptId}</p>
                         </div>
                         <div className="text-right">
                             <h2 className="text-xl font-bold font-gebola"><span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span></h2>

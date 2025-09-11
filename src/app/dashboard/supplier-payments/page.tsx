@@ -1,5 +1,4 @@
 
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -523,15 +522,17 @@ export default function SupplierPaymentsPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
-            <Tabs defaultValue="financials" className="grid lg:grid-cols-5 gap-6">
-                 <TabsList className="lg:col-span-1 lg:flex lg:flex-col lg:h-auto w-full">
-                    <TabsTrigger value="financials" className="w-full justify-start">Financials</TabsTrigger>
-                    <TabsTrigger value="receive-stock" className="w-full justify-start">Stock History</TabsTrigger>
-                    <TabsTrigger value="payments" className="w-full justify-start">Payments</TabsTrigger>
-                    <TabsTrigger value="suppliers" className="w-full justify-start">Manage Suppliers</TabsTrigger>
-                </TabsList>
+             <Tabs defaultValue="financials" className="grid gap-6 md:grid-cols-5">
+                <div className="md:col-span-1">
+                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-1 md:h-auto">
+                        <TabsTrigger value="financials" className="justify-start">Financials</TabsTrigger>
+                        <TabsTrigger value="receive-stock" className="justify-start">Stock History</TabsTrigger>
+                        <TabsTrigger value="payments" className="justify-start">Payments</TabsTrigger>
+                        <TabsTrigger value="suppliers" className="justify-start">Manage Suppliers</TabsTrigger>
+                    </TabsList>
+                </div>
                 
-                <div className="lg:col-span-4 space-y-6">
+                <div className="md:col-span-4 space-y-6">
                     <TabsContent value="financials" className="space-y-6 mt-0">
                         <Card>
                             <CardHeader>
@@ -602,6 +603,7 @@ export default function SupplierPaymentsPage() {
                                 <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
                             </CardHeader>
                             <CardContent className="relative max-h-[500px] overflow-auto">
+                                <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -668,6 +670,7 @@ export default function SupplierPaymentsPage() {
                                         })}
                                     </TableBody>
                                 </Table>
+                                </div>
                             </CardContent>
                         </Card>
                     </TabsContent>

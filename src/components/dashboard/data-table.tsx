@@ -46,7 +46,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
     const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
     
-    let deliveryCost = Number(order.deliveryCost) || 0;
+    const deliveryCost = Number(order.deliveryCost) || 0;
     
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
@@ -1372,17 +1372,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="space-y-2">
+                             <div className="space-y-2">
                                 <Label>Delivery Cost</Label>
-                                <div className="flex items-center gap-2">
                                 <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
-                                 <div className="flex items-center space-x-2">
-                                    <Checkbox id="deduct-delivery-cost" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
-                                    <label htmlFor="deduct-delivery-cost" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                        Deduct from profit
-                                    </label>
-                                </div>
-                                </div>
+                                {currentRowData?.deliveryStatus !== 'Walk-in Customer' && (
+                                     <div className="flex items-center space-x-2">
+                                        <Checkbox id="deduct-delivery-cost" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                        <label htmlFor="deduct-delivery-cost" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                            Deduct from profit
+                                        </label>
+                                    </div>
+                                )}
                             </div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
@@ -1753,3 +1753,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+

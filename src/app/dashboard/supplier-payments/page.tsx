@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, updateDoc } from 'firebase/firestore';
-import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem } from '@/types';
+import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
@@ -244,35 +244,39 @@ export default function SupplierPaymentsPage() {
         }
     };
     
-    const handleReceiptChange = (index: number, field: keyof (typeof newReceipt.items)[0], value: any) => {
-        const updatedItems = [...(newReceipt.items || [])];
-        if (field === 'productId') {
+    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem, value: any) => {
+        const currentReceipt = editingReceipt || newReceipt;
+        const items = [...(currentReceipt.items || [])];
+        if(field === 'productId'){
             const product = inventory.find(p => p.id === value);
             if (product) {
-                updatedItems[index] = {
-                    ...updatedItems[index],
-                    productId: product.id,
-                    name: product.name,
-                    sku: product.sku,
-                    purchasePrice: product.purchasePrice,
-                };
+                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice };
             }
         } else {
-            updatedItems[index] = { ...updatedItems[index], [field]: value };
+            items[index] = { ...items[index], [field]: value };
         }
-        setNewReceipt(prev => ({ ...prev, items: updatedItems }));
+        if(editingReceipt) {
+            setEditingReceipt(prev => ({...prev!, items}));
+        } else {
+            setNewReceipt(prev => ({ ...prev, items }));
+        }
     };
      const handleAddReceiptItem = () => {
-        setNewReceipt(prev => ({ ...prev, items: [...(prev.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }] }));
+         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+         receiptUpdater(prev => ({ ...prev!, items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }] }));
     };
     const handleRemoveReceiptItem = (index: number) => {
-        const updatedItems = [...(newReceipt.items || [])];
-        updatedItems.splice(index, 1);
-        setNewReceipt(prev => ({ ...prev, items: updatedItems }));
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater(prev => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
     };
 
     const handleConfirmReceive = async () => {
-        if (!newReceipt.supplierId || !newReceipt.items?.every(item => item.productId && item.quantity > 0)) {
+        const receiptData = editingReceipt || newReceipt;
+        if (!receiptData.supplierId || !receiptData.items?.every(item => item.productId && item.quantity > 0)) {
             toast({ variant: 'destructive', title: 'Validation Error', description: 'Please select a supplier and ensure all items have a selected product and quantity.' });
             return;
         }
@@ -281,26 +285,47 @@ export default function SupplierPaymentsPage() {
         const batch = writeBatch(db);
         let totalCost = 0;
         
-        newReceipt.items.forEach(item => {
+        // If editing, revert old inventory and cash transactions first
+        if (editingReceipt) {
+            const originalReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
+            if(originalReceipt) {
+                // Revert inventory
+                originalReceipt.items.forEach(item => {
+                    const inventoryItem = inventory.find(i => i.id === item.productId);
+                    if (inventoryItem) {
+                        const invRef = doc(db, 'inventory', item.productId);
+                        batch.update(invRef, { quantity: inventoryItem.quantity - item.quantity });
+                    }
+                });
+                // Delete old cash transaction
+                const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", editingReceipt.id));
+                const existingCash = await getDocs(q);
+                existingCash.forEach(d => batch.delete(d.ref));
+            }
+        }
+        
+        receiptData.items.forEach(item => {
             const inventoryRef = doc(db, 'inventory', item.productId);
             const inventoryItem = inventory.find(i => i.id === item.productId);
             if (inventoryItem) {
-                const newQuantity = inventoryItem.quantity + item.quantity;
-                batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice });
-                totalCost += item.purchasePrice * item.quantity;
+                 const originalQuantity = editingReceipt ? (purchaseReceipts.find(r=>r.id===editingReceipt.id)?.items.find(i=>i.productId===item.productId)?.quantity || 0) : 0;
+                 const currentQuantity = inventoryItem.quantity - originalQuantity;
+                 const newQuantity = currentQuantity + item.quantity;
+                 batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice });
+                 totalCost += item.purchasePrice * item.quantity;
             }
         });
         
-        const receiptRef = doc(collection(db, 'purchaseReceipts'));
-        batch.set(receiptRef, { ...newReceipt, status: 'confirmed', createdBy: 'Admin', createdAt: new Date().toISOString() });
+        const receiptRef = editingReceipt ? doc(db, 'purchaseReceipts', editingReceipt.id) : doc(collection(db, 'purchaseReceipts'));
+        batch.set(receiptRef, { ...receiptData, status: 'confirmed', createdBy: 'Admin', createdAt: new Date().toISOString() });
         
-        const supplier = suppliers.find(s => s.id === newReceipt.supplierId);
+        const supplier = suppliers.find(s => s.id === receiptData.supplierId);
         const cashTransactionData: Omit<CashTransaction, 'id'> = {
-            date: newReceipt.date!,
+            date: receiptData.date!,
             amount: totalCost,
             type: 'supplier_payment',
-            memo: `Stock purchase from ${supplier?.name}. Invoice: ${newReceipt.invoiceNo || receiptRef.id}`,
-            supplierId: newReceipt.supplierId,
+            memo: `Stock purchase from ${supplier?.name}. Invoice: ${receiptData.invoiceNo || receiptRef.id}`,
+            supplierId: receiptData.supplierId,
             purchaseReceiptId: receiptRef.id,
         };
         const cashRef = doc(collection(db, 'cashTransactions'));
@@ -308,10 +333,45 @@ export default function SupplierPaymentsPage() {
 
         await batch.commit();
 
-        toast({ title: 'Stock Received', description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
+        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} ${editingReceipt ? 'adjusted in' : 'deducted from'} cash balance.` });
         setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
         setIsReceiveStockOpen(false);
+        setEditingReceipt(null);
         setIsSubmittingStock(false);
+    };
+    
+    const handleOpenEditReceipt = (receipt: PurchaseReceipt) => {
+        setEditingReceipt(JSON.parse(JSON.stringify(receipt))); // Deep copy
+        setIsReceiveStockOpen(true);
+    };
+
+    const handleDeleteReceipt = async (receiptId: string) => {
+        const receiptToDelete = purchaseReceipts.find(r => r.id === receiptId);
+        if (!receiptToDelete) return;
+
+        const batch = writeBatch(db);
+        
+        // 1. Delete the receipt
+        const receiptRef = doc(db, 'purchaseReceipts', receiptId);
+        batch.delete(receiptRef);
+
+        // 2. Revert inventory quantities
+        receiptToDelete.items.forEach(item => {
+            const inventoryItem = inventory.find(i => i.id === item.productId);
+            if (inventoryItem) {
+                const newQuantity = inventoryItem.quantity - item.quantity;
+                const invRef = doc(db, 'inventory', item.productId);
+                batch.update(invRef, { quantity: newQuantity >= 0 ? newQuantity : 0 });
+            }
+        });
+        
+        // 3. Delete the associated cash transaction
+        const cashQuery = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
+        const cashDocs = await getDocs(cashQuery);
+        cashDocs.forEach(doc => batch.delete(doc.ref));
+
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Purchase Deleted', description: 'The purchase record and associated transactions have been reversed.' });
     };
 
     const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
@@ -358,6 +418,100 @@ export default function SupplierPaymentsPage() {
             default: return <HandCoins className="h-4 w-4" />;
         }
     }
+    
+    const renderReceiveStockForm = () => (
+        <Dialog open={isReceiveStockOpen} onOpenChange={(open) => {
+            if(!open) {
+                setIsReceiveStockOpen(false);
+                setEditingReceipt(null);
+                setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
+            }
+        }}>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>{editingReceipt ? 'Edit' : 'Receive'} New Stock</DialogTitle>
+                    <DialogDescription>
+                        Record new inventory received from a supplier. The total purchase cost will be {editingReceipt ? 'adjusted in' : 'deducted from'} your cash balance upon confirmation.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                         <div className="space-y-1.5">
+                            <Label>Select Supplier</Label>
+                            <Select 
+                                onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} 
+                                value={editingReceipt?.supplierId || newReceipt.supplierId}
+                            >
+                                <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                <SelectContent>
+                                    {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-1.5">
+                            <Label>Invoice No / Ref</Label>
+                            <Input 
+                                placeholder="e.g., #INV-12345" 
+                                value={editingReceipt?.invoiceNo || newReceipt.invoiceNo} 
+                                onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, invoiceNo: e.target.value}) : setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))}
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>Date</Label>
+                            <Input 
+                                type="date" 
+                                value={editingReceipt?.date || newReceipt.date} 
+                                onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, date: e.target.value}) : setNewReceipt(prev => ({...prev, date: e.target.value}))}
+                            />
+                        </div>
+                    </div>
+
+                    <Separator className="my-4"/>
+
+                    <div className="space-y-2">
+                         <h4 className="font-medium">Line Items</h4>
+                        <div className="w-full space-y-2">
+                            {(editingReceipt?.items || newReceipt.items)?.map((item, index) => (
+                                <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 border rounded-md">
+                                    <div className="w-full sm:w-2/5">
+                                        <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
+                                    </div>
+                                    <div className="w-full sm:w-3/5 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        <Input type="number" placeholder="Quantity" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
+                                        <Input type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
+                                        <div className="flex justify-end gap-1 col-span-2 sm:col-span-1">
+                                            {index === ((editingReceipt?.items || newReceipt.items)!.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
+                                            {((editingReceipt?.items || newReceipt.items)!.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    
+                     <Separator className="my-4"/>
+
+                    <div className="space-y-1.5">
+                        <Label>Notes (Optional)</Label>
+                        <Textarea 
+                            placeholder="Any additional notes about this supply..." 
+                            value={editingReceipt?.notes || newReceipt.notes} 
+                            onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, notes: e.target.value}) : setNewReceipt(prev => ({...prev, notes: e.target.value}))} 
+                        />
+                    </div>
+                </div>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="secondary">Cancel</Button>
+                    </DialogClose>
+                     <Button type="button" onClick={handleConfirmReceive} disabled={isSubmittingStock} className="w-full sm:w-auto">
+                         {isSubmittingStock && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {editingReceipt ? 'Update' : 'Confirm & Receive'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
 
 
     return (
@@ -365,9 +519,9 @@ export default function SupplierPaymentsPage() {
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
             <Tabs defaultValue="financials">
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                     <TabsTrigger value="financials">Financials</TabsTrigger>
-                    <TabsTrigger value="receive-stock">Receive Stock</TabsTrigger>
+                    <TabsTrigger value="receive-stock">Stock History</TabsTrigger>
                     <TabsTrigger value="payments">Payments</TabsTrigger>
                     <TabsTrigger value="suppliers">Manage Suppliers</TabsTrigger>
                 </TabsList>
@@ -381,45 +535,23 @@ export default function SupplierPaymentsPage() {
                             </CardTitle>
                             <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                             {!isMobile ? (
-                                <ChartContainer config={{
+                        <CardContent className="relative max-h-96 overflow-auto">
+                             <ChartContainer config={{
                                 balance: { label: "Balance", color: "hsl(var(--destructive))", },
                                 }} className="w-full h-[300px]">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
                                         <CartesianGrid vertical={false} />
-                                        <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
+                                        <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={isMobile ? -45 : 0} textAnchor={isMobile ? "end" : "middle"} height={isMobile ? 70 : 30}/>
                                         <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
                                         <ChartTooltip
                                             cursor={{ fill: 'hsl(var(--muted))' }}
                                             content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
                                         />
-                                        <Legend />
                                         <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
                                     </RechartsBarChart>
                                 </ResponsiveContainer>
                                 </ChartContainer>
-                             ) : (
-                                 <div className="overflow-x-auto">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Supplier</TableHead>
-                                                <TableHead className="text-right font-bold">Balance Owed</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {duesChartData.map(s => (
-                                                <TableRow key={s.id} className="bg-red-50/50 dark:bg-red-900/20">
-                                                    <TableCell className="font-medium">{s.name}</TableCell>
-                                                    <TableCell className="text-right font-bold text-destructive">BDT {s.balance.toLocaleString()}</TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                             )}
                         </CardContent>
                     </Card>
                     <Card>
@@ -427,7 +559,7 @@ export default function SupplierPaymentsPage() {
                             <CardTitle>Supplier Financials Overview</CardTitle>
                             <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="relative max-h-96 overflow-auto">
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
@@ -455,76 +587,15 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
 
                 <TabsContent value="receive-stock" className="space-y-6 mt-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Receive New Stock</CardTitle>
-                             <CardDescription>
-                                Record new inventory received from a supplier. The total purchase cost will be deducted from your cash balance upon confirmation.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                     <div className="space-y-1.5">
-                                        <Label>Select Supplier</Label>
-                                        <Select onValueChange={(val) => setNewReceipt(prev => ({...prev, supplierId: val}))} value={newReceipt.supplierId}>
-                                            <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                                            <SelectContent>
-                                                {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                     <div className="space-y-1.5">
-                                        <Label>Invoice No / Ref</Label>
-                                        <Input placeholder="e.g., #INV-12345" value={newReceipt.invoiceNo} onChange={e => setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))}/>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Date</Label>
-                                        <Input type="date" value={newReceipt.date} onChange={e => setNewReceipt(prev => ({...prev, date: e.target.value}))}/>
-                                    </div>
-                                </div>
-
-                                <Separator className="my-4"/>
-
-                                <div className="space-y-2">
-                                     <h4 className="font-medium">Line Items</h4>
-                                    <div className="w-full space-y-2">
-                                        {newReceipt.items?.map((item, index) => (
-                                            <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 border rounded-md">
-                                                <div className="w-full sm:w-2/5">
-                                                    <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
-                                                </div>
-                                                <div className="w-full sm:w-3/5 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                                    <Input type="number" placeholder="Quantity" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
-                                                    <Input type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
-                                                    <div className="flex justify-end gap-1 col-span-2 sm:col-span-1">
-                                                        {index === (newReceipt.items?.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
-                                                        {(newReceipt.items?.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                                
-                                 <Separator className="my-4"/>
-
-                                <div className="space-y-1.5">
-                                    <Label>Notes (Optional)</Label>
-                                    <Textarea placeholder="Any additional notes about this supply..." value={newReceipt.notes} onChange={e => setNewReceipt(prev => ({...prev, notes: e.target.value}))} />
-                                </div>
-                                 <Button type="button" onClick={handleConfirmReceive} disabled={isSubmittingStock} className="w-full sm:w-auto">
-                                     {isSubmittingStock && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Confirm & Receive Stock
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
                      <Card>
-                        <CardHeader>
-                            <CardTitle>Stock Purchase History</CardTitle>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle>Stock Purchase History</CardTitle>
+                                <CardDescription>History of all received stock from suppliers.</CardDescription>
+                            </div>
+                            <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="relative max-h-96 overflow-auto">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -548,12 +619,43 @@ export default function SupplierPaymentsPage() {
                                             <TableCell>{receipt.notes}</TableCell>
                                             <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" onClick={() => setReceiptToView(receipt)}>
-                                                    <FileText className="mr-2 h-4 w-4" /> Voucher
-                                                </Button>
-                                                {/* <Button variant="ghost" size="icon" onClick={() => setEditingReceipt(receipt)}>
-                                                    <Edit className="h-4 w-4" />
-                                                </Button> */}
+                                                <AlertDialog>
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                          <Button variant="ghost" className="h-8 w-8 p-0">
+                                                            <span className="sr-only">Open menu</span>
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                          </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem onSelect={() => setReceiptToView(receipt)}>
+                                                                <FileText className="mr-2 h-4 w-4" /> Voucher
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onSelect={() => handleOpenEditReceipt(receipt)}>
+                                                                <Edit className="mr-2 h-4 w-4" /> Edit
+                                                            </DropdownMenuItem>
+                                                             <AlertDialogTrigger asChild>
+                                                                <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                                </DropdownMenuItem>
+                                                            </AlertDialogTrigger>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                     <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                               This action cannot be undone. It will delete this purchase record, deduct the stock from inventory, and add the purchase amount back to your cash balance.
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteReceipt(receipt.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                Yes, delete purchase
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
                                             </TableCell>
                                         </TableRow>
                                         )
@@ -706,81 +808,84 @@ export default function SupplierPaymentsPage() {
                                     />
                                 </div>
                             </div>
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Name</TableHead>
-                                            <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
-                                            <TableHead>Contact</TableHead>
-                                            <TableHead>Address</TableHead>
-                                            <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
-                                            <TableHead>WhatsApp</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {filteredSuppliers.map((supplier) => (
-                                            <TableRow key={supplier.id}>
-                                                <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'contactNumber')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'address')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'notes')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'whatsappLink')}</TableCell>
-                                                <TableCell className="text-right">
-                                                     {isEditingSupplier?.id === supplier.id ? (
-                                                        <div className="flex items-center gap-1 justify-end">
-                                                            <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                            <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                                        </div>
-                                                    ) : (
-                                                    <AlertDialog>
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                    <span className="sr-only">Open menu</span>
-                                                                    <MoreHorizontal className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem onClick={() => setIsEditingSupplier(supplier)}>
-                                                                    <Edit className="mr-2 h-4 w-4" /> Edit
-                                                                </DropdownMenuItem>
-                                                                <AlertDialogTrigger asChild>
-                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive">
-                                                                        <Trash2 className="mr-2 h-4 w-4" /> Remove
-                                                                    </DropdownMenuItem>
-                                                                </AlertDialogTrigger>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    This will permanently remove the supplier. This action cannot be undone.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">
-                                                                    Yes, remove supplier
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                    )}
-                                                </TableCell>
+                            <div className="relative max-h-96 overflow-auto">
+                                <div className="overflow-x-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Name</TableHead>
+                                                <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
+                                                <TableHead>Contact</TableHead>
+                                                <TableHead>Address</TableHead>
+                                                <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
+                                                <TableHead>WhatsApp</TableHead>
+                                                <TableHead className="text-right">Actions</TableHead>
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {filteredSuppliers.map((supplier) => (
+                                                <TableRow key={supplier.id}>
+                                                    <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
+                                                    <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>
+                                                    <TableCell>{renderSupplierCell(supplier, 'contactNumber')}</TableCell>
+                                                    <TableCell>{renderSupplierCell(supplier, 'address')}</TableCell>
+                                                    <TableCell>{renderSupplierCell(supplier, 'notes')}</TableCell>
+                                                    <TableCell>{renderSupplierCell(supplier, 'whatsappLink')}</TableCell>
+                                                    <TableCell className="text-right">
+                                                         {isEditingSupplier?.id === supplier.id ? (
+                                                            <div className="flex items-center gap-1 justify-end">
+                                                                <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                                <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                            </div>
+                                                        ) : (
+                                                        <AlertDialog>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                        <span className="sr-only">Open menu</span>
+                                                                        <MoreHorizontal className="h-4 w-4" />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem onClick={() => setIsEditingSupplier(supplier)}>
+                                                                        <Edit className="mr-2 h-4 w-4" /> Edit
+                                                                    </DropdownMenuItem>
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                                        </DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        This will permanently remove the supplier. This action cannot be undone.
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                        Yes, remove supplier
+                                                                    </AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
             </Tabs>
+             {renderReceiveStockForm()}
              {receiptToView && (
                 <PurchaseReceiptDialog
                     isOpen={!!receiptToView}

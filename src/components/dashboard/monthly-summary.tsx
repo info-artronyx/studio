@@ -37,12 +37,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const cos_advertising = expenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, expense) => sum + expense.amount, 0);
         const totalCOS = cos_productPurchase + cos_transport + cos_marketing + cos_advertising;
 
-        const grossProfit = totalSales - cos_productPurchase;
+        const grossProfit = totalSales - totalCOS;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
         const generalExpenses = expenses.filter(e => !['Marketing', 'Packaging', 'Advertising Campaign', 'Supplier Payment'].includes(e.category || '')).reduce((sum, expense) => sum + expense.amount, 0);
 
-        const netProfit = totalSales - totalCOS - generalExpenses;
+        const netProfit = grossProfit - generalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const successfulOrdersCount = deliveredOrders.length;
@@ -90,118 +90,88 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 px-2">
-                <div className="col-span-1">
-                    <StatCard title="Total Sales" value={summary.totalSales} icon={TrendingUp} color="blue" count={summary.successfulOrdersCount} />
-                </div>
-                <div className="col-span-1">
-                     <StatCard title="Gross Profit" value={summary.grossProfit} icon={Landmark} isProfit color="teal" percentage={summary.grossProfitMargin} />
-                </div>
-                 <div className="col-span-2 md:col-span-1 lg:col-span-2">
-                     <StatCard title="Profit/Loss" value={summary.netProfit} icon={DollarSign} isProfit color="green" percentage={summary.netProfitMargin} />
-                </div>
-                <div className="col-span-2 md:col-span-3 lg:col-span-4">
-                     <Card className="rounded-2xl border-yellow-500/30 hover:shadow-yellow-500/20 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm h-full">
-                        <div className="flex items-center justify-between pb-2">
-                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">Cost of Sales</h3>
-                            <TrendingDown className="h-4 w-4 text-yellow-500" />
-                        </div>
-                        <div className="text-2xl font-bold text-foreground">
-                            ৳{summary.totalCOS.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                        </div>
-                         <Carousel
-                            opts={{
-                                align: "start",
-                                loop: true,
-                            }}
-                             plugins={[
-                                Autoplay({
-                                  delay: 3000,
-                                  stopOnInteraction: false,
-                                }),
-                              ]}
-                            className="w-full mt-2"
-                            >
-                            <CarouselContent className="-ml-2">
-                                {summary.cosBreakdown.map((item, index) => (
-                                <CarouselItem key={index} className="pl-2 basis-full">
-                                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                        <div className="flex items-center gap-1.5">
-                                          <item.icon className="h-3 w-3" />
-                                          <span>{item.name}</span>
-                                        </div>
-                                        <span className="font-semibold">৳{item.value.toLocaleString()}</span>
-                                    </div>
-                                </CarouselItem>
-                                ))}
-                            </CarouselContent>
-                        </Carousel>
-                    </Card>
-                </div>
-                <div className="col-span-1">
-                    <StatCard title="Online Delivered" value={summary.onlineDeliveredSales} icon={PackageCheck} color="blue" count={summary.onlineDeliveredOrdersCount} />
-                </div>
-                <div className="col-span-1">
-                    <StatCard title="Walk-in Sales" value={summary.walkInSales} icon={UserCheck} color="green" count={summary.walkInOrdersCount} />
-                </div>
-                <div className="col-span-2 md:col-span-1">
-                     <StatCard title="Total Expenses" value={summary.totalExpenses} icon={TrendingDown} color="orange" />
-                </div>
+             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 px-2">
+                <CarouselCard
+                    items={[
+                        { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
+                        { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount },
+                        { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount }
+                    ]}
+                />
+                <CarouselCard
+                    items={[
+                        { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
+                        { title: "Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
+                    ]}
+                />
+                 <CarouselCard
+                    items={[
+                        { title: "Cost of Sales", value: summary.totalCOS, icon: TrendingDown },
+                        { title: "General Expenses", value: summary.totalExpenses, icon: TrendingDown },
+                         ...summary.cosBreakdown.map(item => ({ title: item.name, value: item.value, icon: item.icon }))
+                    ]}
+                />
             </CardContent>
         </Card>
     );
 }
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, color = 'gray', percentage, count, isCount = false, children }: { title: string, value: number, icon: React.ElementType, isProfit?: boolean, color?: string, percentage?: number, count?: number, isCount?: boolean, children?: React.ReactNode }) => {
+const CarouselCard = ({ items }: { items: StatCardProps[] }) => (
+    <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
+        <Carousel
+            opts={{ align: "start", loop: true }}
+            plugins={[ Autoplay({ delay: 4000, stopOnInteraction: false }) ]}
+            className="w-full"
+        >
+            <CarouselContent>
+                {items.map((item, index) => (
+                    <CarouselItem key={index}>
+                         <div className="p-4">
+                            <StatCard {...item} />
+                        </div>
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+        </Carousel>
+    </Card>
+);
+
+
+type StatCardProps = {
+    title: string;
+    value: number;
+    icon: React.ElementType;
+    isProfit?: boolean;
+    percentage?: number;
+    count?: number;
+    isCount?: boolean;
+};
+
+const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false }: StatCardProps) => {
     const isNegative = isProfit && value < 0;
-
-    const colorClasses = {
-        blue: "border-blue-500/30 hover:shadow-blue-500/20",
-        orange: "border-orange-500/30 hover:shadow-orange-500/20",
-        green: "border-green-500/30 hover:shadow-green-500/20",
-        purple: "border-purple-500/30 hover:shadow-purple-500/20",
-        indigo: "border-indigo-500/30 hover:shadow-indigo-500/20",
-        teal: "border-teal-500/30 hover:shadow-teal-500/20",
-        gray: 'border-border'
-    };
-    
-    const iconColorClasses = {
-        blue: "text-blue-500",
-        orange: "text-orange-500",
-        green: "text-green-500",
-        purple: "text-purple-400",
-        indigo: "text-indigo-400",
-        teal: "text-teal-400",
-        gray: 'text-muted-foreground'
-    }
-
     const currencyPrefix = '৳';
 
     return (
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                     <div className={cn("rounded-2xl border bg-card/10 text-card-foreground p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between", colorClasses[color as keyof typeof colorClasses])}>
-                        <div>
-                            <div className="flex items-center justify-between pb-2">
-                                <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
-                                <div className="flex items-center gap-2">
-                                    {percentage !== undefined && (
-                                        <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
-                                            {percentage.toFixed(1)}%
-                                        </span>
-                                    )}
-                                    <Icon className={cn("h-4 w-4 text-muted-foreground", iconColorClasses[color as keyof typeof iconColorClasses])} />
-                                </div>
+                     <div className="h-full">
+                        <div className="flex items-center justify-between pb-2">
+                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
+                            <div className="flex items-center gap-2">
+                                {percentage !== undefined && (
+                                    <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
+                                        {percentage.toFixed(1)}%
+                                    </span>
+                                )}
+                                <Icon className={cn("h-4 w-4 text-muted-foreground", isNegative ? "text-red-500" : "text-primary")} />
                             </div>
-                            {children ? (
-                                <div className="mt-1">{children}</div>
-                            ) : (
-                                <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
-                                {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                                </div>
-                            )}
                         </div>
+                        
+                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
+                        {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                        </div>
+                        
                         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
                     </div>
                 </TooltipTrigger>

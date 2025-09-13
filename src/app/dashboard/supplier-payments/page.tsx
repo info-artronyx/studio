@@ -285,8 +285,8 @@ export default function SupplierPaymentsPage() {
 
         const receiptRef = editingReceipt ? doc(db, 'purchaseReceipts', editingReceipt.id) : doc(collection(db, 'purchaseReceipts'));
         
-        let finalReceiptId = editingReceipt?.receiptId || `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
-        if (!finalReceiptId) { // Ensure ID exists even for new ones
+        let finalReceiptId = editingReceipt?.receiptId;
+        if (!finalReceiptId) { 
              finalReceiptId = `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
         }
         
@@ -525,7 +525,7 @@ export default function SupplierPaymentsPage() {
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
             <Tabs defaultValue="financials" className="grid grid-cols-1 md:grid-cols-5 gap-6">
-                <TabsList className="md:col-span-1 flex flex-col md:h-auto gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+                <TabsList className="flex flex-col h-auto gap-2 md:col-span-1">
                     <TabsTrigger value="financials" className="justify-start w-full">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock" className="justify-start w-full">Stock History</TabsTrigger>
                     <TabsTrigger value="payments" className="justify-start w-full">Payments</TabsTrigger>
@@ -673,6 +673,7 @@ export default function SupplierPaymentsPage() {
                                 </div>
                             </CardContent>
                         </Card>
+                        {renderReceiveStockForm()}
                     </TabsContent>
 
                     <TabsContent value="payments" className="space-y-6 mt-0">
@@ -890,7 +891,6 @@ export default function SupplierPaymentsPage() {
                     </TabsContent>
                 </div>
             </Tabs>
-             {renderReceiveStockForm()}
              {receiptToView && (
                 <PurchaseReceiptDialog
                     isOpen={!!receiptToView}
@@ -902,3 +902,5 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
+
+    

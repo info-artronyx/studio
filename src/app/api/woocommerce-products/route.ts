@@ -55,26 +55,26 @@ export async function POST(req: NextRequest) {
     
     console.log(`Received WooCommerce Product Webhook (${topic}):`, JSON.stringify(productData, null, 2));
 
-    const inventoryCollection = collection(db, 'inventory');
-    const q = query(inventoryCollection, where("sku", "==", productData.sku));
-    const querySnapshot = await getDocs(q);
-    
-    const sellPrice = productData.on_sale && productData.sale_price ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
-    
-    const newProductData: Partial<Omit<InventoryItem, 'id'>> = {
-        name: productData.name?.substring(0, 50) || '',
-        sku: productData.sku || '',
-        quantity: productData.stock_quantity ?? 0,
-        purchasePrice: parseFloat(productData.regular_price) || 0, // Default to regular_price
-        sellPrice: sellPrice || 0,
-        imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
-        websiteUrl: productData.permalink || '',
-    };
-    
     if ((topic === 'product.created' || topic === 'product.updated')) {
-        if (!newProductData.name || !newProductData.sku) {
+        if (!productData.name || !productData.sku) {
              return NextResponse.json({ error: 'Product name and SKU are required from webhook.' }, { status: 400 });
         }
+
+        const inventoryCollection = collection(db, 'inventory');
+        const q = query(inventoryCollection, where("sku", "==", productData.sku));
+        const querySnapshot = await getDocs(q);
+        
+        const sellPrice = productData.on_sale && productData.sale_price ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
+        
+        const newProductData: Partial<Omit<InventoryItem, 'id'>> = {
+            name: productData.name?.substring(0, 50) || '',
+            sku: productData.sku || '',
+            quantity: productData.stock_quantity ?? 0,
+            purchasePrice: parseFloat(productData.regular_price) || 0, // Default to regular_price
+            sellPrice: sellPrice || 0,
+            imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
+            websiteUrl: productData.permalink || '',
+        };
         
         if (querySnapshot.empty) {
             // Product doesn't exist, create it

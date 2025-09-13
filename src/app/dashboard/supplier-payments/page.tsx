@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, updateDoc, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, updateDoc, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -325,19 +325,18 @@ export default function SupplierPaymentsPage() {
             }
         }
         
-        batch.set(receiptRef, { ...receiptData, receiptId: finalReceiptId, status: 'confirmed', createdBy: 'Admin', createdAt: receiptData.createdAt || new Date().toISOString() });
-        
-        const supplier = suppliers.find(s => s.id === receiptData.supplierId);
-        const cashTransactionData: Omit<CashTransaction, 'id'> = {
+        const newCashTransactionData: Omit<CashTransaction, 'id'> = {
             date: receiptData.date!,
             amount: totalCost,
             type: 'supplier_payment',
-            memo: `Stock purchase from ${supplier?.name}. Receipt: ${finalReceiptId}`,
+            memo: `Stock purchase from ${suppliers.find(s => s.id === receiptData.supplierId)?.name}. Receipt: ${finalReceiptId}`,
             supplierId: receiptData.supplierId,
             purchaseReceiptId: receiptRef.id,
         };
-        const cashRef = doc(collection(db, 'cashTransactions'));
-        batch.set(cashRef, cashTransactionData);
+
+        batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
+        batch.set(receiptRef, { ...receiptData, receiptId: finalReceiptId, status: 'confirmed', createdBy: 'Admin', createdAt: receiptData.createdAt || new Date().toISOString() });
+        
 
         await batch.commit();
 
@@ -523,15 +522,15 @@ export default function SupplierPaymentsPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
-             <Tabs defaultValue="financials" className="flex flex-col md:flex-row gap-6">
-                <TabsList className="flex flex-col h-auto gap-2 w-full md:w-auto shrink-0">
+             <Tabs defaultValue="financials" className="md:grid md:grid-cols-4 gap-6">
+                <TabsList className="flex flex-col h-auto gap-2 md:col-span-1">
                     <TabsTrigger value="financials" className="justify-start w-full">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock" className="justify-start w-full">Stock History</TabsTrigger>
                     <TabsTrigger value="payments" className="justify-start w-full">Payments</TabsTrigger>
                     <TabsTrigger value="suppliers" className="justify-start w-full">Manage Suppliers</TabsTrigger>
                 </TabsList>
                 
-                <div className="flex-grow">
+                <div className="md:col-span-3">
                     <TabsContent value="financials" className="space-y-6 mt-0">
                         <Card>
                             <CardHeader>
@@ -901,3 +900,4 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
+

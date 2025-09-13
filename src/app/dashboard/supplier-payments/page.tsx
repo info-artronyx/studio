@@ -62,7 +62,7 @@ export default function SupplierPaymentsPage() {
 
      // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
-    const [editingReceipt, setEditingReceipt] = useState<PurchaseReceipt | null>(null);
+    const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);
     const [newReceipt, setNewReceipt] = useState<Partial<PurchaseReceipt>>({
         supplierId: '',
         invoiceNo: '',
@@ -282,17 +282,16 @@ export default function SupplierPaymentsPage() {
 
         const batch = writeBatch(db);
         let totalCost = 0;
-
-        const receiptRef = editingReceipt ? doc(db, 'purchaseReceipts', editingReceipt.id) : doc(collection(db, 'purchaseReceipts'));
         
-        let finalReceiptId = editingReceipt?.receiptId;
+        const receiptRef = receiptData.id ? doc(db, 'purchaseReceipts', receiptData.id) : doc(collection(db, 'purchaseReceipts'));
+        
+        let finalReceiptId = receiptData.receiptId;
         if (!finalReceiptId) { 
              finalReceiptId = `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
         }
         
-        // If editing, revert old inventory and cash transactions first
-        if (editingReceipt) {
-            const originalReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
+        if (receiptData.id) {
+            const originalReceipt = purchaseReceipts.find(r => r.id === receiptData.id);
             if(originalReceipt) {
                 // Revert inventory
                 for (const item of originalReceipt.items) {
@@ -304,7 +303,7 @@ export default function SupplierPaymentsPage() {
                     }
                 }
                 // Delete old cash transaction
-                const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", editingReceipt.id));
+                const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", receiptData.id));
                 const existingCash = await getDocs(q);
                 existingCash.forEach(d => batch.delete(d.ref));
             }
@@ -317,10 +316,7 @@ export default function SupplierPaymentsPage() {
             const inventoryItem = currentInvDoc.data() as InventoryItem;
 
             if (inventoryItem) {
-                 const originalReceiptQuantity = editingReceipt ? (purchaseReceipts.find(r=>r.id===editingReceipt.id)?.items.find(i=>i.productId===item.productId)?.quantity || 0) : 0;
-                 const baseQuantity = inventoryItem.quantity - originalReceiptQuantity;
-                 const newQuantity = baseQuantity + item.quantity;
-                 
+                 const newQuantity = inventoryItem.quantity + item.quantity;
                  batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice });
                  totalCost += item.purchasePrice * item.quantity;
             }
@@ -524,342 +520,130 @@ export default function SupplierPaymentsPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
-            <Tabs defaultValue="financials" className="grid grid-cols-1 md:grid-cols-5 gap-6">
-                <TabsList className="flex flex-col h-auto gap-2 md:col-span-1">
-                    <TabsTrigger value="financials" className="justify-start w-full">Financials</TabsTrigger>
-                    <TabsTrigger value="receive-stock" className="justify-start w-full">Stock History</TabsTrigger>
-                    <TabsTrigger value="payments" className="justify-start w-full">Payments</TabsTrigger>
-                    <TabsTrigger value="suppliers" className="justify-start w-full">Manage Suppliers</TabsTrigger>
-                </TabsList>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+                 <Tabs defaultValue="financials" orientation="vertical" className="md:col-span-1 flex flex-col md:flex-row gap-6">
+                    <TabsList className="flex-col h-auto gap-2 w-full md:w-auto">
+                        <TabsTrigger value="financials" className="justify-start w-full">Financials</TabsTrigger>
+                        <TabsTrigger value="receive-stock" className="justify-start w-full">Stock History</TabsTrigger>
+                        <TabsTrigger value="payments" className="justify-start w-full">Payments</TabsTrigger>
+                        <TabsTrigger value="suppliers" className="justify-start w-full">Manage Suppliers</TabsTrigger>
+                    </TabsList>
+                 </Tabs>
                 
-                <div className="md:col-span-4 space-y-6">
-                    <TabsContent value="financials" className="space-y-6 mt-0">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                <AlertCircle className="h-5 w-5 text-destructive"/>
-                                Top Supplier Dues
-                                </CardTitle>
-                                <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="relative h-96 overflow-auto">
-                                <ChartContainer config={{
-                                    balance: { label: "Balance", color: "hsl(var(--destructive))", },
-                                    }} className="w-full h-[300px]">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
-                                            <CartesianGrid vertical={false} />
-                                            <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={isMobile ? -45 : 0} textAnchor={isMobile ? "end" : "middle"} height={isMobile ? 70 : 30}/>
-                                            <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
-                                            <ChartTooltip
-                                                cursor={{ fill: 'hsl(var(--muted))' }}
-                                                content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
-                                            />
-                                            <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
-                                        </RechartsBarChart>
-                                    </ResponsiveContainer>
-                                    </ChartContainer>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Supplier Financials Overview</CardTitle>
-                                <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="relative max-h-96 overflow-auto">
-                                <div className="overflow-x-auto">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Supplier</TableHead>
-                                                <TableHead className="text-right">Total Purchase (Due)</TableHead>
-                                                <TableHead className="text-right">Total Paid</TableHead>
-                                                <TableHead className="text-right font-bold">Balance Owed</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {supplierFinancials.sort((a,b) => b.balance - a.balance).map(s => (
-                                                <TableRow key={s.id} className={s.balance > 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : ""}>
-                                                    <TableCell className="font-medium">{s.name}</TableCell>
-                                                    <TableCell className="text-right">BDT {s.totalDue.toLocaleString()}</TableCell>
-                                                    <TableCell className="text-right text-green-600">BDT {s.totalPaid.toLocaleString()}</TableCell>
-                                                    <TableCell className="text-right font-bold text-destructive">BDT {s.balance.toLocaleString()}</TableCell>
+                <div className="md:col-span-4">
+                     <Tabs defaultValue="financials" className="w-full">
+                        <TabsContent value="financials" className="space-y-6 mt-0">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                    <AlertCircle className="h-5 w-5 text-destructive"/>
+                                    Top Supplier Dues
+                                    </CardTitle>
+                                    <CardDescription>Total outstanding balance for top suppliers.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="relative h-96 overflow-auto">
+                                    <ChartContainer config={{
+                                        balance: { label: "Balance", color: "hsl(var(--destructive))", },
+                                        }} className="w-full h-[300px]">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
+                                                <CartesianGrid vertical={false} />
+                                                <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={isMobile ? -45 : 0} textAnchor={isMobile ? "end" : "middle"} height={isMobile ? 70 : 30}/>
+                                                <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                                                <ChartTooltip
+                                                    cursor={{ fill: 'hsl(var(--muted))' }}
+                                                    content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
+                                                />
+                                                <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                                            </RechartsBarChart>
+                                        </ResponsiveContainer>
+                                        </ChartContainer>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Supplier Financials Overview</CardTitle>
+                                    <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="relative max-h-96 overflow-auto">
+                                    <div className="overflow-x-auto">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Supplier</TableHead>
+                                                    <TableHead className="text-right">Total Purchase (Due)</TableHead>
+                                                    <TableHead className="text-right">Total Paid</TableHead>
+                                                    <TableHead className="text-right font-bold">Balance Owed</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-
-                    <TabsContent value="receive-stock" className="space-y-6 mt-0">
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between">
-                                <div>
-                                    <CardTitle>Stock Purchase History</CardTitle>
-                                    <CardDescription>History of all received stock from suppliers.</CardDescription>
-                                </div>
-                                <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
-                            </CardHeader>
-                             <CardContent className="relative max-h-[500px] overflow-auto">
-                                <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Date</TableHead>
-                                            <TableHead>Supplier</TableHead>
-                                            <TableHead>Receipt ID</TableHead>
-                                            <TableHead>Notes</TableHead>
-                                            <TableHead className="text-right">Total Amount</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {purchaseReceipts.map(receipt => {
-                                            const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                                            const supplier = suppliers.find(s => s.id === receipt.supplierId);
-                                            return (
-                                            <TableRow key={receipt.id}>
-                                                <TableCell>{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
-                                                <TableCell>{supplier?.name || 'N/A'}</TableCell>
-                                                <TableCell className="font-mono text-xs">{receipt.receiptId}</TableCell>
-                                                <TableCell>{receipt.notes}</TableCell>
-                                                <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <AlertDialog>
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                <span className="sr-only">Open menu</span>
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem onSelect={() => setReceiptToView(receipt)}>
-                                                                    <FileText className="mr-2 h-4 w-4" /> Voucher
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => handleOpenEditReceipt(receipt)}>
-                                                                    <Edit className="mr-2 h-4 w-4" /> Edit
-                                                                </DropdownMenuItem>
-                                                                <AlertDialogTrigger asChild>
-                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                                                    </DropdownMenuItem>
-                                                                </AlertDialogTrigger>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                This action cannot be undone. It will delete this purchase record, deduct the stock from inventory, and add the purchase amount back to your cash balance.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleDeleteReceipt(receipt.id)} className="bg-destructive hover:bg-destructive/90">
-                                                                    Yes, delete purchase
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </TableCell>
-                                            </TableRow>
-                                            )
-                                        })}
-                                    </TableBody>
-                                </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                        {renderReceiveStockForm()}
-                    </TabsContent>
-
-                    <TabsContent value="payments" className="space-y-6 mt-0">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Record Supplier Payment</CardTitle>
-                                <CardDescription>Record a payment made to a supplier to settle their dues.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
-                                        <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <Input type="number" placeholder="Amount Paid (BDT)" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
-                                    <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
-                                        <SelectTrigger><SelectValue/></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Cash">Cash</SelectItem>
-                                            <SelectItem value="Bank">Bank Transfer</SelectItem>
-                                            <SelectItem value="bKash">bKash</SelectItem>
-                                            <SelectItem value="Nagad">Nagad</SelectItem>
-                                            <SelectItem value="Rocket">Rocket</SelectItem>
-                                            <SelectItem value="Upay">Upay</SelectItem>
-                                            <SelectItem value="Other">Other</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <Input placeholder="Transaction ID (Optional)" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="lg:col-span-1"/>
-                                    <Textarea placeholder="Notes (Optional)" value={newPayment.notes || ''} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} className="md:col-span-2 lg:col-span-2"/>
-                                    <div className="md:col-span-2 lg:col-span-3">
-                                        <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
-                                            <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
-                                        </label>
-                                        <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewPayment({...newPayment, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {supplierFinancials.sort((a,b) => b.balance - a.balance).map(s => (
+                                                    <TableRow key={s.id} className={s.balance > 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : ""}>
+                                                        <TableCell className="font-medium">{s.name}</TableCell>
+                                                        <TableCell className="text-right">BDT {s.totalDue.toLocaleString()}</TableCell>
+                                                        <TableCell className="text-right text-green-600">BDT {s.totalPaid.toLocaleString()}</TableCell>
+                                                        <TableCell className="text-right font-bold text-destructive">BDT {s.balance.toLocaleString()}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
                                     </div>
-                                </div>
-                                <Button onClick={handleRecordPayment}>
-                                    <HandCoins className="mr-2 h-4 w-4" /> Record Payment
-                                </Button>
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Payment History</CardTitle>
-                                <CardDescription>A log of all payments made to suppliers.</CardDescription>
-                            </CardHeader>
-                             <CardContent className="relative max-h-96 overflow-auto">
-                                <div className="mb-4">
-                                    <div className="relative w-full sm:max-w-xs">
-                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input
-                                            placeholder="Search payments..."
-                                            value={paymentSearch}
-                                            onChange={(e) => setPaymentSearch(e.target.value)}
-                                            className="pl-8"
-                                        />
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+
+                        <TabsContent value="receive-stock" className="space-y-6 mt-0">
+                            <Card>
+                                <CardHeader className="flex flex-row items-center justify-between">
+                                    <div>
+                                        <CardTitle>Stock Purchase History</CardTitle>
+                                        <CardDescription>History of all received stock from suppliers.</CardDescription>
                                     </div>
-                                </div>
-                                <div className="overflow-x-auto">
+                                    <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
+                                </CardHeader>
+                                 <CardContent className="relative max-h-[500px] overflow-auto">
+                                    <div className="overflow-x-auto">
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>Date</TableHead>
                                                 <TableHead>Supplier</TableHead>
-                                                <TableHead>Method</TableHead>
-                                                <TableHead>Transaction ID / Ref</TableHead>
+                                                <TableHead>Receipt ID</TableHead>
                                                 <TableHead>Notes</TableHead>
-                                                <TableHead>Proof</TableHead>
-                                                <TableHead className="text-right">Amount Paid</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {filteredPayments.map(p => (
-                                                <TableRow key={p.id}>
-                                                    <TableCell>{new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
-                                                    <TableCell className="font-medium">{p.supplierName}</TableCell>
-                                                    <TableCell><div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div></TableCell>
-                                                    <TableCell className="font-mono text-xs">{p.transactionId}</TableCell>
-                                                    <TableCell>{p.notes}</TableCell>
-                                                    <TableCell>
-                                                        {p.proofImageUrl && (
-                                                            <a href={p.proofImageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                                                <Link2 className="h-4 w-4" />
-                                                            </a>
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell className="text-right font-semibold text-green-600">BDT {p.amount.toLocaleString()}</TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-
-                    <TabsContent value="suppliers" className="space-y-6 mt-0">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Add New Supplier</CardTitle>
-                                <CardDescription>Enter the details for a new supplier.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <Input placeholder="Supplier Name*" value={newSupplier.name} onChange={e => setNewSupplier({ ...newSupplier, name: e.target.value })} />
-                                    <Input placeholder="Contact Number" value={newSupplier.contactNumber} onChange={e => setNewSupplier({ ...newSupplier, contactNumber: e.target.value })} />
-                                    <Select value={newSupplier.sourceType} onValueChange={(val: 'Local' | 'China') => setNewSupplier({ ...newSupplier, sourceType: val })}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Local">Local</SelectItem>
-                                        <SelectItem value="China">China</SelectItem>
-                                    </SelectContent>
-                                    </Select>
-                                    <Input placeholder="Store Address" value={newSupplier.address} onChange={e => setNewSupplier({ ...newSupplier, address: e.target.value })} />
-                                    <Input placeholder="WhatsApp Group Link" className="sm:col-span-2" value={newSupplier.whatsappLink} onChange={e => setNewSupplier({ ...newSupplier, whatsappLink: e.target.value })} />
-                                    <Textarea placeholder="Notes (location, product type, usual prices)" className="sm:col-span-2" value={newSupplier.notes} onChange={e => setNewSupplier({ ...newSupplier, notes: e.target.value })} />
-                                </div>
-                                <Button onClick={handleAddSupplier} className="w-full sm:w-auto">
-                                    <PlusCircle className="mr-2 h-4 w-4" /> Add Supplier
-                                </Button>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Manage Suppliers</CardTitle>
-                                <CardDescription>View, edit, or remove existing suppliers.</CardDescription>
-                            </CardHeader>
-                             <CardContent className="relative max-h-96 overflow-auto">
-                                <div className="mb-4">
-                                    <div className="relative w-full sm:max-w-xs">
-                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                        <Input
-                                            placeholder="Search suppliers..."
-                                            value={supplierSearch}
-                                            onChange={(e) => setSupplierSearch(e.target.value)}
-                                            className="pl-8"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="overflow-x-auto">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Name</TableHead>
-                                                <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
-                                                <TableHead>Contact</TableHead>
-                                                <TableHead>Address</TableHead>
-                                                <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
-                                                <TableHead>WhatsApp</TableHead>
+                                                <TableHead className="text-right">Total Amount</TableHead>
                                                 <TableHead className="text-right">Actions</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {filteredSuppliers.map((supplier) => (
-                                                <TableRow key={supplier.id}>
-                                                    <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
-                                                    <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>
-                                                    <TableCell>{renderSupplierCell(supplier, 'contactNumber')}</TableCell>
-                                                    <TableCell>{renderSupplierCell(supplier, 'address')}</TableCell>
-                                                    <TableCell>{renderSupplierCell(supplier, 'notes')}</TableCell>
-                                                    <TableCell>{renderSupplierCell(supplier, 'whatsappLink')}</TableCell>
+                                            {purchaseReceipts.map(receipt => {
+                                                const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                                                const supplier = suppliers.find(s => s.id === receipt.supplierId);
+                                                return (
+                                                <TableRow key={receipt.id}>
+                                                    <TableCell>{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
+                                                    <TableCell>{supplier?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="font-mono text-xs">{receipt.receiptId}</TableCell>
+                                                    <TableCell>{receipt.notes}</TableCell>
+                                                    <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
                                                     <TableCell className="text-right">
-                                                        {isEditingSupplier?.id === supplier.id ? (
-                                                            <div className="flex items-center gap-1 justify-end">
-                                                                <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                                <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                                            </div>
-                                                        ) : (
                                                         <AlertDialog>
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger asChild>
-                                                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                        <span className="sr-only">Open menu</span>
-                                                                        <MoreHorizontal className="h-4 w-4" />
-                                                                    </Button>
+                                                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                    <span className="sr-only">Open menu</span>
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
                                                                 </DropdownMenuTrigger>
                                                                 <DropdownMenuContent align="end">
-                                                                    <DropdownMenuItem onClick={() => setIsEditingSupplier(supplier)}>
+                                                                    <DropdownMenuItem onSelect={() => setReceiptToView(receipt)}>
+                                                                        <FileText className="mr-2 h-4 w-4" /> Voucher
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => handleOpenEditReceipt(receipt)}>
                                                                         <Edit className="mr-2 h-4 w-4" /> Edit
                                                                     </DropdownMenuItem>
                                                                     <AlertDialogTrigger asChild>
                                                                         <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                                            <Trash2 className="mr-2 h-4 w-4" /> Delete
                                                                         </DropdownMenuItem>
                                                                     </AlertDialogTrigger>
                                                                 </DropdownMenuContent>
@@ -868,29 +652,245 @@ export default function SupplierPaymentsPage() {
                                                                 <AlertDialogHeader>
                                                                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                                     <AlertDialogDescription>
-                                                                        This will permanently remove the supplier. This action cannot be undone.
+                                                                    This action cannot be undone. It will delete this purchase record, deduct the stock from inventory, and add the purchase amount back to your cash balance.
                                                                     </AlertDialogDescription>
                                                                 </AlertDialogHeader>
                                                                 <AlertDialogFooter>
                                                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                    <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">
-                                                                        Yes, remove supplier
+                                                                    <AlertDialogAction onClick={() => handleDeleteReceipt(receipt.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                        Yes, delete purchase
                                                                     </AlertDialogAction>
                                                                 </AlertDialogFooter>
                                                             </AlertDialogContent>
                                                         </AlertDialog>
-                                                        )}
                                                     </TableCell>
                                                 </TableRow>
-                                            ))}
+                                                )
+                                            })}
                                         </TableBody>
                                     </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                            {renderReceiveStockForm()}
+                        </TabsContent>
+
+                        <TabsContent value="payments" className="space-y-6 mt-0">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Record Supplier Payment</CardTitle>
+                                    <CardDescription>Record a payment made to a supplier to settle their dues.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
+                                            <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                            <SelectContent>
+                                                {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Input type="number" placeholder="Amount Paid (BDT)" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
+                                        <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
+                                            <SelectTrigger><SelectValue/></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Cash">Cash</SelectItem>
+                                                <SelectItem value="Bank">Bank Transfer</SelectItem>
+                                                <SelectItem value="bKash">bKash</SelectItem>
+                                                <SelectItem value="Nagad">Nagad</SelectItem>
+                                                <SelectItem value="Rocket">Rocket</SelectItem>
+                                                <SelectItem value="Upay">Upay</SelectItem>
+                                                <SelectItem value="Other">Other</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <Input placeholder="Transaction ID (Optional)" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="lg:col-span-1"/>
+                                        <Textarea placeholder="Notes (Optional)" value={newPayment.notes || ''} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} className="md:col-span-2 lg:col-span-2"/>
+                                        <div className="md:col-span-2 lg:col-span-3">
+                                            <label htmlFor="proof-upload" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2">
+                                                <ImageIcon className="h-4 w-4" /> Attach Proof (Optional)
+                                            </label>
+                                            <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewPayment({...newPayment, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
+                                        </div>
+                                    </div>
+                                    <Button onClick={handleRecordPayment}>
+                                        <HandCoins className="mr-2 h-4 w-4" /> Record Payment
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Payment History</CardTitle>
+                                    <CardDescription>A log of all payments made to suppliers.</CardDescription>
+                                </CardHeader>
+                                 <CardContent className="relative max-h-96 overflow-auto">
+                                    <div className="mb-4">
+                                        <div className="relative w-full sm:max-w-xs">
+                                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input
+                                                placeholder="Search payments..."
+                                                value={paymentSearch}
+                                                onChange={(e) => setPaymentSearch(e.target.value)}
+                                                className="pl-8"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Date</TableHead>
+                                                    <TableHead>Supplier</TableHead>
+                                                    <TableHead>Method</TableHead>
+                                                    <TableHead>Transaction ID / Ref</TableHead>
+                                                    <TableHead>Notes</TableHead>
+                                                    <TableHead>Proof</TableHead>
+                                                    <TableHead className="text-right">Amount Paid</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {filteredPayments.map(p => (
+                                                    <TableRow key={p.id}>
+                                                        <TableCell>{new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
+                                                        <TableCell className="font-medium">{p.supplierName}</TableCell>
+                                                        <TableCell><div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div></TableCell>
+                                                        <TableCell className="font-mono text-xs">{p.transactionId}</TableCell>
+                                                        <TableCell>{p.notes}</TableCell>
+                                                        <TableCell>
+                                                            {p.proofImageUrl && (
+                                                                <a href={p.proofImageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                                                    <Link2 className="h-4 w-4" />
+                                                                </a>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell className="text-right font-semibold text-green-600">BDT {p.amount.toLocaleString()}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+
+                        <TabsContent value="suppliers" className="space-y-6 mt-0">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Add New Supplier</CardTitle>
+                                    <CardDescription>Enter the details for a new supplier.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <Input placeholder="Supplier Name*" value={newSupplier.name} onChange={e => setNewSupplier({ ...newSupplier, name: e.target.value })} />
+                                        <Input placeholder="Contact Number" value={newSupplier.contactNumber} onChange={e => setNewSupplier({ ...newSupplier, contactNumber: e.target.value })} />
+                                        <Select value={newSupplier.sourceType} onValueChange={(val: 'Local' | 'China') => setNewSupplier({ ...newSupplier, sourceType: val })}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Local">Local</SelectItem>
+                                            <SelectItem value="China">China</SelectItem>
+                                        </SelectContent>
+                                        </Select>
+                                        <Input placeholder="Store Address" value={newSupplier.address} onChange={e => setNewSupplier({ ...newSupplier, address: e.target.value })} />
+                                        <Input placeholder="WhatsApp Group Link" className="sm:col-span-2" value={newSupplier.whatsappLink} onChange={e => setNewSupplier({ ...newSupplier, whatsappLink: e.target.value })} />
+                                        <Textarea placeholder="Notes (location, product type, usual prices)" className="sm:col-span-2" value={newSupplier.notes} onChange={e => setNewSupplier({ ...newSupplier, notes: e.target.value })} />
+                                    </div>
+                                    <Button onClick={handleAddSupplier} className="w-full sm:w-auto">
+                                        <PlusCircle className="mr-2 h-4 w-4" /> Add Supplier
+                                    </Button>
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Manage Suppliers</CardTitle>
+                                    <CardDescription>View, edit, or remove existing suppliers.</CardDescription>
+                                </CardHeader>
+                                 <CardContent className="relative max-h-96 overflow-auto">
+                                    <div className="mb-4">
+                                        <div className="relative w-full sm:max-w-xs">
+                                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input
+                                                placeholder="Search suppliers..."
+                                                value={supplierSearch}
+                                                onChange={(e) => setSupplierSearch(e.target.value)}
+                                                className="pl-8"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Name</TableHead>
+                                                    <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
+                                                    <TableHead>Contact</TableHead>
+                                                    <TableHead>Address</TableHead>
+                                                    <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
+                                                    <TableHead>WhatsApp</TableHead>
+                                                    <TableHead className="text-right">Actions</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {filteredSuppliers.map((supplier) => (
+                                                    <TableRow key={supplier.id}>
+                                                        <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
+                                                        <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>
+                                                        <TableCell>{renderSupplierCell(supplier, 'contactNumber')}</TableCell>
+                                                        <TableCell>{renderSupplierCell(supplier, 'address')}</TableCell>
+                                                        <TableCell>{renderSupplierCell(supplier, 'notes')}</TableCell>
+                                                        <TableCell>{renderSupplierCell(supplier, 'whatsappLink')}</TableCell>
+                                                        <TableCell className="text-right">
+                                                            {isEditingSupplier?.id === supplier.id ? (
+                                                                <div className="flex items-center gap-1 justify-end">
+                                                                    <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                                    <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                                </div>
+                                                            ) : (
+                                                            <AlertDialog>
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                            <span className="sr-only">Open menu</span>
+                                                                            <MoreHorizontal className="h-4 w-4" />
+                                                                        </Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        <DropdownMenuItem onClick={() => setIsEditingSupplier(supplier)}>
+                                                                            <Edit className="mr-2 h-4 w-4" /> Edit
+                                                                        </DropdownMenuItem>
+                                                                        <AlertDialogTrigger asChild>
+                                                                            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                                                <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                                            </DropdownMenuItem>
+                                                                        </AlertDialogTrigger>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                                <AlertDialogContent>
+                                                                    <AlertDialogHeader>
+                                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                        <AlertDialogDescription>
+                                                                            This will permanently remove the supplier. This action cannot be undone.
+                                                                        </AlertDialogDescription>
+                                                                    </AlertDialogHeader>
+                                                                    <AlertDialogFooter>
+                                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                        <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                            Yes, remove supplier
+                                                                        </AlertDialogAction>
+                                                                    </AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                            )}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                    </Tabs>
                 </div>
-            </Tabs>
+            </div>
              {receiptToView && (
                 <PurchaseReceiptDialog
                     isOpen={!!receiptToView}
@@ -902,5 +902,7 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
+
+    
 
     

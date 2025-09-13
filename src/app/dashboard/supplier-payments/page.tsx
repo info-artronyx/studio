@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, getDoc, orderBy } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -93,7 +93,7 @@ export default function SupplierPaymentsPage() {
          const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
             setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
         });
-        const unsubReceipts = onSnapshot(query(collection(db, 'purchaseReceipts'), where('createdAt', '!=', null), orderBy('createdAt', 'desc')), (snapshot) => {
+        const unsubReceipts = onSnapshot(query(collection(db, 'purchaseReceipts'), orderBy('createdAt', 'desc')), (snapshot) => {
             setPurchaseReceipts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PurchaseReceipt)));
         });
 
@@ -113,7 +113,6 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name };
         });
 
-        // Dues are now created from orders where a supplier is specified
         orders.forEach(order => {
              const supplier = suppliers.find(s => s.name === order.supplierName);
              if (supplier && financials[supplier.id] && order.supplierName !== 'By Cash Balance') {
@@ -320,8 +319,8 @@ export default function SupplierPaymentsPage() {
              finalReceiptId = `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
         }
         
-        if (receiptData.id) {
-            const originalReceipt = purchaseReceipts.find(r => r.id === receiptData.id);
+        if (editingReceipt && editingReceipt.id) {
+            const originalReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
             if(originalReceipt) {
                 for (const item of originalReceipt.items) {
                     const inventoryItem = inventory.find(i => i.id === item.productId);
@@ -331,7 +330,7 @@ export default function SupplierPaymentsPage() {
                          batch.update(invRef, { quantity: originalInventoryQty });
                     }
                 }
-                const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", receiptData.id));
+                const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", editingReceipt.id));
                 const existingCash = await getDocs(q);
                 existingCash.forEach(d => batch.delete(d.ref));
             }
@@ -356,9 +355,9 @@ export default function SupplierPaymentsPage() {
             } else {
                 const inventoryRef = doc(db, 'inventory', item.productId);
                 const currentInvDoc = await getDoc(inventoryRef);
-                const inventoryItem = currentInvDoc.data() as InventoryItem;
-
-                if (inventoryItem) {
+                
+                if (currentInvDoc.exists()) {
+                    const inventoryItem = currentInvDoc.data() as InventoryItem;
                     const originalQtyInReceipt = editingReceipt ? (purchaseReceipts.find(r=>r.id===editingReceipt.id)?.items.find(i=>i.productId === item.productId)?.quantity || 0) : 0;
                     const baseQuantity = inventoryItem.quantity - originalQtyInReceipt;
                     const newQuantity = baseQuantity + item.quantity;

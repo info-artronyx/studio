@@ -287,12 +287,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
         const existingCashTransactions = await getDocs(cashQuery);
-    
+        
+        const supplier = suppliers.find(s => s.name === newOrder.supplierName);
+        const isDropshipping = supplier?.sourceType === 'Dropshipping/Reselling';
+
         // Case 1: Status changed TO a cash-generating status from a non-cash one
         if (newStatusIsCash && !oldStatusIsCash) {
             // Add revenue transaction if it doesn't exist
             if (!existingCashTransactions.docs.some(d => d.data().type === 'reserve')) {
-                const revenue = newOrder.sellPrice - (newOrder.codCharge || 0) + (newOrder.deductDeliveryCost ? 0 : (newOrder.deliveryCost || 0));
+                const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.codCharge || 0) + (newOrder.deductDeliveryCost ? 0 : (newOrder.deliveryCost || 0)));
+                
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
                     date: new Date().toISOString().split('T')[0],
                     amount: revenue,
@@ -1753,6 +1757,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
-
-
-

@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, getDoc, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -49,7 +50,7 @@ export default function SupplierPaymentsPage() {
     
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
-    const [newSupplier, setNewSupplier] = useState({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local' as 'Local' | 'China', notes: '' });
+    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'B2B Credit/Debit', notes: '' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
     // State for new payment
@@ -169,7 +170,7 @@ export default function SupplierPaymentsPage() {
         }
         await addDoc(collection(db, 'suppliers'), newSupplier);
         toast({ title: 'Success', description: 'Supplier added successfully.' });
-        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'Local', notes: '' });
+        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'B2B Credit/Debit', notes: '' });
     };
 
     const handleUpdateSupplier = async () => {
@@ -303,7 +304,7 @@ export default function SupplierPaymentsPage() {
             const newSupplierData = {
                 name: customNewSupplier.name,
                 contactNumber: customNewSupplier.contactNumber,
-                sourceType: 'Local' as const
+                sourceType: 'B2B Credit/Debit' as const
             };
             batch.set(newSupplierRef, newSupplierData);
             finalSupplierId = newSupplierRef.id;
@@ -432,19 +433,19 @@ export default function SupplierPaymentsPage() {
         if (isCurrentEditing) {
              if (field === 'sourceType') {
                 return (
-                    <Select value={value as any} onValueChange={val => setIsEditingSupplier({...isEditingSupplier, sourceType: val as any})}>
+                    <Select value={value as any} onValueChange={val => setIsEditingSupplier({...isEditingSupplier!, sourceType: val as any})}>
                         <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Local">Local</SelectItem>
-                            <SelectItem value="China">China</SelectItem>
+                            <SelectItem value="Dropshipping/Reselling">Dropshipping/Reselling</SelectItem>
+                            <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
                         </SelectContent>
                     </Select>
                 );
             }
             if (field === 'notes') {
-                return <Textarea value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier, [field]: e.target.value})} className="h-8" />;
+                return <Textarea value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8" />;
             }
-            return <Input value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier, [field]: e.target.value})} className="h-8" />;
+            return <Input value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8" />;
         }
         if (field === 'whatsappLink' && value) {
             return (
@@ -594,7 +595,7 @@ export default function SupplierPaymentsPage() {
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
              <Tabs defaultValue="financials" className="space-y-4">
-                 <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
                     <TabsTrigger value="financials">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock">Stock History</TabsTrigger>
                     <TabsTrigger value="payments">Payments</TabsTrigger>
@@ -660,8 +661,8 @@ export default function SupplierPaymentsPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
-
-                 <TabsContent value="receive-stock" className="space-y-6 mt-0">
+                
+                <TabsContent value="receive-stock" className="space-y-6 mt-0">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
@@ -741,7 +742,6 @@ export default function SupplierPaymentsPage() {
                             </div>
                         </CardContent>
                     </Card>
-                    {renderReceiveStockForm()}
                 </TabsContent>
 
                 <TabsContent value="payments" className="space-y-6 mt-0">
@@ -850,11 +850,11 @@ export default function SupplierPaymentsPage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <Input placeholder="Supplier Name*" value={newSupplier.name} onChange={e => setNewSupplier({ ...newSupplier, name: e.target.value })} />
                                 <Input placeholder="Contact Number" value={newSupplier.contactNumber} onChange={e => setNewSupplier({ ...newSupplier, contactNumber: e.target.value })} />
-                                <Select value={newSupplier.sourceType} onValueChange={(val: 'Local' | 'China') => setNewSupplier({ ...newSupplier, sourceType: val })}>
+                                <Select value={newSupplier.sourceType} onValueChange={(val: 'Dropshipping/Reselling' | 'B2B Credit/Debit') => setNewSupplier({ ...newSupplier, sourceType: val })}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Local">Local</SelectItem>
-                                    <SelectItem value="China">China</SelectItem>
+                                    <SelectItem value="Dropshipping/Reselling">Dropshipping/Reselling</SelectItem>
+                                    <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
                                 </SelectContent>
                                 </Select>
                                 <Input placeholder="Store Address" value={newSupplier.address} onChange={e => setNewSupplier({ ...newSupplier, address: e.target.value })} />
@@ -958,6 +958,7 @@ export default function SupplierPaymentsPage() {
                     </Card>
                 </TabsContent>
             </Tabs>
+            {renderReceiveStockForm()}
              {receiptToView && (
                 <PurchaseReceiptDialog
                     isOpen={!!receiptToView}

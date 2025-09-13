@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet, Search, Copy } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet, Search, Copy, Calendar as CalendarIcon } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +15,10 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import * as XLSX from 'xlsx';
+import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover';
+import { DateRange } from 'react-day-picker';
+import { AppCalendar } from '../ui/app-calendar';
+import { format, subDays } from 'date-fns';
 
 
 type CashFlowSectionProps = {
@@ -28,6 +32,8 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const [filter, setFilter] = useState<'all' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
+  const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+  const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   
   const filteredTransactions = useMemo(() => {
     let sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -121,7 +127,15 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     };
   
     const handleExportExcel = () => {
-        const dataToExport = filteredTransactions.map(t => ({
+        let transactionsToExport = filteredTransactions;
+        if (exportDateRange?.from && exportDateRange?.to) {
+            transactionsToExport = transactionsToExport.filter(t => {
+                const tDate = new Date(t.date);
+                return tDate >= exportDateRange.from! && tDate <= exportDateRange.to!;
+            });
+        }
+        
+        const dataToExport = transactionsToExport.map(t => ({
             Date: new Date(t.date).toLocaleDateString('en-CA'),
             Type: t.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
             Memo: t.memo,
@@ -134,6 +148,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         XLSX.utils.book_append_sheet(workbook, worksheet, 'CashFlow');
         XLSX.writeFile(workbook, `cash_flow_${new Date().toISOString().split('T')[0]}.xlsx`);
         toast({ title: 'Export Successful', description: 'Cash flow data has been exported to Excel.' });
+        setIsExportPopoverOpen(false);
     };
 
   const handleCopy = (text: string) => {
@@ -263,9 +278,27 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                     />
                 </div>
             </div>
-            <Button variant="outline" onClick={handleExportExcel} className="w-full sm:w-auto flex-shrink-0">
-                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export to Excel
-            </Button>
+            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">
+                        <FileSpreadsheet className="mr-2 h-4 w-4" /> Export to Excel
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                    <div className="p-4 space-y-2">
+                        <h4 className="font-medium leading-none">Export Options</h4>
+                        <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
+                        <AppCalendar
+                            mode="range"
+                            selected={exportDateRange}
+                            onSelect={setExportDateRange}
+                        />
+                        <Button onClick={handleExportExcel} size="sm" className="w-full">
+                            <FileSpreadsheet className="mr-2 h-4 w-4"/> Confirm Export
+                        </Button>
+                    </div>
+                </PopoverContent>
+            </Popover>
         </div>
         <div className="overflow-x-auto">
           <Table>

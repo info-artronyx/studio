@@ -1,4 +1,5 @@
 
+'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import type {Order, OrderItem, InventoryItem} from '@/types';
 import crypto from 'crypto';
@@ -98,10 +99,28 @@ export async function POST(req: NextRequest) {
     const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
     const deliveryCost = parseFloat(wooCommerceOrder.shipping_total) || 0;
     const codCharge = 0; 
+    
+    // Generate new auto-incrementing invoiceId
+    const ordersRef = collection(db, 'orders');
+    const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+    const querySnapshot = await getDocs(q);
+    let newInvoiceId = 2021; // A default starting point
+    if (!querySnapshot.empty) {
+      const lastOrder = querySnapshot.docs[0].data();
+      if(lastOrder.invoiceId && !isNaN(Number(lastOrder.invoiceId))) {
+        newInvoiceId = Number(lastOrder.invoiceId) + 1;
+      }
+    }
+    
+    // Store original WC order ID and customer note in the notes field
+    const wooCommerceNote = `WooCommerce Order ID: #${wooCommerceOrder.id}`;
+    const customerNote = wooCommerceOrder.customer_note || '';
+    const combinedNotes = [wooCommerceNote, customerNote].filter(Boolean).join(' | ');
+
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
-        invoiceId: wooCommerceOrder.id,
+        invoiceId: newInvoiceId,
         customerName: customerName,
         customerContact: customerContact,
         customerAddress: customerAddressString,
@@ -115,7 +134,7 @@ export async function POST(req: NextRequest) {
         profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, 
         profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, 
         supplierName: '', 
-        notes: wooCommerceOrder.customer_note || '',
+        notes: combinedNotes,
         applyCodCharge: true,
     };
     

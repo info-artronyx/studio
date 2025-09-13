@@ -67,7 +67,7 @@ export default function SupplierPaymentsPage() {
         supplierId: '',
         invoiceNo: '',
         date: new Date().toISOString().split('T')[0],
-        items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0 }],
+        items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }],
         notes: '',
         status: 'draft',
     });
@@ -525,7 +525,7 @@ export default function SupplierPaymentsPage() {
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
             <Tabs defaultValue="financials" className="grid grid-cols-1 md:grid-cols-5 gap-6">
-                <TabsList className="md:col-span-1 flex flex-row md:flex-col md:h-auto gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+                <TabsList className="md:col-span-1 flex flex-col md:h-auto gap-2 overflow-x-auto md:overflow-x-visible pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
                     <TabsTrigger value="financials" className="justify-start w-full">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock" className="justify-start w-full">Stock History</TabsTrigger>
                     <TabsTrigger value="payments" className="justify-start w-full">Payments</TabsTrigger>
@@ -902,9 +902,3 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
-
-    
-
-    
-
-    

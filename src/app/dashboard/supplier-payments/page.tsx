@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -34,6 +34,7 @@ import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 export default function SupplierPaymentsPage() {
@@ -73,6 +74,9 @@ export default function SupplierPaymentsPage() {
     });
     const [isSubmittingStock, setIsSubmittingStock] = useState(false);
     const [receiptToView, setReceiptToView] = useState<PurchaseReceipt | null>(null);
+    const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
+    const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
+    const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
 
 
     useEffect(() => {
@@ -89,7 +93,7 @@ export default function SupplierPaymentsPage() {
          const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
             setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
         });
-        const unsubReceipts = onSnapshot(query(collection(db, 'purchaseReceipts'), orderBy('createdAt', 'desc')), (snapshot) => {
+        const unsubReceipts = onSnapshot(query(collection(db, 'purchaseReceipts'), where('createdAt', '!=', null), orderBy('createdAt', 'desc')), (snapshot) => {
             setPurchaseReceipts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PurchaseReceipt)));
         });
 
@@ -243,13 +247,13 @@ export default function SupplierPaymentsPage() {
         }
     };
     
-    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem, value: any) => {
+    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem | 'sellPrice', value: any) => {
         const currentReceipt = editingReceipt || newReceipt;
         const items = [...(currentReceipt.items || [])];
         if(field === 'productId'){
             const product = inventory.find(p => p.id === value);
             if (product) {
-                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice };
+                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
             }
         } else {
             items[index] = { ...items[index], [field]: value };
@@ -262,7 +266,7 @@ export default function SupplierPaymentsPage() {
     };
      const handleAddReceiptItem = () => {
          const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-         receiptUpdater(prev => ({ ...prev!, items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }] }));
+         receiptUpdater(prev => ({ ...prev!, items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }] }));
     };
     const handleRemoveReceiptItem = (index: number) => {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
@@ -275,14 +279,39 @@ export default function SupplierPaymentsPage() {
 
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
-        if (!receiptData.supplierId || !receiptData.items?.every(item => item.productId && item.quantity > 0)) {
-            toast({ variant: 'destructive', title: 'Validation Error', description: 'Please select a supplier and ensure all items have a selected product and quantity.' });
+
+        const isCustomSupplier = isAddingNewSupplier && customNewSupplier.name;
+        if (!isCustomSupplier && !receiptData.supplierId) {
+            toast({ variant: 'destructive', title: 'Validation Error', description: 'Please select a supplier or add a new one.' });
             return;
         }
+
+        if (!receiptData.items?.every(item => item.name && item.quantity > 0)) {
+            toast({ variant: 'destructive', title: 'Validation Error', description: 'Please ensure all items have a name and quantity.' });
+            return;
+        }
+
         setIsSubmittingStock(true);
 
         const batch = writeBatch(db);
         let totalCost = 0;
+        let finalSupplierId = receiptData.supplierId || '';
+        let finalSupplierName = suppliers.find(s => s.id === finalSupplierId)?.name || '';
+
+        // Handle new supplier creation
+        if (isCustomSupplier) {
+            const newSupplierRef = doc(collection(db, 'suppliers'));
+            const newSupplierData = {
+                name: customNewSupplier.name,
+                contactNumber: customNewSupplier.contactNumber,
+                sourceType: 'Local' as const
+            };
+            batch.set(newSupplierRef, newSupplierData);
+            finalSupplierId = newSupplierRef.id;
+            finalSupplierName = newSupplierData.name;
+        }
+
+        receiptData.supplierId = finalSupplierId;
         
         const receiptRef = receiptData.id ? doc(db, 'purchaseReceipts', receiptData.id) : doc(collection(db, 'purchaseReceipts'));
         
@@ -291,70 +320,83 @@ export default function SupplierPaymentsPage() {
              finalReceiptId = `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
         }
         
-        // This is an edit of an existing receipt
         if (receiptData.id) {
             const originalReceipt = purchaseReceipts.find(r => r.id === receiptData.id);
             if(originalReceipt) {
-                // First, revert the old inventory changes before applying new ones
                 for (const item of originalReceipt.items) {
                     const inventoryItem = inventory.find(i => i.id === item.productId);
                     if (inventoryItem) {
                         const invRef = doc(db, 'inventory', item.productId);
-                        // To revert, we subtract the quantity that was added
                         const originalInventoryQty = inventoryItem.quantity - item.quantity;
                          batch.update(invRef, { quantity: originalInventoryQty });
                     }
                 }
-                 // Then, delete old cash transaction to replace it later
                 const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", receiptData.id));
                 const existingCash = await getDocs(q);
                 existingCash.forEach(d => batch.delete(d.ref));
             }
         }
         
-        // Now apply new/updated inventory changes
-        for (const item of receiptData.items) {
-            const inventoryRef = doc(db, 'inventory', item.productId);
-            // Get the most up-to-date inventory item for calculation to avoid stale state issues
-            const currentInvDoc = await getDoc(inventoryRef);
-            const inventoryItem = currentInvDoc.data() as InventoryItem;
+        for (const [index, item] of (receiptData.items || []).entries()) {
+            totalCost += (item.purchasePrice || 0) * (item.quantity || 0);
 
-            if (inventoryItem) {
-                 const originalQtyInReceipt = editingReceipt ? (purchaseReceipts.find(r=>r.id===editingReceipt.id)?.items.find(i=>i.productId === item.productId)?.quantity || 0) : 0;
-                 const baseQuantity = inventoryItem.quantity - originalQtyInReceipt;
-                 const newQuantity = baseQuantity + item.quantity;
-                 batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice });
-                 totalCost += item.purchasePrice * item.quantity;
+            if (customProductFlags[index]) {
+                const newProductRef = doc(collection(db, 'inventory'));
+                const newProductData: Omit<InventoryItem, 'id'> = {
+                    name: item.name,
+                    sku: item.sku || `CUSTOM-${Date.now()}`,
+                    barcode: item.sku || `CUSTOM-${Date.now()}`,
+                    quantity: item.quantity,
+                    purchasePrice: item.purchasePrice,
+                    sellPrice: item.sellPrice || 0,
+                    imageUrl: 'https://placehold.co/400x400.png',
+                };
+                batch.set(newProductRef, newProductData);
+                item.productId = newProductRef.id;
+            } else {
+                const inventoryRef = doc(db, 'inventory', item.productId);
+                const currentInvDoc = await getDoc(inventoryRef);
+                const inventoryItem = currentInvDoc.data() as InventoryItem;
+
+                if (inventoryItem) {
+                    const originalQtyInReceipt = editingReceipt ? (purchaseReceipts.find(r=>r.id===editingReceipt.id)?.items.find(i=>i.productId === item.productId)?.quantity || 0) : 0;
+                    const baseQuantity = inventoryItem.quantity - originalQtyInReceipt;
+                    const newQuantity = baseQuantity + item.quantity;
+                    batch.update(inventoryRef, { quantity: newQuantity, purchasePrice: item.purchasePrice, sellPrice: item.sellPrice || inventoryItem.sellPrice });
+                }
             }
         }
         
-        // Create new cash transaction for this purchase
         const newCashTransactionData: Omit<CashTransaction, 'id'> = {
             date: receiptData.date!,
             amount: totalCost,
             type: 'supplier_payment',
-            memo: `Stock purchase from ${suppliers.find(s => s.id === receiptData.supplierId)?.name}. Receipt: ${finalReceiptId}`,
-            supplierId: receiptData.supplierId,
+            memo: `Stock purchase from ${finalSupplierName}. Receipt: ${finalReceiptId}`,
+            supplierId: finalSupplierId,
             purchaseReceiptId: receiptRef.id,
         };
 
         batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
 
-        // Finally, save the purchase receipt itself
         batch.set(receiptRef, { ...receiptData, receiptId: finalReceiptId, status: 'confirmed', createdBy: 'Admin', createdAt: receiptData.createdAt || new Date().toISOString() });
         
 
         await batch.commit();
 
-        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} ${editingReceipt ? 'adjusted in' : 'deducted from'} cash balance.` });
-        setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
+        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
+        
+        // Reset state
+        setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
         setIsReceiveStockOpen(false);
         setEditingReceipt(null);
         setIsSubmittingStock(false);
+        setCustomNewSupplier({ name: '', contactNumber: '' });
+        setIsAddingNewSupplier(false);
+        setCustomProductFlags({});
     };
     
     const handleOpenEditReceipt = (receipt: PurchaseReceipt) => {
-        setEditingReceipt(JSON.parse(JSON.stringify(receipt))); // Deep copy
+        setEditingReceipt(JSON.parse(JSON.stringify(receipt)));
         setIsReceiveStockOpen(true);
     };
 
@@ -435,6 +477,9 @@ export default function SupplierPaymentsPage() {
                 setIsReceiveStockOpen(false);
                 setEditingReceipt(null);
                 setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
+                setIsAddingNewSupplier(false);
+                setCustomNewSupplier({ name: '', contactNumber: '' });
+                setCustomProductFlags({});
             }
         }}>
             <DialogContent className="max-w-3xl">
@@ -446,23 +491,34 @@ export default function SupplierPaymentsPage() {
                 </DialogHeader>
                 <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                         <div className="space-y-1.5">
-                            <Label>Select Supplier</Label>
-                            <Select 
-                                onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} 
-                                value={editingReceipt?.supplierId || newReceipt.supplierId}
-                            >
-                                <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                                <SelectContent>
-                                    {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                         <div className="space-y-1.5 md:col-span-3">
+                            <Label>Supplier</Label>
+                            {isAddingNewSupplier ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 border rounded-lg bg-muted/50">
+                                    <Input placeholder="New Supplier Name*" value={customNewSupplier.name} onChange={e => setCustomNewSupplier({...customNewSupplier, name: e.target.value})} />
+                                    <Input placeholder="Contact Number (Optional)" value={customNewSupplier.contactNumber} onChange={e => setCustomNewSupplier({...customNewSupplier, contactNumber: e.target.value})} />
+                                    <Button size="sm" variant="outline" onClick={() => setIsAddingNewSupplier(false)}>Cancel</Button>
+                                </div>
+                            ) : (
+                                <div className="flex gap-2">
+                                <Select 
+                                    onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} 
+                                    value={editingReceipt?.supplierId || newReceipt.supplierId}
+                                >
+                                    <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Button variant="outline" onClick={() => setIsAddingNewSupplier(true)}>Add New</Button>
+                                </div>
+                            )}
                         </div>
                          <div className="space-y-1.5">
                             <Label>Invoice No / Ref</Label>
                             <Input 
                                 placeholder="e.g., #INV-12345" 
-                                value={editingReceipt?.invoiceNo || newReceipt.invoiceNo} 
+                                value={editingReceipt?.invoiceNo || newReceipt.invoiceNo || ''} 
                                 onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, invoiceNo: e.target.value}) : setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))}
                             />
                         </div>
@@ -482,14 +538,24 @@ export default function SupplierPaymentsPage() {
                          <h4 className="font-medium">Line Items</h4>
                         <div className="w-full space-y-2">
                             {(editingReceipt?.items || newReceipt.items)?.map((item, index) => (
-                                <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-2 border rounded-md">
-                                    <div className="w-full sm:w-2/5">
-                                        <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
+                                <div key={index} className="grid grid-cols-12 items-start gap-2 p-2 border rounded-md">
+                                    <div className="col-span-12 sm:col-span-4">
+                                        {customProductFlags[index] ? (
+                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleReceiptChange(index, 'name', e.target.value)} className="h-9" />
+                                        ) : (
+                                            <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(product) => handleReceiptChange(index, 'productId', product.id)} />
+                                        )}
+                                        <div className="flex items-center space-x-2 mt-2">
+                                            <Checkbox id={`custom-product-${index}`} checked={!!customProductFlags[index]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [index]: !!checked}))}/>
+                                            <label htmlFor={`custom-product-${index}`} className="text-xs font-medium leading-none">New Product</label>
+                                        </div>
                                     </div>
-                                    <div className="w-full sm:w-3/5 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                        <Input type="number" placeholder="Quantity" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
-                                        <Input type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
-                                        <div className="flex justify-end gap-1 col-span-2 sm:col-span-1">
+                                    <div className="col-span-12 sm:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-2">
+                                        {customProductFlags[index] && <Input placeholder="SKU" value={item.sku || ''} onChange={e => handleReceiptChange(index, 'sku', e.target.value)} className="h-9" />}
+                                        <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} className="h-9" />
+                                        <Input type="number" placeholder="Unit Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} className="h-9" />
+                                        {customProductFlags[index] && <Input type="number" placeholder="Sell Price" value={item.sellPrice || ''} onChange={e => handleReceiptChange(index, 'sellPrice', parseFloat(e.target.value) || 0)} className="h-9" />}
+                                        <div className="flex justify-end gap-1 col-start-2 md:col-start-auto">
                                             {index === ((editingReceipt?.items || newReceipt.items)!.length || 0) - 1 && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleAddReceiptItem}><PlusCircle className="h-4 w-4"/></Button>}
                                             {((editingReceipt?.items || newReceipt.items)!.length || 0) > 1 && <Button size="icon" variant="destructive" className="h-8 w-8" onClick={() => handleRemoveReceiptItem(index)}><MinusCircle className="h-4 w-4"/></Button>}
                                         </div>
@@ -505,7 +571,7 @@ export default function SupplierPaymentsPage() {
                         <Label>Notes (Optional)</Label>
                         <Textarea 
                             placeholder="Any additional notes about this supply..." 
-                            value={editingReceipt?.notes || newReceipt.notes} 
+                            value={editingReceipt?.notes || newReceipt.notes || ''} 
                             onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, notes: e.target.value}) : setNewReceipt(prev => ({...prev, notes: e.target.value}))} 
                         />
                     </div>
@@ -529,7 +595,7 @@ export default function SupplierPaymentsPage() {
             <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
             
              <Tabs defaultValue="financials" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
+                 <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
                     <TabsTrigger value="financials">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock">Stock History</TabsTrigger>
                     <TabsTrigger value="payments">Payments</TabsTrigger>
@@ -596,7 +662,7 @@ export default function SupplierPaymentsPage() {
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="receive-stock" className="space-y-6 mt-0">
+                 <TabsContent value="receive-stock" className="space-y-6 mt-0">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>

@@ -1,5 +1,4 @@
 
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -207,6 +206,7 @@ export type PurchaseReceiptItem = {
     sku?: string;
     quantity: number;
     purchasePrice: number;
+    sellPrice?: number;
 };
 
 export type PurchaseReceipt = {

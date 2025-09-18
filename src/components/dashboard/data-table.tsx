@@ -304,29 +304,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
         const existingCashTransactions = await getDocs(cashQuery);
         
+        // Always remove old transactions when status changes to or from a cash status
+        if (oldStatusIsCash !== newStatusIsCash && !existingCashTransactions.empty) {
+            existingCashTransactions.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+        }
+        
         const supplier = suppliers.find(s => s.name === newOrder.supplierName);
         const isDropshipping = supplier?.sourceType === 'Dropshipping/Reselling';
 
         // Case 1: Status changed TO a cash-generating status from a non-cash one
-        if (newStatusIsCash && !oldStatusIsCash) {
-            // Add revenue transaction if it doesn't exist
-            if (!existingCashTransactions.docs.some(d => d.data().type === 'reserve')) {
-                const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.codCharge || 0) - (newOrder.deliveryCost || 0));
-                
-                if (revenue > 0) {
-                    const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                        date: new Date().toISOString().split('T')[0],
-                        amount: revenue,
-                        type: 'reserve',
-                        memo: `Revenue from Invoice ID: ${newOrder.invoiceId}`,
-                        orderId: newOrder.id,
-                    };
-                    const cashRef = doc(collection(db, 'cashTransactions'));
-                    batch.set(cashRef, cashTransactionData);
-                }
+        if (newStatusIsCash) {
+            const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.deliveryCost || 0) - (newOrder.codCharge || 0));
+            
+            if (revenue !== 0) {
+                const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: revenue,
+                    type: 'reserve',
+                    memo: `Revenue from Invoice ID: ${newOrder.invoiceId}`,
+                    orderId: newOrder.id,
+                };
+                const cashRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cashRef, cashTransactionData);
             }
              // Add COGS expense transaction for "By Cash Balance" orders
-            if (newOrder.supplierName === 'By Cash Balance' && !existingCashTransactions.docs.some(d => d.data().type === 'manual_expense')) {
+            if (newOrder.supplierName === 'By Cash Balance') {
                 const cogsData: Omit<CashTransaction, 'id'> = {
                      date: new Date().toISOString().split('T')[0],
                      amount: newOrder.purchasePrice,
@@ -336,15 +340,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 };
                 const cogsRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cogsRef, cogsData);
-            }
-        }
-        // Case 2: Status changed FROM a cash-generating status to a non-cash one
-        else if (!newStatusIsCash && oldStatusIsCash) {
-            // Delete all transactions (revenue and cogs) associated with this order
-            if (!existingCashTransactions.empty) {
-                existingCashTransactions.forEach(doc => {
-                    batch.delete(doc.ref);
-                });
             }
         }
     };
@@ -1072,13 +1067,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TooltipContent className="text-xs">
                                 <p>Sell: {order.sellPrice.toLocaleString()}</p>
                                 <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>
+                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
                                 <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
                                 <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
                  );
+            }
+            
+            if (field === 'deliveryCost' && order.deductDeliveryCost) {
+                return <span className="text-destructive">{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
             }
 
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
@@ -1804,3 +1803,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
 
+
+
+    

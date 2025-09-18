@@ -116,7 +116,7 @@ export default function SupplierPaymentsPage() {
 
         orders.forEach(order => {
              const supplier = suppliers.find(s => s.name === order.supplierName);
-             if (supplier && financials[supplier.id] && order.supplierName !== 'By Cash Balance') {
+             if (supplier && financials[supplier.id] && supplier.sourceType === 'B2B Credit/Debit') {
                  financials[supplier.id].totalDue += order.purchasePrice;
              }
         });
@@ -970,4 +970,3 @@ export default function SupplierPaymentsPage() {
         </div>
     );
 }
-

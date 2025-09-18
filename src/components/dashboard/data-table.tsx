@@ -759,10 +759,54 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false, header: 1 });
+                
+                const header = json[0];
+                const rows = json.slice(1);
+
+                const dateColumnCandidates = ['date', 'created_at', 'timestamp', 'time', 'created', 'createdAt'];
+                let dateColumnIndex = -1;
+
+                for (const candidate of dateColumnCandidates) {
+                    const index = header.findIndex((h: string) => h && h.toLowerCase().trim() === candidate);
+                    if (index !== -1) {
+                        dateColumnIndex = index;
+                        break;
+                    }
+                }
+                
+                let unparseableRows: number[] = [];
+
+                if (dateColumnIndex !== -1) {
+                    rows.sort((a, b) => {
+                        const dateA = a[dateColumnIndex];
+                        const dateB = b[dateColumnIndex];
+                        
+                        // Treat date as being in Asia/Dhaka timezone
+                        // Simplified approach: JS Date object will use system timezone, but for sorting this is often okay if consistent.
+                        // For true timezone handling, a library like date-fns-tz would be needed.
+                        const parsedA = dateA ? new Date(dateA).getTime() : 0;
+                        const parsedB = dateB ? new Date(dateB).getTime() : 0;
+                        
+                        if(isNaN(parsedA)) unparseableRows.push(json.indexOf(a));
+                        if(isNaN(parsedB)) unparseableRows.push(json.indexOf(b));
+
+                        return (isNaN(parsedB) ? 0 : parsedB) - (isNaN(parsedA) ? 0 : parsedA);
+                    });
+                }
+                
+                if (unparseableRows.length > 0) {
+                     toast({
+                        variant: 'destructive',
+                        title: 'Unparseable Dates Found',
+                        description: `Could not parse dates for ${unparseableRows.length} row(s). They have been placed at the bottom.`
+                    });
+                }
+
+                const sortedJson = XLSX.utils.sheet_to_json(XLSX.utils.aoa_to_sheet([header, ...rows]));
 
                 const batch = writeBatch(db);
-                const filteredRows = json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled');
+                const filteredRows = sortedJson.filter((row: any) => row['Delivery Status']?.toLowerCase() !== 'cancelled');
 
                 for (const row of filteredRows) {
                     const sellPrice = Number(row['COD Amount']) || 0;
@@ -810,7 +854,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
 
                 await batch.commit();
-                toast({ title: "Success", description: `${filteredRows.length} orders imported successfully.` });
+                toast({ title: "Success", description: `${filteredRows.length} orders sorted and imported successfully.` });
 
             } catch (error) {
                 console.error("Error parsing Excel file", error);
@@ -1727,4 +1771,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 

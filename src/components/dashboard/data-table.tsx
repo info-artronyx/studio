@@ -55,10 +55,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
-        if(order.deductDeliveryCost) {
-          profit -= deliveryCost;
-        }
+        profit = sellPrice - purchasePrice - distributedAdCost - codCharge - deliveryCost;
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -311,17 +308,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (newStatusIsCash && !oldStatusIsCash) {
             // Add revenue transaction if it doesn't exist
             if (!existingCashTransactions.docs.some(d => d.data().type === 'reserve')) {
-                const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.codCharge || 0) + (newOrder.deductDeliveryCost ? 0 : (newOrder.deliveryCost || 0)));
+                const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.codCharge || 0) - (newOrder.deliveryCost || 0));
                 
-                const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: revenue,
-                    type: 'reserve',
-                    memo: `Revenue from Invoice ID: ${newOrder.invoiceId}`,
-                    orderId: newOrder.id,
-                };
-                const cashRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cashRef, cashTransactionData);
+                if (revenue > 0) {
+                    const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                        date: new Date().toISOString().split('T')[0],
+                        amount: revenue,
+                        type: 'reserve',
+                        memo: `Revenue from Invoice ID: ${newOrder.invoiceId}`,
+                        orderId: newOrder.id,
+                    };
+                    const cashRef = doc(collection(db, 'cashTransactions'));
+                    batch.set(cashRef, cashTransactionData);
+                }
             }
              // Add COGS expense transaction for "By Cash Balance" orders
             if (newOrder.supplierName === 'By Cash Balance' && !existingCashTransactions.docs.some(d => d.data().type === 'manual_expense')) {
@@ -1796,6 +1795,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 
 
 

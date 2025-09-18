@@ -195,7 +195,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         
-        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
+        return filtered.sort((a, b) => {
+            const dateA = new Date(a.date).getTime();
+            const dateB = new Date(b.date).getTime();
+            if (dateA !== dateB) {
+                return dateB - dateA;
+            }
+            return Number(b.invoiceId) - Number(a.invoiceId);
+        });
     }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRange]);
 
 
@@ -1771,5 +1778,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 
 

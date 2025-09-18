@@ -55,7 +55,10 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge - deliveryCost;
+        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
+        if(order.deductDeliveryCost) {
+            profit -= deliveryCost;
+        }
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -1794,6 +1797,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 
 
 

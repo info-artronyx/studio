@@ -88,6 +88,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
+    const [supplierFilter, setSupplierFilter] = useState<string>('all');
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -177,6 +178,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
         
+        if (supplierFilter !== 'all') {
+            if (supplierFilter === 'none') {
+                filtered = filtered.filter(order => !order.supplierName || order.supplierName === 'Store Stock');
+            } else {
+                filtered = filtered.filter(order => order.supplierName === supplierFilter);
+            }
+        }
+        
         if (dateRange?.from && dateRange?.to) {
             filtered = filtered.filter(order => {
                 const orderDate = new Date(order.date);
@@ -203,7 +212,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             }
             return Number(b.invoiceId) - Number(a.invoiceId);
         });
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRange]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, supplierFilter, dateRange]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -789,9 +798,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         const dateA = a[dateColumnIndex];
                         const dateB = b[dateColumnIndex];
                         
-                        // Treat date as being in Asia/Dhaka timezone
-                        // Simplified approach: JS Date object will use system timezone, but for sorting this is often okay if consistent.
-                        // For true timezone handling, a library like date-fns-tz would be needed.
                         const parsedA = dateA ? new Date(dateA).getTime() : 0;
                         const parsedB = dateB ? new Date(dateB).getTime() : 0;
                         
@@ -1559,7 +1565,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     className="pl-8 w-full"
                                 />
                             </div>
-                             <Popover>
+                            <Popover>
                                 <PopoverTrigger asChild>
                                     <Button id="date" variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
                                         <Calendar className="mr-2 h-4 w-4" />
@@ -1587,6 +1593,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     />
                                 </PopoverContent>
                             </Popover>
+                             <Select value={supplierFilter} onValueChange={setSupplierFilter}>
+                                <SelectTrigger className="w-full sm:w-[200px]">
+                                    <SelectValue placeholder="Filter by Supplier" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Suppliers</SelectItem>
+                                    <SelectItem value="none">Store Stock</SelectItem>
+                                    {suppliers.map(s => (
+                                        <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>
@@ -1778,6 +1796,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 
 
 

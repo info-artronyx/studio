@@ -55,7 +55,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
+        profit = sellPrice - purchasePrice - (distributedAdCost || 0) - codCharge;
         if(order.deductDeliveryCost) {
             profit -= deliveryCost;
         }
@@ -297,15 +297,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return inventoryNeedsUpdate;
     };
     
-    const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
-        const oldStatusIsCash = ['Delivered', 'Walk-in Customer'].includes(oldOrder.deliveryStatus);
+    const updateCashFlowForStatusChange = async (newOrder: Order, batch: any) => {
         const newStatusIsCash = ['Delivered', 'Walk-in Customer'].includes(newOrder.deliveryStatus);
     
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
         const existingCashTransactions = await getDocs(cashQuery);
         
-        // Always remove old transactions when status changes to or from a cash status
-        if (oldStatusIsCash !== newStatusIsCash && !existingCashTransactions.empty) {
+        if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
@@ -314,9 +312,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const supplier = suppliers.find(s => s.name === newOrder.supplierName);
         const isDropshipping = supplier?.sourceType === 'Dropshipping/Reselling';
 
-        // Case 1: Status changed TO a cash-generating status from a non-cash one
         if (newStatusIsCash) {
-            const revenue = isDropshipping ? newOrder.profit : (newOrder.sellPrice - (newOrder.deliveryCost || 0) - (newOrder.codCharge || 0));
+            let revenue = 0;
+            if (isDropshipping) {
+                 revenue = newOrder.profit;
+            } else {
+                 revenue = newOrder.sellPrice - (newOrder.codCharge || 0);
+                 if (newOrder.deductDeliveryCost) {
+                    revenue -= (newOrder.deliveryCost || 0);
+                 }
+            }
             
             if (revenue !== 0) {
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
@@ -329,7 +334,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 const cashRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cashRef, cashTransactionData);
             }
-             // Add COGS expense transaction for "By Cash Balance" orders
+
             if (newOrder.supplierName === 'By Cash Balance') {
                 const cogsData: Omit<CashTransaction, 'id'> = {
                      date: new Date().toISOString().split('T')[0],
@@ -411,14 +416,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
              if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
                 shouldSendWhatsApp = true;
                 finalData.whatsAppStatus = 'Pending';
-                await updateCashFlowForStatusChange(originalOrder, finalData as Order, batch);
+                await updateCashFlowForStatusChange(finalData as Order, batch);
             }
             await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
         } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
-             originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
-             await updateCashFlowForStatusChange(originalOrder, finalData as Order, batch);
+            await updateCashFlowForStatusChange(finalData as Order, batch);
         }
         
         const { id, ...dataToSave } = finalData;
@@ -640,7 +644,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  let valueToApply: any = bulkEditValue;
                   if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply as DeliveryStatus };
-                    await updateCashFlowForStatusChange(order, updatedOrderForStatus, batch);
+                    await updateCashFlowForStatusChange(updatedOrderForStatus, batch);
                     await updateInventoryForStatusChange(order, updatedOrderForStatus, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
@@ -1804,5 +1808,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
 
+
+    
 
     

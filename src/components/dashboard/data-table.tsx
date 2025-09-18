@@ -747,23 +747,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             printWindow.close();
         }, 500);
     };
-
-    const handleImportWooCommerce = async () => {
-        if (!wooCommerceId.trim()) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
-            return;
-        }
-        const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus };
-        const derived = calculateDerivedFields(orderData);
-        const newOrder: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], invoiceId: parseInt(wooCommerceId), supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
-        };
-        
-        await addDoc(collection(db, "orders"), newOrder);
-        setWooCommerceId('');
-        toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
-    };
     
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -773,74 +756,61 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         reader.onload = async (e) => {
             try {
                 const data = new Uint8Array(e.target?.result as ArrayBuffer);
-                const workbook = XLSX.read(data, { type: 'array' });
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet);
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
 
                 const batch = writeBatch(db);
-                let newProductsCount = 0;
-                let updatedProductsCount = 0;
+                const filteredRows = json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled');
 
-                for (const row of json) {
-                    const columnMap = {
-                        name: row['Name'] || row['Product Name'],
-                        sku: row['SKU'] || row['Stock Keeping Unit'],
-                        stock: row['Stock'] || row['Quantity'],
-                        regularPrice: row['Regular price'] || row['Regular Price'],
-                        salePrice: row['Sale price'] || row['Sale Price'],
-                        images: row['Images'],
-                        websiteUrl: row['URL'],
-                        purchasePrice: row['Purchase price'] || row['Purchase Price'] || row['Cost price'] || row['Cost Price'],
-                        barcode: row['Barcode']
-                    };
-
-                    if (!columnMap.sku || !columnMap.name) {
-                        continue;
-                    }
-
-                    const sellPrice = parseFloat(columnMap.salePrice) || parseFloat(columnMap.regularPrice) || 0;
-                    const purchasePrice = parseFloat(columnMap.purchasePrice) || 0;
-                    const stock = parseInt(columnMap.stock, 10) || 0;
+                for (const row of filteredRows) {
+                    const sellPrice = Number(row['COD Amount']) || 0;
+                    const deliveryCost = Number(row['Shipping Charge']) || 0;
                     
-                    const newProductData = {
-                        name: columnMap.name,
-                        sku: columnMap.sku,
-                        sellPrice: sellPrice,
-                        imageUrl: columnMap.images?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
-                        websiteUrl: columnMap.websiteUrl || '',
+                    let orderDate = new Date();
+                    if (row['Date']) {
+                       const parsedDate = new Date(row['Date']);
+                       if (!isNaN(parsedDate.getTime())) {
+                           orderDate = parsedDate;
+                       }
+                    }
+
+                    const items: Omit<OrderItem, 'id'>[] = [{ 
+                        name: row['Invoice'] || 'N/A', 
+                        quantity: 1, 
+                        price: sellPrice,
+                        purchasePrice: 0,
+                        discount: 0
+                    }];
+
+                    const baseData = {
+                        items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
+                        deliveryCost,
+                        deliveryStatus: 'Unapproved' as DeliveryStatus,
                     };
 
-                    const q = query(collection(db, "inventory"), where("sku", "==", columnMap.sku));
-                    const existingDocs = await getDocs(q);
-
-                    if (existingDocs.empty) {
-                        const productToAdd: Omit<InventoryItem, 'id'> = {
-                            ...newProductData,
-                            quantity: stock,
-                            purchasePrice: purchasePrice,
-                            barcode: columnMap.barcode || columnMap.sku,
-                        };
-                        batch.set(doc(collection(db, "inventory")), productToAdd);
-                        newProductsCount++;
-                    } else {
-                        const docRef = existingDocs.docs[0].ref;
-                        const existingData = existingDocs.docs[0].data();
-                        const dataToUpdate = {
-                            ...newProductData,
-                            quantity: stock,
-                            purchasePrice: purchasePrice !== 0 ? purchasePrice : existingData.purchasePrice,
-                        };
-                        batch.update(docRef, dataToUpdate);
-                        updatedProductsCount++;
-                    }
+                    const derived = calculateDerivedFields(baseData);
+                    
+                    const newOrder: Omit<Order, 'id'> = {
+                        date: orderDate.toISOString().split('T')[0],
+                        invoiceId: row['Order ID']?.toString() || 0,
+                        customerContact: row['Recipient Phone']?.toString() || '',
+                        customerName: row['Recipient Name'] || '',
+                        customerAddress: row['Recipient Address'] || '',
+                        supplierName: '',
+                        orderSource: 'Excel',
+                        ...baseData,
+                        ...derived,
+                        applyCodCharge: true,
+                    };
+                    
+                    const orderRef = doc(collection(db, 'orders'));
+                    batch.set(orderRef, newOrder);
                 }
 
                 await batch.commit();
-                toast({
-                    title: "Import Successful",
-                    description: `${newProductsCount} products added and ${updatedProductsCount} products updated.`
-                });
+                toast({ title: "Success", description: `${filteredRows.length} orders imported successfully.` });
 
             } catch (error) {
                 console.error("Error parsing Excel file", error);
@@ -1757,3 +1727,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+

@@ -35,6 +35,17 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
   const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
   
+  const getSourceId = (transaction: CashTransaction): string => {
+        if (transaction.orderId) {
+            const order = transaction.memo.match(/#(\d+)/);
+            return order ? `#${order[1]}`: `#${transaction.orderId.slice(-6)}`;
+        }
+        if (transaction.expenseId && transaction.memo.toLowerCase().includes('manual expense')) return `#EXP${transaction.expenseId.slice(-6).toUpperCase()}`;
+        if (transaction.expenseId && transaction.memo.toLowerCase().includes('payment')) return `#PAY${transaction.expenseId.slice(-6).toUpperCase()}`;
+        if (transaction.purchaseReceiptId) return `#RCPT${transaction.purchaseReceiptId.slice(-6).toUpperCase()}`;
+        return 'N/A';
+    };
+
   const filteredTransactions = useMemo(() => {
     let sortedTransactions = [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     
@@ -115,16 +126,6 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
       setCurrentRowData({ ...currentRowData, [field]: value });
   };
 
-  const getSourceId = (transaction: CashTransaction): string => {
-        if (transaction.orderId) {
-            const order = transaction.memo.match(/#(\d+)/);
-            return order ? `#${order[1]}`: `#${transaction.orderId.slice(-6)}`;
-        }
-        if (transaction.expenseId && transaction.memo.toLowerCase().includes('manual expense')) return `#EXP${transaction.expenseId.slice(-6).toUpperCase()}`;
-        if (transaction.expenseId && transaction.memo.toLowerCase().includes('payment')) return `#PAY${transaction.expenseId.slice(-6).toUpperCase()}`;
-        if (transaction.purchaseReceiptId) return `#RCPT${transaction.purchaseReceiptId.slice(-6).toUpperCase()}`;
-        return 'N/A';
-    };
   
     const handleExportExcel = () => {
         let transactionsToExport = filteredTransactions;

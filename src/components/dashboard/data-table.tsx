@@ -818,9 +818,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 const sortedJson = XLSX.utils.sheet_to_json(XLSX.utils.aoa_to_sheet([header, ...rows]));
 
                 const batch = writeBatch(db);
-                const filteredRows = sortedJson.filter((row: any) => row['Delivery Status']?.toLowerCase() !== 'cancelled');
-
-                for (const row of filteredRows) {
+                
+                for (const row of sortedJson) {
                     const sellPrice = Number(row['COD Amount']) || 0;
                     const deliveryCost = Number(row['Shipping Charge']) || 0;
                     
@@ -866,7 +865,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
 
                 await batch.commit();
-                toast({ title: "Success", description: `${filteredRows.length} orders sorted and imported successfully.` });
+                toast({ title: "Success", description: `${sortedJson.length} orders sorted and imported successfully.` });
 
             } catch (error) {
                 console.error("Error parsing Excel file", error);
@@ -1795,6 +1794,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
     
+
 
 
 

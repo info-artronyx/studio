@@ -20,7 +20,6 @@ import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
-import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -38,13 +37,19 @@ import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
+    ssr: false,
+    loading: () => <p>Loading scanner...</p>,
+});
 
 const RETURN_CHARGE = 20;
 
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number, distributedAdCost: number } => {
     const items = order.items || [];
-    const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-    const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
+    const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
+    const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     
@@ -1782,11 +1787,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 if(!open) setInvoiceOrder(null);
             }} 
             />}
-            <BarcodeScannerDialog 
+            {isScannerOpen && <BarcodeScannerDialog 
                 isOpen={isScannerOpen}
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
-            />
+            />}
             <CourierEntryDialog
                 isOpen={isManualCourierDialogOpen}
                 onOpenChange={setIsManualCourierDialogOpen}

@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark, Users } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, Task } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 
 type MonthlySummaryProps = {
@@ -53,12 +54,13 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const successfulOrdersCount = deliveredOrders.length;
         
-        const supplierSummary = suppliers.map(supplier => {
+        const b2bSuppliers = suppliers.filter(s => s.sourceType === 'B2B Credit/Debit');
+        const b2bSupplierSummary = b2bSuppliers.map(supplier => {
             const supplierOrders = deliveredOrders.filter(o => o.supplierName === supplier.name);
             return {
                 name: supplier.name,
                 orderCount: supplierOrders.length,
-                totalPurchase: supplierOrders.reduce((sum, order) => sum + order.purchasePrice, 0),
+                totalSell: supplierOrders.reduce((sum, order) => sum + order.sellPrice, 0),
             };
         }).filter(s => s.orderCount > 0);
 
@@ -89,7 +91,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                  { title: 'Delivery Costs (Deducted)', value: deliveryCostsDeducted, icon: Truck },
                  { title: 'COD Charges', value: codCharges, icon: DollarSign },
             ].filter(item => item.value > 0),
-            supplierSummary
+            b2bSupplierSummary,
         };
     }, [orders, expenses, inventory, suppliers]);
     
@@ -121,9 +123,39 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         ]}
                     />
                 </div>
-                 <div className="md:col-span-2 lg:col-span-4">
+                <div className="md:col-span-2 lg:col-span-3">
                      <CarouselCard items={summary.cosBreakdown} />
                 </div>
+                 <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales</CardTitle>
+                        <CardDescription>Sales from B2B/Credit suppliers.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="h-full overflow-y-auto">
+                        {summary.b2bSupplierSummary.length > 0 ? (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Supplier</TableHead>
+                                        <TableHead className="text-right">Orders</TableHead>
+                                        <TableHead className="text-right">Amount</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {summary.b2bSupplierSummary.map(s => (
+                                        <TableRow key={s.name}>
+                                            <TableCell className="font-medium">{s.name}</TableCell>
+                                            <TableCell className="text-right">{s.orderCount}</TableCell>
+                                            <TableCell className="text-right">৳{s.totalSell.toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">No sales from B2B suppliers this month.</p>
+                        )}
+                    </CardContent>
+                </Card>
             </CardContent>
         </Card>
     );

@@ -32,11 +32,17 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const cogs = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
+        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
+
+        const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+        const netProfit = totalProfitFromOrders - otherExpensesTotal;
+        const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
+        const cogs = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
         const grossProfit = totalSales - cogs;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
-
+        
         const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         
@@ -46,11 +52,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             categorizedExpenses[category] = (categorizedExpenses[category] || 0) + expense.amount;
         });
         
-        const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
         const totalOperatingExpenses = deliveryCostsDeducted + codCharges + otherExpensesTotal;
-        
-        const netProfit = grossProfit - totalOperatingExpenses;
-        const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const successfulOrdersCount = deliveredOrders.length;
         

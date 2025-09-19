@@ -128,7 +128,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 </div>
                  <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales</CardTitle>
+                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales Summary</CardTitle>
                         <CardDescription>Sales from B2B/Credit suppliers.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-full overflow-y-auto">

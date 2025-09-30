@@ -887,22 +887,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const getFilteredOrdersForExport = () => {
-        if (!dateRange?.from || !dateRange?.to) {
-            return filteredOrders;
-        }
-        return filteredOrders.filter(order => {
-            const orderDate = new Date(order.date);
-            return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
-        });
+        return filteredOrders.map(order => ({
+            'Date': order.date,
+            'Invoice ID': order.invoiceId,
+            'Customer Name': order.customerName,
+            'Customer Contact': order.customerContact,
+            'Customer Address': order.customerAddress,
+            'Items': order.items.map(item => `${item.name} (x${item.quantity})`).join(', '),
+            'Supplier': order.supplierName || 'Store Stock',
+            'Sell Price': order.sellPrice,
+            'Purchase Price': order.purchasePrice,
+            'Delivery Cost': order.deliveryCost,
+            'Delivery Status': order.deliveryStatus,
+            'Profit': order.profit,
+        }));
     };
-
+    
     const handleExportExcel = () => {
-        const ordersToExport = getFilteredOrdersForExport().map(order => {
-            return {
-                ...order,
-                items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
-            };
-        });
+        const ordersToExport = getFilteredOrdersForExport();
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
@@ -913,17 +915,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleExportPdf = () => {
         const ordersToExport = getFilteredOrdersForExport();
         const doc = new jsPDF();
-        const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
+        
         const body = ordersToExport.map(order => [
-            order.invoiceId,
-            order.items.map(item => item.name).join(', '),
-            order.purchasePrice,
-            order.sellPrice,
-            order.profit,
+            order['Invoice ID'],
+            order['Items'],
+            order['Purchase Price'],
+            order['Sell Price'],
+            order['Profit'],
         ]);
 
         (doc as any).autoTable({
-            head: [pdfHeaders],
+            head: [['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit']],
             body: body,
         });
         doc.save(`orders_summary_${format(dateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);

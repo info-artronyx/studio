@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, MoreHorizontal, Trash2, Edit, Save, XCircle, HandCoins, ShieldBan } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Trash2, Edit, Save, XCircle, HandCoins, ShieldBan, Search } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,6 +47,7 @@ export default function PartnershipPage() {
         fullName: '', phone: '', nid: '', address: '', email: '', equity: ''
     });
     const [newWithdrawal, setNewWithdrawal] = useState({ partnerId: '', amount: '', notes: ''});
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         if (MOCK_USER_ROLE !== 'Admin') {
@@ -78,9 +79,18 @@ export default function PartnershipPage() {
 
         return { totalNetProfit, totalInventoryValue, cashBalance };
     }, [orders, expenses, inventory, cashTransactions]);
+    
+    const filteredPartners = useMemo(() => {
+        if (!searchQuery) return partners;
+        const lowercasedQuery = searchQuery.toLowerCase();
+        return partners.filter(partner =>
+            partner.fullName.toLowerCase().includes(lowercasedQuery) ||
+            partner.phone.toLowerCase().includes(lowercasedQuery)
+        );
+    }, [partners, searchQuery]);
 
     const partnerFinancials = useMemo(() => {
-        return partners.map(p => {
+        return filteredPartners.map(p => {
             const equityFraction = p.equity / 100;
             const totalWithdrawn = withdrawals.filter(w => w.partnerId === p.id).reduce((sum, w) => sum + w.amount, 0);
             return {
@@ -90,7 +100,7 @@ export default function PartnershipPage() {
                 shareOfProfit: (businessValuation.totalNetProfit * equityFraction) - totalWithdrawn,
             };
         });
-    }, [partners, businessValuation, withdrawals]);
+    }, [filteredPartners, businessValuation, withdrawals]);
 
     const totalEquity = useMemo(() => partners.reduce((sum, p) => sum + Number(p.equity), 0), [partners]);
 
@@ -223,6 +233,17 @@ export default function PartnershipPage() {
                     <CardDescription>Ownership distribution and individual share of company assets. Total Equity currently at <span className={totalEquity > 100 ? "text-destructive font-bold" : "text-primary font-bold"}>{totalEquity.toFixed(2)}%</span></CardDescription>
                 </CardHeader>
                 <CardContent>
+                     <div className="mb-4">
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search partners..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>

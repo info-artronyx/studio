@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, ShieldBan, MoreHorizontal, Edit, Trash2, Save, XCircle } from 'lucide-react';
+import { PlusCircle, ShieldBan, MoreHorizontal, Edit, Trash2, Save, XCircle, Search } from 'lucide-react';
 import Link from 'next/link';
 import {
   AlertDialog,
@@ -34,6 +34,7 @@ export default function InvestorsPage() {
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
+    const [searchQuery, setSearchQuery] = useState('');
 
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
@@ -62,6 +63,15 @@ export default function InvestorsPage() {
         ];
         return () => unsubscribes.forEach(unsub => unsub());
     }, []);
+
+    const filteredInvestors = useMemo(() => {
+        if (!searchQuery) return investors;
+        const lowercasedQuery = searchQuery.toLowerCase();
+        return investors.filter(investor =>
+            investor.fullName.toLowerCase().includes(lowercasedQuery) ||
+            investor.phone.toLowerCase().includes(lowercasedQuery)
+        );
+    }, [investors, searchQuery]);
 
     const totalPartnerEquity = useMemo(() => partners.reduce((sum, p) => sum + p.equity, 0), [partners]);
 
@@ -214,72 +224,85 @@ export default function InvestorsPage() {
                     <CardDescription>Overview of all investors and their holdings. Current business valuation: BDT {businessValuation.toLocaleString()}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Contact</TableHead>
-                                <TableHead className="text-right">Investment</TableHead>
-                                <TableHead className="text-right">Equity Granted</TableHead>
-                                <TableHead className="text-right">Current Valuation of Share</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {investors.map(investor => (
-                                <TableRow key={investor.id}>
-                                    <TableCell className="font-medium">{isEditing?.id === investor.id ? <Input value={isEditing.fullName} onChange={(e) => handleEditingChange('fullName', e.target.value)} className="h-8"/> : investor.fullName}</TableCell>
-                                    <TableCell>{isEditing?.id === investor.id ? <Input value={isEditing.phone} onChange={(e) => handleEditingChange('phone', e.target.value)} className="h-8"/> : investor.phone}</TableCell>
-                                    <TableCell className="text-right">BDT {investor.investment.toLocaleString()}</TableCell>
-                                    <TableCell className="text-right">{investor.equityGranted.toFixed(2)}%</TableCell>
-                                    <TableCell className="text-right font-semibold text-primary">BDT {(businessValuation * (investor.equityGranted / 100)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
-                                    <TableCell className="text-right">
-                                         {isEditing?.id === investor.id ? (
-                                            <div className="flex items-center gap-1 justify-end">
-                                                <Button variant="ghost" size="icon" onClick={handleUpdateInvestor}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                            </div>
-                                        ) : (
-                                         <AlertDialog>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                                        <span className="sr-only">Open menu</span>
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => setIsEditing(investor)}>
-                                                        <Edit className="mr-2 h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive">
-                                                            <Trash2 className="mr-2 h-4 w-4" /> Remove
-                                                        </DropdownMenuItem>
-                                                    </AlertDialogTrigger>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This will permanently remove this investor. This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRemoveInvestor(investor.id)} className="bg-destructive hover:bg-destructive/90">
-                                                        Yes, remove
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                        )}
-                                    </TableCell>
+                    <div className="mb-4">
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search investors..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Contact</TableHead>
+                                    <TableHead className="text-right">Investment</TableHead>
+                                    <TableHead className="text-right">Equity Granted</TableHead>
+                                    <TableHead className="text-right">Current Valuation of Share</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredInvestors.map(investor => (
+                                    <TableRow key={investor.id}>
+                                        <TableCell className="font-medium">{isEditing?.id === investor.id ? <Input value={isEditing.fullName} onChange={(e) => handleEditingChange('fullName', e.target.value)} className="h-8"/> : investor.fullName}</TableCell>
+                                        <TableCell>{isEditing?.id === investor.id ? <Input value={isEditing.phone} onChange={(e) => handleEditingChange('phone', e.target.value)} className="h-8"/> : investor.phone}</TableCell>
+                                        <TableCell className="text-right">BDT {investor.investment.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right">{investor.equityGranted.toFixed(2)}%</TableCell>
+                                        <TableCell className="text-right font-semibold text-primary">BDT {(businessValuation * (investor.equityGranted / 100)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                        <TableCell className="text-right">
+                                            {isEditing?.id === investor.id ? (
+                                                <div className="flex items-center gap-1 justify-end">
+                                                    <Button variant="ghost" size="icon" onClick={handleUpdateInvestor}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                </div>
+                                            ) : (
+                                            <AlertDialog>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                                            <span className="sr-only">Open menu</span>
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setIsEditing(investor)}>
+                                                            <Edit className="mr-2 h-4 w-4" /> Edit
+                                                        </DropdownMenuItem>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive">
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Remove
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This will permanently remove this investor. This action cannot be undone.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleRemoveInvestor(investor.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Yes, remove
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
 

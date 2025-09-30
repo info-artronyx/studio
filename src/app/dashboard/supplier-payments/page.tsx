@@ -61,6 +61,9 @@ export default function SupplierPaymentsPage() {
     });
     const proofImageInputRef = useRef<HTMLInputElement>(null);
     const [paymentSearch, setPaymentSearch] = useState('');
+    const [financialsSearch, setFinancialsSearch] = useState('');
+    const [stockHistorySearch, setStockHistorySearch] = useState('');
+
 
      // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
@@ -132,8 +135,13 @@ export default function SupplierPaymentsPage() {
             financials[id].balance = financials[id].totalDue - financials[id].totalPaid;
         });
 
-        return Object.entries(financials).map(([id, data]) => ({ id, ...data }));
-    }, [orders, suppliers, payments]);
+        const allFinancials = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
+        
+        if (!financialsSearch) return allFinancials;
+        const query = financialsSearch.toLowerCase();
+        return allFinancials.filter(f => f.name.toLowerCase().includes(query));
+
+    }, [orders, suppliers, payments, financialsSearch]);
     
     const duesChartData = useMemo(() => {
         return supplierFinancials
@@ -161,6 +169,16 @@ export default function SupplierPaymentsPage() {
             p.notes?.toLowerCase().includes(query)
         );
     }, [payments, paymentSearch]);
+
+    const filteredPurchaseReceipts = useMemo(() => {
+        if (!stockHistorySearch) return purchaseReceipts;
+        const query = stockHistorySearch.toLowerCase();
+        return purchaseReceipts.filter(r => 
+            (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
+            (r.receiptId?.toLowerCase().includes(query)) ||
+            (r.date.includes(query))
+        );
+    }, [purchaseReceipts, suppliers, stockHistorySearch]);
 
 
     const handleAddSupplier = async () => {
@@ -636,6 +654,17 @@ export default function SupplierPaymentsPage() {
                             <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
                         </CardHeader>
                         <CardContent className="relative max-h-96 overflow-auto">
+                            <div className="mb-4">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search by supplier name..."
+                                        value={financialsSearch}
+                                        onChange={(e) => setFinancialsSearch(e.target.value)}
+                                        className="pl-8"
+                                    />
+                                </div>
+                            </div>
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
@@ -672,6 +701,17 @@ export default function SupplierPaymentsPage() {
                             <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
                         </CardHeader>
                          <CardContent className="relative max-h-[500px] overflow-auto">
+                             <div className="mb-4">
+                                <div className="relative w-full sm:max-w-xs">
+                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search by supplier, receipt ID..."
+                                        value={stockHistorySearch}
+                                        onChange={(e) => setStockHistorySearch(e.target.value)}
+                                        className="pl-8"
+                                    />
+                                </div>
+                            </div>
                             <div className="overflow-x-auto">
                             <Table>
                                 <TableHeader>
@@ -685,7 +725,7 @@ export default function SupplierPaymentsPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {purchaseReceipts.map(receipt => {
+                                    {filteredPurchaseReceipts.map(receipt => {
                                         const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                                         const supplier = suppliers.find(s => s.id === receipt.supplierId);
                                         return (

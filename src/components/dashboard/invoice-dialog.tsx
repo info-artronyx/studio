@@ -230,10 +230,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <DialogDescription>View, print, or download the invoice for order {order.invoiceId}.</DialogDescription>
                 </DialogHeader>
 
-                <div className="flex-1 overflow-auto bg-gray-200 p-4 sm:p-8 flex items-start justify-center">
+                <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
                     <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
                         {/* HEADER */}
-                        <div className="flex justify-between items-center pb-1">
+                        <div className="flex justify-between items-center">
                             <div className="font-gebola text-xl">
                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
@@ -257,7 +257,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <div className="flex justify-between items-center">
                             <div className="text-left">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">BILL TO</h3>
-                                <p className="text-xs font-bold text-gray-800">{order.customerName}</p>
+                                <p className="text-[10px] font-bold text-gray-800">{order.customerName}</p>
                             </div>
                              <div className="text-center">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Date</h3>
@@ -265,7 +265,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                             <div className="text-right">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Contact</h3>
-                                <p className="text-xs font-bold text-gray-800">{order.customerContact}</p>
+                                <p className="text-[10px] font-bold text-gray-800">{order.customerContact}</p>
                             </div>
                         </div>
                         
@@ -278,25 +278,25 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
 
                         {/* TABLE */}
-                        <div className="overflow-x-auto print-table mt-2">
+                        <div className="overflow-x-auto print-table mt-1">
                             <table className="w-full text-xs">
                                 <thead>
                                     <tr style={{'--tw-bg-opacity': '1', backgroundColor: 'rgb(254 226 226 / var(--tw-bg-opacity))' }}>
-                                        <th className="p-1 text-left font-semibold text-black uppercase tracking-wider text-[9px]">Product Name</th>
-                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[9px]">Unit Price</th>
-                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[9px]">Qty</th>
-                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[9px]">Discount</th>
-                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[9px]">Total</th>
+                                        <th className="p-1 text-left font-semibold text-black uppercase tracking-wider text-[8px]">Product Name</th>
+                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[8px]">Unit Price</th>
+                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[8px]">Qty</th>
+                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[8px]">Discount</th>
+                                        <th className="p-1 text-right font-semibold text-black uppercase tracking-wider text-[8px]">Total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {order.items.map((item, index) => (
                                         <tr key={item.id} className="border-b" style={index % 2 !== 0 ? {'--tw-bg-opacity': '1', backgroundColor: 'rgb(249 250 251 / var(--tw-bg-opacity))'} : {}}>
-                                            <td className="p-1 align-top text-[10px] w-[50%]">{item.name}</td>
-                                            <td className="p-1 text-right align-top text-[10px]">৳{item.price.toLocaleString()}</td>
-                                            <td className="p-1 text-right align-top text-[10px]">{item.quantity}</td>
-                                            <td className="p-1 text-right align-top text-[10px]">৳{(item.discount || 0).toLocaleString()}</td>
-                                            <td className="p-1 text-right align-top font-medium text-[10px]">৳{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
+                                            <td className="p-1 align-top text-[9px] w-[50%]">{item.name}</td>
+                                            <td className="p-1 text-right align-top text-[9px]">৳{item.price.toLocaleString()}</td>
+                                            <td className="p-1 text-right align-top text-[9px]">{item.quantity}</td>
+                                            <td className="p-1 text-right align-top text-[9px]">৳{(item.discount || 0).toLocaleString()}</td>
+                                            <td className="p-1 text-right align-top font-medium text-[9px]">৳{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -304,8 +304,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         
                         {/* FOOTER & TOTALS */}
-                        <div className="flex justify-end mt-1">
-                            <div className="w-full max-w-[180px] space-y-0.5 text-[9px]">
+                        <div className="flex justify-end">
+                            <div className="w-full max-w-[180px] space-y-0.5 text-[8px]">
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Subtotal</span>
                                     <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
@@ -317,7 +317,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <Separator />
                                  <div className="flex justify-between items-center font-medium">
                                     <span className="text-gray-500">Total After Discount</span>
-                                    <span className="text-gray-800">৳ {totalAfterDiscount.toLocaleString()}</span>
+                                    <span className="text-[10px] text-gray-800">৳ {totalAfterDiscount.toLocaleString()}</span>
                                 </div>
                                 {deliveryCost > 0 && (
                                     <div className="flex justify-between items-center">
@@ -332,7 +332,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 )}
                                 <Separator className="bg-gray-800 my-0.5" />
-                                <div className="flex justify-between font-bold text-xs text-gray-900 pt-0.5">
+                                <div className="flex justify-between font-bold text-[10px] text-gray-900 pt-0.5">
                                     <span>Grand Total</span>
                                     <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                 </div>

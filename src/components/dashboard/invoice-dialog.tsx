@@ -41,7 +41,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement) return null;
 
         const canvas = await html2canvas(invoiceElement, {
-            scale: 2, // Use a higher scale for better quality
+            scale: 2, 
             useCORS: true,
             backgroundColor: '#ffffff'
         });
@@ -246,8 +246,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
                     <div className="a4-wrapper">
-                         <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] font-sans", { 'hidden': printFormat === 'pos' })}>
-                            <div>
+                         <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans flex flex-col", { 'hidden': printFormat === 'pos' })}>
+                            <div className="p-4">
                                 {/* HEADER */}
                                 <div className="flex justify-between items-start">
                                     <div className="font-gebola text-xl">
@@ -315,51 +315,58 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </table>
                                 </div>
                                 
-                                <div className="flex justify-between items-end">
-                                    <div className="space-y-4 pt-4">
+                                <div>
+                                    {/* SIGNATURES */}
+                                     <div className="pt-2">
                                         <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Customer Signature</div>
-                                        <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Issuer Signature</div>
                                     </div>
-                                    <div className="w-full max-w-[180px] space-y-0.5" style={{ fontSize: '8px' }}>
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-gray-500">Subtotal</span>
-                                            <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
+                                    <div className="flex justify-between items-end">
+                                         <div className="pt-4">
+                                            <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Issuer Signature</div>
                                         </div>
-                                        {totalDiscount > 0 && <div className="flex justify-between items-center">
-                                            <span className="text-gray-500">Total Discount</span>
-                                            <span className="font-medium text-gray-800">- ৳ {totalDiscount.toLocaleString()}</span>
-                                        </div>}
-                                        <Separator />
-                                        <div className="flex justify-between items-center font-medium">
-                                            <span className="text-gray-500">Total After Discount</span>
-                                            <span className="text-gray-800" style={{ fontSize: '9px' }}>৳ {totalAfterDiscount.toLocaleString()}</span>
-                                        </div>
-                                        {deliveryCost > 0 && (
+                                        <div className="w-full max-w-[180px] space-y-0.5" style={{ fontSize: '8px' }}>
                                             <div className="flex justify-between items-center">
-                                                <span className="text-gray-500">Delivery Charge</span>
-                                                <span className="font-medium text-gray-800">৳ {deliveryCost.toLocaleString()}</span>
+                                                <span className="text-gray-500">Subtotal</span>
+                                                <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
                                             </div>
-                                        )}
-                                        {codCharge > 0 && (
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-gray-500">COD Charge (1%)</span>
-                                                <span className="font-medium text-gray-800">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                            {totalDiscount > 0 && <div className="flex justify-between items-center">
+                                                <span className="text-gray-500">Total Discount</span>
+                                                <span className="font-medium text-gray-800">- ৳ {totalDiscount.toLocaleString()}</span>
+                                            </div>}
+                                            <Separator />
+                                            <div className="flex justify-between items-center font-medium">
+                                                <span className="text-gray-500">Total After Discount</span>
+                                                <span className="text-gray-800" style={{ fontSize: '9px' }}>৳ {totalAfterDiscount.toLocaleString()}</span>
                                             </div>
-                                        )}
-                                        {(order.advancePayment || 0) > 0 && (
-                                            <div className="flex justify-between items-center text-red-600">
-                                                <span className="font-medium">Advance Paid</span>
-                                                <span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span>
+                                            {deliveryCost > 0 && (
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-gray-500">Delivery Charge</span>
+                                                    <span className="font-medium text-gray-800">৳ {deliveryCost.toLocaleString()}</span>
+                                                </div>
+                                            )}
+                                            {codCharge > 0 && (
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-gray-500">COD Charge (1%)</span>
+                                                    <span className="font-medium text-gray-800">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                                                </div>
+                                            )}
+                                            {(order.advancePayment || 0) > 0 && (
+                                                <div className="flex justify-between items-center text-red-600">
+                                                    <span className="font-medium">Advance Paid</span>
+                                                    <span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span>
+                                                </div>
+                                            )}
+                                            <Separator className="bg-gray-800 my-0.5" />
+                                            <div className="flex justify-between font-bold text-gray-900 pt-0.5" style={{ fontSize: '9px' }}>
+                                                <span>Grand Total</span>
+                                                <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                             </div>
-                                        )}
-                                        <Separator className="bg-gray-800 my-0.5" />
-                                        <div className="flex justify-between font-bold text-gray-900 pt-0.5" style={{ fontSize: '9px' }}>
-                                            <span>Grand Total</span>
-                                            <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                         </div>
                                     </div>
                                 </div>
-                                
+                            </div>
+                            
+                            <div className="mt-auto p-4 pt-2">
                                 {/* FINAL NOTES */}
                                 <div className="pb-0 pt-2">
                                     <div className="text-center text-gray-500 leading-tight" style={{ fontSize: '8px' }}>

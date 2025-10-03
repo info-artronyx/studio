@@ -231,7 +231,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </DialogHeader>
 
                 <div className="flex-1 overflow-auto bg-gray-200 p-4 sm:p-8 flex items-start justify-center">
-                    <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-6 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
+                    <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
                         {/* HEADER */}
                         <div className="flex justify-between items-center pb-1">
                             <div className="font-gebola text-xl">
@@ -261,7 +261,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                              <div className="text-center">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Date</h3>
-                                <p className="text-xs font-bold text-gray-800">{new Date(order.date).toLocaleDateString('en-CA')}</p>
+                                <p className="text-[10px] font-bold text-gray-800">{new Date(order.date).toLocaleDateString('en-CA')}</p>
                             </div>
                             <div className="text-right">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Contact</h3>

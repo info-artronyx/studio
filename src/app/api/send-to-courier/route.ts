@@ -20,8 +20,8 @@ async function sendToPathao(order: Order, config: any) {
 
   const accessToken = await getPathaoAccessToken(config.clientId, config.clientSecret);
 
-  // This is a placeholder payload. You will need to construct the actual
-  // payload according to the Pathao API documentation.
+  const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+
   const payload = {
       store_id: config.shopId,
       merchant_order_id: order.invoiceId.toString(),
@@ -36,7 +36,7 @@ async function sendToPathao(order: Order, config: any) {
       special_instruction: order.notes,
       item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
       item_weight: 0.5, // Example weight
-      amount_to_collect: order.sellPrice,
+      amount_to_collect: amountToCollect,
       item_description: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
   };
 
@@ -70,13 +70,16 @@ async function sendToPathao(order: Order, config: any) {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
+    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
-        cod_amount: order.sellPrice.toString(),
+        cod_amount: amountToCollect.toString(),
         note: order.notes || '',
+        item_description: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
     };
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));

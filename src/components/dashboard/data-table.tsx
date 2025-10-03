@@ -100,7 +100,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
-    const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isActionsPopoverOpen, setIsActionsPopoverOpen] = useState(false);
@@ -458,10 +457,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea'];
+        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea', 'advancePayment'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea'] = isNaN(parsedValue) ? undefined : parsedValue;
+              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea' | 'advancePayment'] = isNaN(parsedValue) ? undefined : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -596,6 +595,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             orderSource: 'Direct',
             applyCodCharge: true,
             deductDeliveryCost: false,
+            advancePayment: 0,
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -1043,15 +1043,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'courierInfo') {
-            if (!order.courier) return 'N/A';
-            const displayValue = `${order.courier} - ${order.trackingId || 'N/A'}`;
+            const displayValue = `${order.courier || 'N/A'} - ${order.trackingId || 'N/A'}`;
             if (order.trackingUrl) {
                 return (
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1 cursor-pointer">
-                                    {displayValue}
+                                    {order.trackingId || 'Track'}
                                 </a>
                             </TooltipTrigger>
                             <TooltipContent>
@@ -1061,7 +1060,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </TooltipProvider>
                 )
             }
-            return displayValue;
+            return order.trackingId ? `${order.courier} - ${order.trackingId}` : 'N/A';
         }
         if (field === 'whatsAppStatus') {
             if (!order.whatsAppStatus) return 'N/A';
@@ -1405,6 +1404,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         </label>
                                     </div>
                                 )}
+                            </div>
+                             <div className="space-y-2">
+                                <Label>Advance Payment (Deduct from COD)</Label>
+                                <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                             </div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>

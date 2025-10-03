@@ -79,44 +79,28 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         note: order.notes || '',
     };
 
-    const payload = {
-        api_key: apiKey,
-        secret_key: secretKey,
-        data: [steadfastOrder]
-    };
+    console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
 
-    console.log('Steadfast Payload:', JSON.stringify(payload, null, 2));
-
-    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order/bulk-order', {
+    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
         method: 'POST',
         headers: {
+            'Api-Key': apiKey,
+            'Secret-Key': secretKey,
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(steadfastOrder),
     });
     
-    const contentType = response.headers.get('content-type');
-    if (response.ok && contentType && contentType.includes('application/json')) {
-        const data = await response.json();
-        
-        if (data.status === 200 && data.data && data.data.length > 0) {
-            const consignment = data.data[0];
-            const trackingId = consignment.consignment_id;
-            const trackingUrl = `https://steadfast.com.bd/track/${consignment.tracking_code}`;
-            return { trackingId, trackingUrl };
-        } else {
-            console.error('Steadfast API Error (JSON):', data);
-            throw new Error(data.message || `Steadfast API returned status ${data.status}`);
-        }
+    const data = await response.json();
+
+    if (response.ok && data.status === 200 && data.consignment) {
+        const consignment = data.consignment;
+        const trackingId = consignment.consignment_id;
+        const trackingUrl = `https://steadfast.com.bd/track/${consignment.tracking_code}`;
+        return { trackingId, trackingUrl };
     } else {
-        const responseText = await response.text();
-        console.error("Steadfast API returned a non-JSON or error response. Status:", response.status);
-        console.error("Response Body:", responseText);
-
-        const cleanText = responseText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        const errorMessage = cleanText.substring(0, 200);
-
-        throw new Error(`Steadfast returned an invalid response. Please check your API keys and ensure their server is operational. Details: ${errorMessage}...`);
+        console.error('Steadfast API Error:', data);
+        throw new Error(data.message || `Steadfast API returned status ${data.status || response.status}`);
     }
 }
 

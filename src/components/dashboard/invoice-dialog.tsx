@@ -176,60 +176,58 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </DialogHeader>
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
-                    <div className="a4-wrapper" style={{ transform: 'scale(0.8)', transformOrigin: 'top center' }}>
-                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans p-10">
-                            
-                            {/* Header */}
-                            <header className="flex justify-between items-start pb-4 border-b">
-                                <div>
+                     <div className="a4-wrapper" style={{ transform: 'scale(0.8)', transformOrigin: 'top center' }}>
+                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans p-10 flex flex-col">
+                            <div className="flex-grow">
+                                <header className="grid grid-cols-2 items-start pb-4 border-b">
                                     <div className="font-gebola text-4xl">
                                        <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                     </div>
-                                </div>
-                                <div className="text-right text-xs space-y-1">
-                                    <div className="flex justify-end items-center gap-2"><span className="font-semibold">Date:</span><span>{new Date(order.date).toLocaleDateString('en-CA')}</span></div>
-                                    <div className="flex justify-end items-center gap-2"><span className="font-semibold">Invoice No:</span><span>{order.invoiceId}</span></div>
-                                </div>
-                            </header>
-                            
-                            {/* Bill To Info */}
-                             <section className="my-6">
-                                <div className="text-xs uppercase text-gray-500 font-semibold mb-2">BILL TO</div>
-                                <div className="text-sm font-bold">{order.customerName}</div>
-                            </section>
+                                    <div className="text-right text-xs space-y-1">
+                                        <div className="flex justify-end items-center gap-2"><span>Date:</span><span className="font-semibold">{new Date(order.date).toLocaleDateString('en-CA')}</span></div>
+                                        <div className="flex justify-end items-center gap-2"><span>Invoice No:</span><span className="font-semibold">{order.invoiceId}</span></div>
+                                    </div>
+                                </header>
+                                
+                                <section className="my-6">
+                                    <div className="grid grid-cols-2 items-start">
+                                        <div>
+                                            <div className="text-xs uppercase text-gray-500 font-semibold mb-2">BILL TO</div>
+                                            <div className="text-sm font-bold">{order.customerName}</div>
+                                            {order.customerAddress && <p className="text-xs text-gray-600 mt-1 max-w-xs">{order.customerAddress}</p>}
+                                        </div>
+                                    </div>
+                                </section>
 
-                            {/* Items Table */}
-                            <section className="w-full flex-grow">
-                                <table className="w-full text-xs">
-                                    <thead>
-                                        <tr className="bg-[#f8d7da] text-black">
-                                            <th className="p-2 text-left font-semibold" style={{ width: '6%' }}>SL</th>
-                                            <th className="p-2 text-left font-semibold" style={{ width: '52%' }}>Product Name</th>
-                                            <th className="p-2 text-center font-semibold" style={{ width: '10%' }}>Quantity</th>
-                                            <th className="p-2 text-right font-semibold" style={{ width: '16%' }}>Rate</th>
-                                            <th className="p-2 text-right font-semibold" style={{ width: '16%' }}>Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {order.items.map((item, index) => (
-                                            <tr key={item.id} className="border-b">
-                                                <td className="p-2 text-center align-top">{index + 1}</td>
-                                                <td className="p-2 align-top">
-                                                    <p className="truncate">{item.name}</p>
-                                                </td>
-                                                <td className="p-2 text-center align-top">{item.quantity}</td>
-                                                <td className="p-2 text-right align-top">৳{item.price.toLocaleString()}</td>
-                                                <td className="p-2 text-right align-top font-medium">৳{((item.quantity * item.price)).toLocaleString()}</td>
+                                <section className="w-full">
+                                    <table className="w-full text-xs table-fixed">
+                                        <thead>
+                                            <tr className="bg-[#f8d7da] text-black text-left">
+                                                <th className="p-2 font-semibold" style={{ width: '8%' }}>SL</th>
+                                                <th className="p-2 font-semibold" style={{ width: '52%' }}>Product Name</th>
+                                                <th className="p-2 font-semibold text-center" style={{ width: '10%' }}>Quantity</th>
+                                                <th className="p-2 font-semibold text-right" style={{ width: '15%' }}>Rate</th>
+                                                <th className="p-2 font-semibold text-right" style={{ width: '15%' }}>Total</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </section>
+                                        </thead>
+                                        <tbody>
+                                            {order.items.map((item, index) => (
+                                                <tr key={item.id} className="border-b border-gray-200">
+                                                    <td className="p-2 align-top text-center">{index + 1}</td>
+                                                    <td className="p-2 align-top whitespace-normal break-words">{item.name}</td>
+                                                    <td className="p-2 align-top text-center">{item.quantity}</td>
+                                                    <td className="p-2 align-top text-right">৳{item.price.toLocaleString()}</td>
+                                                    <td className="p-2 align-top text-right font-medium">৳{((item.quantity * item.price)).toLocaleString()}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </section>
+                            </div>
                             
-                            {/* Billing and Footer */}
                             <footer className="mt-6 pt-4 border-t">
                                 <div className="grid grid-cols-2 items-start">
-                                     <div className="text-center text-xs text-gray-600 italic">
+                                    <div className="text-xs text-gray-600 italic">
                                         Thank you for purchasing from ARTRONYX.
                                     </div>
                                     <div className="text-xs space-y-1">

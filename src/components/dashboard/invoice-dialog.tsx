@@ -233,7 +233,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
                     <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
                         {/* HEADER */}
-                        <div className="flex justify-between items-start pb-1">
+                        <div className="flex justify-between items-start">
                             <div className="font-gebola text-xl">
                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
@@ -303,8 +303,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </table>
                         </div>
                         
-                        {/* FOOTER & TOTALS */}
-                        <div className="flex justify-end mt-2">
+                        {/* SIGNATURE & TOTALS */}
+                        <div className="flex-grow"></div>
+                        <div className="flex justify-between items-end">
+                            <div className="text-[10px] space-y-4">
+                               <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
+                               <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
+                            </div>
                             <div className="w-full max-w-[180px] space-y-0.5 text-[8px]">
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Subtotal</span>
@@ -339,17 +344,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                         </div>
 
-                        {/* SIGNATURE & FINAL NOTES */}
-                        <div className="pt-2">
-                            <div className="flex justify-between text-[10px] mb-4">
-                                <div className="text-center">
-                                    <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
-                                </div>
-                                <div className="text-center">
-                                    <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
-                                </div>
-                            </div>
-                            <div className="text-center text-[8px] text-gray-500 leading-tight">
+                        {/* FINAL NOTES */}
+                        <div className="mt-auto pt-2">
+                             <div className="text-center text-[8px] text-gray-500 leading-tight">
                                 <p>Thank you sincerely for choosing ARTRONYX.</p>
                                 <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
                             </div>

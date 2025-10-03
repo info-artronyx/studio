@@ -178,29 +178,26 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col space-y-0 leading-relaxed tracking-normal">
+                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col space-y-0 leading-normal tracking-normal">
                             <header className="grid grid-cols-2 items-start pb-4 border-b">
                                 <div className="font-gebola text-5xl">
                                     <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                 </div>
-                                <div className="text-right text-xs space-y-1">
-                                    <div className="text-lg font-semibold">INVOICE</div>
-                                    <div><span className="font-medium">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                    <div><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
+                                <div className="text-right space-y-1">
+                                    <div className="text-lg font-semibold text-gray-800">INVOICE</div>
+                                    <div className="text-xs"><span className="font-medium">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                    <div className="text-xs"><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
                                 </div>
                             </header>
 
                             <section className="my-6 grid grid-cols-2 items-start text-xs">
                                 <div className="space-y-1">
-                                    <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">BILL TO</div>
+                                    <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                     <div className="font-bold text-sm">{order.customerName}</div>
-                                    <p className="text-gray-600 mt-1 max-w-[250px]">{order.customerAddress}</p>
                                 </div>
                                 <div className="text-right text-xs space-y-0.5">
-                                    <div className="font-bold text-sm">ARTRONYX.COM</div>
-                                    <p>346/A, 2nd Floor, Khulshi Town Center,</p>
-                                    <p>Zakir Hossen Road, Chittagong.</p>
-                                    <p>info.artronyx@gmail.com | +880 1615923340</p>
+                                    <div className="font-bold text-lg">ARTRONYX.COM</div>
+                                    <p>+880 1615923340</p>
                                 </div>
                             </section>
 
@@ -231,10 +228,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             
                              <footer className="mt-auto pt-4 text-xs space-y-0">
                                 <div className="grid grid-cols-2 items-end">
-                                    <div className="text-gray-600 italic text-left flex flex-col justify-between h-full">
+                                    <div className="text-gray-600 italic text-left flex flex-col justify-between h-full text-sm">
                                         <p>Thank you for purchasing from ARTRONYX.</p>
                                         <div className="mt-12">
-                                            <div className="border-t border-gray-400 w-32 pt-1 text-center font-semibold">Signature</div>
+                                            <div className="border-t border-gray-400 w-32 pt-1 text-center font-semibold text-base">Signature</div>
                                         </div>
                                     </div>
                                     <div className="space-y-1 text-sm">

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -10,6 +11,7 @@ import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from '../ui/scroll-area';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -168,20 +170,20 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl font-body p-0 border-0 flex flex-col h-full sm:h-auto">
-                <DialogHeader className="sr-only">
-                  <DialogTitle>Invoice for Order {order.invoiceId}</DialogTitle>
-                  <DialogDescription>View, print, or download the invoice for order {order.invoiceId}.</DialogDescription>
+            <DialogContent className="max-w-4xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh]">
+                <DialogHeader className="p-6 pb-2">
+                  <DialogTitle>Invoice for Order #{order.invoiceId}</DialogTitle>
+                  <DialogDescription>View, print, or download the invoice for order #{order.invoiceId}.</DialogDescription>
                 </DialogHeader>
 
-                <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
-                     <div className="a4-wrapper" style={{ transform: 'scale(0.8)', transformOrigin: 'top center' }}>
-                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans p-10 flex flex-col space-y-0 leading-relaxed tracking-normal">
+                <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
+                     <div className="flex items-start justify-center">
+                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col space-y-0 leading-relaxed tracking-normal">
                             <header className="grid grid-cols-2 items-start pb-4 border-b">
                                 <div className="font-gebola text-5xl">
                                     <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                 </div>
-                                <div className="text-right text-xs space-y-2">
+                                <div className="text-right text-xs space-y-1">
                                     <div className="text-lg font-semibold">INVOICE</div>
                                     <div><span className="font-medium">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
                                     <div><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
@@ -189,12 +191,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </header>
 
                             <section className="my-6 grid grid-cols-2 items-start text-xs">
-                                <div>
-                                    <div className="uppercase text-gray-500 font-semibold mb-2 text-sm">BILL TO</div>
+                                <div className="space-y-1">
+                                    <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">BILL TO</div>
                                     <div className="font-bold text-sm">{order.customerName}</div>
                                     <p className="text-gray-600 mt-1 max-w-[250px]">{order.customerAddress}</p>
                                 </div>
-                                <div className="text-right text-xs space-y-1">
+                                <div className="text-right text-xs space-y-0.5">
                                     <div className="font-bold text-sm">ARTRONYX.COM</div>
                                     <p>346/A, 2nd Floor, Khulshi Town Center,</p>
                                     <p>Zakir Hossen Road, Chittagong.</p>
@@ -227,11 +229,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </Table>
                             </section>
                             
-                            <footer className="mt-auto pt-4 text-xs">
+                             <footer className="mt-auto pt-4 text-xs space-y-0">
                                 <div className="grid grid-cols-2 items-end">
-                                    <div className="text-gray-600 italic">
+                                    <div className="text-gray-600 italic text-left flex flex-col justify-between h-full">
                                         <p>Thank you for purchasing from ARTRONYX.</p>
-                                        <div className="flex justify-between items-center mt-12">
+                                        <div className="mt-12">
                                             <div className="border-t border-gray-400 w-32 pt-1 text-center font-semibold">Signature</div>
                                         </div>
                                     </div>
@@ -241,18 +243,18 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         {deliveryCost > 0 && <div className="flex justify-between"><span>Delivery Charge</span><span className="font-medium">৳ {deliveryCost.toLocaleString()}</span></div>}
                                         {codCharge > 0 && <div className="flex justify-between"><span>COD Charge</span><span className="font-medium">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
                                         {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-red-600"><span>Advance Paid</span><span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
-                                        <div className="h-px bg-gray-300 my-1"></div>
+                                        <Separator className="my-1"/>
                                         <div className="flex justify-between font-bold text-base"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                                     </div>
                                 </div>
                             </footer>
                          </div>
                     </div>
-                </div>
+                </ScrollArea>
                 
-                <DialogFooter className="no-print sm:justify-end px-4 sm:px-8 py-4 bg-gray-200/80 backdrop-blur-sm w-full flex-col sm:flex-row gap-2 z-10">
+                <DialogFooter className="no-print sm:justify-end px-6 py-4 bg-muted/80 border-t w-full flex-col sm:flex-row gap-2 z-10">
                      <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
-                        <Button onClick={handleDownload} variant="secondary" disabled={isDownloading} className="hover:bg-primary/20">
+                        <Button onClick={handleDownload} variant="secondary" disabled={isDownloading}>
                            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                            {isDownloading ? 'Downloading...' : 'Download A4'}
                         </Button>

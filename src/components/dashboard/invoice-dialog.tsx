@@ -40,7 +40,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement) return null;
 
         const canvas = await html2canvas(invoiceElement, {
-            scale: 3, // Increased scale for better quality
+            scale: 2, // Slightly reduced scale for faster processing
             useCORS: true,
             backgroundColor: '#ffffff'
         });
@@ -303,6 +303,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </table>
                         </div>
                         
+                        <div className="flex-grow"></div> {/* This will push the footer down */}
+
                         {/* FOOTER & TOTALS */}
                         <div className="flex justify-end">
                             <div className="w-full max-w-[180px] space-y-0.5 text-[8px]">

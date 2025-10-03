@@ -232,8 +232,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </DialogHeader>
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
-                    <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
-                        <div className="flex-1">
+                    <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans", { 'hidden': printFormat === 'pos' })}>
+                       <div className="p-4">
                             {/* HEADER */}
                             <div className="flex justify-between items-start">
                                 <div className="font-gebola text-xl">
@@ -278,7 +278,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             )}
 
-
                             {/* TABLE */}
                             <div className="overflow-x-auto print-table mt-1">
                                 <table className="w-full">
@@ -305,10 +304,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </table>
                             </div>
                             
-                            {/* SIGNATURE & TOTALS */}
-                            
-                            <div className="flex justify-between items-end">
-                                <div className="text-[10px] space-y-4 pt-10">
+                             <div className="flex justify-between items-end">
+                                <div className="text-[10px] space-y-4 pt-4">
                                 <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
                                 <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
                                 </div>
@@ -351,12 +348,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        {/* FINAL NOTES */}
-                        <div className="pt-2">
-                            <div className="text-center text-[8px] text-gray-500 leading-tight">
-                                <p>Thank you sincerely for choosing ARTRONYX.</p>
-                                <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
+
+                            {/* FINAL NOTES */}
+                            <div className="pt-2">
+                                <div className="text-center text-[8px] text-gray-500 leading-tight">
+                                    <p>Thank you sincerely for choosing ARTRONYX.</p>
+                                    <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -436,3 +434,5 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
+
+    

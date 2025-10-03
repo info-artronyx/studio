@@ -178,9 +178,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col space-y-0 leading-normal tracking-normal">
-                            <header className="grid grid-cols-2 items-start pb-4 border-b">
-                                <div className="space-y-1">
+                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col leading-normal tracking-normal">
+                            <header className="flex justify-between items-start pb-4 border-b">
+                                <div className="flex flex-col items-start gap-1">
                                     <div className="font-gebola text-5xl">
                                         <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                     </div>
@@ -193,7 +193,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </header>
 
-                            <section className="my-6 text-xs">
+                            <section className="my-8 text-xs">
                                 <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                 <div className="font-bold text-sm">{order.customerName}</div>
                             </section>
@@ -201,33 +201,33 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <section className="w-full text-sm flex-grow">
                                 <Table className="w-full table-fixed">
                                     <TableHeader>
-                                        <TableRow className="bg-[#f8d7da] text-black text-left hover:bg-[#f8d7da]">
-                                            <TableHead className="p-1 h-8 font-semibold" style={{ width: '8%' }}>SL</TableHead>
-                                            <TableHead className="p-1 h-8 font-semibold" style={{ width: '52%' }}>Product Name</TableHead>
-                                            <TableHead className="p-1 h-8 font-semibold text-center" style={{ width: '10%' }}>Qty</TableHead>
-                                            <TableHead className="p-1 h-8 font-semibold text-right" style={{ width: '15%' }}>Rate</TableHead>
-                                            <TableHead className="p-1 h-8 font-semibold text-right" style={{ width: '15%' }}>Total</TableHead>
+                                        <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
+                                            <TableHead className="p-1 h-7 font-semibold text-[9px]" style={{ width: '8%' }}>SL</TableHead>
+                                            <TableHead className="p-1 h-7 font-semibold text-[9px]" style={{ width: '52%' }}>Product Name</TableHead>
+                                            <TableHead className="p-1 h-7 font-semibold text-center text-[9px]" style={{ width: '10%' }}>Qty</TableHead>
+                                            <TableHead className="p-1 h-7 font-semibold text-right text-[9px]" style={{ width: '15%' }}>Rate</TableHead>
+                                            <TableHead className="p-1 h-7 font-semibold text-right text-[9px]" style={{ width: '15%' }}>Total</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {order.items.map((item, index) => (
                                             <TableRow key={item.id} className="border-b border-gray-200">
-                                                <TableCell className="p-1 align-top text-center text-[9px]">{index + 1}</TableCell>
-                                                <TableCell className="p-1 align-top whitespace-normal break-words text-[9px]">{item.name}</TableCell>
-                                                <TableCell className="p-1 align-top text-center text-[9px]">{item.quantity}</TableCell>
-                                                <TableCell className="p-1 align-top text-right text-[9px]">৳{item.price.toLocaleString()}</TableCell>
-                                                <TableCell className="p-1 align-top text-right font-medium text-[9px]">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                                <TableCell className="p-1 align-top text-center text-[8px]">{index + 1}</TableCell>
+                                                <TableCell className="p-1 align-top whitespace-normal break-words text-[8px]">{item.name}</TableCell>
+                                                <TableCell className="p-1 align-top text-center text-[8px]">{item.quantity}</TableCell>
+                                                <TableCell className="p-1 align-top text-right text-[8px]">৳{item.price.toLocaleString()}</TableCell>
+                                                <TableCell className="p-1 align-top text-right font-medium text-[8px]">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
                                 </Table>
                             </section>
                             
-                             <footer className="mt-auto pt-4 text-xs space-y-0">
+                             <footer className="pt-4 text-xs space-y-0">
                                 <div className="grid grid-cols-2 items-end">
-                                    <div className="text-gray-600 italic text-left flex flex-col justify-between h-full text-[9px]">
-                                        <p>Thank you for purchasing from ARTRONYX.</p>
-                                        <div className="mt-12">
+                                    <div className="text-gray-600 italic text-left flex flex-col justify-end h-full text-[9px]">
+                                        <p className="mb-2">Thank you for purchasing from ARTRONYX.</p>
+                                        <div className="mt-auto">
                                             <div className="border-t border-gray-400 w-32 pt-1 text-center font-semibold text-[9px]">Signature</div>
                                         </div>
                                     </div>

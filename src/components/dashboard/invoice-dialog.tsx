@@ -40,7 +40,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement) return null;
 
         const canvas = await html2canvas(invoiceElement, {
-            scale: 2, // Slightly reduced scale for faster processing
+            scale: 1.5, // Optimized scale
             useCORS: true,
             backgroundColor: '#ffffff'
         });
@@ -233,7 +233,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
                     <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
                         {/* HEADER */}
-                        <div className="flex justify-between items-center">
+                        <div className="flex justify-between items-start pb-1">
                             <div className="font-gebola text-xl">
                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
@@ -279,7 +279,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                         {/* TABLE */}
                         <div className="overflow-x-auto print-table mt-1">
-                            <table className="w-full text-xs">
+                            <table className="w-full">
                                 <thead>
                                     <tr style={{'--tw-bg-opacity': '1', backgroundColor: 'rgb(254 226 226 / var(--tw-bg-opacity))' }}>
                                         <th className="p-1 text-left font-semibold text-black uppercase tracking-wider text-[8px]">Product Name</th>
@@ -303,10 +303,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </table>
                         </div>
                         
-                        <div className="flex-grow"></div> {/* This will push the footer down */}
-
                         {/* FOOTER & TOTALS */}
-                        <div className="flex justify-end">
+                        <div className="flex justify-end mt-2">
                             <div className="w-full max-w-[180px] space-y-0.5 text-[8px]">
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Subtotal</span>
@@ -342,7 +340,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
 
                         {/* SIGNATURE & FINAL NOTES */}
-                        <div className="mt-auto pt-4">
+                        <div className="pt-2">
                             <div className="flex justify-between text-[10px] mb-4">
                                 <div className="text-center">
                                     <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>

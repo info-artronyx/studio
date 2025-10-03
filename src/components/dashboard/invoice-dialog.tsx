@@ -11,7 +11,6 @@ import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -183,113 +182,118 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
                     <div className="a4-wrapper" style={{ transform: 'scale(0.8)', transformOrigin: 'top center' }}>
-                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans flex flex-col p-6">
-                             <div className="flex-grow">
-                                {/* HEADER */}
-                                <header className="flex justify-between items-start pb-4 border-b-2 border-gray-100">
-                                    <div>
-                                       <h1 className="text-xl font-bold text-gray-800">INVOICE</h1>
-                                       <div className="mt-1 text-xs space-y-0.5">
-                                            <div className="text-[9px]"><span className="font-semibold text-gray-700">Invoice ID:</span> {order.invoiceId}</div>
-                                            <div className="text-[9px]"><span className="font-semibold text-gray-700">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                       </div>
+                         <div ref={invoiceRef} className="a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans p-8 flex flex-col">
+                             
+                            {/* HEADER */}
+                            <header className="flex justify-between items-start pb-6 border-b-2 border-gray-100">
+                                <div>
+                                   <h1 className="text-4xl font-bold text-gray-800">INVOICE</h1>
+                                   <div className="mt-2 text-xs space-y-1 text-gray-600">
+                                        <div><span className="font-semibold text-gray-700">Invoice ID:</span> {order.invoiceId}</div>
+                                        <div><span className="font-semibold text-gray-700">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                   </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="font-gebola text-5xl">
+                                       <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                     </div>
-                                    <div className="text-right">
-                                        <div className="font-gebola text-3xl">
-                                           <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
-                                        </div>
-                                        <div className="text-[8px] text-gray-600 mt-1 space-y-0.5">
-                                            <div className="flex items-center justify-end gap-1"><Phone size={9} /><span>+880 1615-92 33 40</span></div>
-                                            <div className="flex items-center justify-end gap-1"><Mail size={9} /><span>info.artronyx@gmail.com</span></div>
-                                            <div className="flex items-center justify-end gap-1"><MapPin size={9} /><span>Zakir Hossen Road, Chittagong.</span></div>
-                                        </div>
+                                    <div className="text-xs text-gray-600 mt-2 space-y-1">
+                                        <div className="flex items-center justify-end gap-1.5"><Phone size={12} /><span>+880 1615-92 33 40</span></div>
+                                        <div className="flex items-center justify-end gap-1.5"><Mail size={12} /><span>info.artronyx@gmail.com</span></div>
+                                        <div className="flex items-center justify-end gap-1.5"><MapPin size={12} /><span>Zakir Hossen Road, Chittagong.</span></div>
                                     </div>
-                                </header>
-                                
-                                <section className="my-6">
-                                    <div className="grid grid-cols-2 gap-8">
+                                </div>
+                            </header>
+                            
+                            {/* BILL TO */}
+                            <section className="my-8">
+                                <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">BILL TO</h3>
+                                <p className="font-bold text-base">{order.customerName}</p>
+                            </section>
+
+                            {/* ITEMS TABLE */}
+                            <section className="overflow-x-auto flex-grow">
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="bg-gray-50">
+                                            <th className="p-3 text-left font-semibold text-gray-600 uppercase tracking-wider text-xs">Product Name</th>
+                                            <th className="p-3 text-right font-semibold text-gray-600 uppercase tracking-wider text-xs">Rate</th>
+                                            <th className="p-3 text-right font-semibold text-gray-600 uppercase tracking-wider text-xs">Qty</th>
+                                            <th className="p-3 text-right font-semibold text-gray-600 uppercase tracking-wider text-xs">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {order.items.map((item) => (
+                                            <tr key={item.id} className="border-b border-gray-100">
+                                                <td className="p-3 align-top text-sm truncate max-w-xs">{item.name}</td>
+                                                <td className="p-3 text-right align-top text-sm">৳{item.price.toLocaleString()}</td>
+                                                <td className="p-3 text-right align-top text-sm">{item.quantity}</td>
+                                                <td className="p-3 text-right align-top font-medium text-sm">৳{((item.quantity * item.price)).toLocaleString()}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </section>
+                            
+                            {/* BILLING AND SIGNATURE */}
+                            <section className="mt-8">
+                                <div className="grid grid-cols-2 gap-8 items-end">
+                                    {/* Left side for signatures */}
+                                    <div className="text-xs text-gray-600 space-y-12">
                                         <div>
-                                            <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">BILL TO</h3>
-                                            <p className="font-bold text-sm">{order.customerName}</p>
+                                            <p className="border-t-2 border-gray-300 pt-2 font-semibold">Customer Signature</p>
                                         </div>
-                                        {order.notes && (
-                                            <div className="text-right">
-                                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Notes</h3>
-                                                <p className="text-[9px] text-gray-700">{order.notes}</p>
+                                        <div>
+                                            <p className="border-t-2 border-gray-300 pt-2 font-semibold">Issuer Signature</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Right side for billing */}
+                                    <div className="w-full max-w-sm space-y-1.5 text-sm self-start ml-auto">
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-gray-600">Subtotal</span>
+                                            <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
+                                        </div>
+                                        {totalDiscount > 0 && <div className="flex justify-between items-center">
+                                            <span className="text-gray-600">Total Discount</span>
+                                            <span className="font-medium text-gray-800">- ৳ {totalDiscount.toLocaleString()}</span>
+                                        </div>}
+                                        <Separator />
+                                        <div className="flex justify-between items-center font-medium">
+                                            <span className="text-gray-600">Total After Discount</span>
+                                            <span className="text-gray-800 text-base">৳ {totalAfterDiscount.toLocaleString()}</span>
+                                        </div>
+                                        {deliveryCost > 0 && (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-gray-600">Delivery Charge</span>
+                                                <span className="font-medium text-gray-800">৳ {deliveryCost.toLocaleString()}</span>
                                             </div>
                                         )}
-                                    </div>
-                                </section>
-
-                                {/* TABLE */}
-                                <section className="overflow-x-auto">
-                                    <table className="w-full">
-                                        <thead className="bg-gray-50">
-                                            <tr>
-                                                <th className="p-2 text-left font-semibold text-gray-600 uppercase tracking-wider text-[8px]">Product Name</th>
-                                                <th className="p-2 text-right font-semibold text-gray-600 uppercase tracking-wider text-[8px]">Rate</th>
-                                                <th className="p-2 text-right font-semibold text-gray-600 uppercase tracking-wider text-[8px]">Qty</th>
-                                                <th className="p-2 text-right font-semibold text-gray-600 uppercase tracking-wider text-[8px]">Total</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {order.items.map((item) => (
-                                                <tr key={item.id} className="border-b border-gray-100">
-                                                    <td className="p-2 align-top text-[9px] max-w-[50%] truncate">{item.name}</td>
-                                                    <td className="p-2 text-right align-top text-[9px]">৳{item.price.toLocaleString()}</td>
-                                                    <td className="p-2 text-right align-top text-[9px]">{item.quantity}</td>
-                                                    <td className="p-2 text-right align-top font-medium text-[9px]">৳{((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </section>
-                                
-                                <div className="mt-6 flex justify-end">
-                                      <div className="w-full max-w-[200px] space-y-1 text-[9px]">
+                                        {codCharge > 0 && (
                                             <div className="flex justify-between items-center">
-                                                <span className="text-gray-500">Subtotal</span>
-                                                <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
+                                                <span className="text-gray-600">COD Charge (1%)</span>
+                                                <span className="font-medium text-gray-800">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                             </div>
-                                            {totalDiscount > 0 && <div className="flex justify-between items-center">
-                                                <span className="text-gray-500">Total Discount</span>
-                                                <span className="font-medium text-gray-800">- ৳ {totalDiscount.toLocaleString()}</span>
-                                            </div>}
-                                            <Separator />
-                                            <div className="flex justify-between items-center font-medium">
-                                                <span className="text-gray-500">Total After Discount</span>
-                                                <span className="text-gray-800 text-[10px]">৳ {totalAfterDiscount.toLocaleString()}</span>
+                                        )}
+                                        {(order.advancePayment || 0) > 0 && (
+                                            <div className="flex justify-between items-center text-red-600">
+                                                <span className="font-medium">Advance Paid</span>
+                                                <span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span>
                                             </div>
-                                            {deliveryCost > 0 && (
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-gray-500">Delivery Charge</span>
-                                                    <span className="font-medium text-gray-800">৳ {deliveryCost.toLocaleString()}</span>
-                                                </div>
-                                            )}
-                                            {codCharge > 0 && (
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-gray-500">COD Charge (1%)</span>
-                                                    <span className="font-medium text-gray-800">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                                                </div>
-                                            )}
-                                            {(order.advancePayment || 0) > 0 && (
-                                                <div className="flex justify-between items-center text-red-600">
-                                                    <span className="font-medium">Advance Paid</span>
-                                                    <span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span>
-                                                </div>
-                                            )}
-                                            <Separator className="bg-gray-800 my-1" />
-                                            <div className="flex justify-between font-bold text-gray-900 pt-1 text-base">
-                                                <span>Grand Total</span>
-                                                <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
-                                            </div>
+                                        )}
+                                        <Separator className="bg-gray-800 my-2" />
+                                        <div className="flex justify-between font-bold text-gray-900 pt-1 text-xl">
+                                            <span>Grand Total</span>
+                                            <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                         </div>
+                                    </div>
                                 </div>
-                            </div>
+                            </section>
                             
-                            <footer className="mt-auto p-8 text-center border-t border-gray-100">
-                                <div className="text-xs text-gray-500 leading-tight">
-                                    <p>Thank you sincerely for choosing ARTRONYX.</p>
+                            {/* FOOTER */}
+                            <footer className="mt-12 text-center border-t-2 border-gray-100 pt-4">
+                                <div className="text-sm text-gray-500">
+                                    <p>Thank you for your business!</p>
                                 </div>
                             </footer>
                         </div>
@@ -300,7 +304,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                      <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
                         <Button onClick={handleDownload} variant="secondary" disabled={isDownloading} className="hover:bg-primary/20">
                            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                           {isDownloading ? 'Downloading...' : 'Download'}
+                           {isDownloading ? 'Downloading...' : 'Download A4'}
                         </Button>
                         <Button onClick={handlePrint} className="w-full sm:w-auto">
                             <Printer className="mr-2 h-4 w-4" />
@@ -312,4 +316,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-

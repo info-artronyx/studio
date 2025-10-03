@@ -232,12 +232,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <div className="flex-1 overflow-auto bg-gray-200 p-4 sm:p-8 flex items-start justify-center">
                     <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 p-6 shadow-2xl w-[210mm] min-h-[297mm] flex flex-col font-sans", { 'hidden': printFormat === 'pos' })}>
-                        <div className="flex justify-between items-center pb-2">
+                        {/* HEADER */}
+                        <div className="flex justify-between items-center pb-1">
                             <div className="font-gebola text-xl">
                                <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                             </div>
                             <div className="text-right">
-                               <h1 className="text-xl font-bold text-gray-900">Invoice</h1>
+                               <h1 className="text-base font-bold text-gray-900">Invoice</h1>
                                <div className="mt-0.5 text-[8px] text-gray-500 space-y-0.5">
                                     <div><span className="font-semibold text-gray-700">Invoice ID:</span> {order.invoiceId}</div>
                                     {order.trackingId && <div><span className="font-semibold text-gray-700">Courier ID:</span> {order.trackingId}</div>}
@@ -245,38 +246,39 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                         </div>
                         
-                        <div className="flex flex-col text-[8px] text-gray-600 mb-2">
+                        <div className="flex flex-col text-[8px] text-gray-600">
                            <div className="flex items-center gap-1"><Phone size={8} /><span>+880 1615-92 33 40</span></div>
                            <div className="flex items-center gap-1"><Mail size={8} /><span>info.artronyx@gmail.com</span></div>
                            <div className="flex items-center gap-1"><MapPin size={8} /><span>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</span></div>
                         </div>
 
-                        <Separator className="my-2" />
+                        <Separator className="my-1" />
                         
-                        <div className="flex justify-between items-center mb-2">
+                        <div className="flex justify-between items-center">
                             <div className="text-left">
-                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">BILL TO</h3>
+                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">BILL TO</h3>
                                 <p className="text-xs font-bold text-gray-800">{order.customerName}</p>
                             </div>
-                            <div className="text-center">
-                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Date</h3>
+                             <div className="text-center">
+                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Date</h3>
                                 <p className="text-xs font-bold text-gray-800">{new Date(order.date).toLocaleDateString('en-CA')}</p>
                             </div>
                             <div className="text-right">
-                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Contact</h3>
+                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Contact</h3>
                                 <p className="text-xs font-bold text-gray-800">{order.customerContact}</p>
                             </div>
                         </div>
                         
-                        {order.notes && (
-                            <div className="mb-2">
-                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-1">Notes</h3>
+                         {order.notes && (
+                            <div className="mt-1">
+                                <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Notes</h3>
                                 <p className="text-[10px] text-gray-800">{order.notes}</p>
                             </div>
                          )}
 
 
-                        <div className="overflow-x-auto print-table flex-grow">
+                        {/* TABLE */}
+                        <div className="overflow-x-auto print-table mt-2">
                             <table className="w-full text-xs">
                                 <thead>
                                     <tr style={{'--tw-bg-opacity': '1', backgroundColor: 'rgb(254 226 226 / var(--tw-bg-opacity))' }}>
@@ -290,7 +292,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <tbody>
                                     {order.items.map((item, index) => (
                                         <tr key={item.id} className="border-b" style={index % 2 !== 0 ? {'--tw-bg-opacity': '1', backgroundColor: 'rgb(249 250 251 / var(--tw-bg-opacity))'} : {}}>
-                                            <td className="p-1 align-top text-[10px]">{item.name}</td>
+                                            <td className="p-1 align-top text-[10px] w-[50%]">{item.name}</td>
                                             <td className="p-1 text-right align-top text-[10px]">৳{item.price.toLocaleString()}</td>
                                             <td className="p-1 text-right align-top text-[10px]">{item.quantity}</td>
                                             <td className="p-1 text-right align-top text-[10px]">৳{(item.discount || 0).toLocaleString()}</td>
@@ -301,16 +303,17 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </table>
                         </div>
                         
-                        <div className="flex justify-end">
+                        {/* FOOTER & TOTALS */}
+                        <div className="flex justify-end mt-1">
                             <div className="w-full max-w-[180px] space-y-0.5 text-[9px]">
                                 <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Subtotal</span>
                                     <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
                                 </div>
-                                <div className="flex justify-between items-center">
+                                {totalDiscount > 0 && <div className="flex justify-between items-center">
                                     <span className="text-gray-500">Total Discount</span>
                                     <span className="font-medium text-gray-800">- ৳ {totalDiscount.toLocaleString()}</span>
-                                </div>
+                                </div>}
                                 <Separator />
                                  <div className="flex justify-between items-center font-medium">
                                     <span className="text-gray-500">Total After Discount</span>
@@ -336,8 +339,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                         </div>
 
-                        <div className="mt-auto pt-8">
-                            <div className="flex justify-between text-[10px] mb-6">
+                        {/* SIGNATURE & FINAL NOTES */}
+                        <div className="mt-auto pt-4">
+                            <div className="flex justify-between text-[10px] mb-4">
                                 <div className="text-center">
                                     <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
                                 </div>
@@ -426,5 +430,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-
-    

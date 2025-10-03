@@ -254,18 +254,18 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                         <Separator className="my-1" />
                         
-                        <div className="flex justify-between items-center">
+                        <div className="flex justify-between items-center text-[10px]">
                             <div className="text-left">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">BILL TO</h3>
-                                <p className="text-[10px] font-bold text-gray-800">{order.customerName}</p>
+                                <p className="font-bold text-gray-800">{order.customerName}</p>
                             </div>
                              <div className="text-center">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Date</h3>
-                                <p className="text-[10px] font-bold text-gray-800">{new Date(order.date).toLocaleDateString('en-CA')}</p>
+                                <p className="font-bold text-gray-800">{new Date(order.date).toLocaleDateString('en-CA')}</p>
                             </div>
                             <div className="text-right">
                                 <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Contact</h3>
-                                <p className="text-[10px] font-bold text-gray-800">{order.customerContact}</p>
+                                <p className="font-bold text-gray-800">{order.customerContact}</p>
                             </div>
                         </div>
                         
@@ -304,9 +304,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         
                         {/* SIGNATURE & TOTALS */}
-                        <div className="flex-grow"></div>
+                        
                         <div className="flex justify-between items-end">
-                            <div className="text-[10px] space-y-4">
+                            <div className="text-[10px] space-y-4 pt-10">
                                <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
                                <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
                             </div>

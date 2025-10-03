@@ -1044,15 +1044,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return 'N/A';
+            const displayValue = `${order.courier} - ${order.trackingId || 'N/A'}`;
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                        <Link2 className="h-4 w-4" />
-                        {order.trackingId}
-                    </a>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1 cursor-pointer">
+                                    {displayValue}
+                                </a>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Click to track</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 )
             }
-            return `${order.courier} - ${order.trackingId || 'N/A'}`;
+            return displayValue;
         }
         if (field === 'whatsAppStatus') {
             if (!order.whatsAppStatus) return 'N/A';
@@ -1792,3 +1801,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
 
+
+
+  

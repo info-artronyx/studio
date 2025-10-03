@@ -23,6 +23,14 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
+      if (!email || !password) {
+        toast({
+            variant: "destructive",
+            title: "Login Failed",
+            description: "Please enter both email and password.",
+        });
+        return;
+      }
       setIsLoading(true);
       try {
           const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;

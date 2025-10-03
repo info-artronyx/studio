@@ -3,7 +3,7 @@ import {NextRequest, NextResponse} from 'next/server';
 import type { InventoryItem } from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, updateDoc, doc, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
@@ -12,32 +12,30 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
     const bodyText = await req.text();
 
     if (!secret) {
-        console.warn('Webhook received without a secret. Skipping verification. Ensure a secret is set in both WooCommerce and here for security.');
+        console.warn('WooCommerce Product Webhook received, but no secret is configured. Skipping verification.');
         try {
             return { isValid: true, body: JSON.parse(bodyText) };
         } catch (e: any) {
             console.error("Failed to parse webhook body:", e.message);
-            return { isValid: false, body: {}, error: "Invalid JSON body." };
+            return { isValid: false, body: null, error: "Invalid JSON body." };
         }
     }
     
     if (!signature) {
-        console.error('Webhook received without a signature.');
-        return { isValid: false, body: {}, error: "Missing signature." };
+        return { isValid: false, body: null, error: "Webhook received without a signature." };
     }
 
     try {
         const hash = crypto.createHmac('sha256', secret).update(bodyText, 'utf8').digest('base64');
         const isValid = hash === signature;
         if (!isValid) {
-            console.warn('Invalid webhook signature received.');
-            return { isValid: false, body: {}, error: "Invalid signature." };
+            console.warn('Invalid WooCommerce product webhook signature received.');
+            return { isValid: false, body: null, error: "Invalid signature." };
         }
-        // Parse body only after successful validation
         return { isValid: true, body: JSON.parse(bodyText) };
     } catch (error: any) {
         console.error('Error during signature verification:', error.message);
-        return { isValid: false, body: {}, error: error.message };
+        return { isValid: false, body: null, error: error.message };
     }
 }
 
@@ -50,7 +48,7 @@ export async function POST(req: NextRequest) {
     const { isValid, body: productData, error: verificationError } = await verifySignature(req, secret);
     
     if (!isValid) {
-      return NextResponse.json({ error: 'Invalid signature', details: verificationError }, { status: 401 });
+      return NextResponse.json({ error: verificationError || 'Invalid webhook signature' }, { status: 401 });
     }
     
     console.log(`Received WooCommerce Product Webhook (${topic}):`, JSON.stringify(productData, null, 2));
@@ -70,7 +68,7 @@ export async function POST(req: NextRequest) {
             name: productData.name?.substring(0, 50) || '',
             sku: productData.sku || '',
             quantity: productData.stock_quantity ?? 0,
-            purchasePrice: parseFloat(productData.regular_price) || 0, // Default to regular_price
+            purchasePrice: parseFloat(productData.regular_price) || 0,
             sellPrice: sellPrice || 0,
             imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
             websiteUrl: productData.permalink || '',
@@ -87,11 +85,12 @@ export async function POST(req: NextRequest) {
             const existingData = querySnapshot.docs[0].data() as InventoryItem;
             const dataToUpdate = { ...newProductData };
             
-            // Retain purchasePrice and barcode if not provided in the webhook
+            // Retain purchasePrice if not provided in the webhook (or if it is zero)
             if (dataToUpdate.purchasePrice === 0 && existingData.purchasePrice > 0) {
                 dataToUpdate.purchasePrice = existingData.purchasePrice;
             }
-             if(!dataToUpdate.barcode) {
+            // Retain barcode if it already exists, otherwise create it
+            if(!dataToUpdate.barcode) {
                 dataToUpdate.barcode = existingData.barcode || productData.sku || `ART${Date.now().toString().slice(-6)}`;
             }
             

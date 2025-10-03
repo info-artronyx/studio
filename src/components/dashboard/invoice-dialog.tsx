@@ -245,8 +245,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </DialogHeader>
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
-                    <div className="a4-wrapper">
-                         <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans flex flex-col", { 'hidden': printFormat === 'pos' })}>
+                    <div className="a4-wrapper" style={{ transform: 'scale(0.8)', transformOrigin: 'top center' }}>
+                         <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans", { 'hidden': printFormat === 'pos' })}>
                             <div className="p-4">
                                 {/* HEADER */}
                                 <div className="flex justify-between items-start">
@@ -315,16 +315,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </table>
                                 </div>
                                 
-                                <div>
-                                    {/* SIGNATURES */}
-                                     <div className="pt-2">
+                                <div className="flex justify-between items-end">
+                                      <div className="pt-2">
                                         <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Customer Signature</div>
-                                    </div>
-                                    <div className="flex justify-between items-end">
-                                         <div className="pt-4">
-                                            <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Issuer Signature</div>
-                                        </div>
-                                        <div className="w-full max-w-[180px] space-y-0.5" style={{ fontSize: '8px' }}>
+                                      </div>
+                                      <div className="pt-4">
+                                        <div className="border-t border-gray-400 w-28 pt-1" style={{ fontSize: '7px' }}>Issuer Signature</div>
+                                      </div>
+                                      <div className="w-full max-w-[180px] space-y-0.5" style={{ fontSize: '8px' }}>
                                             <div className="flex justify-between items-center">
                                                 <span className="text-gray-500">Subtotal</span>
                                                 <span className="font-medium text-gray-800">৳ {subtotal.toLocaleString()}</span>
@@ -362,7 +360,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                 <span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
                                             </div>
                                         </div>
-                                    </div>
                                 </div>
                             </div>
                             

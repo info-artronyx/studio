@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order } from '@/types';
 import { useRef, useState, useEffect } from 'react';
-import { Printer, Download, Share2, Phone, Mail, MapPin } from 'lucide-react';
+import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2 } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -26,6 +26,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const posInvoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
     const [printFormat, setPrintFormat] = useState<'a4' | 'pos'>('a4');
+    const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -40,7 +41,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement) return null;
 
         const canvas = await html2canvas(invoiceElement, {
-            scale: 1.5, // Optimized scale
+            scale: 2, // Increased scale for better quality
             useCORS: true,
             backgroundColor: '#ffffff'
         });
@@ -72,9 +73,21 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     };
     
     const handleDownload = async () => {
-        const pdf = await generatePdf();
-        if (pdf && order) {
-            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
+        setIsDownloading(true);
+        try {
+            const pdf = await generatePdf();
+            if (pdf && order) {
+                pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
+            }
+        } catch (error) {
+            console.error("PDF Download Error:", error);
+            toast({
+                variant: "destructive",
+                title: "Download Failed",
+                description: "There was an error generating the PDF.",
+            });
+        } finally {
+            setIsDownloading(false);
         }
     };
     
@@ -232,10 +245,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </DialogHeader>
 
                 <div className="flex-1 overflow-auto bg-gray-200 py-4 flex items-start justify-center">
-                    <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] font-sans", { 'hidden': printFormat === 'pos' })}>
-                       <div className="p-4">
+                    <div className="a4-wrapper">
+                         <div ref={invoiceRef} className={cn("a4-container bg-white text-gray-800 shadow-2xl w-[210mm] font-sans", { 'hidden': printFormat === 'pos' })}>
                             {/* HEADER */}
-                            <div className="flex justify-between items-start">
+                            <div className="flex justify-between items-start p-4">
                                 <div className="font-gebola text-xl">
                                 <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
                                 </div>
@@ -248,15 +261,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </div>
                             
-                            <div className="flex flex-col text-[8px] text-gray-600">
-                            <div className="flex items-center gap-1"><Phone size={8} /><span>+880 1615-92 33 40</span></div>
-                            <div className="flex items-center gap-1"><Mail size={8} /><span>info.artronyx@gmail.com</span></div>
-                            <div className="flex items-center gap-1"><MapPin size={8} /><span>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</span></div>
+                            <div className="flex flex-col text-[8px] text-gray-600 px-4">
+                                <div className="flex items-center gap-1"><Phone size={8} /><span>+880 1615-92 33 40</span></div>
+                                <div className="flex items-center gap-1"><Mail size={8} /><span>info.artronyx@gmail.com</span></div>
+                                <div className="flex items-center gap-1"><MapPin size={8} /><span>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</span></div>
                             </div>
 
-                            <Separator className="my-1" />
+                            <Separator className="my-2" />
                             
-                            <div className="flex justify-between items-center text-[10px]">
+                            <div className="flex justify-between items-center text-[10px] px-4">
                                 <div className="text-left">
                                     <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">BILL TO</h3>
                                     <p className="font-bold text-gray-800">{order.customerName}</p>
@@ -272,14 +285,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                             
                             {order.notes && (
-                                <div className="mt-1">
+                                <div className="mt-1 px-4">
                                     <h3 className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Notes</h3>
                                     <p className="text-[10px] text-gray-800">{order.notes}</p>
                                 </div>
                             )}
 
                             {/* TABLE */}
-                            <div className="overflow-x-auto print-table mt-1">
+                            <div className="overflow-x-auto print-table mt-2 px-4">
                                 <table className="w-full">
                                     <thead>
                                         <tr style={{'--tw-bg-opacity': '1', backgroundColor: 'rgb(254 226 226 / var(--tw-bg-opacity))' }}>
@@ -304,10 +317,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </table>
                             </div>
                             
-                             <div className="flex justify-between items-end">
+                            <div className="flex justify-between items-end px-4 mt-2">
                                 <div className="text-[10px] space-y-4 pt-4">
-                                <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
-                                <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
+                                    <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Customer Signature</div>
                                 </div>
                                 <div className="w-full max-w-[180px] space-y-0.5 text-[8px]">
                                     <div className="flex justify-between items-center">
@@ -348,9 +360,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </div>
                             </div>
+                            <div className="text-[10px] mt-2 px-4">
+                                <div className="border-t border-gray-400 w-32 pt-1 text-[9px]">Issuer Signature</div>
+                            </div>
+                            
 
                             {/* FINAL NOTES */}
-                            <div className="pt-2">
+                            <div className="px-4 pb-4">
                                 <div className="text-center text-[8px] text-gray-500 leading-tight">
                                     <p>Thank you sincerely for choosing ARTRONYX.</p>
                                     <p>We’d be honored if you capture your unboxing experience and kindly share it in our Facebook community group. Your support means a lot to us.</p>
@@ -421,8 +437,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <Button variant={printFormat === 'pos' ? 'default' : 'secondary'} onClick={() => setPrintFormat('pos')}>POS Receipt</Button>
                      </div>
                      <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
-                        <Button onClick={handleDownload} variant="secondary" disabled={printFormat === 'pos'}>
-                           <Download className="mr-2 h-4 w-4" /> Download A4
+                        <Button onClick={handleDownload} variant="secondary" disabled={printFormat === 'pos' || isDownloading}>
+                           {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                           {isDownloading ? 'Downloading...' : 'Download A4'}
                         </Button>
                         <Button onClick={handlePrint} className="w-full sm:w-auto">
                             <Printer className="mr-2 h-4 w-4" />
@@ -434,5 +451,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-
-    

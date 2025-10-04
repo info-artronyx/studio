@@ -106,10 +106,11 @@ export async function POST(req: NextRequest) {
         let itemPurchasePrice = 0;
         const inventoryItem = item.sku ? inventoryMapBySku.get(item.sku) : undefined;
         
-        if (inventoryItem) {
-            itemPurchasePrice = inventoryItem.purchasePrice || 0;
+        if (inventoryItem && inventoryItem.purchasePrice) {
+            itemPurchasePrice = inventoryItem.purchasePrice;
         } else {
-            console.warn(`SKU ${item.sku} from WC order not found in inventory. Purchase price set to 0.`);
+            console.warn(`SKU ${item.sku} from WC order not found in inventory or has no purchase price. Purchase price set to 0.`);
+            itemPurchasePrice = 0;
         }
 
         totalPurchasePrice += itemPurchasePrice * item.quantity;
@@ -159,7 +160,7 @@ export async function POST(req: NextRequest) {
     const batch = writeBatch(db);
     const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
     
-    const profit = (sellPrice - advancePayment) - totalPurchasePrice - deliveryCost - codCharge;
+    const profit = sellPrice - totalPurchasePrice - deliveryCost - codCharge;
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],

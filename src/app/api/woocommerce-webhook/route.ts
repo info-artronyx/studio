@@ -16,7 +16,8 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
     if (!secret) {
         console.warn('WooCommerce Order Webhook received, but no secret is configured. Skipping verification.');
         try {
-            return { isValid: true, body: JSON.parse(bodyText) };
+             const body = bodyText ? JSON.parse(bodyText) : {};
+            return { isValid: true, body };
         } catch (e: any) {
             console.error("Failed to parse webhook body:", e.message);
             return { isValid: false, body: null, error: "Invalid JSON body." };
@@ -34,7 +35,8 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
             console.warn('Invalid WooCommerce order webhook signature received.');
             return { isValid: false, body: null, error: "Invalid signature." };
         }
-        return { isValid: true, body: JSON.parse(bodyText) };
+        const body = bodyText ? JSON.parse(bodyText) : {};
+        return { isValid: true, body };
     } catch (error: any) {
         console.error('Error during signature verification:', error.message);
         return { isValid: false, body: null, error: error.message };
@@ -86,14 +88,26 @@ export async function POST(req: NextRequest) {
   try {
     const wooCommerceConfig = await getIntegration('woocommerce');
     const secret = wooCommerceConfig?.webhookSecret;
+    const topic = req.headers.get('x-wc-webhook-topic');
     
+    // WooCommerce sends a test ping when a webhook is saved.
+    // The topic header is not present on this initial request.
+    if (!topic) {
+        console.log("WooCommerce webhook ping received and validated.");
+        return NextResponse.json({ message: 'Webhook endpoint validated successfully.' }, { status: 200 });
+    }
+
     const { isValid, body: wooCommerceOrder, error: verificationError } = await verifySignature(req, secret);
     
     if (!isValid) {
       return NextResponse.json({ error: verificationError || 'Invalid webhook signature' }, { status: 401 });
     }
     
-    console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
+    console.log(`Received WooCommerce Webhook (${topic}):`, JSON.stringify(wooCommerceOrder, null, 2));
+
+    if (topic !== 'order.created') {
+        return NextResponse.json({ message: 'Webhook received but no action taken for this topic.', topic }, { status: 200 });
+    }
     
     // Fetch all inventory items once
     const inventorySnapshot = await getDocs(collection(db, 'inventory'));
@@ -160,7 +174,7 @@ export async function POST(req: NextRequest) {
     const batch = writeBatch(db);
     const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
     
-    const profit = sellPrice - totalPurchasePrice - deliveryCost - codCharge;
+    const profit = (sellPrice - advancePayment) - totalPurchasePrice - deliveryCost - codCharge;
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],

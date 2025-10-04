@@ -41,16 +41,14 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
     }
 }
 
-async function autoCreateOrUpdateCustomer(orderData: { customerName: string, customerContact: string, customerAddress: string, customerEmail?: string }, batch: any): Promise<string> {
+async function autoCreateOrUpdateCustomer(orderData: { customerName: string, customerContact: string, customerAddress: string, customerEmail?: string }, allCustomers: Customer[], batch: any): Promise<string> {
     if (!orderData.customerContact) {
         return '';
     }
 
-    const customersRef = collection(db, 'customers');
-    const q = query(customersRef, where("phone", "==", orderData.customerContact));
-    const querySnapshot = await getDocs(q);
+    const existingCustomer = allCustomers.find(c => c.phone === orderData.customerContact);
 
-    if (querySnapshot.empty) {
+    if (!existingCustomer) {
         const newCustomer: Omit<Customer, 'id'> = {
             name: orderData.customerName,
             phone: orderData.customerContact,
@@ -64,8 +62,8 @@ async function autoCreateOrUpdateCustomer(orderData: { customerName: string, cus
         console.log(`New customer created: ${orderData.customerName}`);
         return customerDocRef.id;
     } else {
-        const customerDoc = querySnapshot.docs[0];
-        const customerData = customerDoc.data() as Customer;
+        const customerData = existingCustomer;
+        const customerDocRef = doc(db, 'customers', customerData.id);
         const updatedData: Partial<Customer> = {};
         
         if (orderData.customerAddress && customerData.address !== orderData.customerAddress) {
@@ -76,10 +74,10 @@ async function autoCreateOrUpdateCustomer(orderData: { customerName: string, cus
         }
 
         if (Object.keys(updatedData).length > 0) {
-             batch.update(customerDoc.ref, updatedData);
+             batch.update(customerDocRef, updatedData);
              console.log(`Customer updated: ${orderData.customerName}`);
         }
-        return customerDoc.id;
+        return customerData.id;
     }
 }
 
@@ -96,38 +94,35 @@ export async function POST(req: NextRequest) {
     }
     
     console.log("Received WooCommerce Order:", JSON.stringify(wooCommerceOrder, null, 2));
-
+    
+    // Fetch all inventory items once
+    const inventorySnapshot = await getDocs(collection(db, 'inventory'));
+    const allInventoryItems: InventoryItem[] = inventorySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
+    const inventoryMapBySku = new Map(allInventoryItems.map(item => [item.sku, item]));
 
     let totalPurchasePrice = 0;
-    const inventoryCollection = collection(db, 'inventory');
 
-    const lineItems: OrderItem[] = await Promise.all(
-        (wooCommerceOrder.line_items || []).map(async (item: any): Promise<OrderItem> => {
-            let itemPurchasePrice = 0;
+    const lineItems: OrderItem[] = (wooCommerceOrder.line_items || []).map((item: any): OrderItem => {
+        let itemPurchasePrice = 0;
+        const inventoryItem = item.sku ? inventoryMapBySku.get(item.sku) : undefined;
+        
+        if (inventoryItem) {
+            itemPurchasePrice = inventoryItem.purchasePrice || 0;
+        } else {
+            console.warn(`SKU ${item.sku} from WC order not found in inventory. Purchase price set to 0.`);
+        }
 
-            if (item.sku) {
-                const q = query(inventoryCollection, where("sku", "==", item.sku));
-                const querySnapshot = await getDocs(q);
-                if (!querySnapshot.empty) {
-                    const inventoryDoc = querySnapshot.docs[0].data() as InventoryItem;
-                    itemPurchasePrice = inventoryDoc.purchasePrice || 0;
-                } else {
-                    console.warn(`SKU ${item.sku} from WC order not found. Purchase price set to 0.`);
-                }
-            }
+        totalPurchasePrice += itemPurchasePrice * item.quantity;
 
-            totalPurchasePrice += itemPurchasePrice * item.quantity;
-
-            return {
-                id: `wc-item-${item.id}`,
-                name: item.name || 'Unknown Product',
-                quantity: item.quantity || 1,
-                price: parseFloat(item.price) || 0,
-                purchasePrice: itemPurchasePrice,
-                discount: Math.abs(parseFloat(item.total) - parseFloat(item.subtotal)) || 0,
-            };
-        })
-    );
+        return {
+            id: `wc-item-${item.id}`,
+            name: item.name || 'Unknown Product',
+            quantity: item.quantity || 1,
+            price: parseFloat(item.price) || 0,
+            purchasePrice: itemPurchasePrice,
+            discount: Math.abs(parseFloat(item.total) - parseFloat(item.subtotal)) || 0,
+        };
+    });
     
     const billing = wooCommerceOrder.billing || {};
     const shipping = wooCommerceOrder.shipping || {};
@@ -139,6 +134,7 @@ export async function POST(req: NextRequest) {
 
     const sellPrice = parseFloat(wooCommerceOrder.total) || 0;
     const deliveryCost = parseFloat(wooCommerceOrder.shipping_total) || 0;
+    const advancePayment = wooCommerceOrder.payment_method !== 'cod' ? sellPrice : 0;
     const codCharge = 0; 
     
     const ordersRef = collection(db, 'orders');
@@ -156,8 +152,14 @@ export async function POST(req: NextRequest) {
     const customerNote = wooCommerceOrder.customer_note || '';
     const combinedNotes = [wooCommerceNote, customerNote].filter(Boolean).join(' | ');
 
+    // Fetch all customers once
+    const customersSnapshot = await getDocs(collection(db, 'customers'));
+    const allCustomers: Customer[] = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
+
     const batch = writeBatch(db);
-    const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, batch);
+    const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
+    
+    const profit = (sellPrice - advancePayment) - totalPurchasePrice - deliveryCost - codCharge;
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
@@ -172,10 +174,11 @@ export async function POST(req: NextRequest) {
         purchasePrice: totalPurchasePrice,
         sellPrice: sellPrice,
         deliveryCost: deliveryCost,
+        advancePayment: advancePayment,
         deliveryStatus: 'Unapproved',
         codCharge: codCharge, 
-        profit: sellPrice - totalPurchasePrice - deliveryCost - codCharge, 
-        profitRatio: sellPrice > 0 ? ((sellPrice - totalPurchasePrice - deliveryCost - codCharge) / sellPrice) * 100 : 0, 
+        profit: profit, 
+        profitRatio: sellPrice > 0 ? (profit / sellPrice) * 100 : 0, 
         supplierName: '', 
         notes: combinedNotes,
         applyCodCharge: true,
@@ -221,3 +224,5 @@ export async function POST(req: NextRequest) {
 export async function GET() {
     return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }
+
+    

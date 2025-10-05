@@ -165,11 +165,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem' }}>
+                                                                    <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
                                                                         <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
                                                                     </div>
-                                                                    <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px' }}>346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
-                                                                    <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem' }}>+880 1615923340</p>
+                                                                    <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
+                                                                    <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>+880 1615923340</p>
                                                                 </div>
                                                             </td>
                                                             <td style={{ textAlign: 'right', verticalAlign: 'top', lineHeight: '1.25' }}>
@@ -197,7 +197,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                                 <td style={{ textAlign: 'right', verticalAlign: 'top' }}>
                                                                     <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>Consignment ID</div>
                                                                     <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.25rem' }}>
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12px" height="12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
                                                                         {consignmentId}
                                                                     </div>
                                                                 </td>
@@ -214,11 +214,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                 <Table className="w-full table-fixed">
                                                     <TableHeader>
                                                         <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%' }}>SL</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%' }}>Product Name</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%' }}>Qty</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Rate</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Total</TableHead>
+                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%', verticalAlign: 'middle' }}>SL</TableHead>
+                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%', verticalAlign: 'middle' }}>Product Name</TableHead>
+                                                            <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%', verticalAlign: 'middle' }}>Qty</TableHead>
+                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Rate</TableHead>
+                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Total</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
@@ -247,7 +247,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <td style={{ verticalAlign: 'bottom' }}>
                                                 <div style={{ color: '#4b5563', fontStyle: 'italic', fontSize: '0.625rem', lineHeight: '0.75rem' }}>
                                                     <p style={{ marginBottom: '0.5rem' }}>Thank you for your purchase.</p>
-                                                    <div style={{ marginTop: 'auto' }}>
+                                                    <div style={{ marginTop: 'auto', paddingTop: '50px' }}>
                                                         <div style={{ borderTop: '1px solid #6b7280', width: '8rem', paddingTop: '0.25rem', textAlign: 'center', fontWeight: 600, fontSize: '0.75rem', lineHeight: '1rem' }}>Signature</div>
                                                     </div>
                                                 </div>

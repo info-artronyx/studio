@@ -98,7 +98,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
-    const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -937,90 +936,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return String(order[field as keyof Order] || '');
     };
     
-    const handleSendToCourier = async () => {
-        if (!selectedCourier) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
+    const handleSendToCourierAction = (order?: Order) => {
+        if (order) {
+            setSelectedRows([order.id]);
+        }
+        setIsCourierDialogOpen(true);
+    };
+
+    const handleSendSelectedToCourier = () => {
+        if (selectedRows.length === 0) {
+            toast({ variant: 'destructive', title: 'No orders selected', description: 'Please select one or more orders to send.' });
             return;
         }
-
-        const response = await fetch('/api/send-to-courier', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
-        });
-        
-        const result = await response.json();
-
-        if (!response.ok) {
-            toast({ variant: 'destructive', title: `Error: ${result.error}`, description: result.details || 'An unknown error occurred' });
-            return;
-        }
-        
-        const successCount = result.results.filter((r: any) => r.success).length;
-        const failureCount = result.results.length - successCount;
-
-        if (successCount > 0) {
-            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
-        }
-        if (failureCount > 0) {
-            const failedOrders = result.results
-                .filter((r: any) => !r.success)
-                .map((r: any) => `#${r.orderId}: ${r.error}`)
-                .join('\n');
-            toast({ 
-                variant: 'destructive', 
-                title: `${failureCount} order(s) failed`, 
-                description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white whitespace-pre-wrap">{failedOrders}</code></pre>
-            });
-        }
-        
-        setIsCourierDialogOpen(false);
-        setSelectedRows([]);
-        setSelectedCourier('');
+        setIsCourierDialogOpen(true);
     };
 
-    const handleManualCourierSave = async (orderId: string, courier: Courier, trackingId: string) => {
-        const batch = writeBatch(db);
-        const orderRef = doc(db, 'orders', orderId);
-        const dataToUpdate: Partial<Order> = {
-            courier,
-            trackingId,
-            deliveryStatus: 'Sent to Courier',
-            whatsAppStatus: 'Pending',
-        };
-        batch.update(orderRef, dataToUpdate);
-
-        await batch.commit();
-
-        const updatedOrder = orders.find(o => o.id === orderId);
-        if (updatedOrder) {
-            try {
-                await sendWhatsAppMessage({...updatedOrder, ...dataToUpdate});
-                await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${updatedOrder.customerName}.` });
-            } catch (e) {
-                 await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
-            }
-        }
-        
-        setIsManualCourierDialogOpen(false);
-        setOrderForManualCourier(null);
-        toast({ title: "Courier Info Saved", description: "The courier information has been saved." });
-    };
-
-    const handleSendWhatsApp = async (order: Order) => {
-        toast({ title: 'Sending Message...', description: `Sending status update to ${order.customerName}.` });
-        try {
-            await sendWhatsAppMessage(order);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-            toast({ title: 'WhatsApp Sent', description: `Message sent successfully.` });
-        } catch (error) {
-            console.error("WhatsApp Error:", error);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-            toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
-        }
-    };
 
     const renderBulkEditModal = () => (
          <AlertDialogContent>
@@ -1460,40 +1390,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     {renderBulkEditModal()}
                                 </AlertDialog>
 
-                                <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="default" size="sm" className="w-full sm:w-auto">
-                                            <Send className="mr-2 h-4 w-4" />
-                                            Send to Courier ({selectedRows.length})
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <div className="py-4">
-                                        <Label htmlFor="courier-select">Courier Partner</Label>
-                                        <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                                            <SelectTrigger id="courier-select">
-                                            <SelectValue placeholder="Choose Courier Partner" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                            <SelectItem value="Pathao">Pathao</SelectItem>
-                                            <SelectItem value="Steadfast">Steadfast</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        </div>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
-                                            Confirm & Send
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                <Button variant="default" size="sm" className="w-full sm:w-auto" onClick={handleSendSelectedToCourier}>
+                                    <Send className="mr-2 h-4 w-4" />
+                                    Send to Courier ({selectedRows.length})
+                                </Button>
 
                                 <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
                                     <Printer className="mr-2 h-4 w-4" />
@@ -1576,7 +1476,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4"/>Add Courier Info</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1604,12 +1504,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />}
-            <CourierEntryDialog
-                isOpen={isManualCourierDialogOpen}
-                onOpenChange={setIsManualCourierDialogOpen}
-                order={orderForManualCourier}
-                onSave={handleManualCourierSave}
-            />
+            <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="py-4">
+                    <Label htmlFor="courier-select">Courier Partner</Label>
+                    <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                        <SelectTrigger id="courier-select">
+                        <SelectValue placeholder="Choose Courier Partner" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        <SelectItem value="Pathao">Pathao</SelectItem>
+                        <SelectItem value="Steadfast">Steadfast</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    </div>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => {setSelectedCourier(''); setSelectedRows([])}}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => handleSendToCourier()} disabled={!selectedCourier}>
+                        Confirm & Send
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </TooltipProvider>
     );
 }

@@ -144,6 +144,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const deliveryCost = order.deliveryCost || 0;
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+    const consignmentId = order.trackingId || (order as any).consignment_id;
+
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -176,10 +178,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                         <div className="font-bold text-sm">{order.customerName}</div>
                                     </div>
-                                    {order.trackingId && (
+                                     {consignmentId && (
                                          <div className="text-right">
                                              <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
-                                             <div className="font-bold text-sm flex items-center justify-end gap-1"><Package className="h-3 w-3"/>{order.trackingId}</div>
+                                             <div className="font-bold text-sm flex items-center justify-end gap-1"><Package className="h-3 w-3"/>{consignmentId}</div>
                                          </div>
                                     )}
                                 </section>

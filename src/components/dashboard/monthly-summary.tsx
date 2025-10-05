@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -33,7 +34,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
-        const deliveryCosts = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        const deliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
@@ -118,7 +119,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     <CarouselCard
                         items={[
                             { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
-                            { title: "Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
+                            { title: "Net Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
                         ]}
                     />
                 </div>

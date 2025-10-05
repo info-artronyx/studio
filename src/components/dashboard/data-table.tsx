@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -59,7 +60,11 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - deliveryCost - (distributedAdCost || 0) - codCharge;
+        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+        if(order.deductDeliveryCost) {
+            totalDeductions += deliveryCost;
+        }
+        profit = sellPrice - totalDeductions;
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -984,7 +989,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TooltipContent className="text-xs">
                                 <p>Sell: {order.sellPrice.toLocaleString()}</p>
                                 <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>
+                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
                                 <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
                                 <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
                             </TooltipContent>
@@ -1303,7 +1308,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div>
+                                <Label>Delivery Cost</Label>
+                                <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
+                                <div className="flex items-center space-x-2 mt-2">
+                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                    <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
+                                </div>
+                            </div>
+                            <div>
+                                <Label>Advance Payment</Label>
+                                <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                            </div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
@@ -1400,13 +1416,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                            <Button variant="outline" className="whitespace-nowrap w-full" onClick={() => setIsExportPopoverOpen(true)}>
+                                Export <ChevronDown className="ml-2 h-4 w-4" />
+                            </Button>
+                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv"/>
+                             <Button variant="outline" className="whitespace-nowrap w-full" onClick={() => fileInputRef.current?.click()}>
+                                <Upload className="mr-2 h-4 w-4" /> Import from Excel
+                            </Button>
+                            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                                 <PopoverTrigger asChild>
-                                    <Button variant="outline" className="whitespace-nowrap w-full">
-                                        Actions <ChevronDown className="ml-2 h-4 w-4" />
-                                    </Button>
+                                    <span />
                                 </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="end">
+                                <PopoverContent className="w-auto p-0" align="start">
                                     <div className="p-4 space-y-2">
                                          <h4 className="font-medium leading-none">Export Options</h4>
                                          <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
@@ -1424,10 +1445,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </Button>
                                         </div>
                                     </div>
-                                    <DropdownMenuSeparator />
-                                     <Button variant="ghost" className="w-full justify-start" onClick={() => fileInputRef.current?.click()}>
-                                        <Upload className="mr-2 h-4 w-4" /> Import from Excel
-                                    </Button>
                                 </PopoverContent>
                             </Popover>
                         </div>

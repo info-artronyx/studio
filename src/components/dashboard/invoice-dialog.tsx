@@ -171,7 +171,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                                 <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem' }}>
                                                                     <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
                                                                 </div>
-                                                                <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px' }}>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
+                                                                <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px' }}>346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
                                                                 <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem' }}>+880 1615923340</p>
                                                             </div>
                                                         </td>

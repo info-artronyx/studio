@@ -43,19 +43,16 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         try {
             const pdf = new jsPDF('p', 'mm', 'a4');
             
-            // Add custom fonts if needed, though jsPDF has limited font support
-            // pdf.addFont('...');
-
             await pdf.html(invoiceElement, {
                 callback: function (doc) {
                     doc.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
                 },
                 html2canvas: {
-                    scale: 0.26 // Adjust scale to fit A4 size appropriately
+                    scale: 0.26 
                 },
                 x: 0,
                 y: 0,
-                width: 210, // A4 width in mm
+                width: 210, 
                 windowWidth: invoiceElement.scrollWidth
             });
 

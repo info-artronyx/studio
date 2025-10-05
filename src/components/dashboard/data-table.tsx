@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -86,10 +85,8 @@ type DataTableProps = {
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
-    const [wooCommerceId, setWooCommerceId] = useState('');
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -626,83 +623,94 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         
         const allInvoicesHtml = selectedOrders.map(order => {
-             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-             const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
-             const totalAfterDiscount = subtotal - totalDiscount;
-             const deliveryCost = order.deliveryCost || 0;
-             const codCharge = order.codCharge || 0;
-             const total = totalAfterDiscount + deliveryCost + codCharge;
-             
+            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+            const totalAfterDiscount = subtotal - totalDiscount;
+            const deliveryCost = order.deliveryCost || 0;
+            const codCharge = order.codCharge || 0;
+            const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+            const consignmentId = order.trackingId || (order as any).consignment_id;
+
+
              return `
-                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px;">
-                        <div>
-                           <h1 style="font-size: 36px; font-weight: 700; color: #111827;">INVOICE</h1>
-                           <div style="margin-top: 8px; color: #6b7280; font-size: 14px;">
-                                <div><span style="font-weight: 600; color: #374151;">Invoice #:</span> ${order.invoiceId}</div>
-                                <div><span style="font-weight: 600; color: #374151;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                           </div>
-                        </div>
-                        <div style="text-align: right;">
-                            <h2 style="font-size: 24px; font-weight: 700; color: #059669;">ARTRONYX.COM</h2>
-                            <div style="font-size: 12px; color: #4b5563; margin-top: 4px; line-height: 1.2;">
-                                <p>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
-                                <p>info.artronyx@gmail.com</p>
-                                <p>+880 1615923340</p>
+                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
+                    <main style="flex: 1;">
+                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                                <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                    <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
+                                </div>
+                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
                             </div>
-                        </div>
-                    </div>
-                    <hr style="margin: 32px 0;"/>
-                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; margin-bottom: 32px;">
-                        <div>
-                            <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
-                            <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
-                                <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
-                                <p class="line-clamp-3" style="max-width: 70%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${order.customerAddress}</p>
-                                <p>${order.customerContact}</p>
+                            <div style="text-align: right; line-height: 1.25;">
+                                <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
                             </div>
-                        </div>
-                         ${order.notes ? `
+                        </header>
+                        
+                        <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
                             <div>
-                                <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Notes</h3>
-                                <p style="font-size: 14px; color: #1f2937;">${order.notes}</p>
-                            </div>` : ''
-                         }
-                    </div>
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <thead>
-                            <tr style="background-color: #f9fafb;">
-                                <th style="padding: 8px; text-align: left; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 45%">Item</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Rate</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 10%">Qty</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Discount</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                             ${order.items.map(item => `
-                                <tr style="border-bottom: 1px solid #e5e7eb; font-size: 14px;">
-                                    <td style="padding: 8px; font-weight: 500;">${item.name}</td>
-                                    <td style="padding: 8px; text-align: right;">৳${item.price.toLocaleString()}</td>
-                                    <td style="padding: 8px; text-align: right;">${item.quantity}</td>
-                                    <td style="padding: 8px; text-align: right;">৳${(item.discount || 0).toLocaleString()}</td>
-                                    <td style="padding: 8px; text-align: right; font-weight: 500;">৳${((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
-                                </tr>
-                             `).join('')}
-                        </tbody>
-                    </table>
-                     <div style="display: flex; justify-content: flex-end; margin-top: 32px;">
-                        <div style="width: 100%; max-width: 280px; font-size: 14px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Subtotal</span><span style="font-weight: 500; color: #1f2937;">৳ ${subtotal.toLocaleString()}</span></div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Total Discount</span><span style="font-weight: 500; color: #1f2937;">- ৳ ${totalDiscount.toLocaleString()}</span></div>
-                            <hr style="margin: 8px 0;"/>
-                            <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 500;"><span style="color: #6b7280;">Total After Discount</span><span style="color: #1f2937;">৳ ${totalAfterDiscount.toLocaleString()}</span></div>
-                            ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Delivery Charge</span><span style="font-weight: 500; color: #1f2937;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                            ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">COD Charge (1%)</span><span style="font-weight: 500; color: #1f2937;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
-                            <hr style="margin: 8px 0; border-top: 2px solid #111827;"/>
-                            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; color: #111827; padding-top: 4px;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;">${order.customerName}</div>
+                            </div>
+                            ${consignmentId ? `
+                                <div style="text-align: right;">
+                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
+                                    <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/>
+                                        <line x1="3.27" x2="10" y1="6.8" y2="10.53"/><line x1="10" x2="10" y1="22.79" y2="10.53"/><line x1="10" x2="20.73" y1="10.53" y2="6.8"/><line x1="14" x2="20" y1="19.5" y2="19.5"/><line x1="17" x2="17" y1="16" y2="23"/></svg>
+                                        ${consignmentId}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </section>
+
+                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
+                            <table style="width: 100%; table-layout: fixed;">
+                                <thead style="text-align: left;">
+                                    <tr style="background-color: #f8d7da; color: black;">
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 8%;">SL</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 52%;">Product Name</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: center; font-size: 0.75rem; line-height: 1rem; width: 10%;">Qty</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Rate</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${order.items.map((item, index) => `
+                                        <tr style="border-bottom: 1px solid #e5e7eb;">
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${item.quantity}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </section>
+                    </main>
+
+                    <footer style="padding-top: 1rem; padding-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
+                            <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.625rem; line-height: 0.75rem;">
+                                <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
+                                <div style="margin-top: auto;">
+                                    <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.75rem; line-height: 1rem;">Signature</div>
+                                </div>
+                            </div>
+                            <div style="line-height: 1.25; font-size: 0.875rem; margin-top: 1rem;">
+                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
+                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
+                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
+                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
+                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                                <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                            </div>
                         </div>
-                    </div>
+                    </footer>
                 </div>
             `;
         }).join('');
@@ -713,7 +721,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
 
-        printWindow.document.write(`<html><head><title>Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(`<html><head><title>Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @font-face {font-family: 'Gegola'; src: url('/fonts/Gegola.woff2') format('woff2'); font-weight: normal; font-style: normal;} @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -1337,12 +1345,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <Card>
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="whitespace-nowrap w-full">
-                                <Upload className="mr-2 h-4 w-4" /> Import from Excel
-                            </Button>
-                            <input type="file" ref={fileInputRef} onChange={() => {}} className="hidden" accept=".xlsx, .csv" />
-                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
                                         Export <ChevronDown className="ml-2 h-4 w-4" />
@@ -1609,4 +1613,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     );
 }
 
-    

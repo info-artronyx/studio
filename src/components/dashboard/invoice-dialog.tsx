@@ -155,61 +155,62 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col leading-normal tracking-wide space-y-0">
-                            <header className="flex justify-between items-start pb-4 border-b">
-                                <div className="flex flex-col items-start gap-2">
-                                    <div className="font-gebola text-5xl">
-                                        <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 flex flex-col leading-normal tracking-wide">
+                            <main className="flex-1">
+                                <header className="flex justify-between items-start pb-4 border-b">
+                                    <div className="flex flex-col items-start gap-2">
+                                        <div className="font-gebola text-5xl">
+                                            <span className="text-black">artronyx</span><span className="text-red-600 font-bold">.</span>
+                                        </div>
+                                        <p className="text-xs text-gray-600 pl-1">+880 1615923340</p>
                                     </div>
-                                    <p className="text-xs text-gray-600 pl-1">+880 1615923340</p>
-                                </div>
-                                <div className="text-right space-y-1">
-                                    <div className="text-lg font-semibold text-gray-800">INVOICE</div>
-                                    <div className="text-xs"><span className="font-medium">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                    <div className="text-xs"><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
-                                </div>
-                            </header>
-                            
-                            <section className="my-8 text-xs grid grid-cols-2 gap-4">
-                                <div>
-                                    <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
-                                    <div className="font-bold text-sm">{order.customerName}</div>
-                                </div>
-                                {order.trackingId && (
-                                     <div className="text-right">
-                                         <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
-                                         <div className="font-bold text-sm flex items-center justify-end gap-1"><Package className="h-3 w-3"/>{order.trackingId}</div>
-                                     </div>
-                                )}
-                            </section>
+                                    <div className="text-right space-y-1">
+                                        <div className="text-lg font-semibold text-gray-800">INVOICE</div>
+                                        <div className="text-xs"><span className="font-medium">Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                        <div className="text-xs"><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
+                                    </div>
+                                </header>
+                                
+                                <section className="my-12 text-xs grid grid-cols-2 gap-4">
+                                    <div>
+                                        <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
+                                        <div className="font-bold text-sm">{order.customerName}</div>
+                                    </div>
+                                    {order.trackingId && (
+                                         <div className="text-right">
+                                             <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
+                                             <div className="font-bold text-sm flex items-center justify-end gap-1"><Package className="h-3 w-3"/>{order.trackingId}</div>
+                                         </div>
+                                    )}
+                                </section>
 
-
-                            <section className="w-full text-sm mt-8 mb-8">
-                                <Table className="w-full table-fixed">
-                                    <TableHeader>
-                                        <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%' }}>SL</TableHead>
-                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%' }}>Product Name</TableHead>
-                                            <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%' }}>Qty</TableHead>
-                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Rate</TableHead>
-                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Total</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {order.items.map((item, index) => (
-                                            <TableRow key={item.id} className="border-b border-gray-200">
-                                                <TableCell className="p-2 align-top text-center text-xs">{index + 1}</TableCell>
-                                                <TableCell className="p-2 align-top whitespace-normal break-words text-xs">{item.name}</TableCell>
-                                                <TableCell className="p-2 align-top text-center text-xs">{item.quantity}</TableCell>
-                                                <TableCell className="p-2 align-top text-right text-xs">৳{item.price.toLocaleString()}</TableCell>
-                                                <TableCell className="p-2 align-top text-right font-medium text-xs">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                <section className="w-full text-sm mt-12 mb-8">
+                                    <Table className="w-full table-fixed">
+                                        <TableHeader>
+                                            <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
+                                                <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%' }}>SL</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%' }}>Product Name</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%' }}>Qty</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Rate</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%' }}>Total</TableHead>
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </section>
-                            
-                             <footer className="mt-auto pt-4 text-xs space-y-0">
+                                        </TableHeader>
+                                        <TableBody>
+                                            {order.items.map((item, index) => (
+                                                <TableRow key={item.id} className="border-b border-gray-200">
+                                                    <TableCell className="p-2 align-top text-center text-xs">{index + 1}</TableCell>
+                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-xs">{item.name}</TableCell>
+                                                    <TableCell className="p-2 align-top text-center text-xs">{item.quantity}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right text-xs">৳{item.price.toLocaleString()}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right font-medium text-xs">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </section>
+                            </main>
+
+                            <footer className="mt-auto pt-4 text-xs">
                                 <div className="grid grid-cols-2 items-end">
                                     <div className="text-gray-600 italic text-left flex flex-col justify-end h-full text-[10px]">
                                         <p className="mb-2">Thank you for your purchase.</p>

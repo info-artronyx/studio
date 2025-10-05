@@ -32,28 +32,24 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
+        const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
+        const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
+        const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
+        const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
+
+        const grossProfit = totalSales - cogs - deliveryCostsDeducted - codCharges - distributedAdCosts;
+        const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
         const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-        const netProfit = totalProfitFromOrders - otherExpensesTotal;
+        const netProfit = grossProfit - otherExpensesTotal;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
-        
-        const cogs = deliveredOrders.reduce((sum, order) => sum + order.purchasePrice, 0);
-        
-        const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
-        const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
-        
-        const grossProfit = totalSales - cogs - deliveryCostsDeducted - codCharges;
-        const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
         
         const categorizedExpenses: { [key: string]: number } = {};
         expenses.forEach(expense => {
             const category = expense.category || 'Other';
             categorizedExpenses[category] = (categorizedExpenses[category] || 0) + expense.amount;
         });
-        
-        const totalOperatingExpenses = deliveryCostsDeducted + codCharges + otherExpensesTotal;
         
         const successfulOrdersCount = deliveredOrders.length;
         
@@ -76,7 +72,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 
         return {
             totalSales,
-            totalExpenses: totalOperatingExpenses,
+            totalExpenses: otherExpensesTotal,
             netProfit,
             netProfitMargin,
             grossProfit,
@@ -86,13 +82,13 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS: cogs,
+            totalCOS: cogs + otherExpensesTotal + deliveryCostsDeducted + codCharges + distributedAdCosts,
             cosBreakdown: [
-                { title: 'Total Operating Expenses', value: totalOperatingExpenses, icon: TrendingDown },
                 { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
                 ...expenseBreakdown,
                  { title: 'Delivery Costs (Deducted)', value: deliveryCostsDeducted, icon: Truck },
                  { title: 'COD Charges', value: codCharges, icon: DollarSign },
+                 { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,
         };
@@ -230,3 +226,5 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+
+    

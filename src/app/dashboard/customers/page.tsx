@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import type { Customer, Order } from '@/types';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet, Search } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet, Search, FileText } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -19,10 +20,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc } from 'firebase/firestore';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/components/ui/dialog';
+import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -31,6 +33,8 @@ export default function CustomersPage() {
     const [newCustomer, setNewCustomer] = useState({ name: '', phone: '', address: '', email: '', tags: '' });
     const { toast } = useToast();
     const [searchQuery, setSearchQuery] = useState('');
+    const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
+    const [orderForInvoice, setOrderForInvoice] = useState<Order | null>(null);
 
     useEffect(() => {
         const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
@@ -157,6 +161,56 @@ export default function CustomersPage() {
         return value as string;
     }
 
+    const renderOrderHistoryDialog = () => {
+        if (!historyCustomer) return null;
+        const customerOrders = orders
+            .filter(o => o.customerContact === historyCustomer.phone)
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        return (
+            <Dialog open={!!historyCustomer} onOpenChange={() => setHistoryCustomer(null)}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Order History for {historyCustomer.name}</DialogTitle>
+                        <DialogDescription>Showing all past orders for this customer.</DialogDescription>
+                    </DialogHeader>
+                    <div className="max-h-[60vh] overflow-y-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Invoice ID</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Action</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {customerOrders.map(order => (
+                                    <TableRow key={order.id}>
+                                        <TableCell>{order.invoiceId}</TableCell>
+                                        <TableCell>{new Date(order.date).toLocaleDateString()}</TableCell>
+                                        <TableCell>৳{order.sellPrice.toLocaleString()}</TableCell>
+                                        <TableCell>{order.deliveryStatus}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button variant="outline" size="sm" onClick={() => setOrderForInvoice(order)}>
+                                                <FileText className="mr-2 h-4 w-4" /> View Invoice
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                         {customerOrders.length === 0 && <p className="text-center text-muted-foreground p-4">No orders found for this customer.</p>}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setHistoryCustomer(null)}>Close</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
+    }
+
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
@@ -244,6 +298,9 @@ export default function CustomersPage() {
                                                         <DropdownMenuItem onClick={() => setIsEditing(customer)}>
                                                             <Edit className="mr-2 h-4 w-4" /> Edit
                                                         </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => setHistoryCustomer(customer)}>
+                                                            <History className="mr-2 h-4 w-4" /> View History
+                                                        </DropdownMenuItem>
                                                         <AlertDialogTrigger asChild>
                                                             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
                                                                 <Trash2 className="mr-2 h-4 w-4" /> Remove
@@ -275,6 +332,14 @@ export default function CustomersPage() {
                     </div>
                 </CardContent>
             </Card>
+            {renderOrderHistoryDialog()}
+            {orderForInvoice && (
+                <InvoiceDialog 
+                    isOpen={!!orderForInvoice} 
+                    onOpenChange={(open) => !open && setOrderForInvoice(null)} 
+                    order={orderForInvoice} 
+                />
+            )}
         </div>
     );
 }

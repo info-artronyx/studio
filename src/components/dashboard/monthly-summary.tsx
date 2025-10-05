@@ -38,12 +38,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
-        const grossProfit = totalSales - cogs - deliveryCosts - codCharges - distributedAdCosts;
+        const grossProfit = totalSales - cogs - deliveryCosts - distributedAdCosts;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
         const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-        const netProfit = grossProfit - otherExpensesTotal;
+        const netProfit = grossProfit - otherExpensesTotal - codCharges;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const categorizedExpenses: { [key: string]: number } = {};

@@ -166,7 +166,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-4">
             <div className="space-y-4">
                  <Tabs defaultValue="orders">
-                  <TabsList>
+                  <TabsList className="grid w-full grid-cols-4 h-auto md:w-auto md:inline-flex">
                     <TabsTrigger value="orders">Orders</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="expenses">Expenses</TabsTrigger>

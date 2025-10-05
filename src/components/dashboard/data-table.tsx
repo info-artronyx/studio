@@ -59,10 +59,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - (distributedAdCost || 0) - codCharge;
-        if(order.deductDeliveryCost) {
-            profit -= deliveryCost;
-        }
+        profit = sellPrice - purchasePrice - deliveryCost - (distributedAdCost || 0) - codCharge;
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -92,21 +89,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
-    const [supplierFilter, setSupplierFilter] = useState<string>('all');
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
+    const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
-    const [dateRange, setDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
-    const [isActionsPopoverOpen, setIsActionsPopoverOpen] = useState(false);
+    const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
+    const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
-    const [customProductFlags, setCustomProductFlags] = useState<{[itemId: string]: boolean}>({});
-
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -180,22 +175,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (statusFilter !== 'all') {
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
-        
-        if (supplierFilter !== 'all') {
-            if (supplierFilter === 'none') {
-                filtered = filtered.filter(order => !order.supplierName || order.supplierName === 'Store Stock');
-            } else {
-                filtered = filtered.filter(order => order.supplierName === supplierFilter);
-            }
-        }
-        
-        if (dateRange?.from && dateRange?.to) {
-            filtered = filtered.filter(order => {
-                const orderDate = new Date(order.date);
-                return orderDate >= (dateRange.from as Date) && orderDate <= (dateRange.to as Date);
-            });
-        }
-
 
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
@@ -207,15 +186,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         
-        return filtered.sort((a, b) => {
-            const dateA = new Date(a.date).getTime();
-            const dateB = new Date(b.date).getTime();
-            if (dateA !== dateB) {
-                return dateB - dateA;
-            }
-            return Number(b.invoiceId) - Number(a.invoiceId);
-        });
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, supplierFilter, dateRange]);
+        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -237,14 +209,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleEdit = (order: Order) => {
-        const initialFlags: {[key: string]: boolean} = {};
-        order.items.forEach(item => {
-            // If item is not in inventory, mark it as custom
-            if(!inventory.some(iv => iv.name === item.name)) {
-                initialFlags[item.id] = true;
-            }
-        });
-        setCustomProductFlags(initialFlags);
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
@@ -252,14 +216,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleCancel = () => {
         setEditingRowId(null);
         setCurrentRowData(null);
-        setCustomProductFlags({});
     };
     
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
 
-        if (oldStatus === newStatus || newOrder.supplierName === 'By Cash Balance') {
+        if (oldStatus === newStatus || newOrder.supplierName) {
             return false; 
         }
     
@@ -300,54 +263,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return inventoryNeedsUpdate;
     };
     
-    const updateCashFlowForStatusChange = async (newOrder: Order, batch: any) => {
-        const newStatusIsCash = ['Delivered', 'Walk-in Customer'].includes(newOrder.deliveryStatus);
-    
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
+    const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
         const existingCashTransactions = await getDocs(cashQuery);
-        
-        if (!existingCashTransactions.empty) {
-            existingCashTransactions.forEach(doc => {
-                batch.delete(doc.ref);
-            });
-        }
-        
-        const supplier = suppliers.find(s => s.name === newOrder.supplierName);
-        const isDropshipping = supplier?.sourceType === 'Dropshipping/Reselling';
-
-        if (newStatusIsCash) {
-            let revenue = 0;
-            if (isDropshipping) {
-                 revenue = newOrder.profit;
-            } else {
-                 revenue = newOrder.sellPrice - (newOrder.codCharge || 0);
-                 if (newOrder.deductDeliveryCost) {
-                    revenue -= (newOrder.deliveryCost || 0);
-                 }
-            }
-            
-            if (revenue !== 0) {
+    
+        if (isCashStatus) {
+            // If it should have a cash transaction and doesn't, create one.
+            if (existingCashTransactions.empty) {
+                const revenue = order.sellPrice - (order.codCharge || 0);
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
                     date: new Date().toISOString().split('T')[0],
                     amount: revenue,
                     type: 'reserve',
-                    memo: `Revenue from Invoice ID: ${newOrder.invoiceId}`,
-                    orderId: newOrder.id,
+                    memo: `Revenue from Invoice ID: ${order.invoiceId}`,
+                    orderId: order.id,
                 };
                 const cashRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cashRef, cashTransactionData);
             }
-
-            if (newOrder.supplierName === 'By Cash Balance') {
-                const cogsData: Omit<CashTransaction, 'id'> = {
-                     date: new Date().toISOString().split('T')[0],
-                     amount: newOrder.purchasePrice,
-                     type: 'manual_expense',
-                     memo: `COGS for Order: #${newOrder.invoiceId}`,
-                     orderId: newOrder.id
-                };
-                const cogsRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cogsRef, cogsData);
+        } else {
+            // If it shouldn't have a cash transaction but does, delete it.
+            if (!existingCashTransactions.empty) {
+                existingCashTransactions.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
             }
         }
     };
@@ -419,15 +359,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
              if (originalOrder.deliveryStatus !== finalData.deliveryStatus) {
                 shouldSendWhatsApp = true;
                 finalData.whatsAppStatus = 'Pending';
-                await updateCashFlowForStatusChange(finalData as Order, batch);
             }
             await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
         } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
-            await updateCashFlowForStatusChange(finalData as Order, batch);
+            originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
         
+        await updateCashFlowForStatusChange(finalData as Order, batch);
+
         const { id, ...dataToSave } = finalData;
         batch.set(doc(db, "orders", id!), dataToSave);
         
@@ -456,10 +397,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea', 'advancePayment'];
+        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea' | 'advancePayment'] = isNaN(parsedValue) ? undefined : parsedValue;
+              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea'] = isNaN(parsedValue) ? undefined : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -577,11 +518,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleAddNew = async () => {
         let maxId = 0;
         orders.forEach(order => {
-            if (order.invoiceId) {
-                const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
-                if (!isNaN(idAsNumber) && idAsNumber > maxId) {
-                    maxId = idAsNumber;
-                }
+            const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
+            if (!isNaN(idAsNumber) && idAsNumber > maxId) {
+                maxId = idAsNumber;
             }
         });
         const newInvoiceId = maxId > 0 ? maxId + 1 : 2021;
@@ -593,36 +532,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
-            deductDeliveryCost: false,
-            advancePayment: 0,
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
-        setCustomProductFlags({});
         setCurrentRowData({ ...newOrderData, ...derivedFields });
         setEditingRowId('new_order');
     };
     
-    const handleDelete = async (orderId: string) => {
+    const handleDelete = async (id: string) => {
         const batch = writeBatch(db);
         
-        const orderRef = doc(db, "orders", orderId);
+        const orderRef = doc(db, "orders", id);
         batch.delete(orderRef);
         
-        // Find and delete associated cash transaction
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderId));
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", id));
         const cashTransactions = await getDocs(cashQuery);
         cashTransactions.forEach(doc => batch.delete(doc.ref));
         
         await batch.commit();
 
-        toast({ variant: 'destructive', title: "Deleted", description: "Order and related cash transaction have been removed." });
+        toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
     const handleBulkDelete = async () => {
         const batch = writeBatch(db);
         
-        // Find and delete associated cash transactions for all selected orders
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "in", selectedRows));
         const cashTransactions = await getDocs(cashQuery);
         cashTransactions.forEach(doc => batch.delete(doc.ref));
@@ -634,7 +568,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await batch.commit();
         
         setSelectedRows([]);
-        toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders and their related cash transactions have been removed.` });
+        toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
     const handleApplyBulkEdit = async () => {
@@ -646,10 +580,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
              const order = orders.find(o => o.id === id);
              if (order) {
                  let valueToApply: any = bulkEditValue;
-                  if (bulkEditField === 'deliveryStatus') {
-                    const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply as DeliveryStatus };
-                    await updateCashFlowForStatusChange(updatedOrderForStatus, batch);
-                    await updateInventoryForStatusChange(order, updatedOrderForStatus, batch);
+                 if (bulkEditField === 'deliveryStatus') {
+                    const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
+                    await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
+                    await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }
@@ -677,7 +611,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
              const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
              const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
              const totalAfterDiscount = subtotal - totalDiscount;
-             const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
+             const deliveryCost = order.deliveryCost || 0;
              const codCharge = order.codCharge || 0;
              const total = totalAfterDiscount + deliveryCost + codCharge;
              
@@ -768,6 +702,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             printWindow.close();
         }, 500);
     };
+
+    const handleImportWooCommerce = async () => {
+        if (!wooCommerceId.trim()) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
+            return;
+        }
+        const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
+        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus };
+        const derived = calculateDerivedFields(orderData);
+        const newOrder: Omit<Order, 'id'> = {
+            date: new Date().toISOString().split('T')[0], invoiceId: parseInt(wooCommerceId), supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
+        };
+        
+        await addDoc(collection(db, "orders"), newOrder);
+        setWooCommerceId('');
+        toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
+    };
     
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -780,52 +731,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                 const sheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false, header: 1 });
-                
-                const header = json[0];
-                const rows = json.slice(1);
-
-                const dateColumnCandidates = ['date', 'created_at', 'timestamp', 'time', 'created', 'createdAt'];
-                let dateColumnIndex = -1;
-
-                for (const candidate of dateColumnCandidates) {
-                    const index = header.findIndex((h: string) => h && h.toLowerCase().trim() === candidate);
-                    if (index !== -1) {
-                        dateColumnIndex = index;
-                        break;
-                    }
-                }
-                
-                let unparseableRows: number[] = [];
-
-                if (dateColumnIndex !== -1) {
-                    rows.sort((a, b) => {
-                        const dateA = a[dateColumnIndex];
-                        const dateB = b[dateColumnIndex];
-                        
-                        const parsedA = dateA ? new Date(dateA).getTime() : 0;
-                        const parsedB = dateB ? new Date(dateB).getTime() : 0;
-                        
-                        if(isNaN(parsedA)) unparseableRows.push(json.indexOf(a));
-                        if(isNaN(parsedB)) unparseableRows.push(json.indexOf(b));
-
-                        return (isNaN(parsedB) ? 0 : parsedB) - (isNaN(parsedA) ? 0 : parsedA);
-                    });
-                }
-                
-                if (unparseableRows.length > 0) {
-                     toast({
-                        variant: 'destructive',
-                        title: 'Unparseable Dates Found',
-                        description: `Could not parse dates for ${unparseableRows.length} row(s). They have been placed at the bottom.`
-                    });
-                }
-
-                const sortedJson = XLSX.utils.sheet_to_json(XLSX.utils.aoa_to_sheet([header, ...rows]));
+                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
 
                 const batch = writeBatch(db);
-                
-                for (const row of sortedJson) {
+                json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled').forEach((row) => {
                     const sellPrice = Number(row['COD Amount']) || 0;
                     const deliveryCost = Number(row['Shipping Charge']) || 0;
                     
@@ -868,10 +777,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     
                     const orderRef = doc(collection(db, 'orders'));
                     batch.set(orderRef, newOrder);
-                }
+                });
 
                 await batch.commit();
-                toast({ title: "Success", description: `${sortedJson.length} orders sorted and imported successfully.` });
+                toast({ title: "Success", description: `Orders imported successfully.` });
 
             } catch (error) {
                 console.error("Error parsing Excel file", error);
@@ -886,49 +795,47 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const getFilteredOrdersForExport = () => {
-        return filteredOrders.map(order => ({
-            'Date': order.date,
-            'Invoice ID': order.invoiceId,
-            'Customer Name': order.customerName,
-            'Customer Contact': order.customerContact,
-            'Customer Address': order.customerAddress,
-            'Items': order.items.map(item => `${item.name} (x${item.quantity})`).join(', '),
-            'Supplier': order.supplierName || 'Store Stock',
-            'Sell Price': order.sellPrice,
-            'Purchase Price': order.purchasePrice,
-            'Delivery Cost': order.deliveryCost,
-            'Delivery Status': order.deliveryStatus,
-            'Profit': order.profit,
-        }));
+        if (!exportDateRange?.from || !exportDateRange?.to) {
+            return orders;
+        }
+        return orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= (exportDateRange.from as Date) && orderDate <= (exportDateRange.to as Date);
+        });
     };
-    
+
     const handleExportExcel = () => {
-        const ordersToExport = getFilteredOrdersForExport();
+        const ordersToExport = getFilteredOrdersForExport().map(order => {
+            return {
+                ...order,
+                items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
+            };
+        });
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, `orders_${format(dateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
-        setIsActionsPopoverOpen(false);
+        XLSX.writeFile(workbook, `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
+        setIsExportPopoverOpen(false);
     };
 
     const handleExportPdf = () => {
         const ordersToExport = getFilteredOrdersForExport();
         const doc = new jsPDF();
-        
+        const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
         const body = ordersToExport.map(order => [
-            order['Invoice ID'],
-            order['Items'],
-            order['Purchase Price'],
-            order['Sell Price'],
-            order['Profit'],
+            order.invoiceId,
+            order.items.map(item => item.name).join(', '),
+            `৳${order.purchasePrice.toLocaleString()}`,
+            `৳${order.sellPrice.toLocaleString()}`,
+            `৳${order.profit.toLocaleString()}`,
         ]);
 
         (doc as any).autoTable({
-            head: [['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit']],
+            head: [pdfHeaders],
             body: body,
         });
-        doc.save(`orders_summary_${format(dateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
-        setIsActionsPopoverOpen(false);
+        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
+        setIsExportPopoverOpen(false);
     };
 
     const onBarcodeScanned = async (barcode: string) => {
@@ -1042,24 +949,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'courierInfo') {
-            const displayValue = `${order.courier || 'N/A'} - ${order.trackingId || 'N/A'}`;
+            if (!order.courier) return 'N/A';
             if (order.trackingUrl) {
                 return (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1 cursor-pointer">
-                                    {order.trackingId || 'Track'}
-                                </a>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Click to track</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                        <Link2 className="h-4 w-4" />
+                        {order.trackingId}
+                    </a>
                 )
             }
-            return order.trackingId ? `${order.courier} - ${order.trackingId}` : 'N/A';
+            return `${order.courier} - ${order.trackingId || 'N/A'}`;
         }
         if (field === 'whatsAppStatus') {
             if (!order.whatsAppStatus) return 'N/A';
@@ -1085,17 +984,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TooltipContent className="text-xs">
                                 <p>Sell: {order.sellPrice.toLocaleString()}</p>
                                 <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
+                                <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>
                                 <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
                                 <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
                  );
-            }
-            
-            if (field === 'deliveryCost' && order.deductDeliveryCost) {
-                return <span className="text-destructive">{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
             }
 
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
@@ -1106,8 +1001,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return String(order[field as keyof Order] || '');
     };
     
-    const handleSendToCourier = async (orderIds: string[], courier: Courier) => {
-        if (!courier) {
+    const handleSendToCourier = async () => {
+        if (!selectedCourier) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
             return;
         }
@@ -1115,7 +1010,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const response = await fetch('/api/send-to-courier', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderIds: orderIds, courier: courier })
+            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
         });
         
         const result = await response.json();
@@ -1129,7 +1024,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const failureCount = result.results.length - successCount;
 
         if (successCount > 0) {
-            toast({ title: 'Success', description: `${successCount} order(s) sent to ${courier}.` });
+            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
         }
         if (failureCount > 0) {
             const failedOrders = result.results
@@ -1144,9 +1039,38 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         setIsCourierDialogOpen(false);
-        setOrderForManualCourier(null);
         setSelectedRows([]);
         setSelectedCourier('');
+    };
+
+    const handleManualCourierSave = async (orderId: string, courier: Courier, trackingId: string) => {
+        const batch = writeBatch(db);
+        const orderRef = doc(db, 'orders', orderId);
+        const dataToUpdate: Partial<Order> = {
+            courier,
+            trackingId,
+            deliveryStatus: 'Sent to Courier',
+            whatsAppStatus: 'Pending',
+        };
+        batch.update(orderRef, dataToUpdate);
+
+        await batch.commit();
+
+        const updatedOrder = orders.find(o => o.id === orderId);
+        if (updatedOrder) {
+            try {
+                await sendWhatsAppMessage({...updatedOrder, ...dataToUpdate});
+                await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${updatedOrder.customerName}.` });
+            } catch (e) {
+                 await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
+            }
+        }
+        
+        setIsManualCourierDialogOpen(false);
+        setOrderForManualCourier(null);
+        toast({ title: "Courier Info Saved", description: "The courier information has been saved." });
     };
 
     const handleSendWhatsApp = async (order: Order) => {
@@ -1209,7 +1133,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </SelectTrigger>
                             <SelectContent>
                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                               <SelectItem value="By Cash Balance">By Cash Balance</SelectItem>
                             </SelectContent>
                         </Select>
                     ) : (
@@ -1334,21 +1257,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
-                                            {customProductFlags[item.id] ? (
-                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8" />
-                                            ) : (
-                                                <ProductSearchCombobox 
-                                                    inventory={inventory}
-                                                    onSelect={(product) => handleProductSelect(item.id, product)}
-                                                    value={item.name || ''}
-                                                />
-                                            )}
-                                            <div className="flex items-center space-x-2 mt-1">
-                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                                    Custom Product
-                                                </label>
-                                            </div>
+                                            <ProductSearchCombobox 
+                                                inventory={inventory}
+                                                onSelect={(product) => handleProductSelect(item.id, product)}
+                                                value={item.name || ''}
+                                            />
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
@@ -1370,8 +1283,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="By Cash Balance">By Cash Balance</SelectItem>
-                                        <Separator/>
                                         {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -1392,22 +1303,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                             <div className="space-y-2">
-                                <Label>Delivery Cost</Label>
-                                <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
-                                {currentRowData?.deliveryStatus !== 'Walk-in Customer' && (
-                                     <div className="flex items-center space-x-2">
-                                        <Checkbox id="deduct-delivery-cost" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
-                                        <label htmlFor="deduct-delivery-cost" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                            Deduct from profit
-                                        </label>
-                                    </div>
-                                )}
-                            </div>
-                             <div className="space-y-2">
-                                <Label>Advance Payment (Deduct from COD)</Label>
-                                <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                            </div>
+                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
@@ -1504,7 +1400,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                           <Popover open={isActionsPopoverOpen} onOpenChange={setIsActionsPopoverOpen}>
+                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
                                         Actions <ChevronDown className="ml-2 h-4 w-4" />
@@ -1516,8 +1412,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                          <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
                                         <AppCalendar
                                             mode="range"
-                                            selected={dateRange}
-                                            onSelect={setDateRange}
+                                            selected={exportDateRange}
+                                            onSelect={setExportDateRange}
                                         />
                                         <div className="flex gap-2 pt-2">
                                             <Button onClick={handleExportExcel} size="sm" className="w-full">
@@ -1547,57 +1443,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                     <div className="space-y-4 mb-4">
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <div className="relative flex-grow">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    type="search"
-                                    placeholder="Search orders..."
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    className="pl-8 w-full"
-                                />
-                            </div>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button id="date" variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
-                                        <Calendar className="mr-2 h-4 w-4" />
-                                        {dateRange?.from ? ( dateRange.to ? (
-                                                <>
-                                                {format(dateRange.from, "LLL dd, y")} -{" "}
-                                                {format(dateRange.to, "LLL dd, y")}
-                                                </>
-                                            ) : (
-                                                format(dateRange.from, "LLL dd, y")
-                                            )
-                                        ) : (
-                                            <span>Pick a date</span>
-                                        )}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="end">
-                                    <AppCalendar
-                                        initialFocus
-                                        mode="range"
-                                        defaultMonth={dateRange?.from}
-                                        selected={dateRange}
-                                        onSelect={setDateRange}
-                                        numberOfMonths={2}
-                                    />
-                                </PopoverContent>
-                            </Popover>
-                             <Select value={supplierFilter} onValueChange={setSupplierFilter}>
-                                <SelectTrigger className="w-full sm:w-[200px]">
-                                    <SelectValue placeholder="Filter by Supplier" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Suppliers</SelectItem>
-                                    <SelectItem value="none">Store Stock</SelectItem>
-                                    {suppliers.map(s => (
-                                        <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                type="search"
+                                placeholder="Search orders..."
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="pl-8 w-full"
+                            />
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>
@@ -1632,18 +1486,40 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     {renderBulkEditModal()}
                                 </AlertDialog>
 
-                                <Button 
-                                    variant="default" 
-                                    size="sm" 
-                                    className="w-full sm:w-auto"
-                                    onClick={() => {
-                                        setOrderForManualCourier(null); // Ensure we're targeting bulk
-                                        setIsCourierDialogOpen(true);
-                                    }}
-                                >
-                                    <Send className="mr-2 h-4 w-4" />
-                                    Send to Courier ({selectedRows.length})
-                                </Button>
+                                <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="default" size="sm" className="w-full sm:w-auto">
+                                            <Send className="mr-2 h-4 w-4" />
+                                            Send to Courier ({selectedRows.length})
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <div className="py-4">
+                                        <Label htmlFor="courier-select">Courier Partner</Label>
+                                        <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                                            <SelectTrigger id="courier-select">
+                                            <SelectValue placeholder="Choose Courier Partner" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                            <SelectItem value="Pathao">Pathao</SelectItem>
+                                            <SelectItem value="Steadfast">Steadfast</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        </div>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                                            Confirm & Send
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
 
                                 <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
                                     <Printer className="mr-2 h-4 w-4" />
@@ -1726,7 +1602,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsCourierDialogOpen(true); }}><Send className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4"/>Add Courier Info</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1754,34 +1630,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />}
-             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Send Order to Courier</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        You are about to send {orderForManualCourier ? `order #${orderForManualCourier.invoiceId}` : `${selectedRows.length} order(s)`} to the selected courier partner. This action cannot be undone.
-                    </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <div className="py-4">
-                    <Label htmlFor="courier-select">Courier Partner</Label>
-                    <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                        <SelectTrigger id="courier-select">
-                        <SelectValue placeholder="Choose Courier Partner" />
-                        </SelectTrigger>
-                        <SelectContent>
-                        <SelectItem value="Pathao">Pathao</SelectItem>
-                        <SelectItem value="Steadfast">Steadfast</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    </div>
-                    <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleSendToCourier(orderForManualCourier ? [orderForManualCourier.id] : selectedRows, selectedCourier)} disabled={!selectedCourier}>
-                        Confirm & Send
-                    </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <CourierEntryDialog
+                isOpen={isManualCourierDialogOpen}
+                onOpenChange={setIsManualCourierDialogOpen}
+                order={orderForManualCourier}
+                onSave={handleManualCourierSave}
+            />
         </TooltipProvider>
     );
 }

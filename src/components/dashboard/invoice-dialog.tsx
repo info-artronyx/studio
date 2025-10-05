@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order } from '@/types';
 import { useRef, useState, useEffect } from 'react';
-import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2 } from 'lucide-react';
+import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -58,8 +58,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
         heightLeft -= pdfHeight;
 
-        while (heightLeft >= 0) {
-            position = heightLeft - imgHeight;
+        while (heightLeft > 0) {
+            position = -pdfHeight + (position * -1);
             pdf.addPage();
             pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
             heightLeft -= pdfHeight;
@@ -141,7 +141,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
     const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
     const totalAfterDiscount = subtotal - totalDiscount;
-    const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
+    const deliveryCost = order.deliveryCost || 0;
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
 
@@ -169,13 +169,22 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <div className="text-xs"><span className="font-medium">Invoice No:</span> {order.invoiceId}</div>
                                 </div>
                             </header>
-
-                            <section className="my-8 text-xs">
-                                <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
-                                <div className="font-bold text-sm">{order.customerName}</div>
+                            
+                            <section className="my-8 text-xs grid grid-cols-2 gap-4">
+                                <div>
+                                    <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
+                                    <div className="font-bold text-sm">{order.customerName}</div>
+                                </div>
+                                {order.trackingId && (
+                                     <div className="text-right">
+                                         <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
+                                         <div className="font-bold text-sm flex items-center justify-end gap-1"><Package className="h-3 w-3"/>{order.trackingId}</div>
+                                     </div>
+                                )}
                             </section>
 
-                            <section className="w-full text-sm mt-4">
+
+                            <section className="w-full text-sm mt-8 mb-8">
                                 <Table className="w-full table-fixed">
                                     <TableHeader>
                                         <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">

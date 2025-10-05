@@ -212,7 +212,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </section>
                             </main>
 
-                            <footer className="mt-auto pt-4 text-xs">
+                            <footer className="mt-auto pt-4 pb-4 text-xs">
                                 <div className="grid grid-cols-2 items-end">
                                     <div className="text-gray-600 italic text-left flex flex-col justify-end h-full text-[10px]">
                                         <p className="mb-2">Thank you for your purchase.</p>

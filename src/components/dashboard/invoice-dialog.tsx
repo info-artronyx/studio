@@ -41,20 +41,34 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            
-            await pdf.html(invoiceElement, {
-                callback: function (doc) {
-                    doc.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
-                },
-                html2canvas: {
-                    scale: 0.26 
-                },
-                x: 0,
-                y: 0,
-                width: 210, 
-                windowWidth: invoiceElement.scrollWidth
+            const canvas = await html2canvas(invoiceElement, {
+                scale: 3, // Increase scale for better resolution
+                useCORS: true,
+                backgroundColor: '#ffffff'
             });
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            const ratio = canvasWidth / canvasHeight;
+            const imgHeight = pdfWidth / ratio;
+
+            let heightLeft = imgHeight;
+            let position = 0;
+            
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
+            heightLeft -= pdfHeight;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+                heightLeft -= pdfHeight;
+            }
+
+            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
 
         } catch (error) {
             console.error("PDF Download Error:", error);
@@ -139,9 +153,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 leading-normal tracking-wide flex flex-col justify-between">
-                            {/* Main Content */}
-                            <div>
+                         <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 leading-normal tracking-wide flex flex-col">
+                            <div style={{ flexGrow: 1 }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                     <tbody>
                                         {/* Header Row */}
@@ -184,7 +197,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                                 <td style={{ textAlign: 'right', verticalAlign: 'top' }}>
                                                                     <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>Consignment ID</div>
                                                                     <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.25rem' }}>
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" x2="10" y1="6.8" y2="10.53"/><line x1="10" x2="10" y1="22.79" y2="10.53"/><line x1="10" x2="20.73" y1="10.53" y2="6.8"/><line x1="14" x2="20" y1="19.5" y2="19.5"/><line x1="17" x2="17" y1="16" y2="23"/></svg>
+                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
                                                                         {consignmentId}
                                                                     </div>
                                                                 </td>
@@ -222,7 +235,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                 </Table>
                                             </td>
                                         </tr>
-
                                     </tbody>
                                 </table>
                             </div>

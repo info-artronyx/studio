@@ -95,6 +95,19 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         };
     }, [orders, expenses, inventory, suppliers]);
     
+    const upcomingTasks = useMemo(() => {
+        return tasks
+            .filter(t => t.status === 'Pending')
+            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+            .map(task => ({
+                title: task.name,
+                value: new Date(task.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric'}),
+                icon: ListTodo,
+                isTask: true,
+                task
+            }));
+    }, [tasks]);
+
     return (
         <Card className="border-0 shadow-none bg-transparent">
             <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between px-2">
@@ -105,8 +118,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4 px-2">
-                <div className="lg:col-span-2">
+             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-5 px-2">
+                <div className="lg:col-span-1">
                     <CarouselCard
                         items={[
                             { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
@@ -115,7 +128,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         ]}
                     />
                 </div>
-                <div className="lg:col-span-2">
+                <div className="lg:col-span-1">
                     <CarouselCard
                         items={[
                             { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
@@ -123,13 +136,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         ]}
                     />
                 </div>
-                <div className="md:col-span-2 lg:col-span-3">
+                <div className="md:col-span-1 lg:col-span-1">
                      <CarouselCard items={summary.cosBreakdown} />
+                </div>
+                 <div className="md:col-span-1 lg:col-span-1">
+                    <CarouselCard items={upcomingTasks} />
                 </div>
                  <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales Summary</CardTitle>
-                        <CardDescription>Sales from B2B/Credit suppliers.</CardDescription>
+                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales</CardTitle>
+                        <CardDescription>Sales from B2B suppliers.</CardDescription>
                     </CardHeader>
                     <CardContent className="h-full overflow-y-auto">
                         {summary.b2bSupplierSummary.length > 0 ? (
@@ -161,39 +177,51 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
     );
 }
 
-const CarouselCard = ({ items }: { items: StatCardProps[] }) => (
-    <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
-        <Carousel
-            opts={{ align: "start", loop: true }}
-            plugins={[ Autoplay({ delay: 5000, stopOnInteraction: false }) ]}
-            className="w-full"
-        >
-            <CarouselContent>
-                {items.map((item, index) => (
-                    <CarouselItem key={index}>
-                         <div className="p-6">
-                            <StatCard {...item} />
-                        </div>
-                    </CarouselItem>
-                ))}
-            </CarouselContent>
-        </Carousel>
-    </Card>
-);
+const CarouselCard = ({ items }: { items: StatCardProps[] }) => {
+    if (!items || items.length === 0) {
+        return (
+             <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-6 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-center items-center">
+                 <p className="text-sm text-muted-foreground">No data to display.</p>
+             </Card>
+        );
+    }
+
+    return (
+        <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
+            <Carousel
+                opts={{ align: "start", loop: true }}
+                plugins={[ Autoplay({ delay: 5000, stopOnInteraction: true }) ]}
+                className="w-full"
+            >
+                <CarouselContent>
+                    {items.map((item, index) => (
+                        <CarouselItem key={index}>
+                             <div className="p-6">
+                                <StatCard {...item} />
+                            </div>
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
+            </Carousel>
+        </Card>
+    );
+};
 
 
 type StatCardProps = {
     title: string;
-    value: number;
+    value: number | string;
     icon: React.ElementType;
     isProfit?: boolean;
     percentage?: number;
     count?: number;
     isCount?: boolean;
+    isTask?: boolean;
+    task?: Task;
 };
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false }: StatCardProps) => {
-    const isNegative = value < 0;
+const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false, isTask = false }: StatCardProps) => {
+    const isNegative = typeof value === 'number' && value < 0;
     const currencyPrefix = '৳';
 
     return (
@@ -214,14 +242,15 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
                         </div>
                         
                         <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
-                        {!isCount && currencyPrefix}{value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                        {!isCount && !isTask && currencyPrefix}
+                        {typeof value === 'number' ? value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : value}
                         </div>
                         
                         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
                     </div>
                 </TooltipTrigger>
-                 {!isCount && <TooltipContent>
-                    <p>৳ {value.toLocaleString('en-IN')}</p>
+                 {(!isCount && !isTask) && <TooltipContent>
+                    <p>৳ {Number(value).toLocaleString('en-IN')}</p>
                 </TooltipContent>}
             </Tooltip>
         </TooltipProvider>
@@ -229,3 +258,4 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
 };
 
     
+

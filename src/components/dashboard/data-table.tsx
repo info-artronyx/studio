@@ -87,6 +87,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -1344,45 +1345,45 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         <TooltipProvider>
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" className="whitespace-nowrap w-full">
-                                        Export <ChevronDown className="ml-2 h-4 w-4" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                    <div className="p-4 space-y-2">
-                                         <h4 className="font-medium leading-none">Export Options</h4>
-                                         <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
-                                        <AppCalendar
-                                            mode="range"
-                                            selected={exportDateRange}
-                                            onSelect={setExportDateRange}
-                                        />
-                                        <div className="flex gap-2 pt-2">
-                                            <Button onClick={handleExportExcel} size="sm" className="w-full">
-                                                <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
-                                            </Button>
-                                            <Button onClick={handleExportPdf} size="sm" className="w-full">
-                                                 <Download className="mr-2 h-4 w-4"/> Export PDF
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                    </div>
+                    <CardTitle>Orders</CardTitle>
+                    <CardDescription>Manage and track all your customer orders.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 border-b pb-4 flex flex-col sm:flex-row gap-2">
-                        <Button onClick={handleAddNew} className="flex-grow">
-                            <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
-                        </Button>
-                         <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order">
-                            <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
-                        </Button>
+                    <div className="mb-4 border-b pb-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                            <Button onClick={handleAddNew} className="w-full sm:w-auto">
+                                <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
+                            </Button>
+                             <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
+                                <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
+                            </Button>
+                        </div>
+                        <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
+                                    Export <ChevronDown className="ml-2 h-4 w-4" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="end">
+                                <div className="p-4 space-y-2">
+                                     <h4 className="font-medium leading-none">Export Options</h4>
+                                     <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
+                                    <AppCalendar
+                                        mode="range"
+                                        selected={exportDateRange}
+                                        onSelect={setExportDateRange}
+                                    />
+                                    <div className="flex gap-2 pt-2">
+                                        <Button onClick={handleExportExcel} size="sm" className="w-full">
+                                            <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
+                                        </Button>
+                                        <Button onClick={handleExportPdf} size="sm" className="w-full">
+                                             <Download className="mr-2 h-4 w-4"/> Export PDF
+                                        </Button>
+                                    </div>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                     <div className="space-y-4 mb-4">
                         <div className="flex flex-col sm:flex-row gap-2">
@@ -1420,7 +1421,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     mode="range"
                                     defaultMonth={dateRangeFilter?.from}
                                     selected={dateRangeFilter}
-                                    onSelect={setDateRangeFilter}
+                                    onSelect={(range) => setDateRangeFilter(range)}
                                     numberOfMonths={2}
                                   />
                                 </PopoverContent>

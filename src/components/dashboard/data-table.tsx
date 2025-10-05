@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -936,6 +937,48 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return String(order[field as keyof Order] || '');
     };
     
+    const handleSendToCourier = async () => {
+        if (!selectedCourier) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
+            return;
+        }
+
+        const response = await fetch('/api/send-to-courier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
+        });
+        
+        const result = await response.json();
+
+        if (!response.ok) {
+            toast({ variant: 'destructive', title: `Error: ${result.error}`, description: result.details || 'An unknown error occurred' });
+            return;
+        }
+        
+        const successCount = result.results.filter((r: any) => r.success).length;
+        const failureCount = result.results.length - successCount;
+
+        if (successCount > 0) {
+            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
+        }
+        if (failureCount > 0) {
+            const failedOrders = result.results
+                .filter((r: any) => !r.success)
+                .map((r: any) => `#${r.orderId}: ${r.error}`)
+                .join('\n');
+            toast({ 
+                variant: 'destructive', 
+                title: `${failureCount} order(s) failed`, 
+                description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white whitespace-pre-wrap">{failedOrders}</code></pre>
+            });
+        }
+        
+        setIsCourierDialogOpen(false);
+        setSelectedRows([]);
+        setSelectedCourier('');
+    };
+
     const handleSendToCourierAction = (order?: Order) => {
         if (order) {
             setSelectedRows([order.id]);
@@ -951,6 +994,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsCourierDialogOpen(true);
     };
 
+    const handleSendWhatsApp = async (order: Order) => {
+        toast({ title: 'Sending Message...', description: `Sending status update to ${order.customerName}.` });
+        try {
+            await sendWhatsAppMessage(order);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
+            toast({ title: 'WhatsApp Sent', description: `Message sent successfully.` });
+        } catch (error) {
+            console.error("WhatsApp Error:", error);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+            toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
+        }
+    };
 
     const renderBulkEditModal = () => (
          <AlertDialogContent>
@@ -1535,4 +1590,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

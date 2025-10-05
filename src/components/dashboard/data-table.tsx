@@ -107,7 +107,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
-    const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>(undefined);
+    const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>({
+        from: subDays(new Date(), 7),
+        to: new Date(),
+    });
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -716,23 +719,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             printWindow.print();
             printWindow.close();
         }, 500);
-    };
-
-    const handleImportWooCommerce = async () => {
-        if (!wooCommerceId.trim()) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
-            return;
-        }
-        const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus };
-        const derived = calculateDerivedFields(orderData);
-        const newOrder: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], invoiceId: parseInt(wooCommerceId), supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
-        };
-        
-        await addDoc(collection(db, "orders"), newOrder);
-        setWooCommerceId('');
-        toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
     };
     
     const getFilteredOrdersForExport = () => {
@@ -1352,6 +1338,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="whitespace-nowrap w-full">
+                                <Upload className="mr-2 h-4 w-4" /> Import from Excel
+                            </Button>
+                            <input type="file" ref={fileInputRef} onChange={() => {}} className="hidden" accept=".xlsx, .csv" />
                            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                                 <PopoverTrigger asChild>
                                     <Button variant="outline" className="whitespace-nowrap w-full">
@@ -1431,7 +1421,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                   />
                                 </PopoverContent>
                             </Popover>
-                             {dateRangeFilter && <Button variant="ghost" onClick={() => setDateRangeFilter(undefined)}><X className="mr-2 h-4 w-4"/>Clear</Button>}
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>

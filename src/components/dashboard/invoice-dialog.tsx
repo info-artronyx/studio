@@ -167,10 +167,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                 <tbody>
                                                     <tr>
                                                         <td style={{ verticalAlign: 'top' }}>
-                                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+                                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
                                                                 <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem' }}>
                                                                     <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
                                                                 </div>
+                                                                <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px' }}>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
                                                                 <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem' }}>+880 1615923340</p>
                                                             </div>
                                                         </td>
@@ -187,7 +188,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                                     {/* Customer Info Row */}
                                     <tr>
-                                        <td colSpan={2} style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
+                                        <td colSpan={2} style={{ paddingTop: '2rem', paddingBottom: '2rem' }}>
                                             <table style={{ width: '100%', fontSize: '0.75rem', lineHeight: '1rem' }}>
                                                 <tbody>
                                                     <tr>
@@ -212,7 +213,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                                     {/* Items Table Row */}
                                     <tr>
-                                        <td colSpan={2} style={{ paddingTop: '1rem', paddingBottom: '2rem' }}>
+                                        <td colSpan={2} style={{ paddingBottom: '2rem' }}>
                                             <Table className="w-full table-fixed">
                                                 <TableHeader>
                                                     <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">

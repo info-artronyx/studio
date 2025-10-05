@@ -83,7 +83,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
 
-    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
+    const response = await fetch('https://portal.packzy.com/api/v1/create_order', {
         method: 'POST',
         headers: {
             'Api-Key': apiKey,

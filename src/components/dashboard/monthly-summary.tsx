@@ -33,11 +33,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
-        const deliveryCostsDeducted = deliveredOrders.reduce((sum, order) => sum + (order.deductDeliveryCost ? (order.deliveryCost || 0) : 0), 0);
+        const deliveryCosts = deliveredOrders.reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
-        const grossProfit = totalSales - cogs - deliveryCostsDeducted - codCharges - distributedAdCosts;
+        const grossProfit = totalSales - cogs - deliveryCosts - codCharges - distributedAdCosts;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
         const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
@@ -82,11 +82,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS: cogs + otherExpensesTotal + deliveryCostsDeducted + codCharges + distributedAdCosts,
+            totalCOS: cogs + otherExpensesTotal + deliveryCosts + codCharges + distributedAdCosts,
             cosBreakdown: [
                 { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
                 ...expenseBreakdown,
-                 { title: 'Delivery Costs (Deducted)', value: deliveryCostsDeducted, icon: Truck },
+                 { title: 'Delivery Costs', value: deliveryCosts, icon: Truck },
                  { title: 'COD Charges', value: codCharges, icon: DollarSign },
                  { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),

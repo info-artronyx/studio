@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -107,6 +107,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
+    const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>(undefined);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -181,6 +182,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
 
+        if (dateRangeFilter?.from) {
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= dateRangeFilter.from! && orderDate <= toDate;
+             });
+        }
+
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
@@ -192,7 +202,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRangeFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -725,80 +735,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
     };
     
-    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const data = new Uint8Array(e.target?.result as ArrayBuffer);
-                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                const sheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
-
-                const batch = writeBatch(db);
-                json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled').forEach((row) => {
-                    const sellPrice = Number(row['COD Amount']) || 0;
-                    const deliveryCost = Number(row['Shipping Charge']) || 0;
-                    
-                    let orderDate = new Date();
-                    if (row['Date']) {
-                       const parsedDate = new Date(row['Date']);
-                       if (!isNaN(parsedDate.getTime())) {
-                           orderDate = parsedDate;
-                       }
-                    }
-
-                    const items: Omit<OrderItem, 'id'>[] = [{ 
-                        name: row['Invoice'] || 'N/A', 
-                        quantity: 1, 
-                        price: sellPrice,
-                        purchasePrice: 0,
-                        discount: 0
-                    }];
-
-                    const baseData = {
-                        items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
-                        deliveryCost,
-                        deliveryStatus: 'Unapproved' as DeliveryStatus,
-                    };
-
-                    const derived = calculateDerivedFields(baseData);
-                    
-                    const newOrder: Omit<Order, 'id'> = {
-                        date: orderDate.toISOString().split('T')[0],
-                        invoiceId: row['Order ID']?.toString() || 0,
-                        customerContact: row['Recipient Phone']?.toString() || '',
-                        customerName: row['Recipient Name'] || '',
-                        customerAddress: row['Recipient Address'] || '',
-                        supplierName: '',
-                        orderSource: 'Excel',
-                        ...baseData,
-                        ...derived,
-                        applyCodCharge: true,
-                    };
-                    
-                    const orderRef = doc(collection(db, 'orders'));
-                    batch.set(orderRef, newOrder);
-                });
-
-                await batch.commit();
-                toast({ title: "Success", description: `Orders imported successfully.` });
-
-            } catch (error) {
-                console.error("Error parsing Excel file", error);
-                toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });
-            } finally {
-                if(fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    };
-
     const getFilteredOrdersForExport = () => {
         if (!exportDateRange?.from || !exportDateRange?.to) {
             return orders;
@@ -1416,16 +1352,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <Button variant="outline" className="whitespace-nowrap w-full" onClick={() => setIsExportPopoverOpen(true)}>
-                                Export <ChevronDown className="ml-2 h-4 w-4" />
-                            </Button>
-                             <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv"/>
-                             <Button variant="outline" className="whitespace-nowrap w-full" onClick={() => fileInputRef.current?.click()}>
-                                <Upload className="mr-2 h-4 w-4" /> Import from Excel
-                            </Button>
-                            <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                                 <PopoverTrigger asChild>
-                                    <span />
+                                    <Button variant="outline" className="whitespace-nowrap w-full">
+                                        Export <ChevronDown className="ml-2 h-4 w-4" />
+                                    </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="start">
                                     <div className="p-4 space-y-2">
@@ -1460,15 +1391,47 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                     <div className="space-y-4 mb-4">
-                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                placeholder="Search orders..."
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                className="pl-8 w-full"
-                            />
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative w-full sm:w-auto sm:min-w-[300px] flex-grow">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search orders..."
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    className="pl-8 w-full"
+                                />
+                            </div>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button id="date" variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dateRangeFilter?.from ? (
+                                      dateRangeFilter.to ? (
+                                        <>
+                                          {format(dateRangeFilter.from, "LLL dd, y")} -{" "}
+                                          {format(dateRangeFilter.to, "LLL dd, y")}
+                                        </>
+                                      ) : (
+                                        format(dateRangeFilter.from, "LLL dd, y")
+                                      )
+                                    ) : (
+                                      <span>Filter by date</span>
+                                    )}
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                  <AppCalendar
+                                    initialFocus
+                                    mode="range"
+                                    defaultMonth={dateRangeFilter?.from}
+                                    selected={dateRangeFilter}
+                                    onSelect={setDateRangeFilter}
+                                    numberOfMonths={2}
+                                  />
+                                </PopoverContent>
+                            </Popover>
+                             {dateRangeFilter && <Button variant="ghost" onClick={() => setDateRangeFilter(undefined)}><X className="mr-2 h-4 w-4"/>Clear</Button>}
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>

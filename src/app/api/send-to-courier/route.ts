@@ -73,7 +73,6 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const itemsDescription = order.items.map(item => `${item.name} (৳${item.price})`).join(', ');
-    const noteWithItems = [order.notes, `Items: ${itemsDescription}`].filter(Boolean).join(' | ');
 
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),
@@ -81,7 +80,8 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect.toString(),
-        note: noteWithItems,
+        note: order.notes || '',
+        item_descriptions: itemsDescription,
     };
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));

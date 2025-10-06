@@ -548,6 +548,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
+            notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷'
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -659,8 +660,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div style="text-align: right;">
                                     <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
                                     <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/>
-                                        <line x1="3.27" x2="10" y1="6.8" y2="10.53"/><line x1="10" x2="10" y1="22.79" y2="10.53"/><line x1="10" x2="20.73" y1="10.53" y2="6.8"/><line x1="14" x2="20" y1="19.5" y2="19.5"/><line x1="17" x2="17" y1="16" y2="23"/></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
                                         ${consignmentId}
                                     </div>
                                 </div>
@@ -1581,7 +1581,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                     <AlertDialogFooter>
                     <AlertDialogCancel onClick={() => {setSelectedCourier(''); setSelectedRows([])}}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleSendToCourier()} disabled={!selectedCourier}>
+                    <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
                         Confirm & Send
                     </AlertDialogAction>
                     </AlertDialogFooter>
@@ -1590,5 +1590,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 

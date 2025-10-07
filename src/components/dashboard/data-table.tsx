@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -281,30 +280,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
+        // Always delete previous transaction(s) for this order to ensure a clean slate.
+        if (!existingCashTransactions.empty) {
+            existingCashTransactions.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+        }
+    
+        // If the new status is a cash-generating one, create the correct transaction.
         if (isCashStatus) {
-            // If it should have a cash transaction and doesn't, create one.
-            if (existingCashTransactions.empty) {
-                const revenue = order.sellPrice - (order.codCharge || 0);
-                const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: revenue,
-                    type: 'reserve',
-                    memo: `Revenue from Invoice ID: ${order.invoiceId}`,
-                    orderId: order.id,
-                };
-                const cashRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cashRef, cashTransactionData);
+            const supplier = suppliers.find(s => s.name === order.supplierName);
+            let amountToAdd: number;
+            let memo: string;
+    
+            if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+                amountToAdd = order.profit;
+                memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
+            } else {
+                amountToAdd = order.sellPrice - (order.codCharge || 0);
+                memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
-        } else {
-            // If it shouldn't have a cash transaction but does, delete it.
-            if (!existingCashTransactions.empty) {
-                existingCashTransactions.forEach(doc => {
-                    batch.delete(doc.ref);
-                });
-            }
+    
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: amountToAdd,
+                type: 'reserve',
+                memo: memo,
+                orderId: order.id,
+            };
+            const cashRef = doc(collection(db, 'cashTransactions'));
+            batch.set(cashRef, cashTransactionData);
         }
     };
     
@@ -1580,7 +1588,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </Select>
                     </div>
                     <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => {setSelectedCourier(''); setSelectedRows([])}}>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
                         Confirm & Send
                     </AlertDialogAction>
@@ -1590,6 +1598,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-
-

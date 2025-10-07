@@ -14,9 +14,9 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
             return 'Delivered';
         case 'cancelled':
             return 'Cancelled';
-        case 'returned_to_merchant':
+        case 'returned to merchant':
             return 'Returned';
-        case 'in_review':
+        case 'in review':
         case 'pending':
             return 'Processing';
         // You can add more mappings here as you discover more Steadfast statuses
@@ -40,13 +40,12 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
     let amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
     let memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
 
-    if (orderData.supplierName) {
-        const supplier = suppliers.find(s => s.name === orderData.supplierName);
-        if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
-            amountToAdd = orderData.profit;
-            memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
-        }
+    const supplier = suppliers.find(s => s.name === orderData.supplierName);
+    if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+        amountToAdd = orderData.profit;
+        memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
     }
+
 
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],

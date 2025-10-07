@@ -263,23 +263,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
         const existingCashTransactions = await getDocs(cashQuery);
-    
+
         if (isCashStatus) {
-            // If it should have a cash transaction and doesn't, create one.
             if (existingCashTransactions.empty) {
-                const revenue = order.sellPrice - (order.codCharge || 0);
+                let amountToAdd = order.sellPrice - (order.codCharge || 0);
+                let memo = `Revenue from Invoice ID: ${order.invoiceId}`;
+
+                if (order.supplierName) {
+                    const supplier = suppliers.find(s => s.name === order.supplierName);
+                    if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+                        amountToAdd = order.profit;
+                        memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
+                    }
+                }
+
                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
                     date: new Date().toISOString().split('T')[0],
-                    amount: revenue,
+                    amount: amountToAdd,
                     type: 'reserve',
-                    memo: `Revenue from Invoice ID: ${order.invoiceId}`,
+                    memo: memo,
                     orderId: order.id,
                 };
                 const cashRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cashRef, cashTransactionData);
             }
         } else {
-            // If it shouldn't have a cash transaction but does, delete it.
             if (!existingCashTransactions.empty) {
                 existingCashTransactions.forEach(doc => {
                     batch.delete(doc.ref);

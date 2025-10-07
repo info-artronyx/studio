@@ -2,8 +2,8 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {collection, query, where, getDocs, writeBatch} from 'firebase/firestore';
-import type {Order, DeliveryStatus, CashTransaction} from '@/types';
+import {collection, query, where, getDocs, writeBatch, getDoc} from 'firebase/firestore';
+import type {Order, DeliveryStatus, CashTransaction, Supplier} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 
 // This function maps Steadfast's status strings to our internal DeliveryStatus type
@@ -41,12 +41,27 @@ async function updateCashFlowForDeliveredOrder(batch: any, order: Order) {
         });
     }
 
-    const revenue = newOrderState.sellPrice - (newOrderState.codCharge || 0);
+    let amountToAdd = newOrderState.sellPrice - (newOrderState.codCharge || 0);
+    let memo = `Revenue from Invoice ID: ${newOrderState.invoiceId}`;
+
+    if (newOrderState.supplierName) {
+        const suppliersQuery = query(collection(db, 'suppliers'), where('name', '==', newOrderState.supplierName));
+        const suppliersSnapshot = await getDocs(suppliersQuery);
+        if (!suppliersSnapshot.empty) {
+            const supplier = suppliersSnapshot.docs[0].data() as Supplier;
+            if (supplier.sourceType === 'Dropshipping/Reselling') {
+                amountToAdd = newOrderState.profit;
+                memo = `Profit from Dropship Order ID: ${newOrderState.invoiceId}`;
+            }
+        }
+    }
+
+
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],
-        amount: revenue,
+        amount: amountToAdd,
         type: 'reserve',
-        memo: `Revenue from Invoice ID: ${newOrderState.invoiceId}`,
+        memo: memo,
         orderId: newOrderState.id,
     };
     const cashRef = collection(db, 'cashTransactions');

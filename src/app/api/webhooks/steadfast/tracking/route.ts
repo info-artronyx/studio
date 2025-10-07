@@ -37,13 +37,17 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
         return;
     }
 
-    let amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
-    let memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
-
     const supplier = suppliers.find(s => s.name === orderData.supplierName);
+    
+    let amountToAdd: number;
+    let memo: string;
+
     if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
         amountToAdd = orderData.profit;
         memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
+    } else {
+        amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
+        memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
     }
 
 

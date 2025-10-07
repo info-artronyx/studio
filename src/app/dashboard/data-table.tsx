@@ -292,13 +292,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 });
             }
 
-            let amountToAdd = order.sellPrice - (order.codCharge || 0);
-            let memo = `Revenue from Invoice ID: ${order.invoiceId}`;
-            
             const supplier = suppliers.find(s => s.name === order.supplierName);
+            let amountToAdd: number;
+            let memo: string;
+
             if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
                 amountToAdd = order.profit;
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
+            } else {
+                amountToAdd = order.sellPrice - (order.codCharge || 0);
+                memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
 
             const cashTransactionData: Omit<CashTransaction, 'id'> = {

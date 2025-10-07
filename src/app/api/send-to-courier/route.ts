@@ -70,7 +70,17 @@ async function sendToPathao(order: Order, config: any) {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
-    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+    
+    // Default COD amount is sell price + delivery charge.
+    let codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0);
+    
+    // If 'Deduct From Profit' is checked, COD is just the sell price.
+    if (order.deductDeliveryCost) {
+        codAmount = (order.sellPrice || 0);
+    }
+    
+    // Subtract any advance payment from the final COD amount.
+    const amountToCollect = codAmount - (order.advancePayment || 0);
 
     const itemsDescription = order.items.map(item => `${item.name} (৳${item.price})`).join(', ');
 

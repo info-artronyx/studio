@@ -284,18 +284,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
         const existingCashTransactions = await getDocs(cashQuery);
     
+        // First, delete any previous transaction for this order to avoid duplicates or incorrect amounts on re-save.
+        if (!existingCashTransactions.empty) {
+            existingCashTransactions.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+        }
+    
         if (isCashStatus) {
-            // Delete any previous transaction for this order to avoid duplicates or incorrect amounts
-            if (!existingCashTransactions.empty) {
-                existingCashTransactions.forEach(doc => {
-                    batch.delete(doc.ref);
-                });
-            }
-
+            // Now, create a new transaction if the status is a cash-generating one.
             const supplier = suppliers.find(s => s.name === order.supplierName);
             let amountToAdd: number;
             let memo: string;
-
+    
             if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
                 amountToAdd = order.profit;
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
@@ -303,7 +304,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 amountToAdd = order.sellPrice - (order.codCharge || 0);
                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
-
+    
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
                 date: new Date().toISOString().split('T')[0],
                 amount: amountToAdd,
@@ -313,15 +314,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
-
-        } else {
-            // If status is not a cash-generating one, delete any existing reserve transaction
-            if (!existingCashTransactions.empty) {
-                existingCashTransactions.forEach(doc => {
-                    batch.delete(doc.ref);
-                });
-            }
+    
         }
+        // If status is not cash-generating, the existing transaction has already been deleted,
+        // so no further action is needed.
     };
     
     const autoCreateOrUpdateCustomer = async (order: Order, batch: any) => {

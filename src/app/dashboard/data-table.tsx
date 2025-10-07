@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +20,6 @@ import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
-import BarcodeScannerDialog from './barcode-scanner-dialog';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -38,13 +37,19 @@ import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
+    ssr: false,
+    loading: () => <p>Loading scanner...</p>,
+});
 
 const RETURN_CHARGE = 20;
 
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number, distributedAdCost: number } => {
     const items = order.items || [];
-    const purchasePrice = items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-    const sellPrice = items.reduce((sum, item) => sum + (item.price * item.quantity) - (item.discount || 0), 0);
+    const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
+    const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     
@@ -55,7 +60,11 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
     } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-        profit = sellPrice - purchasePrice - distributedAdCost - codCharge;
+        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+        if(order.deductDeliveryCost) {
+            totalDeductions += deliveryCost;
+        }
+        profit = sellPrice - totalDeductions;
     } else if (order.deliveryStatus === 'Cancelled') {
         profit = 0;
     }
@@ -77,7 +86,6 @@ type DataTableProps = {
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
-    const [wooCommerceId, setWooCommerceId] = useState('');
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,13 +99,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
-    const [isManualCourierDialogOpen, setIsManualCourierDialogOpen] = useState(false);
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
+    const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>({
+        from: subDays(new Date(), 7),
+        to: new Date(),
+    });
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -172,6 +183,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
         }
 
+        if (dateRangeFilter?.from) {
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= dateRangeFilter.from! && orderDate <= toDate;
+             });
+        }
+
         if (searchQuery) {
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
@@ -183,7 +203,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRangeFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -263,31 +283,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
         const existingCashTransactions = await getDocs(cashQuery);
-
+    
         if (isCashStatus) {
-            if (existingCashTransactions.empty) {
-                let amountToAdd = order.sellPrice - (order.codCharge || 0);
-                let memo = `Revenue from Invoice ID: ${order.invoiceId}`;
-
-                if (order.supplierName) {
-                    const supplier = suppliers.find(s => s.name === order.supplierName);
-                    if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
-                        amountToAdd = order.profit;
-                        memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
-                    }
-                }
-
-                const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: amountToAdd,
-                    type: 'reserve',
-                    memo: memo,
-                    orderId: order.id,
-                };
-                const cashRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cashRef, cashTransactionData);
+            // Delete any previous transaction for this order to avoid duplicates or incorrect amounts
+            if (!existingCashTransactions.empty) {
+                existingCashTransactions.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
             }
+
+            let amountToAdd = order.sellPrice - (order.codCharge || 0);
+            let memo = `Revenue from Invoice ID: ${order.invoiceId}`;
+            
+            const supplier = suppliers.find(s => s.name === order.supplierName);
+            if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+                amountToAdd = order.profit;
+                memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
+            }
+
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: amountToAdd,
+                type: 'reserve',
+                memo: memo,
+                orderId: order.id,
+            };
+            const cashRef = doc(collection(db, 'cashTransactions'));
+            batch.set(cashRef, cashTransactionData);
+
         } else {
+            // If status is not a cash-generating one, delete any existing reserve transaction
             if (!existingCashTransactions.empty) {
                 existingCashTransactions.forEach(doc => {
                     batch.delete(doc.ref);
@@ -536,6 +561,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
+            notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷'
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -612,83 +638,93 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         
         const allInvoicesHtml = selectedOrders.map(order => {
-             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-             const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
-             const totalAfterDiscount = subtotal - totalDiscount;
-             const deliveryCost = order.deliveryCost || 0;
-             const codCharge = order.codCharge || 0;
-             const total = totalAfterDiscount + deliveryCost + codCharge;
-             
+            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+            const totalAfterDiscount = subtotal - totalDiscount;
+            const deliveryCost = order.deliveryCost || 0;
+            const codCharge = order.codCharge || 0;
+            const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+            const consignmentId = order.trackingId || (order as any).consignment_id;
+
+
              return `
-                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px;">
-                        <div>
-                           <h1 style="font-size: 36px; font-weight: 700; color: #111827;">INVOICE</h1>
-                           <div style="margin-top: 8px; color: #6b7280; font-size: 14px;">
-                                <div><span style="font-weight: 600; color: #374151;">Invoice #:</span> ${order.invoiceId}</div>
-                                <div><span style="font-weight: 600; color: #374151;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                           </div>
-                        </div>
-                        <div style="text-align: right;">
-                            <h2 style="font-size: 24px; font-weight: 700; color: #059669;">ARTRONYX.COM</h2>
-                            <div style="font-size: 12px; color: #4b5563; margin-top: 4px; line-height: 1.2;">
-                                <p>346/A, 2nd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
-                                <p>info.artronyx@gmail.com</p>
-                                <p>+880 1615923340</p>
+                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
+                    <main style="flex: 1;">
+                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                                <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                    <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
+                                </div>
+                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
                             </div>
-                        </div>
-                    </div>
-                    <hr style="margin: 32px 0;"/>
-                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; margin-bottom: 32px;">
-                        <div>
-                            <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">BILL TO</h3>
-                            <div style="line-height: 1.5; font-size: 14px; color: #1f2937;">
-                                <p style="font-weight: 700; font-size: 16px;">${order.customerName}</p>
-                                <p class="line-clamp-3" style="max-width: 70%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${order.customerAddress}</p>
-                                <p>${order.customerContact}</p>
+                            <div style="text-align: right; line-height: 1.25;">
+                                <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
                             </div>
-                        </div>
-                         ${order.notes ? `
+                        </header>
+                        
+                        <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
                             <div>
-                                <h3 style="font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Notes</h3>
-                                <p style="font-size: 14px; color: #1f2937;">${order.notes}</p>
-                            </div>` : ''
-                         }
-                    </div>
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <thead>
-                            <tr style="background-color: #f9fafb;">
-                                <th style="padding: 8px; text-align: left; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 45%">Item</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Rate</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 10%">Qty</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Discount</th>
-                                <th style="padding: 8px; text-align: right; font-weight: 600; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; font-size: 12px; width: 15%">Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                             ${order.items.map(item => `
-                                <tr style="border-bottom: 1px solid #e5e7eb; font-size: 14px;">
-                                    <td style="padding: 8px; font-weight: 500;">${item.name}</td>
-                                    <td style="padding: 8px; text-align: right;">৳${item.price.toLocaleString()}</td>
-                                    <td style="padding: 8px; text-align: right;">${item.quantity}</td>
-                                    <td style="padding: 8px; text-align: right;">৳${(item.discount || 0).toLocaleString()}</td>
-                                    <td style="padding: 8px; text-align: right; font-weight: 500;">৳${((item.quantity * item.price) - (item.discount || 0)).toLocaleString()}</td>
-                                </tr>
-                             `).join('')}
-                        </tbody>
-                    </table>
-                     <div style="display: flex; justify-content: flex-end; margin-top: 32px;">
-                        <div style="width: 100%; max-width: 280px; font-size: 14px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Subtotal</span><span style="font-weight: 500; color: #1f2937;">৳ ${subtotal.toLocaleString()}</span></div>
-                            <div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Total Discount</span><span style="font-weight: 500; color: #1f2937;">- ৳ ${totalDiscount.toLocaleString()}</span></div>
-                            <hr style="margin: 8px 0;"/>
-                            <div style="display: flex; justify-content: space-between; align-items: center; font-weight: 500;"><span style="color: #6b7280;">Total After Discount</span><span style="color: #1f2937;">৳ ${totalAfterDiscount.toLocaleString()}</span></div>
-                            ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">Delivery Charge</span><span style="font-weight: 500; color: #1f2937;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                            ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between; align-items: center;"><span style="color: #6b7280;">COD Charge (1%)</span><span style="font-weight: 500; color: #1f2937;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
-                            <hr style="margin: 8px 0; border-top: 2px solid #111827;"/>
-                            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; color: #111827; padding-top: 4px;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;">${order.customerName}</div>
+                            </div>
+                            ${consignmentId ? `
+                                <div style="text-align: right;">
+                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
+                                    <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
+                                        ${consignmentId}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </section>
+
+                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
+                            <table style="width: 100%; table-layout: fixed;">
+                                <thead style="text-align: left;">
+                                    <tr style="background-color: #f8d7da; color: black;">
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 8%;">SL</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 52%;">Product Name</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: center; font-size: 0.75rem; line-height: 1rem; width: 10%;">Qty</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Rate</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${order.items.map((item, index) => `
+                                        <tr style="border-bottom: 1px solid #e5e7eb;">
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${item.quantity}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </section>
+                    </main>
+
+                    <footer style="padding-top: 1rem; padding-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
+                            <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.625rem; line-height: 0.75rem;">
+                                <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
+                                <div style="margin-top: auto;">
+                                    <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.75rem; line-height: 1rem;">Signature</div>
+                                </div>
+                            </div>
+                            <div style="line-height: 1.25; font-size: 0.875rem; margin-top: 1rem;">
+                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
+                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
+                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
+                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
+                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                                <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                            </div>
                         </div>
-                    </div>
+                    </footer>
                 </div>
             `;
         }).join('');
@@ -699,105 +735,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
 
-        printWindow.document.write(`<html><head><title>Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(`<html><head><title>Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @font-face {font-family: 'Gegola'; src: url('/fonts/Gegola.woff2') format('woff2'); font-weight: normal; font-style: normal;} @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
             printWindow.close();
         }, 500);
     };
-
-    const handleImportWooCommerce = async () => {
-        if (!wooCommerceId.trim()) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please enter a WooCommerce Order ID.' });
-            return;
-        }
-        const itemData = { name: 'Imported Product', quantity: 1, price: 2500, purchasePrice: 1500, discount: 0, id: `item-${Date.now()}`};
-        const orderData = { items: [itemData], deliveryCost: 200, deliveryStatus: 'Unapproved' as DeliveryStatus };
-        const derived = calculateDerivedFields(orderData);
-        const newOrder: Omit<Order, 'id'> = {
-            date: new Date().toISOString().split('T')[0], invoiceId: parseInt(wooCommerceId), supplierName: 'WooCommerce Supplier', orderSource: 'WooCommerce', customerContact: '555-9999', customerName: 'WooCommerce Customer', customerAddress: 'WooCommerce Address', ...orderData, ...derived
-        };
-        
-        await addDoc(collection(db, "orders"), newOrder);
-        setWooCommerceId('');
-        toast({ title: "Imported", description: `Order ${wooCommerceId} imported successfully.` });
-    };
     
-    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const data = new Uint8Array(e.target?.result as ArrayBuffer);
-                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                const sheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[sheetName];
-                const json: any[] = XLSX.utils.sheet_to_json(worksheet, { raw: false });
-
-                const batch = writeBatch(db);
-                json.filter(row => row['Delivery Status']?.toLowerCase() !== 'cancelled').forEach((row) => {
-                    const sellPrice = Number(row['COD Amount']) || 0;
-                    const deliveryCost = Number(row['Shipping Charge']) || 0;
-                    
-                    let orderDate = new Date();
-                    if (row['Date']) {
-                       const parsedDate = new Date(row['Date']);
-                       if (!isNaN(parsedDate.getTime())) {
-                           orderDate = parsedDate;
-                       }
-                    }
-
-                    const items: Omit<OrderItem, 'id'>[] = [{ 
-                        name: row['Invoice'] || 'N/A', 
-                        quantity: 1, 
-                        price: sellPrice,
-                        purchasePrice: 0,
-                        discount: 0
-                    }];
-
-                    const baseData = {
-                        items: items.map(item => ({...item, id: `excel-item-${Date.now()}`})),
-                        deliveryCost,
-                        deliveryStatus: 'Unapproved' as DeliveryStatus,
-                    };
-
-                    const derived = calculateDerivedFields(baseData);
-                    
-                    const newOrder: Omit<Order, 'id'> = {
-                        date: orderDate.toISOString().split('T')[0],
-                        invoiceId: row['Order ID']?.toString() || 0,
-                        customerContact: row['Recipient Phone']?.toString() || '',
-                        customerName: row['Recipient Name'] || '',
-                        customerAddress: row['Recipient Address'] || '',
-                        supplierName: '',
-                        orderSource: 'Excel',
-                        ...baseData,
-                        ...derived,
-                        applyCodCharge: true,
-                    };
-                    
-                    const orderRef = doc(collection(db, 'orders'));
-                    batch.set(orderRef, newOrder);
-                });
-
-                await batch.commit();
-                toast({ title: "Success", description: `Orders imported successfully.` });
-
-            } catch (error) {
-                console.error("Error parsing Excel file", error);
-                toast({ variant: 'destructive', title: 'Error', description: 'Failed to parse the Excel file.' });
-            } finally {
-                if(fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    };
-
     const getFilteredOrdersForExport = () => {
         if (!exportDateRange?.from || !exportDateRange?.to) {
             return orders;
@@ -988,7 +933,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TooltipContent className="text-xs">
                                 <p>Sell: {order.sellPrice.toLocaleString()}</p>
                                 <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>
+                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
                                 <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>
                                 <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>
                             </TooltipContent>
@@ -1047,34 +992,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setSelectedCourier('');
     };
 
-    const handleManualCourierSave = async (orderId: string, courier: Courier, trackingId: string) => {
-        const batch = writeBatch(db);
-        const orderRef = doc(db, 'orders', orderId);
-        const dataToUpdate: Partial<Order> = {
-            courier,
-            trackingId,
-            deliveryStatus: 'Sent to Courier',
-            whatsAppStatus: 'Pending',
-        };
-        batch.update(orderRef, dataToUpdate);
-
-        await batch.commit();
-
-        const updatedOrder = orders.find(o => o.id === orderId);
-        if (updatedOrder) {
-            try {
-                await sendWhatsAppMessage({...updatedOrder, ...dataToUpdate});
-                await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${updatedOrder.customerName}.` });
-            } catch (e) {
-                 await updateDoc(doc(db, 'orders', orderId), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-                 toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
-            }
+    const handleSendToCourierAction = (order?: Order) => {
+        if (order) {
+            setSelectedRows([order.id]);
         }
-        
-        setIsManualCourierDialogOpen(false);
-        setOrderForManualCourier(null);
-        toast({ title: "Courier Info Saved", description: "The courier information has been saved." });
+        setIsCourierDialogOpen(true);
+    };
+
+    const handleSendSelectedToCourier = () => {
+        if (selectedRows.length === 0) {
+            toast({ variant: 'destructive', title: 'No orders selected', description: 'Please select one or more orders to send.' });
+            return;
+        }
+        setIsCourierDialogOpen(true);
     };
 
     const handleSendWhatsApp = async (order: Order) => {
@@ -1307,7 +1237,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div>
+                                <Label>Delivery Cost</Label>
+                                <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
+                                <div className="flex items-center space-x-2 mt-2">
+                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                    <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
+                                </div>
+                            </div>
+                            <div>
+                                <Label>Advance Payment</Label>
+                                <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                            </div>
                              <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
@@ -1402,60 +1343,87 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         <TooltipProvider>
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                           <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" className="whitespace-nowrap w-full">
-                                        Actions <ChevronDown className="ml-2 h-4 w-4" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="end">
-                                    <div className="p-4 space-y-2">
-                                         <h4 className="font-medium leading-none">Export Options</h4>
-                                         <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
-                                        <AppCalendar
-                                            mode="range"
-                                            selected={exportDateRange}
-                                            onSelect={setExportDateRange}
-                                        />
-                                        <div className="flex gap-2 pt-2">
-                                            <Button onClick={handleExportExcel} size="sm" className="w-full">
-                                                <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
-                                            </Button>
-                                            <Button onClick={handleExportPdf} size="sm" className="w-full">
-                                                 <Download className="mr-2 h-4 w-4"/> Export PDF
-                                            </Button>
-                                        </div>
-                                    </div>
-                                    <DropdownMenuSeparator />
-                                     <Button variant="ghost" className="w-full justify-start" onClick={() => fileInputRef.current?.click()}>
-                                        <Upload className="mr-2 h-4 w-4" /> Import from Excel
-                                    </Button>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                    </div>
+                    <CardTitle>Orders</CardTitle>
+                    <CardDescription>Manage and track all your customer orders.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 border-b pb-4 flex flex-col sm:flex-row gap-2">
-                        <Button onClick={handleAddNew} className="flex-grow">
-                            <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
-                        </Button>
-                         <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order">
-                            <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
-                        </Button>
+                    <div className="mb-4 border-b pb-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                            <Button onClick={handleAddNew} className="w-full sm:w-auto">
+                                <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
+                            </Button>
+                             <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
+                                <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
+                            </Button>
+                        </div>
+                        <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
+                                    Export <ChevronDown className="ml-2 h-4 w-4" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="end">
+                                <div className="p-4 space-y-2">
+                                     <h4 className="font-medium leading-none">Export Options</h4>
+                                     <p className="text-sm text-muted-foreground">Select a date range for your export.</p>
+                                    <AppCalendar
+                                        mode="range"
+                                        selected={exportDateRange}
+                                        onSelect={setExportDateRange}
+                                    />
+                                    <div className="flex gap-2 pt-2">
+                                        <Button onClick={handleExportExcel} size="sm" className="w-full">
+                                            <FileSpreadsheet className="mr-2 h-4 w-4"/> Export Excel
+                                        </Button>
+                                        <Button onClick={handleExportPdf} size="sm" className="w-full">
+                                             <Download className="mr-2 h-4 w-4"/> Export PDF
+                                        </Button>
+                                    </div>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                     <div className="space-y-4 mb-4">
-                        <div className="relative w-full sm:w-auto sm:min-w-[300px]">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                placeholder="Search orders..."
-                                value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
-                                className="pl-8 w-full"
-                            />
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative w-full sm:w-auto sm:min-w-[300px] flex-grow">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search orders..."
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    className="pl-8 w-full"
+                                />
+                            </div>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button id="date" variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dateRangeFilter?.from ? (
+                                      dateRangeFilter.to ? (
+                                        <>
+                                          {format(dateRangeFilter.from, "LLL dd, y")} -{" "}
+                                          {format(dateRangeFilter.to, "LLL dd, y")}
+                                        </>
+                                      ) : (
+                                        format(dateRangeFilter.from, "LLL dd, y")
+                                      )
+                                    ) : (
+                                      <span>Filter by date</span>
+                                    )}
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                  <AppCalendar
+                                    initialFocus
+                                    mode="range"
+                                    defaultMonth={dateRangeFilter?.from}
+                                    selected={dateRangeFilter}
+                                    onSelect={(range) => setDateRangeFilter(range)}
+                                    numberOfMonths={2}
+                                  />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>
@@ -1490,40 +1458,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     {renderBulkEditModal()}
                                 </AlertDialog>
 
-                                <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="default" size="sm" className="w-full sm:w-auto">
-                                            <Send className="mr-2 h-4 w-4" />
-                                            Send to Courier ({selectedRows.length})
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Send Orders to Courier</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <div className="py-4">
-                                        <Label htmlFor="courier-select">Courier Partner</Label>
-                                        <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                                            <SelectTrigger id="courier-select">
-                                            <SelectValue placeholder="Choose Courier Partner" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                            <SelectItem value="Pathao">Pathao</SelectItem>
-                                            <SelectItem value="Steadfast">Steadfast</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        </div>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel onClick={() => setSelectedCourier('')}>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
-                                            Confirm & Send
-                                        </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                <Button variant="default" size="sm" className="w-full sm:w-auto" onClick={handleSendSelectedToCourier}>
+                                    <Send className="mr-2 h-4 w-4" />
+                                    Send to Courier ({selectedRows.length})
+                                </Button>
 
                                 <Button variant="outline" size="sm" onClick={handleBulkPrint} className="w-full sm:w-auto">
                                     <Printer className="mr-2 h-4 w-4" />
@@ -1606,7 +1544,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => { setOrderForManualCourier(order); setIsManualCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4"/>Add Courier Info</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1629,19 +1567,43 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 if(!open) setInvoiceOrder(null);
             }} 
             />}
-            <BarcodeScannerDialog 
+            {isScannerOpen && <BarcodeScannerDialog 
                 isOpen={isScannerOpen}
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
-            />
-            <CourierEntryDialog
-                isOpen={isManualCourierDialogOpen}
-                onOpenChange={setIsManualCourierDialogOpen}
-                order={orderForManualCourier}
-                onSave={handleManualCourierSave}
-            />
+            />}
+            <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <div className="py-4">
+                    <Label htmlFor="courier-select">Courier Partner</Label>
+                    <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
+                        <SelectTrigger id="courier-select">
+                        <SelectValue placeholder="Choose Courier Partner" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        <SelectItem value="Pathao">Pathao</SelectItem>
+                        <SelectItem value="Steadfast">Steadfast</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    </div>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => {setSelectedCourier(''); setSelectedRows([])}}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                        Confirm & Send
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </TooltipProvider>
     );
 }
 
-    
+
+
+

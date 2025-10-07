@@ -2,7 +2,7 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {collection, query, where, getDocs, writeBatch, getDoc} from 'firebase/firestore';
+import {collection, query, where, getDocs, writeBatch, doc} from 'firebase/firestore';
 import type {Order, DeliveryStatus, CashTransaction, Supplier} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 
@@ -26,46 +26,37 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
     }
 };
 
-async function updateCashFlowForDeliveredOrder(batch: any, order: Order) {
-    if (order.deliveryStatus === 'Delivered') return; // Already processed
-
-    const newOrderState: Order = { ...order, deliveryStatus: 'Delivered' };
-
-    const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrderState.id));
+async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, orderData: Order, suppliers: Supplier[]) {
+    // First, check if a reserve transaction for this order already exists
+    const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderDocRef.id), where("type", "==", "reserve"));
     const existingCashTransactions = await getDocs(cashQuery);
     
-    // Delete any previous transaction for this order to avoid duplicates
+    // If a transaction already exists, do nothing to prevent duplicates.
     if (!existingCashTransactions.empty) {
-        existingCashTransactions.forEach(doc => {
-            batch.delete(doc.ref);
-        });
+        console.log(`Cash transaction for order ${orderData.invoiceId} already exists. Skipping.`);
+        return;
     }
 
-    let amountToAdd = newOrderState.sellPrice - (newOrderState.codCharge || 0);
-    let memo = `Revenue from Invoice ID: ${newOrderState.invoiceId}`;
+    let amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
+    let memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
 
-    if (newOrderState.supplierName) {
-        const suppliersQuery = query(collection(db, 'suppliers'), where('name', '==', newOrderState.supplierName));
-        const suppliersSnapshot = await getDocs(suppliersQuery);
-        if (!suppliersSnapshot.empty) {
-            const supplier = suppliersSnapshot.docs[0].data() as Supplier;
-            if (supplier.sourceType === 'Dropshipping/Reselling') {
-                amountToAdd = newOrderState.profit;
-                memo = `Profit from Dropship Order ID: ${newOrderState.invoiceId}`;
-            }
+    if (orderData.supplierName) {
+        const supplier = suppliers.find(s => s.name === orderData.supplierName);
+        if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+            amountToAdd = orderData.profit;
+            memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
         }
     }
-
 
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],
         amount: amountToAdd,
         type: 'reserve',
         memo: memo,
-        orderId: newOrderState.id,
+        orderId: orderDocRef.id,
     };
-    const cashRef = collection(db, 'cashTransactions');
-    batch.set(cashRef.doc(), cashTransactionData);
+    const newCashRef = doc(collection(db, 'cashTransactions'));
+    batch.set(newCashRef, cashTransactionData);
 }
 
 
@@ -101,6 +92,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({error: 'Order not found'}, {status: 404});
         }
 
+        // Fetch all suppliers once to avoid repeated reads inside loop
+        const suppliersSnapshot = await getDocs(collection(db, 'suppliers'));
+        const suppliers = suppliersSnapshot.docs.map(doc => doc.data() as Supplier);
+
         const batch = writeBatch(db);
         
         for (const orderDoc of querySnapshot.docs) {
@@ -118,7 +113,8 @@ export async function POST(req: NextRequest) {
              };
 
              if (mappedStatus === 'Delivered') {
-                 await updateCashFlowForDeliveredOrder(batch, order);
+                 // Pass the full order data and suppliers list to the function
+                 await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order, suppliers);
              }
 
              batch.update(orderDoc.ref, updateData);

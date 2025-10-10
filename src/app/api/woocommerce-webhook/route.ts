@@ -6,7 +6,6 @@ import crypto from 'crypto';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, query, where, getDocs, orderBy, limit, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
-import { parseAddress, AddressOutput } from '@/ai/flows/address-parser-flow';
 
 
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any; error?: string}> {
@@ -81,18 +80,6 @@ async function autoCreateOrUpdateCustomer(orderData: { customerName: string, cus
         }
         return customerData.id;
     }
-}
-
-function formatPhoneNumber(phone: string): string {
-    if (!phone) return '';
-    let cleaned = phone.replace(/\D/g, '');
-    if (cleaned.startsWith('880')) {
-        cleaned = cleaned.substring(2);
-    }
-    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
-        return '0' + cleaned;
-    }
-    return cleaned;
 }
 
 
@@ -213,31 +200,6 @@ export async function POST(req: NextRequest) {
     
     const newOrderRef = doc(collection(db, 'orders'));
     batch.set(newOrderRef, newOrder);
-    
-    // AI Parsing can be done after initial save.
-    let aiParsedData: AddressOutput | null = null;
-    try {
-        const fullTextForParsing = [customerName, customerContact, customerAddressString].filter(Boolean).join(' - ');
-        if (fullTextForParsing) {
-            aiParsedData = await parseAddress({ text: fullTextForParsing });
-        }
-    } catch (aiError) {
-        console.error(`AI address parsing failed for WC order ${wooCommerceOrder.id}, but the order will be created. Error:`, aiError);
-    }
-    
-    if (aiParsedData) {
-        const updateData: Partial<Order> = {};
-        if (aiParsedData.customerName) updateData.customerName = aiParsedData.customerName;
-        if (aiParsedData.customerContact) updateData.customerContact = formatPhoneNumber(aiParsedData.customerContact);
-        if (aiParsedData.address) updateData.customerAddress = aiParsedData.address;
-        if (aiParsedData.recipientCityId) updateData.recipientCity = aiParsedData.recipientCityId;
-        if (aiParsedData.recipientZoneId) updateData.recipientZone = aiParsedData.recipientZoneId;
-        if (aiParsedData.recipientAreaId) updateData.recipientArea = aiParsedData.recipientAreaId;
-        
-        if (Object.keys(updateData).length > 0) {
-            batch.update(newOrderRef, updateData);
-        }
-    }
 
     await batch.commit();
 
@@ -251,7 +213,3 @@ export async function POST(req: NextRequest) {
 export async function GET() {
     return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }
-
-    
-
-    

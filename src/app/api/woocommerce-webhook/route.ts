@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
             itemPurchasePrice = 0;
         }
 
-        totalPurchasePrice += itemPurchasePrice * item.quantity;
+        totalPurchasePrice += itemPurchasePrice * (item.quantity || 1);
 
         return {
             id: `wc-item-${item.id}`,
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
     const batch = writeBatch(db);
     const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
     
-    const profit = (sellPrice - advancePayment) - totalPurchasePrice - deliveryCost - codCharge;
+    const profit = sellPrice - totalPurchasePrice - deliveryCost;
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
@@ -204,9 +204,9 @@ export async function POST(req: NextRequest) {
     await batch.commit();
 
     return NextResponse.json({ message: 'Order received successfully', orderId: newOrderRef.id }, { status: 200 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error processing WooCommerce webhook:', error);
-    return NextResponse.json({ error: 'Failed to process webhook' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to process webhook', details: error.message }, { status: 500 });
   }
 }
 

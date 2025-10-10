@@ -25,11 +25,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/components/ui/dialog';
 
 
 export default function TasksPage() {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [isEditing, setIsEditing] = useState<Task | null>(null);
+    const [taskDetails, setTaskDetails] = useState<Task | null>(null);
     const [newTask, setNewTask] = useState<Partial<Omit<Task, 'id' | 'createdAt'>>>({
         name: '',
         date: '',
@@ -150,75 +152,101 @@ export default function TasksPage() {
                     onCheckedChange={() => handleStatusChange(task.id, task.status)}
                     className="mt-1"
                   />
-                <div className="flex-1 grid gap-1">
+                <div className="flex-1 grid gap-1 cursor-pointer" onClick={() => setTaskDetails(task)}>
                     <label htmlFor={`task-${task.id}`} className={cn("font-medium cursor-pointer", task.status === 'Completed' && 'line-through text-muted-foreground')}>
-                        {isEditing?.id === task.id ? (
-                            <Input value={isEditing.name} onChange={(e) => setIsEditing({...isEditing, name: e.target.value})} className="h-8" />
-                        ) : (
-                            task.name
-                        )}
+                        {task.name}
                     </label>
-                    {isEditing?.id === task.id ? (
-                        <Textarea value={isEditing.notes} onChange={(e) => setIsEditing({...isEditing, notes: e.target.value})} placeholder="Notes" rows={2}/>
-                    ) : (
-                        task.notes && <p className="text-xs text-muted-foreground">{task.notes}</p>
-                    )}
+                    {task.notes && <p className="text-xs text-muted-foreground truncate">{task.notes}</p>}
                     <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-4 gap-y-1 mt-1">
-                         {isEditing?.id === task.id ? (
-                             <>
-                                <Input type="date" value={isEditing.date} onChange={(e) => setIsEditing({...isEditing, date: e.target.value})} className="h-8 w-auto"/>
-                                <Input type="time" value={isEditing.time} onChange={(e) => setIsEditing({...isEditing, time: e.target.value})} className="h-8 w-auto"/>
-                                <Select value={isEditing.priority} onValueChange={(val: any) => setIsEditing({...isEditing, priority: val})}>
-                                    <SelectTrigger className="h-8 w-auto"><SelectValue/></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="High">High</SelectItem>
-                                        <SelectItem value="Medium">Medium</SelectItem>
-                                        <SelectItem value="Low">Low</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                             </>
-                         ) : (
-                            <>
-                                <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {format(new Date(task.date), 'PP')}</div>
-                                {task.time && <div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</div>}
-                                <div className="flex items-center gap-1"><PriorityIcon priority={task.priority} /> {task.priority}</div>
-                            </>
-                         )}
+                        <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {format(new Date(task.date), 'PP')}</div>
+                        {task.time && <div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</div>}
+                        <div className="flex items-center gap-1"><PriorityIcon priority={task.priority} /> {task.priority}</div>
                     </div>
                 </div>
                  <div className="flex flex-col gap-1">
-                    {isEditing?.id === task.id ? (
-                        <>
-                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleUpdateTask}><Save className="h-4 w-4 text-green-600" /></Button>
-                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                        </>
-                    ) : (
-                         <>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsEditing(task)}><Edit className="h-4 w-4" /></Button>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                   <Button variant="ghost" size="icon" className="h-8 w-8" onSelect={(e) => e.preventDefault()}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            This will permanently delete the task. This action cannot be undone.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleDeleteTask(task.id)} className="bg-destructive hover:bg-destructive/90">
-                                            Yes, delete task
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                         </>
-                    )}
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsEditing(task)}><Edit className="h-4 w-4" /></Button>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onSelect={(e) => e.preventDefault()}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                             <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This will permanently delete the task. This action cannot be undone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteTask(task.id)} className="bg-destructive hover:bg-destructive/90">
+                                    Yes, delete task
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                  </div>
             </CardContent>
         </Card>
+    );
+    
+    const renderEditDialog = () => (
+      <Dialog open={!!isEditing} onOpenChange={() => setIsEditing(null)}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Task</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <Input value={isEditing?.name || ''} onChange={(e) => setIsEditing({...isEditing!, name: e.target.value})} placeholder="Task Name" />
+                <Textarea value={isEditing?.notes || ''} onChange={(e) => setIsEditing({...isEditing!, notes: e.target.value})} placeholder="Notes" rows={3}/>
+                 <div className="grid grid-cols-2 gap-4">
+                    <Input type="date" value={isEditing?.date || ''} onChange={(e) => setIsEditing({...isEditing!, date: e.target.value})} />
+                    <Input type="time" value={isEditing?.time || ''} onChange={(e) => setIsEditing({...isEditing!, time: e.target.value})} />
+                </div>
+                <Select value={isEditing?.priority} onValueChange={(val: any) => setIsEditing({...isEditing!, priority: val})}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="High">High Priority</SelectItem>
+                        <SelectItem value="Medium">Medium Priority</SelectItem>
+                        <SelectItem value="Low">Low Priority</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsEditing(null)}>Cancel</Button>
+                <Button onClick={handleUpdateTask}>Save Changes</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+
+    const renderDetailsDialog = () => (
+         <Dialog open={!!taskDetails} onOpenChange={() => setTaskDetails(null)}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{taskDetails?.name}</DialogTitle>
+                     <DialogDescription>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
+                           <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
+                        </div>
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4 space-y-4">
+                    <div className="flex items-center gap-2 text-sm">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <span>{taskDetails?.date ? format(new Date(taskDetails.date), 'PPPP') : 'No date'}</span>
+                    </div>
+                     {taskDetails?.time && <div className="flex items-center gap-2 text-sm">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <span>{taskDetails.time}</span>
+                    </div>}
+                    {taskDetails?.notes && <p className="text-sm bg-muted/50 p-3 rounded-md">{taskDetails.notes}</p>}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => { setTaskDetails(null); setIsEditing(taskDetails); }}>Edit</Button>
+                    <Button onClick={() => setTaskDetails(null)}>Close</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 
     return (
@@ -272,6 +300,8 @@ export default function TasksPage() {
                     </Card>
                  </div>
              </div>
+             {renderEditDialog()}
+             {renderDetailsDialog()}
         </div>
     );
 }

@@ -405,6 +405,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         await updateCashFlowForStatusChange(finalData as Order, batch);
+        
+        // Update purchase price in inventory for each item
+        for (const item of finalData.items || []) {
+            const inventoryItem = inventory.find(inv => inv.name === item.name);
+            if (inventoryItem && item.purchasePrice > 0 && inventoryItem.purchasePrice !== item.purchasePrice) {
+                const invRef = doc(db, "inventory", inventoryItem.id);
+                batch.update(invRef, { purchasePrice: item.purchasePrice });
+            }
+        }
+
 
         const { id, ...dataToSave } = finalData;
         batch.set(doc(db, "orders", id!), dataToSave);
@@ -1613,3 +1623,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+

@@ -43,8 +43,8 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
 }
 
 async function autoCreateOrUpdateCustomer(orderData: { customerName: string, customerContact: string, customerAddress: string, customerEmail?: string }, allCustomers: Customer[], batch: any): Promise<string> {
-    if (!orderData.customerContact) {
-        // Return an empty string if no phone number is available, to prevent errors.
+    if (!orderData.customerContact?.trim()) {
+        console.log("Skipping customer creation: No phone number provided.");
         return '';
     }
 
@@ -90,8 +90,6 @@ export async function POST(req: NextRequest) {
     const secret = wooCommerceConfig?.webhookSecret;
     const topic = req.headers.get('x-wc-webhook-topic');
     
-    // WooCommerce sends a test ping when a webhook is saved.
-    // The topic header is not present on this initial request.
     if (!topic) {
         console.log("WooCommerce webhook ping received and validated.");
         return NextResponse.json({ message: 'Webhook endpoint validated successfully.' }, { status: 200 });
@@ -109,7 +107,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: 'Webhook received but no action taken for this topic.', topic }, { status: 200 });
     }
     
-    // Fetch all inventory items once
     const inventorySnapshot = await getDocs(collection(db, 'inventory'));
     const allInventoryItems: InventoryItem[] = inventorySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
     const inventoryMapBySku = new Map(allInventoryItems.map(item => [item.sku, item]));
@@ -123,16 +120,17 @@ export async function POST(req: NextRequest) {
         if (inventoryItem && inventoryItem.purchasePrice) {
             itemPurchasePrice = inventoryItem.purchasePrice;
         } else {
-            console.warn(`SKU ${item.sku} from WC order not found in inventory or has no purchase price. Purchase price set to 0.`);
-            itemPurchasePrice = 0;
+            console.warn(`SKU ${item.sku || 'N/A'} from WC order not found in inventory or has no purchase price. Purchase price set to 0.`);
+            itemPurchasePrice = 0; // Default to 0 if not found
         }
 
-        totalPurchasePrice += itemPurchasePrice * (item.quantity || 1);
+        const quantity = Number(item.quantity) || 1;
+        totalPurchasePrice += itemPurchasePrice * quantity;
 
         return {
             id: `wc-item-${item.id}`,
             name: item.name || 'Unknown Product',
-            quantity: item.quantity || 1,
+            quantity: quantity,
             price: parseFloat(item.price) || 0,
             purchasePrice: itemPurchasePrice,
             discount: Math.abs(parseFloat(item.total) - parseFloat(item.subtotal)) || 0,
@@ -143,7 +141,7 @@ export async function POST(req: NextRequest) {
     const shipping = wooCommerceOrder.shipping || {};
     const customerAddressString = [shipping.address_1, shipping.address_2, shipping.city, shipping.state, shipping.postcode, shipping.country].filter(Boolean).join(', ');
     
-    const customerName = `${billing.first_name || ''} ${billing.last_name || ''}`.trim();
+    const customerName = `${billing.first_name || ''} ${billing.last_name || ''}`.trim() || 'N/A';
     const customerContact = billing.phone || '';
     const customerEmail = billing.email || '';
 
@@ -167,12 +165,14 @@ export async function POST(req: NextRequest) {
     const customerNote = wooCommerceOrder.customer_note || '';
     const combinedNotes = [wooCommerceNote, customerNote].filter(Boolean).join(' | ');
 
-    // Fetch all customers once
     const customersSnapshot = await getDocs(collection(db, 'customers'));
     const allCustomers: Customer[] = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
 
     const batch = writeBatch(db);
-    const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
+    let customerId = '';
+    if (customerContact) {
+        customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
+    }
     
     const profit = sellPrice - totalPurchasePrice - deliveryCost;
 
@@ -206,8 +206,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ message: 'Order received successfully', orderId: newOrderRef.id }, { status: 200 });
   } catch (error: any) {
-    console.error('Error processing WooCommerce webhook:', error);
-    return NextResponse.json({ error: 'Failed to process webhook', details: error.message }, { status: 500 });
+    console.error('CRITICAL ERROR processing WooCommerce webhook:', error);
+    // Even if there's an error, we respond with 200 OK to prevent WooCommerce from retrying.
+    // The error is logged for manual debugging.
+    return NextResponse.json({ error: 'Webhook processed with an error, but accepted.', details: error.message }, { status: 200 });
   }
 }
 

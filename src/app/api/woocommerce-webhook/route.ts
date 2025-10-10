@@ -44,6 +44,7 @@ async function verifySignature(req: NextRequest, secret: string | undefined): Pr
 
 async function autoCreateOrUpdateCustomer(orderData: { customerName: string, customerContact: string, customerAddress: string, customerEmail?: string }, allCustomers: Customer[], batch: any): Promise<string> {
     if (!orderData.customerContact) {
+        // Return an empty string if no phone number is available, to prevent errors.
         return '';
     }
 

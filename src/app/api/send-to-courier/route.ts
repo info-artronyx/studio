@@ -82,7 +82,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     // Subtract any advance payment from the final COD amount.
     const amountToCollect = codAmount - (order.advancePayment || 0);
 
-    const itemsDescription = order.items.map(item => `${item.name} (৳${item.price})`).join(', ');
+    const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity}, Price: ৳${item.price})`).join(', ');
 
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),

@@ -83,6 +83,18 @@ async function autoCreateOrUpdateCustomer(orderData: { customerName: string, cus
     }
 }
 
+function formatPhoneNumber(phone: string): string {
+    if (!phone) return '';
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('880')) {
+        cleaned = cleaned.substring(2);
+    }
+    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
+        return '0' + cleaned;
+    }
+    return cleaned;
+}
+
 
 export async function POST(req: NextRequest) {
   try {
@@ -216,7 +228,7 @@ export async function POST(req: NextRequest) {
     if (aiParsedData) {
         const updateData: Partial<Order> = {};
         if (aiParsedData.customerName) updateData.customerName = aiParsedData.customerName;
-        if (aiParsedData.customerContact) updateData.customerContact = aiParsedData.customerContact;
+        if (aiParsedData.customerContact) updateData.customerContact = formatPhoneNumber(aiParsedData.customerContact);
         if (aiParsedData.address) updateData.customerAddress = aiParsedData.address;
         if (aiParsedData.recipientCityId) updateData.recipientCity = aiParsedData.recipientCityId;
         if (aiParsedData.recipientZoneId) updateData.recipientZone = aiParsedData.recipientZoneId;
@@ -239,5 +251,7 @@ export async function POST(req: NextRequest) {
 export async function GET() {
     return NextResponse.json({ message: "This endpoint is for POST requests from WooCommerce only."});
 }
+
+    
 
     

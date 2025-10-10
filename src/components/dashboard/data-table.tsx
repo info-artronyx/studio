@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -72,6 +73,18 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     
     return { purchasePrice, sellPrice, profit, profitRatio, codCharge, distributedAdCost };
 };
+
+function formatPhoneNumber(phone: string): string {
+    if (!phone) return '';
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('880')) {
+        cleaned = cleaned.substring(2);
+    }
+    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
+        return '0' + cleaned;
+    }
+    return cleaned;
+}
 
 
 type DataTableProps = {
@@ -455,9 +468,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsParsingAddress(true);
         try {
             const result = await parseAddress({ text: currentRowData.customerAddress });
-            const updatedData = { ...currentRowData };
+            const updatedData: Partial<Order> = { ...currentRowData };
             if(result.customerName) updatedData.customerName = result.customerName;
-            if(result.customerContact) updatedData.customerContact = result.customerContact;
+            if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
             if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
             if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
             if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
@@ -1598,3 +1611,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+
+    

@@ -82,7 +82,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     // Subtract any advance payment from the final COD amount.
     const amountToCollect = codAmount - (order.advancePayment || 0);
 
-    const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity}, Price: ৳${item.price})`).join(', ');
+    const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity})`).join(', ');
 
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),
@@ -96,7 +96,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
 
-    const response = await fetch('https://portal.packzy.com/api/v1/create_order', {
+    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
         method: 'POST',
         headers: {
             'Api-Key': apiKey,

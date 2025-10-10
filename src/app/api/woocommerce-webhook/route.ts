@@ -119,16 +119,13 @@ export async function POST(req: NextRequest) {
         
         if (inventoryItem && inventoryItem.purchasePrice) {
             itemPurchasePrice = inventoryItem.purchasePrice;
-        } else {
-            console.warn(`SKU ${item.sku || 'N/A'} from WC order not found in inventory or has no purchase price. Purchase price set to 0.`);
-            itemPurchasePrice = 0; // Default to 0 if not found
         }
 
         const quantity = Number(item.quantity) || 1;
         totalPurchasePrice += itemPurchasePrice * quantity;
 
         return {
-            id: `wc-item-${item.id}`,
+            id: `wc-item-${item.id || Date.now()}`,
             name: item.name || 'Unknown Product',
             quantity: quantity,
             price: parseFloat(item.price) || 0,
@@ -161,16 +158,16 @@ export async function POST(req: NextRequest) {
       }
     }
     
-    const wooCommerceNote = `WooCommerce Order ID: #${wooCommerceOrder.id}`;
+    const wooCommerceNote = wooCommerceOrder.id ? `WooCommerce Order ID: #${wooCommerceOrder.id}`: 'WooCommerce Order';
     const customerNote = wooCommerceOrder.customer_note || '';
     const combinedNotes = [wooCommerceNote, customerNote].filter(Boolean).join(' | ');
 
-    const customersSnapshot = await getDocs(collection(db, 'customers'));
-    const allCustomers: Customer[] = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
-
     const batch = writeBatch(db);
     let customerId = '';
+    
     if (customerContact) {
+        const customersSnapshot = await getDocs(collection(db, 'customers'));
+        const allCustomers: Customer[] = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
         customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, allCustomers, batch);
     }
     

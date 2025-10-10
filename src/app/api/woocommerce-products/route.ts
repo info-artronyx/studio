@@ -54,29 +54,30 @@ export async function POST(req: NextRequest) {
     console.log(`Received WooCommerce Product Webhook (${topic}):`, JSON.stringify(productData, null, 2));
 
     if ((topic === 'product.created' || topic === 'product.updated')) {
-        if (!productData.name || !productData.sku) {
-             return NextResponse.json({ error: 'Product name and SKU are required from webhook.' }, { status: 400 });
-        }
-
+        const name = productData.name || 'Unnamed Product';
+        const sku = productData.sku || `SKU-${productData.id || Date.now()}`;
+        
         const inventoryCollection = collection(db, 'inventory');
-        const q = query(inventoryCollection, where("sku", "==", productData.sku));
+        const q = query(inventoryCollection, where("sku", "==", sku));
         const querySnapshot = await getDocs(q);
         
-        const sellPrice = productData.on_sale && productData.sale_price ? parseFloat(productData.sale_price) : parseFloat(productData.regular_price);
+        const regularPrice = parseFloat(productData.regular_price) || 0;
+        const salePrice = parseFloat(productData.sale_price) || 0;
+        const sellPrice = productData.on_sale && salePrice > 0 ? salePrice : regularPrice;
         
         const newProductData: Partial<Omit<InventoryItem, 'id'>> = {
-            name: productData.name?.substring(0, 50) || '',
-            sku: productData.sku || '',
+            name: name.substring(0, 50),
+            sku: sku,
             quantity: productData.stock_quantity ?? 0,
-            purchasePrice: parseFloat(productData.regular_price) || 0,
-            sellPrice: sellPrice || 0,
+            purchasePrice: regularPrice, // Assuming regular_price is the purchase/cost price
+            sellPrice: sellPrice,
             imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
             websiteUrl: productData.permalink || '',
         };
         
         if (querySnapshot.empty) {
             // Product doesn't exist, create it
-            newProductData.barcode = productData.sku || `ART${Date.now().toString().slice(-6)}`;
+            newProductData.barcode = sku; // Use SKU as barcode for new products
             const docRef = await addDoc(inventoryCollection, newProductData);
             return NextResponse.json({ message: 'Product created successfully', productId: docRef.id }, { status: 201 });
         } else {
@@ -89,21 +90,34 @@ export async function POST(req: NextRequest) {
             if (dataToUpdate.purchasePrice === 0 && existingData.purchasePrice > 0) {
                 dataToUpdate.purchasePrice = existingData.purchasePrice;
             }
-            // Retain barcode if it already exists, otherwise create it
-            if(!dataToUpdate.barcode) {
-                dataToUpdate.barcode = existingData.barcode || productData.sku || `ART${Date.now().toString().slice(-6)}`;
-            }
+            // Retain barcode if it already exists, otherwise create it from SKU
+            dataToUpdate.barcode = existingData.barcode || sku;
             
             await updateDoc(doc(db, 'inventory', docId), dataToUpdate);
             return NextResponse.json({ message: 'Product updated successfully', productId: docId }, { status: 200 });
         }
     }
     
+    if (topic === 'product.deleted') {
+        const sku = productData.sku || `SKU-${productData.id}`;
+        if (sku) {
+            const inventoryCollection = collection(db, 'inventory');
+            const q = query(inventoryCollection, where("sku", "==", sku));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                const docId = querySnapshot.docs[0].id;
+                await deleteDoc(doc(db, 'inventory', docId));
+                return NextResponse.json({ message: 'Product deleted successfully', productId: docId }, { status: 200 });
+            }
+        }
+    }
+    
     return NextResponse.json({ message: 'Webhook received but no action taken for this topic.', topic }, { status: 200 });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error processing WooCommerce product webhook:', error);
-    return NextResponse.json({ error: 'Failed to process webhook' }, { status: 500 });
+    // Respond with 200 OK to prevent WooCommerce from retrying, but log the error.
+    return NextResponse.json({ error: 'Webhook processed with an error, but accepted.', details: error.message }, { status: 200 });
   }
 }
 

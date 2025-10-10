@@ -859,7 +859,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
@@ -879,10 +879,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'customerContact', label: 'Contact', icon: Phone },
         { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
         { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
-        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
     ];
     
-    const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
+    const renderCell = (order: Order, field: keyof Order | "courierInfo" | "whatsAppStatus") => {
         
         if (field === 'items') {
             if (order.items.length > 1) {
@@ -1601,7 +1600,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </Select>
                     </div>
                     <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
                         Confirm & Send
                     </AlertDialogAction>

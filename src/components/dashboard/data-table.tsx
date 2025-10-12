@@ -121,6 +121,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         from: subDays(new Date(), 7),
         to: new Date(),
     });
+    const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -237,6 +238,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
@@ -244,6 +246,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleCancel = () => {
         setEditingRowId(null);
         setCurrentRowData(null);
+        setCustomProductFlags({});
     };
     
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
@@ -406,12 +409,27 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         await updateCashFlowForStatusChange(finalData as Order, batch);
         
-        // Update purchase price in inventory for each item
+        // Handle new products and update purchase price in inventory
         for (const item of finalData.items || []) {
-            const inventoryItem = inventory.find(inv => inv.name === item.name);
-            if (inventoryItem && item.purchasePrice > 0 && inventoryItem.purchasePrice !== item.purchasePrice) {
-                const invRef = doc(db, "inventory", inventoryItem.id);
-                batch.update(invRef, { purchasePrice: item.purchasePrice });
+            if (customProductFlags[item.id]) {
+                 const newProductRef = doc(collection(db, 'inventory'));
+                 const newProductData: Omit<InventoryItem, 'id'> = {
+                    name: item.name,
+                    sku: `CUSTOM-${Date.now()}`,
+                    barcode: `CUSTOM-${Date.now()}`,
+                    quantity: 0, // Will be deducted if order is Delivered
+                    purchasePrice: item.purchasePrice,
+                    sellPrice: item.price,
+                    imageUrl: 'https://placehold.co/400x400.png',
+                };
+                batch.set(newProductRef, newProductData);
+                // We don't need to link this back to the order item, as it's saved by name.
+            } else {
+                 const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem && item.purchasePrice > 0 && inventoryItem.purchasePrice !== item.purchasePrice) {
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { purchasePrice: item.purchasePrice });
+                }
             }
         }
 
@@ -437,6 +455,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         setEditingRowId(null);
         setCurrentRowData(null);
+        setCustomProductFlags({});
         toast({ title: "Success", description: "Order saved successfully." });
     };
 
@@ -563,6 +582,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleAddNew = async () => {
+        setCustomProductFlags({});
         let maxId = 0;
         orders.forEach(order => {
             const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
@@ -1158,7 +1178,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <p>{viewOrderData.customerContact}</p>
                         <p>{viewOrderData.customerAddress}</p>
                         {viewOrderData.customerEmail && <p>{viewOrderData.customerEmail}</p>}
-                        <p className="font-bold pt-2">Total Price: ৳{total.toLocaleString()}</p>
+                        <p className="font-bold pt-2">Total Price: ৳${total.toLocaleString()}</p>
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
@@ -1208,11 +1228,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
-                                            <ProductSearchCombobox 
-                                                inventory={inventory}
-                                                onSelect={(product) => handleProductSelect(item.id, product)}
-                                                value={item.name || ''}
-                                            />
+                                            {customProductFlags[item.id] ? (
+                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                            ) : (
+                                                <ProductSearchCombobox 
+                                                    inventory={inventory}
+                                                    onSelect={(product) => handleProductSelect(item.id, product)}
+                                                    value={item.name || ''}
+                                                />
+                                            )}
+                                            <div className="flex items-center space-x-2 mt-2">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                            </div>
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
@@ -1623,4 +1651,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 

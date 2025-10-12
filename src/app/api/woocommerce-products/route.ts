@@ -3,7 +3,7 @@ import {NextRequest, NextResponse} from 'next/server';
 import type { InventoryItem } from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 
 
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     if ((topic === 'product.created' || topic === 'product.updated')) {
         const name = productData.name || 'Unnamed Product';
-        const sku = productData.sku || `SKU-${productData.id || Date.now()}`;
+        const sku = productData.sku || `WC-${productData.id || Date.now()}`;
         
         const inventoryCollection = collection(db, 'inventory');
         const q = query(inventoryCollection, where("sku", "==", sku));
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     }
     
     if (topic === 'product.deleted') {
-        const sku = productData.sku || `SKU-${productData.id}`;
+        const sku = productData.sku || `WC-${productData.id}`;
         if (sku) {
             const inventoryCollection = collection(db, 'inventory');
             const q = query(inventoryCollection, where("sku", "==", sku));

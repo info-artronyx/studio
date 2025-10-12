@@ -89,7 +89,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
-        cod_amount: amountToCollect.toString(),
+        cod_amount: String(amountToCollect),
         note: order.notes || '',
         item_descriptions: itemsDescription,
     };

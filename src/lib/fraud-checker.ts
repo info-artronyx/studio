@@ -1,13 +1,19 @@
 
 'use server';
+import { getIntegration } from './integrations';
 
-const FRAUD_CHECKER_CONFIG = {
-    apiKey: process.env.FRAUD_CHECKER_API_KEY || 'YOUR_API_KEY',
-    baseUrl: 'https://fraudchecker.link/api/v1/qc/'
-};
+
+async function getFraudCheckerConfig() {
+    const config = await getIntegration('fraudchecker');
+    return {
+        apiKey: config?.apiKey || process.env.FRAUD_CHECKER_API_KEY || 'YOUR_API_KEY',
+        baseUrl: 'https://fraudchecker.link/api/v1/qc/'
+    };
+}
+
 
 export async function checkSingleNumber(phone: string) {
-    const { apiKey, baseUrl } = FRAUD_CHECKER_CONFIG;
+    const { apiKey, baseUrl } = await getFraudCheckerConfig();
 
     if (apiKey === 'YOUR_API_KEY') {
         console.warn("Fraud Checker API Key is not configured.");

@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration, testPathaoConnection } from '@/lib/integrations';
 import crypto from 'crypto';
@@ -69,6 +69,9 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderEmail: '',
             enableInvoice: true,
+        },
+        fraudchecker: {
+            apiKey: '',
         },
     });
 
@@ -565,6 +568,37 @@ export default function IntegrationsPage() {
                              </AccordionContent>
                         </AccordionItem>
                      </Card>
+                     
+                    {/* Fraud & Security */}
+                    <Card>
+                        <AccordionItem value="security" className="border-b-0">
+                            <AccordionTrigger className="w-full p-6 [&[data-state=open]]:border-b">
+                                <div className="flex items-center gap-3">
+                                    <ShieldCheck className="h-5 w-5" />
+                                    <div className="text-left">
+                                        <h3 className="font-semibold">Fraud & Security</h3>
+                                        <p className="text-sm text-muted-foreground font-normal">Manage fraud detection service APIs.</p>
+                                    </div>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="p-6">
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <h4 className="text-lg font-semibold">Fraud Checker API</h4>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="fraudchecker-key">API Key</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input id="fraudchecker-key" type={showSecrets['fraudchecker-key'] ? 'text' : 'password'} placeholder="Enter Fraud Checker API Key" value={integrations.fraudchecker.apiKey} onChange={e => handleInputChange('fraudchecker', 'apiKey', e.target.value)} />
+                                            <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('fraudchecker-key')}>{showSecrets['fraudchecker-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                        </div>
+                                    </div>
+                                    <Button onClick={() => handleSave('fraudchecker')} disabled={loading['fraudchecker']}>
+                                        {loading['fraudchecker'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Fraud Checker
+                                    </Button>
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Card>
 
                 </Accordion>
             </div>

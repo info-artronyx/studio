@@ -1,7 +1,7 @@
 
 'use server';
 import { NextResponse } from 'next/server';
-import { checkSingleNumber } from '@/lib/fraudbd';
+import { checkSingleNumber } from '@/lib/fraud-checker';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import type { FraudCheckResult } from '@/types';
@@ -31,14 +31,15 @@ export async function POST(req: Request) {
         
         const fraudData = await checkSingleNumber(phone);
         
-        if (fraudData.status && fraudData.data?.result) {
-            const result = fraudData.data.result.totalSummary;
-            const successRate = result.successRate ? parseFloat(result.successRate) : 0;
+        if (fraudData && typeof fraudData.total_parcels !== 'undefined') {
+            const totalParcels = fraudData.total_parcels;
+            const deliveredParcels = fraudData.total_delivered;
+            const successRate = totalParcels > 0 ? (deliveredParcels / totalParcels) * 100 : 0;
 
             const finalFraudData: FraudCheckResult = {
                 status: 'completed',
-                totalParcelCount: result.total,
-                successfulParcelCount: result.success,
+                totalParcelCount: totalParcels,
+                successfulParcelCount: deliveredParcels,
                 successRate: successRate,
                 indicator: calculateIndicator(successRate),
                 lastCheckedAt: new Date().toISOString(),
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
                 lastCheckedAt: new Date().toISOString(),
             };
              await updateDoc(orderRef, { fraudCheck: failedData });
-            throw new Error(fraudData.message || 'Invalid response from FraudBD');
+            throw new Error(fraudData.message || 'Invalid response from Fraud Checker API');
         }
 
     } catch (error: any) {

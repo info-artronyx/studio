@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -122,6 +122,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         to: new Date(),
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
+    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -894,19 +895,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
-        { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'fraudCheck', label: 'Fraud Status', icon: ShieldAlert },
+        { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
         { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare, className: 'hidden md:table-cell' },
         { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio, className: 'hidden md:table-cell' },
         { key: 'codCharge', label: 'COD (1%)', icon: Percent },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
+        { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
         { key: 'orderSource', label: 'Source', icon: Share2, className: 'hidden md:table-cell' },
@@ -914,18 +915,54 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'customerContact', label: 'Contact', icon: Phone },
         { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
         { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
+        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
     ];
     
-    const renderCell = (order: Order, field: keyof Order | "courierInfo" | "whatsAppStatus") => {
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setCheckingFraudId(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setCheckingFraudId(null);
+        }
+    };
+    
+    const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
         
         if (field === 'items') {
             if (order.items.length > 1) {
                 return (
-                    <div>
-                        {order.items.map((item, index) => (
-                            <div key={item.id || index}>{item.name} (x{item.quantity})</div>
-                        ))}
-                    </div>
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="truncate max-w-[200px]">
+                                    {order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <ul className="list-disc pl-4">
+                                    {order.items.map((item, index) => (
+                                        <li key={index}>{item.name} (x{item.quantity})</li>
+                                    ))}
+                                </ul>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 );
             }
             return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -950,6 +987,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 )
             }
             return `${order.courier} - ${order.trackingId || 'N/A'}`;
+        }
+         if (field === 'fraudCheck') {
+            const { fraudCheck } = order;
+            if (checkingFraudId === order.id || fraudCheck?.status === 'processing') {
+                return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+            }
+            if (!fraudCheck || fraudCheck.status === 'failed' || fraudCheck.indicator === 'neutral') {
+                return <span className="text-xs text-muted-foreground">N/A</span>;
+            }
+            const indicatorColor = {
+                green: 'text-green-500 bg-green-500/10',
+                yellow: 'text-yellow-500 bg-yellow-500/10',
+                red: 'text-red-500 bg-red-500/10',
+            }[fraudCheck.indicator];
+
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-full", indicatorColor)}>
+                                <div className={cn("h-2 w-2 rounded-full", indicatorColor.replace('text-', 'bg-'))}></div>
+                                <span className="text-xs font-medium">{fraudCheck.successRate.toFixed(0)}%</span>
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{fraudCheck.successfulParcelCount} / {fraudCheck.totalParcelCount} parcels received</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'whatsAppStatus') {
             if (!order.whatsAppStatus) return 'N/A';
@@ -1593,6 +1660,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
+                                                        {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                        Check Fraud Record
+                                                    </DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
@@ -1656,6 +1727,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

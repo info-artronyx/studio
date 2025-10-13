@@ -12,6 +12,17 @@ export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returne
 export type Courier = 'Pathao' | 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
 
+export type FraudCheckResult = {
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  totalParcelCount: number;
+  successfulParcelCount: number;
+  successRate: number;
+  indicator: 'green' | 'yellow' | 'red' | 'neutral';
+  lastCheckedAt: string; // ISO String
+  processId?: string;
+};
+
+
 export type Order = {
   id: string;
   date: string;
@@ -47,6 +58,7 @@ export type Order = {
   trackingUrl?: string;
   whatsAppStatus?: WhatsAppStatus;
   applyCodCharge?: boolean;
+  fraudCheck?: FraudCheckResult;
 };
 
 export type Expense = {
@@ -144,10 +156,10 @@ export type SupplierPayment = {
 export type Partner = {
     id: string;
     fullName: string;
-    phone: string;
-    nid: string;
-    address: string;
-    email: string;
+    phone?: string;
+    nid?: string;
+    address?: string;
+    email?: string;
     equity: number; // Percentage
     joinDate: string; // ISO String
 };
@@ -155,11 +167,11 @@ export type Partner = {
 export type Investor = {
     id: string;
     fullName: string;
-    phone: string;
-    nid: string;
-    address: string;
-    email: string;
-    investment: number;
+    phone?: string;
+    nid?: string;
+    address?: string;
+    email?: string;
+    investment?: number;
     equityGranted: number; // Percentage
     investmentDate: string; // ISO String
 };

@@ -89,14 +89,14 @@ export default function InvestorsPage() {
 
 
     const handleAddInvestor = async () => {
-        const investment = parseFloat(newInvestor.investment);
-        if (!newInvestor.fullName || isNaN(investment)) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please fill in all required fields.'});
+        const investment = parseFloat(newInvestor.investment) || 0;
+        if (!newInvestor.fullName) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please fill in the full name.'});
             return;
         }
 
         const postMoneyValuation = preMoneyValuation + investment;
-        const investorEquity = (investment / postMoneyValuation) * 100;
+        const investorEquity = investment > 0 && postMoneyValuation > 0 ? (investment / postMoneyValuation) * 100 : 0;
         
         if ((totalPartnerEquity + investorEquity) > 100) {
             toast({
@@ -119,15 +119,18 @@ export default function InvestorsPage() {
         const investorRef = doc(collection(db, 'investors'));
         batch.set(investorRef, investorData);
 
-        const dilutionFactor = 1 - (investorEquity / 100);
-        partners.forEach(partner => {
-            const partnerRef = doc(db, 'partners', partner.id);
-            batch.update(partnerRef, { equity: partner.equity * dilutionFactor });
-        });
+        if (investorEquity > 0) {
+            const dilutionFactor = 1 - (investorEquity / 100);
+            partners.forEach(partner => {
+                const partnerRef = doc(db, 'partners', partner.id);
+                batch.update(partnerRef, { equity: partner.equity * dilutionFactor });
+            });
+        }
+
 
         await batch.commit();
 
-        toast({ title: 'Success', description: `Investor added with ${investorEquity.toFixed(2)}% equity. Partners' equity has been diluted.`});
+        toast({ title: 'Success', description: `Investor added with ${investorEquity.toFixed(2)}% equity. Partners' equity has been diluted if applicable.`});
         setNewInvestor({ fullName: '', phone: '', nid: '', address: '', email: '', investment: '' });
     };
 
@@ -210,8 +213,8 @@ export default function InvestorsPage() {
                             <Input type="number" value={preMoneyValuation} onChange={e => setPreMoneyValuation(parseFloat(e.target.value) || 0)} />
                         </div>
                         <div className='space-y-1.5'>
-                            <label className="text-sm font-medium">Investment Amount (BDT)*</label>
-                            <Input type="number" placeholder="Investment Amount (BDT)*" value={newInvestor.investment} onChange={e => setNewInvestor({...newInvestor, investment: e.target.value})} />
+                            <label className="text-sm font-medium">Investment Amount (BDT)</label>
+                            <Input type="number" placeholder="Investment Amount (BDT)" value={newInvestor.investment} onChange={e => setNewInvestor({...newInvestor, investment: e.target.value})} />
                         </div>
                     </div>
                     <Button onClick={handleAddInvestor} disabled={loading}><PlusCircle className="mr-2 h-4 w-4" /> Add Investor</Button>

@@ -105,9 +105,9 @@ export default function PartnershipPage() {
     const totalEquity = useMemo(() => partners.reduce((sum, p) => sum + Number(p.equity), 0), [partners]);
 
     const handleAddPartner = async () => {
-        const equity = parseFloat(newPartner.equity);
-        if (!newPartner.fullName || !newPartner.phone || !newPartner.nid || !newPartner.email || isNaN(equity)) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please fill in all required fields.'});
+        const equity = parseFloat(newPartner.equity) || 0;
+        if (!newPartner.fullName) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please fill in the full name.'});
             return;
         }
         if ((totalEquity + equity) > 100) {
@@ -217,11 +217,11 @@ export default function PartnershipPage() {
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <Input placeholder="Full Name*" value={newPartner.fullName} onChange={e => setNewPartner({...newPartner, fullName: e.target.value})} />
-                        <Input placeholder="Phone Number*" value={newPartner.phone} onChange={e => setNewPartner({...newPartner, phone: e.target.value})} />
-                        <Input placeholder="NID Number*" value={newPartner.nid} onChange={e => setNewPartner({...newPartner, nid: e.target.value})} />
-                        <Input placeholder="Email Address*" value={newPartner.email} onChange={e => setNewPartner({...newPartner, email: e.target.value})} />
+                        <Input placeholder="Phone Number" value={newPartner.phone} onChange={e => setNewPartner({...newPartner, phone: e.target.value})} />
+                        <Input placeholder="NID Number" value={newPartner.nid} onChange={e => setNewPartner({...newPartner, nid: e.target.value})} />
+                        <Input placeholder="Email Address" value={newPartner.email} onChange={e => setNewPartner({...newPartner, email: e.target.value})} />
                         <Input placeholder="Address" className="md:col-span-2" value={newPartner.address} onChange={e => setNewPartner({...newPartner, address: e.target.value})} />
-                        <Input type="number" placeholder="Equity Share (%)*" value={newPartner.equity} onChange={e => setNewPartner({...newPartner, equity: e.target.value})} />
+                        <Input type="number" placeholder="Equity Share (%)" value={newPartner.equity} onChange={e => setNewPartner({...newPartner, equity: e.target.value})} />
                     </div>
                     <Button onClick={handleAddPartner} disabled={loading}><PlusCircle className="mr-2 h-4 w-4" /> Add Partner</Button>
                 </CardContent>

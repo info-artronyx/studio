@@ -915,7 +915,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'customerContact', label: 'Contact', icon: Phone },
         { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
         { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
-        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
+        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px', className: 'hidden lg:table-cell' }
     ];
     
     const handleCheckFraud = async (order: Order) => {
@@ -1727,6 +1727,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

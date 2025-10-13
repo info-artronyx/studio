@@ -996,18 +996,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (!fraudCheck || fraudCheck.status === 'failed' || fraudCheck.indicator === 'neutral') {
                 return <span className="text-xs text-muted-foreground">N/A</span>;
             }
-            const indicatorColor = {
-                green: 'text-green-500 bg-green-500/10',
-                yellow: 'text-yellow-500 bg-yellow-500/10',
-                red: 'text-red-500 bg-red-500/10',
-            }[fraudCheck.indicator];
+            const indicatorClasses = {
+                green: 'text-green-500 bg-green-500/10 shadow-lg shadow-green-500/30',
+                yellow: 'text-yellow-500 bg-yellow-500/10 shadow-lg shadow-yellow-500/30',
+                red: 'text-red-500 bg-red-500/10 shadow-lg shadow-red-500/30',
+            };
+            const indicatorColor = indicatorClasses[fraudCheck.indicator];
 
             return (
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger>
-                            <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-full", indicatorColor)}>
-                                <div className={cn("h-2 w-2 rounded-full", indicatorColor.replace('text-', 'bg-'))}></div>
+                            <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-full transition-shadow duration-300", indicatorColor)}>
+                                <div className={cn("h-2 w-2 rounded-full", indicatorColor.replace('text-', 'bg-').split(' ')[0])}></div>
                                 <span className="text-xs font-medium">{fraudCheck.successRate.toFixed(0)}%</span>
                             </div>
                         </TooltipTrigger>
@@ -1727,6 +1728,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, Partner, InventoryItem, CashTransaction, PartnerWithdrawal, UserRole } from '@/types';
@@ -28,6 +27,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 const MOCK_USER_ROLE: UserRole = 'Admin';
 
@@ -69,7 +69,21 @@ export default function PartnershipPage() {
     }, []);
 
     const businessValuation = useMemo(() => {
-        const totalNetProfit = orders.reduce((sum, order) => sum + (order.deliveryStatus === 'Delivered' ? order.profit : 0), 0) - expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const now = new Date();
+        const monthStart = startOfMonth(now);
+        const monthEnd = endOfMonth(now);
+        
+        const monthlyOrders = orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= monthStart && orderDate <= monthEnd;
+        });
+
+        const monthlyExpenses = expenses.filter(expense => {
+            const expenseDate = new Date(expense.date);
+            return expenseDate >= monthStart && expenseDate <= monthEnd;
+        });
+        
+        const totalNetProfit = monthlyOrders.reduce((sum, order) => sum + (order.deliveryStatus === 'Delivered' ? order.profit : 0), 0) - monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const totalInventoryValue = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
         const cashBalance = cashTransactions.reduce((balance, t) => {
             if (t.type === 'reserve') return balance + t.amount;
@@ -110,14 +124,14 @@ export default function PartnershipPage() {
             toast({ variant: 'destructive', title: 'Error', description: 'Please fill in the full name.'});
             return;
         }
-        if ((totalEquity + equity) > 100) {
+        if (newPartner.equity && (totalEquity + equity) > 100) {
             toast({ variant: 'destructive', title: 'Equity Error', description: `Adding this partner would exceed 100% total equity. Current total: ${totalEquity}%`});
             return;
         }
 
         const partnerData: Omit<Partner, 'id'> = {
             ...newPartner,
-            equity,
+            equity: equity,
             joinDate: new Date().toISOString(),
         };
 
@@ -253,7 +267,7 @@ export default function PartnershipPage() {
                                     <TableHead className="text-right">Equity</TableHead>
                                     <TableHead className="text-right">Inventory Share</TableHead>
                                     <TableHead className="text-right">Cash Reserve Share</TableHead>
-                                    <TableHead className="text-right">Net Profit Share</TableHead>
+                                    <TableHead className="text-right">Net Profit Share (Current Month)</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>

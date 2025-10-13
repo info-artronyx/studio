@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Partner, Investor, UserRole, Order, Expense, InventoryItem, CashTransaction } from '@/types';
@@ -23,7 +22,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 const MOCK_USER_ROLE: UserRole = 'Admin';
 
@@ -76,7 +75,21 @@ export default function InvestorsPage() {
     const totalPartnerEquity = useMemo(() => partners.reduce((sum, p) => sum + p.equity, 0), [partners]);
 
     const businessValuation = useMemo(() => {
-        const totalNetProfit = orders.reduce((sum, order) => sum + (order.deliveryStatus === 'Delivered' ? order.profit : 0), 0) - expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const now = new Date();
+        const monthStart = startOfMonth(now);
+        const monthEnd = endOfMonth(now);
+
+        const monthlyOrders = orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= monthStart && orderDate <= monthEnd;
+        });
+
+        const monthlyExpenses = expenses.filter(expense => {
+            const expenseDate = new Date(expense.date);
+            return expenseDate >= monthStart && expenseDate <= monthEnd;
+        });
+        
+        const totalNetProfit = monthlyOrders.reduce((sum, order) => sum + (order.deliveryStatus === 'Delivered' ? order.profit : 0), 0) - monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const totalInventoryValue = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
         const cashBalance = cashTransactions.reduce((balance, t) => {
             if (t.type === 'reserve') return balance + t.amount;
@@ -224,7 +237,7 @@ export default function InvestorsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Investor Summary</CardTitle>
-                    <CardDescription>Overview of all investors and their holdings. Current business valuation: BDT {businessValuation.toLocaleString()}</CardDescription>
+                    <CardDescription>Overview of all investors and their holdings. Current business valuation (this month): BDT {businessValuation.toLocaleString()}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4">
@@ -246,7 +259,7 @@ export default function InvestorsPage() {
                                     <TableHead>Contact</TableHead>
                                     <TableHead className="text-right">Investment</TableHead>
                                     <TableHead className="text-right">Equity Granted</TableHead>
-                                    <TableHead className="text-right">Current Valuation of Share</TableHead>
+                                    <TableHead className="text-right">Current Valuation of Share (This Month)</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -312,5 +325,3 @@ export default function InvestorsPage() {
         </div>
     );
 }
-
-    

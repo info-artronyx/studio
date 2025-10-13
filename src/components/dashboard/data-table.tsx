@@ -146,14 +146,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const ordersWithDistributedAdCost = useMemo(() => {
         if (adCampaigns.length === 0) return orders.map(o => ({...o, distributedAdCost: 0}));
 
+        const liveCampaigns = adCampaigns.filter(campaign => {
+          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
+          return !!correspondingExpense;
+        });
+
         return orders.map(order => {
-            if (order.deliveryStatus !== 'Delivered') {
+            if (order.deliveryStatus !== 'Delivered' && order.deliveryStatus !== 'Walk-in Customer') {
                 return { ...order, distributedAdCost: 0, profit: calculateDerivedFields(order, 0).profit };
             }
 
             let totalDistributedAdCost = 0;
 
-            adCampaigns.forEach(campaign => {
+            liveCampaigns.forEach(campaign => {
                 const startDate = new Date(campaign.startDate);
                 const endDate = new Date(campaign.endDate);
 
@@ -168,7 +173,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                 if (orderHasCampaignProduct) {
                     const campaignOrders = orders.filter(o => {
-                        if (o.deliveryStatus !== 'Delivered') return false;
+                        if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
                         const oDate = new Date(o.date);
                         if (oDate < startDate || oDate > endDate) return false;
                         return o.items.some(item => {
@@ -187,7 +192,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
             return { ...order, distributedAdCost: totalDistributedAdCost, profit };
         });
-    }, [orders, adCampaigns, inventory]);
+    }, [orders, adCampaigns, inventory, expenses]);
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDistributedAdCost;
@@ -1651,6 +1656,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

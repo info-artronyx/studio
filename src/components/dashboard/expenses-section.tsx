@@ -200,7 +200,24 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const handleSave = async () => {
       if (!currentRowData || !editingRowId) return;
       const { id, ...dataToSave } = currentRowData as Expense;
-      await setDoc(doc(db, "expenses", id), dataToSave);
+      
+      const batch = writeBatch(db);
+      const expenseRef = doc(db, "expenses", id);
+      batch.update(expenseRef, dataToSave);
+
+      // Update corresponding cash transaction if it exists
+      const cashQuery = query(collection(db, "cashTransactions"), where("expenseId", "==", id));
+      const cashDocs = await getDocs(cashQuery);
+      if (!cashDocs.empty) {
+          const cashDocRef = cashDocs.docs[0].ref;
+          batch.update(cashDocRef, {
+              amount: dataToSave.amount,
+              memo: `Manual Expense: ${dataToSave.description}`,
+              date: dataToSave.date,
+          });
+      }
+      
+      await batch.commit();
       
       setEditingRowId(null);
       setCurrentRowData(null);
@@ -439,7 +456,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleEdit(expense)} disabled={expense.category === 'Advertising Campaign'}>
+                                <DropdownMenuItem onClick={() => handleEdit(expense)} >
                                     <Edit className="mr-2 h-4 w-4" /> Edit
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleOpenVoucher(expense)}>

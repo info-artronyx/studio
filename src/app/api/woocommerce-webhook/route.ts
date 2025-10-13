@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
     let totalPurchasePrice = 0;
 
     const lineItems: OrderItem[] = (wooCommerceOrder.line_items || []).map((item: any): OrderItem => {
-        const sku = item.sku || `WC-ITEM-${item.id}`;
+        const sku = item.sku || `WC-ITEM-${item.id || Date.now()}`;
         let itemPurchasePrice = 0;
         const inventoryItem = inventoryMapBySku.get(sku);
         

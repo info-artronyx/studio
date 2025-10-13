@@ -14,13 +14,8 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
             return 'Delivered';
         case 'cancelled':
             return 'Cancelled';
-        case 'returned to merchant':
-            return 'Returned';
-        case 'in review':
-        case 'pending':
-            return 'Processing';
-        // You can add more mappings here as you discover more Steadfast statuses
-        // e.g., 'on_hold', 'in_transit', etc.
+        // The user requested to only map Delivered and Cancelled statuses.
+        // Other statuses like 'returned to merchant' or 'in review' will be ignored.
         default:
             return null; // Ignore statuses we don't handle explicitly
     }

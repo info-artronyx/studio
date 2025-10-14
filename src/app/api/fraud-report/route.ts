@@ -55,20 +55,21 @@ async function fetchFromFraudChecker(phone: string) {
         throw new Error('Invalid response from FraudChecker API.');
     }
     
-    const totalOrders = data.total_parcels;
-    const delivered = data.total_delivered;
-    const cancelled = data.total_cancel;
+    const totalOrders = data.total_parcels || 0;
+    const delivered = data.total_delivered || 0;
+    const cancelled = data.total_cancel || 0;
     const successRate = totalOrders > 0 ? (delivered / totalOrders) * 100 : 0;
 
     const couriersData: { [key: string]: any } = {};
     if(data.apis) {
         for (const key in data.apis) {
             const courier = data.apis[key];
+            const courierTotalParcels = courier.total_parcels || 0;
             couriersData[key] = {
-                orders: courier.total_parcels,
-                delivered: courier.total_delivered,
-                cancelled: courier.total_cancel,
-                cancelRate: courier.total_parcels > 0 ? (courier.total_cancel / courier.total_parcels) * 100 : 0,
+                orders: courierTotalParcels,
+                delivered: courier.total_delivered || 0,
+                cancelled: courier.total_cancel || 0,
+                cancelRate: courierTotalParcels > 0 ? ((courier.total_cancel || 0) / courierTotalParcels) * 100 : 0,
             };
         }
     }

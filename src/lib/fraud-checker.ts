@@ -6,7 +6,7 @@ import { getIntegration } from './integrations';
 async function getFraudCheckerConfig() {
     const config = await getIntegration('fraudchecker');
     return {
-        apiKey: config?.apiKey || process.env.FRAUD_CHECKER_API_KEY || 'YOUR_API_KEY',
+        apiKey: config?.apiKey || '',
         baseUrl: 'https://fraudchecker.link/api/v1/qc/'
     };
 }
@@ -15,9 +15,9 @@ async function getFraudCheckerConfig() {
 export async function checkSingleNumber(phone: string) {
     const { apiKey, baseUrl } = await getFraudCheckerConfig();
 
-    if (apiKey === 'YOUR_API_KEY') {
+    if (!apiKey) {
         console.warn("Fraud Checker API Key is not configured.");
-        throw new Error("Fraud Checker API is not configured.");
+        throw new Error("Fraud Checker API is not configured in Settings > Integrations.");
     }
     
     const formData = new FormData();

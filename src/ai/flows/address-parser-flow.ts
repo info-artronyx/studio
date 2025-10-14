@@ -118,7 +118,7 @@ function getIndicator(rate: number): 'green' | 'yellow' | 'red' {
 
 async function fetchFromFraudChecker(phone: string) {
     const config = await getIntegration('fraudchecker');
-    const apiKey = config?.apiKey || process.env.FRAUD_CHECKER_API_KEY;
+    const apiKey = config?.apiKey;
 
     if (!apiKey) {
         throw new Error('FraudChecker API key is not configured.');

@@ -121,7 +121,7 @@ export default function FraudReportSection() {
                 
                 {report && report.status === 'completed' && (
                     <Card className={cn("transition-colors duration-500", getIndicatorInfo(report.indicator).bg)}>
-                        <CardHeader className="flex flex-row items-center justify-between">
+                        <CardHeader className="flex flex-row items-center justify-between pb-2">
                             <CardTitle>Report for {phone}</CardTitle>
                             <Button variant="outline" size="sm" onClick={() => handleSearch(true)} disabled={isLoading}>
                                 <RefreshCw className="h-4 w-4 mr-2"/> Re-check

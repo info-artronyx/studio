@@ -14,9 +14,6 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Image from 'next/image';
 
-// This would come from your authentication context in a real app
-const MOCK_USER_ROLE: UserRole = 'Admin'; 
-
 export default function DashboardLayout({
   children,
 }: {
@@ -38,13 +35,13 @@ export default function DashboardLayout({
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
     { href: '/dashboard/tasks', label: 'Tasks', adminOnly: false, icon: ListTodo },
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
-    { href: '/dashboard/partners', label: 'Partnership', adminOnly: true, icon: Handshake },
-    { href: '/dashboard/investors', label: 'Investors', adminOnly: true, icon: Landmark },
+    { href: '/dashboard/partners', label: 'Partnership', adminOnly: false, icon: Handshake },
+    { href: '/dashboard/investors', label: 'Investors', adminOnly: false, icon: Landmark },
   ];
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
   
-  const visibleNavItems = navItems.filter(item => !item.adminOnly || MOCK_USER_ROLE === 'Admin');
+  const visibleNavItems = navItems;
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">

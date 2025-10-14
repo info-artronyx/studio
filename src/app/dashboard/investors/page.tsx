@@ -24,8 +24,6 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { startOfMonth, endOfMonth } from 'date-fns';
 
-const MOCK_USER_ROLE: UserRole = 'Admin';
-
 export default function InvestorsPage() {
     const [partners, setPartners] = useState<Partner[]>([]);
     const [investors, setInvestors] = useState<Investor[]>([]);
@@ -45,10 +43,6 @@ export default function InvestorsPage() {
     const [preMoneyValuation, setPreMoneyValuation] = useState(1000000); // Example default
 
     useEffect(() => {
-        if (MOCK_USER_ROLE !== 'Admin') {
-            setLoading(false);
-            return;
-        }
         const unsubscribes = [
             onSnapshot(collection(db, 'partners'), snap => setPartners(snap.docs.map(d => ({id:d.id, ...d.data()} as Partner)))),
             onSnapshot(collection(db, 'investors'), snap => {
@@ -184,24 +178,6 @@ export default function InvestorsPage() {
         if (field === 'investmentDate') return new Date(value as string).toLocaleDateString();
 
         return value as string;
-    }
-
-    if (MOCK_USER_ROLE !== 'Admin') {
-        return (
-            <div className="p-4 sm:p-8 pt-6 space-y-6 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
-                <Card className="max-w-md w-full text-center p-8">
-                     <CardHeader>
-                        <CardTitle className="flex items-center justify-center gap-2"><ShieldBan className="h-8 w-8 text-destructive" />Access Denied</CardTitle>
-                        <CardDescription>You do not have permission to view this page. Please contact the administrator if you believe this is an error.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Button asChild>
-                           <Link href="/dashboard">Return to Dashboard</Link>
-                        </Button>
-                    </CardContent>
-                </Card>
-            </div>
-        );
     }
 
     return (

@@ -254,7 +254,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                 </CardContent>
             </Card>
 
-            {(user?.role === 'Admin' || user?.role === 'Supreme Admin') && (
+            
                 <>
                     <Card>
                         <CardHeader>
@@ -429,7 +429,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                         </CardContent>
                     </Card>
                 </>
-            )}
+            
         </div>
     );
 }

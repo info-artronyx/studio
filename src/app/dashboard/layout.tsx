@@ -76,7 +76,7 @@ export default function DashboardLayout({
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
   
-  const visibleNavItems = navItems.filter(item => !item.adminOnly || user?.role === 'Admin' || user?.role === 'Supreme Admin');
+  const visibleNavItems = navItems;
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">

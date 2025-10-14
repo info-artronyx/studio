@@ -39,18 +39,6 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
     const [report, setReport] = useState<FraudReport | null>(null);
     const { toast } = useToast();
 
-    if (userRole !== 'Admin' && userRole !== 'Supreme Admin') {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><ShieldAlert className="h-5 w-5" /> Fraud Report</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground">You do not have permission to access this feature.</p>
-                </CardContent>
-            </Card>
-        );
-    }
     
     const handleSearch = async (forceRefresh = false) => {
         if (!phone) {
@@ -187,4 +175,3 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
         </Card>
     );
 }
-

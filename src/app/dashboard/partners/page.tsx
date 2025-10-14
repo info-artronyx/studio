@@ -29,8 +29,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Link from 'next/link';
 import { startOfMonth, endOfMonth } from 'date-fns';
 
-const MOCK_USER_ROLE: UserRole = 'Admin';
-
 export default function PartnershipPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -50,10 +48,6 @@ export default function PartnershipPage() {
     const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
-        if (MOCK_USER_ROLE !== 'Admin') {
-            setLoading(false);
-            return;
-        }
         const unsubscribes = [
             onSnapshot(collection(db, 'orders'), snap => setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)))),
             onSnapshot(collection(db, 'expenses'), snap => setExpenses(snap.docs.map(d => ({id:d.id, ...d.data()} as Expense)))),
@@ -199,25 +193,6 @@ export default function PartnershipPage() {
 
         return value as string;
     }
-
-    if (MOCK_USER_ROLE !== 'Admin') {
-        return (
-            <div className="p-4 sm:p-8 pt-6 space-y-6 flex flex-col items-center justify-center h-[calc(100vh-200px)]">
-                <Card className="max-w-md w-full text-center p-8">
-                     <CardHeader>
-                        <CardTitle className="flex items-center justify-center gap-2"><ShieldBan className="h-8 w-8 text-destructive" />Access Denied</CardTitle>
-                        <CardDescription>You do not have permission to view this page. Please contact the administrator if you believe this is an error.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Button asChild>
-                           <Link href="/dashboard">Return to Dashboard</Link>
-                        </Button>
-                    </CardContent>
-                </Card>
-            </div>
-        );
-    }
-
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">

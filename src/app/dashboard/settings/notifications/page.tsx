@@ -14,9 +14,6 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const SETTINGS_DOC_ID = 'notificationSettings';
 
-// This would come from your authentication context in a real app
-const MOCK_USER_ROLE: UserRole = 'Admin'; 
-
 export default function NotificationSettingsPage() {
     const [settings, setSettings] = useState<NotificationSettings>({
         newOrder: { email: false, push: true, whatsapp: false },
@@ -34,10 +31,6 @@ export default function NotificationSettingsPage() {
 
     useEffect(() => {
         const fetchSettings = async () => {
-            if (MOCK_USER_ROLE !== 'Admin' && MOCK_USER_ROLE !== 'Supreme Admin') {
-                setLoading(false);
-                return;
-            }
             const docRef = doc(db, 'app-settings', SETTINGS_DOC_ID);
             const docSnap = await getDoc(docRef);
             if (docSnap.exists()) {
@@ -88,22 +81,6 @@ export default function NotificationSettingsPage() {
         }
     };
 
-    if (MOCK_USER_ROLE !== 'Admin' && MOCK_USER_ROLE !== 'Supreme Admin') {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Access Denied</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center gap-4">
-                        <AlertTriangle className="h-8 w-8 text-destructive" />
-                        <p>You do not have permission to view or edit these settings.</p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-    
     const renderToggles = (eventKey: keyof NotificationSettings | keyof NotificationSettings['statusUpdate'], label: string) => {
         const eventSettings = eventKey in settings.statusUpdate 
             ? settings.statusUpdate[eventKey as keyof typeof settings.statusUpdate]

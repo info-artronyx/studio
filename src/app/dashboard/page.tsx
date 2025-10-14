@@ -126,7 +126,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex flex-1 flex-col gap-4 py-4">
-        {(userRole === 'Admin' || userRole === 'Supreme Admin') && (
+        
            <>
               <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -165,7 +165,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                     </Card>
                 </div>
            </>
-        )}
+        
         
         <div className="grid grid-cols-1 gap-4">
             <div className="space-y-4">
@@ -200,7 +200,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                   </TabsContent>
                 </Tabs>
 
-                {(userRole === 'Admin' || userRole === 'Supreme Admin') && <AnalyticsSection orders={orders} inventory={inventory} />}
+                <AnalyticsSection orders={orders} inventory={inventory} />
             </div>
         </div>
       </main>

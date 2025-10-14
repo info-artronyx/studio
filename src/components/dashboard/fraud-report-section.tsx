@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { FraudCheckResult, UserRole } from '@/types';
+import type { FraudCheckResult } from '@/types';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { doc, getDoc, updateDoc, onSnapshot, collection } from 'firebase/firestore';
@@ -85,10 +85,10 @@ export default function FraudReportSection() {
     
     const getIndicatorInfo = (indicator?: 'green' | 'yellow' | 'red' | 'neutral') => {
         switch (indicator) {
-            case 'green': return { color: 'text-green-500', text: 'Excellent' };
-            case 'yellow': return { color: 'text-yellow-500', text: 'Good' };
-            case 'red': return { color: 'text-red-500', text: 'Poor' };
-            default: return { color: 'text-muted-foreground', text: 'N/A' };
+            case 'green': return { color: 'text-green-500', text: 'Excellent', bg: 'bg-green-500/10' };
+            case 'yellow': return { color: 'text-yellow-500', text: 'Good', bg: 'bg-yellow-500/10' };
+            case 'red': return { color: 'text-red-500', text: 'Poor', bg: 'bg-red-500/10' };
+            default: return { color: 'text-muted-foreground', text: 'N/A', bg: 'bg-muted/30' };
         }
     }
 
@@ -120,7 +120,7 @@ export default function FraudReportSection() {
                 )}
                 
                 {report && report.status === 'completed' && (
-                    <Card className="bg-muted/30">
+                    <Card className={cn("transition-colors duration-500", getIndicatorInfo(report.indicator).bg)}>
                         <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Report for {phone}</CardTitle>
                             <Button variant="outline" size="sm" onClick={() => handleSearch(true)} disabled={isLoading}>
@@ -147,7 +147,7 @@ export default function FraudReportSection() {
                                         />
                                     </svg>
                                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                        <span className="text-3xl font-bold">{(report.successRate || 0).toFixed(1)}%</span>
+                                        <span className="text-2xl font-bold">{(report.successRate || 0).toFixed(1)}%</span>
                                         <span className="text-xs text-muted-foreground">Success Rate</span>
                                     </div>
                                 </div>

@@ -1,9 +1,10 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to parse customer address information from a single string.
+ * @fileOverview An AI flow to parse customer address information from a single string
+ * and check their fraud history.
  *
- * - parseAddress - A function that handles the address parsing process.
+ * - parseAddress - A function that handles the address parsing and fraud checking process.
  * - AddressInput - The input type for the parseAddress function.
  * - AddressOutput - The return type for the parseAddress function.
  */
@@ -11,11 +12,30 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { getIntegration } from '@/lib/integrations';
+
 
 const AddressInputSchema = z.object({
   text: z.string().describe('The unstructured text containing customer and address information. This could include name, phone, and full address.'),
 });
 export type AddressInput = z.infer<typeof AddressInputSchema>;
+
+const FraudCheckResultSchema = z.object({
+    phone: z.string().optional(),
+    status: z.enum(['queued', 'processing', 'completed', 'failed']).optional(),
+    overall: z.object({
+        totalOrders: z.number(),
+        delivered: z.number(),
+        cancelled: z.number(),
+        successRate: z.number(),
+    }).optional(),
+    couriers: z.record(z.string(), z.any()).optional(),
+    indicator: z.enum(['green', 'yellow', 'red']).optional(),
+    fetchedAt: z.string().optional(),
+    expiresAt: z.string().optional(),
+});
 
 
 const AddressOutputSchema = z.object({
@@ -28,6 +48,7 @@ const AddressOutputSchema = z.object({
   recipientZoneName: z.string().optional().describe('The name of the zone/thana from the provided list.'),
   recipientAreaId: z.number().optional().describe('The ID of the area from the provided list.'),
   recipientAreaName: z.string().optional().describe('The name of the area from the provided list.'),
+  fraudCheck: FraudCheckResultSchema.optional().describe('The fraud check result for the customer\'s phone number.'),
 });
 export type AddressOutput = z.infer<typeof AddressOutputSchema>;
 
@@ -73,6 +94,93 @@ ${areaList}
 `,
 });
 
+const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+function normalizePhone(phone: string): string {
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('880')) {
+        return cleaned;
+    }
+    if (cleaned.length === 11 && cleaned.startsWith('0')) {
+        return `88${cleaned}`;
+    }
+    if (cleaned.length === 10) {
+        return `880${cleaned}`;
+    }
+    return phone;
+}
+
+function getIndicator(rate: number): 'green' | 'yellow' | 'red' {
+    if (rate >= 90) return 'green';
+    if (rate >= 70) return 'yellow';
+    return 'red';
+}
+
+async function fetchFromFraudChecker(phone: string) {
+    const config = await getIntegration('fraudchecker');
+    const apiKey = config?.apiKey || process.env.FRAUD_CHECKER_API_KEY;
+
+    if (!apiKey) {
+        throw new Error('FraudChecker API key is not configured.');
+    }
+
+    const formData = new FormData();
+    formData.append('phone', phone);
+
+    const response = await fetch('https://fraudchecker.link/api/v1/qc/', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+        body: formData,
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'API request failed' }));
+        throw new Error(errorData.message || `API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    
+    if (!data || typeof data.total_parcels === 'undefined') {
+        throw new Error('Invalid response from FraudChecker API.');
+    }
+    
+    const totalOrders = data.total_parcels || 0;
+    const delivered = data.total_delivered || 0;
+    const cancelled = data.total_cancel || 0;
+    const successRate = totalOrders > 0 ? (delivered / totalOrders) * 100 : 0;
+
+    const couriersData: { [key: string]: any } = {};
+    if(data.apis) {
+        for (const key in data.apis) {
+            const courier = data.apis[key];
+            const courierTotalParcels = courier.total_parcels || 0;
+            couriersData[key] = {
+                orders: courierTotalParcels,
+                delivered: courier.total_delivered || 0,
+                cancelled: courier.total_cancel || 0,
+                cancelRate: courierTotalParcels > 0 ? ((courier.total_cancel || 0) / courierTotalParcels) * 100 : 0,
+            };
+        }
+    }
+
+    const report = {
+        phone,
+        status: 'completed' as const,
+        overall: {
+            totalOrders,
+            delivered,
+            cancelled,
+            successRate,
+        },
+        couriers: couriersData,
+        indicator: getIndicator(successRate),
+        fetchedAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + TTL_MS).toISOString(),
+    };
+    
+    return report;
+}
+
 const addressParserFlow = ai.defineFlow(
   {
     name: 'addressParserFlow',
@@ -81,6 +189,34 @@ const addressParserFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
+
+    if (output?.customerContact) {
+        const phone = normalizePhone(output.customerContact);
+        const docRef = doc(db, 'fraudChecks', phone);
+        
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (new Date(data.expiresAt) > new Date()) {
+                output.fraudCheck = data as z.infer<typeof FraudCheckResultSchema>;
+                return output!;
+            }
+        }
+        
+        try {
+            await setDoc(docRef, { phone, status: 'processing', fetchedAt: new Date().toISOString() }, { merge: true });
+            const report = await fetchFromFraudChecker(phone);
+            await setDoc(docRef, report, { merge: true });
+            output.fraudCheck = report;
+        } catch (error: any) {
+            console.error("Fraud check in flow failed:", error);
+            await setDoc(docRef, { phone, status: 'failed', fetchedAt: new Date().toISOString(), error: error.message }, { merge: true });
+            output.fraudCheck = { status: 'failed' };
+        }
+    }
+
     return output!;
   }
 );
+
+    

@@ -1,43 +1,58 @@
 
 'use client';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, Search, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { UserRole } from '@/types';
-import { Progress } from '@/components/ui/progress';
+import type { FraudCheckResult, UserRole } from '@/types';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { doc, getDoc, updateDoc, onSnapshot, collection } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { checkSingleNumber } from '@/lib/fraud-checker';
 
-interface FraudReport {
-    phone: string;
-    status: 'queued' | 'processing' | 'completed' | 'failed';
-    overall: {
-        totalOrders: number;
-        delivered: number;
-        cancelled: number;
-        successRate: number;
-    };
-    couriers: {
-        [key: string]: {
-            orders: number;
-            delivered: number;
-            cancelled: number;
-            cancelRate: number;
-        };
-    };
-    indicator: 'green' | 'yellow' | 'red';
-    fetchedAt: string;
-    expiresAt: string;
+
+const TEMP_DOC_ID = "fraud_report_query";
+
+function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' | 'neutral' {
+    if (successRate >= 90) return 'green';
+    if (successRate >= 70) return 'yellow';
+    if (successRate > 0) return 'red';
+    return 'neutral';
 }
+
 
 export default function FraudReportSection({ userRole }: { userRole: UserRole }) {
     const [phone, setPhone] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [report, setReport] = useState<FraudReport | null>(null);
+    const [report, setReport] = useState<FraudCheckResult | null>(null);
     const { toast } = useToast();
+    const [tempOrderId, setTempOrderId] = useState(`temp_order_${Date.now()}`);
+
+    useEffect(() => {
+        // Create a temporary order ID for this session
+        setTempOrderId(`temp_order_${Date.now()}`);
+    }, []);
+
+    useEffect(() => {
+        if (!tempOrderId) return;
+        const unsub = onSnapshot(doc(db, "orders", tempOrderId), (doc) => {
+            if (doc.exists()) {
+                const data = doc.data();
+                if(data.fraudCheck && data.fraudCheck.status === 'completed') {
+                    setReport(data.fraudCheck as FraudCheckResult);
+                    setIsLoading(false);
+                } else if(data.fraudCheck && data.fraudCheck.status === 'failed') {
+                    toast({ variant: 'destructive', title: 'Error', description: 'Failed to fetch report.' });
+                    setIsLoading(false);
+                    setReport(null);
+                }
+            }
+        });
+        return () => unsub();
+    }, [tempOrderId, toast]);
 
     
     const handleSearch = async (forceRefresh = false) => {
@@ -46,34 +61,41 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
             return;
         }
         setIsLoading(true);
-        setReport(null);
+        setReport(null); // Clear previous report
+
+        // We use a temporary order document in Firestore to store the result
+        // This reuses the existing API route and Firestore listeners
         try {
-            const response = await fetch('/api/fraud-report', {
+            const response = await fetch('/api/check-fraud', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone, forceRefresh }),
+                body: JSON.stringify({ orderId: tempOrderId, phone, forceRefresh }),
             });
             const data = await response.json();
+
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to fetch report.');
             }
-            if (data.data) {
-                setReport(data.data);
-            }
+            // The onSnapshot listener will pick up the result
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Error', description: error.message });
-        } finally {
             setIsLoading(false);
         }
     };
     
-    const getIndicatorInfo = (indicator: 'green' | 'yellow' | 'red') => {
+    const getIndicatorInfo = (indicator?: 'green' | 'yellow' | 'red' | 'neutral') => {
         switch (indicator) {
             case 'green': return { color: 'text-green-500', text: 'Excellent' };
             case 'yellow': return { color: 'text-yellow-500', text: 'Good' };
             case 'red': return { color: 'text-red-500', text: 'Poor' };
-            default: return { color: 'text-muted-foreground', text: 'Unknown' };
+            default: return { color: 'text-muted-foreground', text: 'N/A' };
         }
+    }
+    
+    const canUseFeature = userRole === 'Admin' || userRole === 'Supreme Admin';
+
+    if (!canUseFeature) {
+        return null; // Or a message indicating restricted access
     }
 
     return (
@@ -106,7 +128,7 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
                 {report && report.status === 'completed' && (
                     <Card className="bg-muted/30">
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>Report for {report.phone}</CardTitle>
+                            <CardTitle>Report for {phone}</CardTitle>
                             <Button variant="outline" size="sm" onClick={() => handleSearch(true)} disabled={isLoading}>
                                 <RefreshCw className="h-4 w-4 mr-2"/> Re-check
                             </Button>
@@ -127,11 +149,11 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
                                             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                             fill="none"
                                             strokeWidth="3"
-                                            strokeDasharray={`${report.overall.successRate}, 100`}
+                                            strokeDasharray={`${report.successRate || 0}, 100`}
                                         />
                                     </svg>
                                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                        <span className="text-3xl font-bold">{report.overall.successRate.toFixed(1)}%</span>
+                                        <span className="text-3xl font-bold">{(report.successRate || 0).toFixed(1)}%</span>
                                         <span className="text-xs text-muted-foreground">Success Rate</span>
                                     </div>
                                 </div>
@@ -139,9 +161,9 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
                            </div>
                            <div className="md:col-span-2 space-y-4">
                                 <div className="grid grid-cols-3 gap-4 text-center">
-                                    <div><p className="text-sm text-muted-foreground">Total Parcels</p><p className="text-2xl font-bold">{report.overall.totalOrders}</p></div>
-                                    <div><p className="text-sm text-muted-foreground">Delivered</p><p className="text-2xl font-bold text-green-600">{report.overall.delivered}</p></div>
-                                    <div><p className="text-sm text-muted-foreground">Cancelled</p><p className="text-2xl font-bold text-red-600">{report.overall.cancelled}</p></div>
+                                    <div><p className="text-sm text-muted-foreground">Total Parcels</p><p className="text-2xl font-bold">{report.totalParcelCount}</p></div>
+                                    <div><p className="text-sm text-muted-foreground">Delivered</p><p className="text-2xl font-bold text-green-600">{report.successfulParcelCount}</p></div>
+                                    <div><p className="text-sm text-muted-foreground">Cancelled</p><p className="text-2xl font-bold text-red-600">{report.totalParcelCount - report.successfulParcelCount}</p></div>
                                 </div>
                                 <div className="max-h-48 overflow-y-auto">
                                     <Table>
@@ -151,17 +173,15 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
                                                 <TableHead className="text-center">Orders</TableHead>
                                                 <TableHead className="text-center">Delivered</TableHead>
                                                 <TableHead className="text-center">Cancelled</TableHead>
-                                                <TableHead className="text-right">Cancel %</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
-                                            {Object.entries(report.couriers).map(([name, data]) => (
+                                            {report.courierDetails && Object.entries(report.courierDetails).map(([name, data]) => (
                                                 <TableRow key={name}>
                                                     <TableCell className="font-medium">{name}</TableCell>
-                                                    <TableCell className="text-center">{data.orders}</TableCell>
-                                                    <TableCell className="text-center text-green-600">{data.delivered}</TableCell>
-                                                    <TableCell className="text-center text-red-600">{data.cancelled}</TableCell>
-                                                    <TableCell className="text-right">{data.cancelRate.toFixed(1)}%</TableCell>
+                                                    <TableCell className="text-center">{data.total_parcels || 0}</TableCell>
+                                                    <TableCell className="text-center text-green-600">{data.total_delivered || 0}</TableCell>
+                                                    <TableCell className="text-center text-red-600">{data.total_cancel || 0}</TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>

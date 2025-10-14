@@ -6,10 +6,11 @@ import { db } from '@/lib/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import type { FraudCheckResult } from '@/types';
 
-function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' {
-    if (successRate >= 80) return 'green';
-    if (successRate >= 50) return 'yellow';
-    return 'red';
+function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' | 'neutral' {
+    if (successRate >= 90) return 'green';
+    if (successRate >= 70) return 'yellow';
+    if (successRate > 0) return 'red';
+    return 'neutral';
 }
 
 export async function POST(req: Request) {
@@ -32,8 +33,8 @@ export async function POST(req: Request) {
         const fraudData = await checkSingleNumber(phone);
         
         if (fraudData && typeof fraudData.total_parcels !== 'undefined') {
-            const totalParcels = fraudData.total_parcels;
-            const deliveredParcels = fraudData.total_delivered;
+            const totalParcels = fraudData.total_parcels || 0;
+            const deliveredParcels = fraudData.total_delivered || 0;
             const successRate = totalParcels > 0 ? (deliveredParcels / totalParcels) * 100 : 0;
 
             const finalFraudData: FraudCheckResult = {
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
                 successRate: successRate,
                 indicator: calculateIndicator(successRate),
                 lastCheckedAt: new Date().toISOString(),
+                courierDetails: fraudData.apis || {}
             };
 
             await updateDoc(orderRef, { fraudCheck: finalFraudData });
@@ -58,8 +60,16 @@ export async function POST(req: Request) {
         }
 
     } catch (error: any) {
+        const { orderId } = await req.json().catch(() => ({}));
+        if (orderId) {
+            const orderRef = doc(db, 'orders', orderId);
+            const failedData: Partial<FraudCheckResult> = {
+                status: 'failed',
+                lastCheckedAt: new Date().toISOString(),
+            };
+            await updateDoc(orderRef, { fraudCheck: failedData }).catch(console.error);
+        }
         console.error('Error checking fraud status:', error);
-        // We don't need to update Firestore here as it was handled before the throw
         return NextResponse.json({ error: error.message || 'Failed to check fraud status.' }, { status: 500 });
     }
 }

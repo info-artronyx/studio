@@ -20,6 +20,14 @@ export type FraudCheckResult = {
   indicator: 'green' | 'yellow' | 'red' | 'neutral';
   lastCheckedAt: string; // ISO String
   processId?: string;
+  courierDetails?: {
+      [key: string]: {
+          total_parcels?: number;
+          total_delivered?: number;
+          total_cancel?: number;
+          [key: string]: any;
+      }
+  }
 };
 
 

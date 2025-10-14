@@ -166,13 +166,13 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 </div>
            </>
         
+        <FraudReportSection userRole={userRole} />
         
         <div className="grid grid-cols-1 gap-4">
             <div className="space-y-4">
                  <Tabs defaultValue="orders">
-                  <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-5 md:w-full">
+                  <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-4 md:w-full">
                     <TabsTrigger value="orders">Orders</TabsTrigger>
-                    <TabsTrigger value="fraud-report">Fraud Report</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="expenses">Expenses</TabsTrigger>
                     <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>
@@ -186,9 +186,6 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                       inventory={inventory}
                     />
                   </TabsContent>
-                   <TabsContent value="fraud-report">
-                     <FraudReportSection userRole={userRole} />
-                   </TabsContent>
                   <TabsContent value="inventory">
                     <InventorySection inventory={inventory} setInventory={setInventory} />
                   </TabsContent>

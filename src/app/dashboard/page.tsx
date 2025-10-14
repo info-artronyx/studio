@@ -164,7 +164,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                         </CardContent>
                     </Card>
                 </div>
-                <FraudReportSection userRole={userRole} />
+                <FraudReportSection />
            </>
         
         <div className="grid grid-cols-1 gap-4">

@@ -24,7 +24,7 @@ function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' | '
 }
 
 
-export default function FraudReportSection({ userRole }: { userRole: UserRole }) {
+export default function FraudReportSection() {
     const [phone, setPhone] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [report, setReport] = useState<FraudCheckResult | null>(null);
@@ -90,12 +90,6 @@ export default function FraudReportSection({ userRole }: { userRole: UserRole })
             case 'red': return { color: 'text-red-500', text: 'Poor' };
             default: return { color: 'text-muted-foreground', text: 'N/A' };
         }
-    }
-    
-    const canUseFeature = userRole === 'Admin' || userRole === 'Supreme Admin';
-
-    if (!canUseFeature) {
-        return null; // Or a message indicating restricted access
     }
 
     return (

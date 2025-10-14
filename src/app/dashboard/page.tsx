@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task, Supplier } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task, Supplier, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { DataTable } from '@/components/dashboard/data-table';
@@ -18,11 +18,13 @@ import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 import InventorySection from '@/components/dashboard/inventory-section';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
+import FraudReportSection from '@/components/dashboard/fraud-report-section';
 
-// This would come from your authentication context in a real app
-const MOCK_USER_ROLE: UserRole = 'Admin'; 
+type DashboardPageProps = {
+  user: User | null;
+};
 
-export default function DashboardPage() {
+export default function DashboardPage({ user }: DashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
@@ -119,10 +121,12 @@ export default function DashboardPage() {
     )
   }
 
+  const userRole = user?.role ?? 'Viewer';
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <main className="flex flex-1 flex-col gap-4 py-4">
-        {MOCK_USER_ROLE === 'Admin' && (
+        {(userRole === 'Admin' || userRole === 'Supreme Admin') && (
            <>
               <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -166,8 +170,9 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-4">
             <div className="space-y-4">
                  <Tabs defaultValue="orders">
-                  <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-4 md:w-full">
+                  <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-5 md:w-full">
                     <TabsTrigger value="orders">Orders</TabsTrigger>
+                    <TabsTrigger value="fraud-report">Fraud Report</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory</TabsTrigger>
                     <TabsTrigger value="expenses">Expenses</TabsTrigger>
                     <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>
@@ -181,6 +186,9 @@ export default function DashboardPage() {
                       inventory={inventory}
                     />
                   </TabsContent>
+                   <TabsContent value="fraud-report">
+                     <FraudReportSection userRole={userRole} />
+                   </TabsContent>
                   <TabsContent value="inventory">
                     <InventorySection inventory={inventory} setInventory={setInventory} />
                   </TabsContent>
@@ -192,7 +200,7 @@ export default function DashboardPage() {
                   </TabsContent>
                 </Tabs>
 
-                {MOCK_USER_ROLE === 'Admin' && <AnalyticsSection orders={orders} inventory={inventory} />}
+                {(userRole === 'Admin' || userRole === 'Supreme Admin') && <AnalyticsSection orders={orders} inventory={inventory} />}
             </div>
         </div>
       </main>

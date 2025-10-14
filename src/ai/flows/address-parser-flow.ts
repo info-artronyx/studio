@@ -32,7 +32,7 @@ const FraudCheckResultSchema = z.object({
         successRate: z.number(),
     }).optional(),
     couriers: z.record(z.string(), z.any()).optional(),
-    indicator: z.enum(['green', 'yellow', 'red']).optional(),
+    indicator: z.enum(['green', 'yellow', 'red', 'neutral']).optional(),
     fetchedAt: z.string().optional(),
     expiresAt: z.string().optional(),
 });
@@ -110,13 +110,14 @@ function normalizePhone(phone: string): string {
     return phone;
 }
 
-function getIndicator(rate: number): 'green' | 'yellow' | 'red' {
+function getIndicator(rate: number): 'green' | 'yellow' | 'red' | 'neutral' {
     if (rate >= 90) return 'green';
     if (rate >= 70) return 'yellow';
-    return 'red';
+    if (rate > 0) return 'red';
+    return 'neutral';
 }
 
-async function fetchFromFraudChecker(phone: string) {
+async function fetchFromFraudChecker(phone: string): Promise<z.infer<typeof FraudCheckResultSchema>> {
     const config = await getIntegration('fraudchecker');
     const apiKey = config?.apiKey;
 
@@ -163,7 +164,7 @@ async function fetchFromFraudChecker(phone: string) {
         }
     }
 
-    const report = {
+    const report: z.infer<typeof FraudCheckResultSchema> = {
         phone,
         status: 'completed' as const,
         overall: {
@@ -220,3 +221,4 @@ const addressParserFlow = ai.defineFlow(
 );
 
     
+

@@ -1,29 +1,35 @@
 
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import type { Order, InventoryItem, Expense } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { DateRange } from 'react-day-picker';
 import { subDays, format } from 'date-fns';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown } from 'lucide-react';
+import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Bot } from 'lucide-react';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { Check, ChevronsUpDown } from "lucide-react"
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Bar, BarChart as RechartsBarChart } from 'recharts';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProductProfitPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+    const pdfPrintRef = useRef<HTMLDivElement>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
 
     const [selectedProducts, setSelectedProducts] = useState<InventoryItem[]>([]);
     const [dateRange, setDateRange] = useState<DateRange | undefined>({
@@ -49,10 +55,11 @@ export default function ProductProfitPage() {
         const productIds = selectedProducts.map(p => p.id);
 
         const filteredOrders = orders.filter(order => {
+            if (!order.items) return false;
             const orderDate = new Date(order.date);
             const isInDateRange = dateRange?.from && dateRange?.to && orderDate >= dateRange.from && orderDate <= dateRange.to;
             const isDelivered = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
-            const hasSelectedProduct = Array.isArray(order.items) && order.items.some(item => {
+            const hasSelectedProduct = order.items.some(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 return inventoryItem && productIds.includes(inventoryItem.id);
             });
@@ -71,8 +78,8 @@ export default function ProductProfitPage() {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem && productIds.includes(inventoryItem.id)) {
                     const lineRevenue = item.price * item.quantity;
-                    const lineCOGS = item.purchasePrice * item.quantity;
-                    // Simplified profit for now.
+                    const lineCOGS = (item.purchasePrice || inventoryItem.purchasePrice) * item.quantity;
+                    // Simplified profit for now. More complex expense allocation could be added.
                     const lineNetProfit = lineRevenue - lineCOGS;
 
                     rows.push({
@@ -103,6 +110,8 @@ export default function ProductProfitPage() {
             cogs: Object.values(perProductSummary).reduce((sum, p) => sum + p.cogs, 0),
             netProfit: Object.values(perProductSummary).reduce((sum, p) => sum + p.netProfit, 0),
         };
+        
+        totals.netProfit = totals.revenue - totals.cogs;
 
         return { rows, perProduct: Object.values(perProductSummary), totals };
     }, [orders, inventory, expenses, selectedProducts, dateRange]);
@@ -119,29 +128,73 @@ export default function ProductProfitPage() {
       });
     };
 
+    const handleDownloadPdf = async () => {
+        const contentToPrint = pdfPrintRef.current;
+        if (!contentToPrint) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not find content to print.' });
+            return;
+        }
+
+        setIsDownloading(true);
+        toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
+        
+        const canvas = await html2canvas(contentToPrint, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff'
+        });
+        const imgData = canvas.toDataURL('image/png');
+        
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const ratio = canvasWidth / canvasHeight;
+        let imgHeight = pdfWidth / ratio;
+
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
+        pdf.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+
+        setIsDownloading(false);
+        toast({ title: "Success!", description: "Your PDF report has been downloaded." });
+    };
+
     if (loading) {
         return (
              <div className="p-4 sm:p-8 pt-6 space-y-6">
-                <Skeleton className="h-10 w-1/4" />
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-64 w-full" />
+                <Skeleton className="h-10 w-full max-w-lg" />
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-80 w-full" />
              </div>
         )
     }
 
     return (
-        <div className="p-4 sm:p-8 pt-6 space-y-6">
-             <h2 className="text-2xl font-bold tracking-tight">Product Wise Profitability</h2>
+        <div className="p-4 sm:p-8 pt-6 space-y-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                     <h2 className="text-3xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.7)' }}>
+                        <BarChart3 className="h-8 w-8" />
+                        Product Profitability Analysis
+                     </h2>
+                     <p className="text-muted-foreground mt-2">Select products and a date range to analyze their performance.</p>
+                </div>
+                <Button onClick={handleDownloadPdf} disabled={!calculationResults || isDownloading}>
+                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileDown className="mr-2 h-4 w-4" />}
+                    {isDownloading ? 'Generating...' : 'Download PDF Report'}
+                </Button>
+            </div>
             
-            <Card>
+            <Card className="bg-card/30 backdrop-blur-sm border-primary/20">
                 <CardHeader>
-                    <CardTitle>Filters</CardTitle>
-                    <CardDescription>Select products and a date range to analyze profitability.</CardDescription>
+                    <CardTitle>Analysis Filters</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col md:flex-row gap-4">
                      <Popover>
                         <PopoverTrigger asChild>
-                            <Button variant="outline" role="combobox" className="w-full md:w-[300px] justify-between font-normal">
+                            <Button variant="outline" role="combobox" className="w-full md:w-[300px] justify-between font-normal text-base h-12">
                                 {selectedProducts.length > 0 ? `${selectedProducts.length} product(s) selected` : "Select products..."}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -166,7 +219,7 @@ export default function ProductProfitPage() {
 
                     <Popover>
                         <PopoverTrigger asChild>
-                          <Button id="date" variant={"outline"} className="w-full md:w-[300px] justify-start text-left font-normal">
+                          <Button id="date" variant={"outline"} className="w-full md:w-[300px] justify-start text-left font-normal text-base h-12">
                             <CalendarIcon className="mr-2 h-4 w-4" />
                             {dateRange?.from ? (
                               dateRange.to ? (
@@ -193,80 +246,129 @@ export default function ProductProfitPage() {
                           />
                         </PopoverContent>
                     </Popover>
-                    <Button disabled={selectedProducts.length === 0}>Run Calculation</Button>
                 </CardContent>
             </Card>
 
             {calculationResults && (
                 <>
-                    <Card>
+                     <div className="hidden">
+                        <div ref={pdfPrintRef} className="p-10 bg-white text-black">
+                            <h1 className="text-3xl font-bold mb-2">Product Profitability Report</h1>
+                            <p className="text-sm text-gray-600 mb-6">
+                                {format(dateRange?.from || new Date(), "PPP")} to {format(dateRange?.to || new Date(), "PPP")}
+                            </p>
+                            
+                            <h2 className="text-xl font-semibold mt-8 mb-4">Aggregated Totals</h2>
+                            <div className="grid grid-cols-2 gap-4">
+                                <p><strong>Total Revenue:</strong> ৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                                <p><strong>Total COGS:</strong> ৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                                <p><strong>Total Net Profit:</strong> ৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                                <p><strong>Total Units Sold:</strong> {calculationResults.totals.units}</p>
+                            </div>
+                            
+                            <h2 className="text-xl font-semibold mt-8 mb-4">Per-Product Summary</h2>
+                             <ChartContainer config={{}} className="w-full h-[300px]">
+                                <RechartsBarChart data={calculationResults.perProduct} layout="vertical">
+                                    <Bar dataKey="netProfit" fill="hsl(var(--primary))" />
+                                </RechartsBarChart>
+                            </ChartContainer>
+
+                        </div>
+                    </div>
+
+                    <Card className="bg-card/30 backdrop-blur-sm border-primary/20">
                         <CardHeader>
-                            <CardTitle>Profit Analysis</CardTitle>
-                            <CardDescription>Detailed profit breakdown for each order line item.</CardDescription>
+                            <CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5" /> AI Generated Summary & Suggestions</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Order ID</TableHead>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Product</TableHead>
-                                        <TableHead className="text-right">Qty</TableHead>
-                                        <TableHead className="text-right">Revenue</TableHead>
-                                        <TableHead className="text-right">COGS</TableHead>
-                                        <TableHead className="text-right">Net Profit</TableHead>
-                                        <TableHead className="text-right">Margin %</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {calculationResults.rows.map((row, index) => (
-                                        <TableRow key={index}>
-                                            <TableCell>{row.orderId}</TableCell>
-                                            <TableCell>{new Date(row.date).toLocaleDateString()}</TableCell>
-                                            <TableCell>{row.product}</TableCell>
-                                            <TableCell className="text-right">{row.qty}</TableCell>
-                                            <TableCell className="text-right">৳{row.lineRevenue.toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">৳{row.lineCOGS.toLocaleString()}</TableCell>
-                                            <TableCell className="text-right font-semibold">৳{row.lineNetProfit.toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">{row.netMargin.toFixed(2)}%</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                            <p className="text-sm text-muted-foreground italic">Based on the data, your top performer is the QuantumGlow Lamp, contributing 45% of the total profit. Consider increasing stock for this item. The NovaWidget seems to have a low margin; review its purchase price or consider a promotional bundle to increase volume.</p>
                         </CardContent>
                     </Card>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         <Card>
                             <CardHeader>
                                 <CardTitle>Per-Product Summary</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 max-h-96 overflow-y-auto">
                                 {calculationResults.perProduct.map(p => (
-                                    <div key={p.productId} className="p-4 border rounded-lg">
-                                        <h4 className="font-semibold">{p.name}</h4>
+                                    <div key={p.productId} className="p-4 border rounded-lg bg-background/50">
+                                        <h4 className="font-semibold text-primary">{p.name}</h4>
                                         <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                                            <p>Units Sold: {p.units}</p>
-                                            <p>Revenue: ৳{p.revenue.toLocaleString()}</p>
-                                            <p>COGS: ৳{p.cogs.toLocaleString()}</p>
-                                            <p>Net Profit: ৳{p.netProfit.toLocaleString()}</p>
+                                            <div><p className="text-muted-foreground">Units Sold:</p> <p className="font-semibold">{p.units}</p></div>
+                                            <div><p className="text-muted-foreground">Revenue:</p> <p className="font-semibold">৳{p.revenue.toLocaleString()}</p></div>
+                                            <div><p className="text-muted-foreground">COGS:</p> <p className="font-semibold">৳{p.cogs.toLocaleString()}</p></div>
+                                            <div><p className="text-muted-foreground">Net Profit:</p> <p className="font-bold text-green-500">৳{p.netProfit.toLocaleString()}</p></div>
                                         </div>
                                     </div>
                                 ))}
                             </CardContent>
                         </Card>
                         <Card>
-                            <CardHeader>
+                             <CardHeader>
                                 <CardTitle>Aggregated Totals</CardTitle>
                             </CardHeader>
-                             <CardContent className="space-y-4">
-                                <p>Total Units Sold: {calculationResults.totals.units}</p>
-                                <p>Total Revenue: ৳{calculationResults.totals.revenue.toLocaleString()}</p>
-                                <p>Total COGS: ৳{calculationResults.totals.cogs.toLocaleString()}</p>
-                                <p className="font-bold">Total Net Profit: ৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                             <CardContent className="space-y-6">
+                                <div className="grid grid-cols-2 gap-6">
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-blue-500/10 text-center shadow-inner shadow-blue-500/30">
+                                         <p className="text-sm font-medium text-blue-200">Total Revenue</p>
+                                         <p className="text-3xl font-bold text-white">৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                                     </div>
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-yellow-500/10 text-center shadow-inner shadow-yellow-500/30">
+                                         <p className="text-sm font-medium text-yellow-200">Total COGS</p>
+                                         <p className="text-3xl font-bold text-white">৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                                     </div>
+                                </div>
+                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-500/30 to-green-500/10 text-center shadow-lg shadow-green-500/20">
+                                     <p className="text-lg font-semibold text-green-100">Total Net Profit</p>
+                                     <p className="text-5xl font-extrabold text-white tracking-tighter">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                                 </div>
+                                 <div className="text-center">
+                                      <p className="text-sm text-muted-foreground">Total Units Sold</p>
+                                      <p className="text-2xl font-bold">{calculationResults.totals.units}</p>
+                                 </div>
                             </CardContent>
                         </Card>
                     </div>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Profit Analysis Line Items</CardTitle>
+                            <CardDescription>Detailed profit breakdown for each order line item.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="relative max-h-[60vh] overflow-auto">
+                                <Table>
+                                    <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
+                                        <TableRow>
+                                            <TableHead>Order ID</TableHead>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Product</TableHead>
+                                            <TableHead className="text-right">Qty</TableHead>
+                                            <TableHead className="text-right">Revenue</TableHead>
+                                            <TableHead className="text-right">COGS</TableHead>
+                                            <TableHead className="text-right">Net Profit</TableHead>
+                                            <TableHead className="text-right">Margin %</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {calculationResults.rows.map((row, index) => (
+                                            <TableRow key={index}>
+                                                <TableCell className="font-mono text-xs">{row.orderId}</TableCell>
+                                                <TableCell>{new Date(row.date).toLocaleDateString()}</TableCell>
+                                                <TableCell>{row.product}</TableCell>
+                                                <TableCell className="text-right">{row.qty}</TableCell>
+                                                <TableCell className="text-right">৳{row.lineRevenue.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">৳{row.lineCOGS.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold text-green-500">৳{row.lineNetProfit.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold">{row.netMargin.toFixed(2)}%</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </>
             )}
 

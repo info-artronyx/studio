@@ -118,7 +118,7 @@ export type InventoryItem = {
   websiteUrl?: string;
 };
 
-export type UserRole = 'Admin' | 'Moderator' | 'Supreme Admin' | 'CEO' | 'Staff' | 'Viewer';
+export type UserRole = 'Admin' | 'Manager' | 'Accountant' | 'Moderator' | 'Supreme Admin' | 'CEO' | 'Staff' | 'Viewer';
 
 export type User = {
     id: string;

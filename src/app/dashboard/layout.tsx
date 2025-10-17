@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
@@ -67,6 +67,7 @@ export default function DashboardLayout({
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', adminOnly: false, icon: Home },
     { href: '/dashboard/customers', label: 'Customers', adminOnly: false, icon: Users },
+    { href: '/dashboard/product-profit', label: 'Product Profit', adminOnly: true, icon: PieChart },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
     { href: '/dashboard/tasks', label: 'Tasks', adminOnly: false, icon: ListTodo },
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
@@ -76,7 +77,11 @@ export default function DashboardLayout({
 
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
   
-  const visibleNavItems = navItems;
+  const visibleNavItems = navItems.filter(item => {
+    if (!item.adminOnly) return true;
+    return user && ['Admin', 'Manager', 'Accountant'].includes(user.role);
+  });
+
 
   const renderDesktopNav = () => (
     <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">

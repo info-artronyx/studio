@@ -52,7 +52,7 @@ export default function ProductProfitPage() {
             const orderDate = new Date(order.date);
             const isInDateRange = dateRange?.from && dateRange?.to && orderDate >= dateRange.from && orderDate <= dateRange.to;
             const isDelivered = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
-            const hasSelectedProduct = order.items.some(item => {
+            const hasSelectedProduct = Array.isArray(order.items) && order.items.some(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 return inventoryItem && productIds.includes(inventoryItem.id);
             });

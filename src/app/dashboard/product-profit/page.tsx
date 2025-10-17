@@ -226,7 +226,7 @@ export default function ProductProfitPage() {
                 (doc as any).autoTable({
                     startY: 28,
                     head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
-                    body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
+                    body: perProduct.map(p => [p.name, p.units, p.revenue.toLocaleString(), p.cogs.toLocaleString(), p.netProfit.toLocaleString()]),
                     theme: 'striped',
                     headStyles: { fillColor: [22, 101, 52] },
                 });
@@ -234,10 +234,18 @@ export default function ProductProfitPage() {
                 (doc as any).autoTable({
                     startY: (doc as any).lastAutoTable.finalY + 10,
                     head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
-                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
+                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, r.lineRevenue.toLocaleString(), r.lineCOGS.toLocaleString(), r.lineNetProfit.toLocaleString()]),
                     theme: 'grid',
                     headStyles: { fillColor: [30, 64, 175] }
                 });
+            }
+            
+            const pageCount = (doc as any).internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 10, { align: 'right' });
             }
 
             doc.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);

@@ -1223,13 +1223,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
-            viewOrderData.customerName,
-            viewOrderData.customerContact,
-            viewOrderData.customerAddress,
-            viewOrderData.customerEmail || '',
+            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Name: ${viewOrderData.customerName}`,
+            `Contact: ${viewOrderData.customerContact}`,
+            `Address: ${viewOrderData.customerAddress}`,
+            viewOrderData.customerEmail ? `Email: ${viewOrderData.customerEmail}` : null,
+            viewOrderData.notes ? `Note: ${viewOrderData.notes}` : null,
             `Total: ৳${total.toLocaleString()}`
-        ].join('\n');
+        ].filter(Boolean).join('\n');
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -1238,12 +1239,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p>{viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
-                        <p>{viewOrderData.customerName}</p>
-                        <p>{viewOrderData.customerContact}</p>
-                        <p>{viewOrderData.customerAddress}</p>
-                        {viewOrderData.customerEmail && <p>{viewOrderData.customerEmail}</p>}
-                        <p className="font-bold pt-2">Total Price: ৳${total.toLocaleString()}</p>
+                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p><strong>Name:</strong> {viewOrderData.customerName}</p>
+                        <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
+                        <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
+                        {viewOrderData.customerEmail && <p><strong>Email:</strong> {viewOrderData.customerEmail}</p>}
+                        {viewOrderData.notes && <p className="mt-2 pt-2 border-t"><strong>Note:</strong> {viewOrderData.notes}</p>}
+                        <p className="font-bold pt-2"><strong>Total Price:</strong> ৳{total.toLocaleString()}</p>
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
@@ -1720,6 +1722,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

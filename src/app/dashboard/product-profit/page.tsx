@@ -175,8 +175,8 @@ export default function ProductProfitPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                     <h2 className="text-3xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.7)' }}>
-                        <BarChart3 className="h-8 w-8" />
+                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
+                        <BarChart3 className="h-6 w-6" />
                         Product Profitability Analysis
                      </h2>
                      <p className="text-muted-foreground mt-2">Select products and a date range to analyze their performance.</p>
@@ -189,7 +189,7 @@ export default function ProductProfitPage() {
             
             <Card className="bg-card/30 backdrop-blur-sm border-primary/20">
                 <CardHeader>
-                    <CardTitle>Analysis Filters</CardTitle>
+                    <CardTitle className="text-lg font-semibold">Analysis Filters</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col md:flex-row gap-4">
                      <Popover>
@@ -278,7 +278,7 @@ export default function ProductProfitPage() {
 
                     <Card className="bg-card/30 backdrop-blur-sm border-primary/20">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5" /> AI Generated Summary & Suggestions</CardTitle>
+                            <CardTitle className="text-lg font-semibold flex items-center gap-2"><Bot className="h-5 w-5" /> AI Generated Summary & Suggestions</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <p className="text-sm text-muted-foreground italic">Based on the data, your top performer is the QuantumGlow Lamp, contributing 45% of the total profit. Consider increasing stock for this item. The NovaWidget seems to have a low margin; review its purchase price or consider a promotional bundle to increase volume.</p>
@@ -288,7 +288,7 @@ export default function ProductProfitPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Per-Product Summary</CardTitle>
+                                <CardTitle className="text-lg font-semibold">Per-Product Summary</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4 max-h-96 overflow-y-auto">
                                 {calculationResults.perProduct.map(p => (
@@ -306,22 +306,22 @@ export default function ProductProfitPage() {
                         </Card>
                         <Card>
                              <CardHeader>
-                                <CardTitle>Aggregated Totals</CardTitle>
+                                <CardTitle className="text-lg font-semibold">Aggregated Totals</CardTitle>
                             </CardHeader>
                              <CardContent className="space-y-6">
                                 <div className="grid grid-cols-2 gap-6">
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-900/50 to-blue-700/30 text-center shadow-inner shadow-blue-500/30">
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-900/50 to-blue-500/30 text-center shadow-inner shadow-blue-500/30 text-white">
                                          <p className="text-sm font-medium text-blue-200">Total Revenue</p>
-                                         <p className="text-3xl font-bold text-white">৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                                         <p className="text-3xl font-bold">৳{calculationResults.totals.revenue.toLocaleString()}</p>
                                      </div>
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-900/50 to-yellow-700/30 text-center shadow-inner shadow-yellow-500/30">
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-900/50 to-yellow-600/30 text-center shadow-inner shadow-yellow-500/30 text-white">
                                          <p className="text-sm font-medium text-yellow-200">Total COGS</p>
-                                         <p className="text-3xl font-bold text-white">৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                                         <p className="text-3xl font-bold">৳{calculationResults.totals.cogs.toLocaleString()}</p>
                                      </div>
                                 </div>
-                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-900/60 to-green-700/40 text-center shadow-lg shadow-green-500/20">
+                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-900/60 to-green-600/40 text-center shadow-lg shadow-green-500/20 text-white">
                                      <p className="text-lg font-semibold text-green-100">Total Net Profit</p>
-                                     <p className="text-5xl font-extrabold text-white tracking-tighter">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                                     <p className="text-5xl font-extrabold tracking-tighter">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
                                  </div>
                                  <div className="text-center">
                                       <p className="text-sm text-muted-foreground">Total Units Sold</p>
@@ -333,7 +333,7 @@ export default function ProductProfitPage() {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Profit Analysis Line Items</CardTitle>
+                            <CardTitle className="text-lg font-semibold">Profit Analysis Line Items</CardTitle>
                             <CardDescription>Detailed profit breakdown for each order line item.</CardDescription>
                         </CardHeader>
                         <CardContent>

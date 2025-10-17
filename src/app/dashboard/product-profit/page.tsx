@@ -138,27 +138,33 @@ export default function ProductProfitPage() {
         setIsDownloading(true);
         toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
         
-        const canvas = await html2canvas(contentToPrint, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff'
-        });
-        const imgData = canvas.toDataURL('image/png');
-        
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        const ratio = canvasWidth / canvasHeight;
-        let imgHeight = pdfWidth / ratio;
-
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
-        pdf.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-
-        setIsDownloading(false);
-        toast({ title: "Success!", description: "Your PDF report has been downloaded." });
+        try {
+            const canvas = await html2canvas(contentToPrint, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff'
+            });
+            const imgData = canvas.toDataURL('image/png');
+            
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+            
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            const ratio = canvasWidth / canvasHeight;
+            let imgHeight = pdfWidth / ratio;
+    
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
+            pdf.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    
+            toast({ title: "Success!", description: "Your PDF report has been downloaded." });
+        } catch (error) {
+            console.error("PDF generation error:", error);
+            toast({ variant: 'destructive', title: 'PDF Error', description: 'An error occurred while generating the PDF.' });
+        } finally {
+            setIsDownloading(false);
+        }
     };
 
     if (loading) {
@@ -175,7 +181,7 @@ export default function ProductProfitPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
+                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.3)' }}>
                         <BarChart3 className="h-6 w-6" />
                         Product Profitability Analysis
                      </h2>
@@ -252,7 +258,7 @@ export default function ProductProfitPage() {
             {calculationResults && (
                 <>
                      <div className="hidden">
-                        <div ref={pdfPrintRef} className="p-10 bg-white text-black">
+                        <div ref={pdfPrintRef} className="p-10 bg-white text-black w-[210mm]">
                             <h1 className="text-3xl font-bold mb-2">Product Profitability Report</h1>
                             <p className="text-sm text-gray-600 mb-6">
                                 {format(dateRange?.from || new Date(), "PPP")} to {format(dateRange?.to || new Date(), "PPP")}

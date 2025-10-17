@@ -13,7 +13,7 @@ import html2canvas from 'html2canvas';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Loader2, FileText } from 'lucide-react';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { cn } from '@/lib/utils';
@@ -30,6 +30,8 @@ export default function ProductProfitPage() {
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
     const [isDownloading, setIsDownloading] = useState(false);
+    const chartContainerRef = useRef<HTMLDivElement>(null);
+
 
     const [selectedProducts, setSelectedProducts] = useState<InventoryItem[]>([]);
     const [dateRange, setDateRange] = useState<DateRange | undefined>({
@@ -55,7 +57,7 @@ export default function ProductProfitPage() {
         const productIds = selectedProducts.map(p => p.id);
 
         const filteredOrders = orders.filter(order => {
-            if (!order.items) return false;
+            if (!order.items || !Array.isArray(order.items)) return false;
             const orderDate = new Date(order.date);
             const isInDateRange = dateRange?.from && dateRange?.to && orderDate >= dateRange.from && orderDate <= dateRange.to;
             const isDelivered = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
@@ -108,7 +110,7 @@ export default function ProductProfitPage() {
             units: Object.values(perProductSummary).reduce((sum, p) => sum + p.units, 0),
             revenue: Object.values(perProductSummary).reduce((sum, p) => sum + p.revenue, 0),
             cogs: Object.values(perProductSummary).reduce((sum, p) => sum + p.cogs, 0),
-            netProfit: 0, // Recalculate based on revenue and cogs
+            netProfit: 0,
         };
         
         totals.netProfit = totals.revenue - totals.cogs;
@@ -144,70 +146,77 @@ export default function ProductProfitPage() {
             const toDate = format(dateRange.to, "PPP");
 
             // --- Page 1: Cover & Summary ---
+            // Header
+            doc.setFillColor(17, 24, 39); // dark gray
+            doc.rect(0, 0, doc.internal.pageSize.getWidth(), 40, 'F');
             doc.setFontSize(22);
-            doc.setTextColor(40);
+            doc.setTextColor(255);
+            doc.setFont("helvetica", "bold");
             doc.text("Product Profitability Report", doc.internal.pageSize.getWidth() / 2, 25, { align: 'center' });
-
-            doc.setFontSize(11);
-            doc.setTextColor(100);
-            doc.text(`Date Range: ${fromDate} to ${toDate}`, doc.internal.pageSize.getWidth() / 2, 35, { align: 'center' });
-
-            // Summary Cards (as text)
-            doc.setFontSize(14);
-            doc.setTextColor(40);
-            doc.text("Aggregated Totals", 14, 55);
-            doc.setFontSize(11);
-            doc.setTextColor(100);
-            doc.text(`Total Revenue: BDT ${totals.revenue.toLocaleString()}`, 14, 65);
-            doc.text(`Total COGS: BDT ${totals.cogs.toLocaleString()}`, 14, 72);
-            doc.text(`Total Net Profit: BDT ${totals.netProfit.toLocaleString()}`, 14, 79);
-            doc.text(`Total Units Sold: ${totals.units}`, 14, 86);
             
-            // Bar Chart
-            const chartCanvas = document.createElement('canvas');
-            chartCanvas.width = 600; chartCanvas.height = 300;
-            const chartNode = document.getElementById('profit-chart-for-pdf');
+            doc.setFontSize(11);
+            doc.setTextColor(200);
+            doc.setFont("helvetica", "normal");
+            doc.text(`Date Range: ${fromDate} to ${toDate}`, doc.internal.pageSize.getWidth() / 2, 32, { align: 'center' });
 
-            if(chartNode) {
-                const canvas = await html2canvas(chartNode, { scale: 2, backgroundColor: '#ffffff' });
+            // Summary Infographics
+            doc.setFontSize(14);
+            doc.setTextColor(17, 24, 39);
+            doc.text("Aggregated Totals", 14, 55);
+
+            const summaryItems = [
+                { title: "Total Revenue", value: `BDT ${totals.revenue.toLocaleString()}`, color: "#10B981" },
+                { title: "Total COGS", value: `BDT ${totals.cogs.toLocaleString()}`, color: "#F59E0B" },
+                { title: "Total Net Profit", value: `BDT ${totals.netProfit.toLocaleString()}`, color: "#3B82F6" },
+                { title: "Total Units Sold", value: `${totals.units}`, color: "#8B5CF6" },
+            ];
+
+            let startY = 65;
+            summaryItems.forEach((item, index) => {
+                doc.setFillColor(item.color);
+                doc.roundedRect(14, startY + (index * 20), 180, 15, 3, 3, 'F');
+                doc.setTextColor(255);
+                doc.setFontSize(12);
+                doc.text(item.title, 20, startY + (index * 20) + 9);
+                doc.setFont("helvetica", "bold");
+                doc.text(item.value, 190, startY + (index * 20) + 9, { align: 'right' });
+                doc.setFont("helvetica", "normal");
+            });
+
+            // Bar Chart
+            const chartElement = chartContainerRef.current;
+            if (chartElement) {
+                const canvas = await html2canvas(chartElement, { scale: 2, backgroundColor: null });
                 const imgData = canvas.toDataURL('image/png');
-                if (imgData.length > 10) { // Basic check for valid image data
-                    doc.addImage(imgData, 'PNG', 14, 100, 180, 90);
+                if (imgData && imgData.length > 10) {
+                    doc.addImage(imgData, 'PNG', 14, 150, 180, 90);
                 }
             }
             
             // --- Page 2: Per-Product Summary ---
-            doc.addPage();
-            doc.setFontSize(18);
-            doc.text("Per-Product Summary", 14, 20);
-
-            (doc as any).autoTable({
-                startY: 28,
-                head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
-                body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
-                theme: 'striped',
-                headStyles: { fillColor: [22, 163, 74] },
-            });
-            
-            // --- Page 3+: Line Items ---
-             if (rows.length > 0) {
-                let finalY = (doc as any).lastAutoTable.finalY || 20;
-                if (finalY > 250) {
-                     doc.addPage();
-                     finalY = 20;
-                } else {
-                    finalY += 15;
-                }
-
-                 doc.setFontSize(18);
-                 doc.text("Detailed Line Items", 14, finalY);
+            if (rows.length > 0) {
+                doc.addPage();
+                doc.setFillColor(17, 24, 39);
+                doc.rect(0, 0, doc.internal.pageSize.getWidth(), 20, 'F');
+                doc.setFontSize(18);
+                doc.setTextColor(255);
+                doc.text("Per-Product & Line Item Details", 14, 13);
+                
                 (doc as any).autoTable({
-                     startY: finalY + 8,
+                    startY: 28,
+                    head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
+                    body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
+                    theme: 'striped',
+                    headStyles: { fillColor: [59, 130, 246] },
+                });
+
+                (doc as any).autoTable({
+                    startY: (doc as any).lastAutoTable.finalY + 10,
                     head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
                     body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
                     theme: 'grid',
                 });
-             }
+            }
 
             doc.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
             toast({ title: "Success!", description: "Your PDF report has been downloaded." });
@@ -235,8 +244,8 @@ export default function ProductProfitPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.3)' }}>
-                        <BarChart3 className="h-6 w-6" />
+                     <h2 className="text-3xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.3)' }}>
+                        <BarChart3 className="h-8 w-8" />
                         Product Profitability Analysis
                      </h2>
                      <p className="text-muted-foreground mt-2">Select products and a date range to analyze their performance.</p>
@@ -311,54 +320,31 @@ export default function ProductProfitPage() {
 
             {calculationResults && (
                 <>
-                    {/* Hidden Chart for PDF generation */}
-                    <div id="profit-chart-for-pdf" className="fixed -left-[9999px] top-0 w-[800px] h-[400px] bg-white p-4">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <RechartsBarChart data={calculationResults.perProduct}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" />
-                                <YAxis />
-                                <Tooltip />
-                                <Legend />
-                                <Bar dataKey="netProfit" fill="#16a34a" name="Net Profit" />
-                                <Bar dataKey="revenue" fill="#3b82f6" name="Revenue" />
-                            </RechartsBarChart>
-                        </ResponsiveContainer>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-teal-500/10 text-center shadow-inner shadow-blue-500/10">
-                            <CardHeader className="p-2">
-                                <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Revenue</CardTitle>
-                            </CardHeader>
-                             <CardContent className="p-2">
-                                <p className="text-3xl font-bold">৳{calculationResults.totals.revenue.toLocaleString()}</p>
-                            </CardContent>
-                        </Card>
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-orange-500/10 text-center shadow-inner shadow-yellow-500/10">
-                             <CardHeader className="p-2">
-                                <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Total COGS</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-2">
-                                <p className="text-3xl font-bold">৳{calculationResults.totals.cogs.toLocaleString()}</p>
-                            </CardContent>
-                        </Card>
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-green-500/20 to-lime-500/10 text-center shadow-inner shadow-green-500/10">
-                            <CardHeader className="p-2">
-                                <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Total Net Profit</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-2">
-                                <p className="text-3xl font-bold">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="p-4 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/10 text-center shadow-inner shadow-indigo-500/10">
-                            <CardHeader className="p-2">
-                                <CardTitle className="text-sm font-medium text-indigo-800 dark:text-indigo-200">Total Units Sold</CardTitle>
-                            </CardHeader>
-                           <CardContent className="p-2">
-                                <p className="text-3xl font-bold">{calculationResults.totals.units}</p>
-                            </CardContent>
-                        </Card>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-blue-900/80 to-blue-600/80 text-white shadow-2xl shadow-blue-500/30 overflow-hidden">
+                            <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10"></div>
+                            <TrendingUp className="h-8 w-8 mb-4 text-white/50" />
+                            <CardTitle className="text-sm font-medium text-white/80">Total Revenue</CardTitle>
+                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                        </div>
+                         <div className="relative p-6 rounded-2xl bg-gradient-to-br from-yellow-800/80 to-yellow-500/80 text-white shadow-2xl shadow-yellow-500/30 overflow-hidden">
+                            <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10"></div>
+                            <TrendingDown className="h-8 w-8 mb-4 text-white/50" />
+                            <CardTitle className="text-sm font-medium text-white/80">Total COGS</CardTitle>
+                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                        </div>
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-green-800/80 to-green-500/80 text-white shadow-2xl shadow-green-500/30 overflow-hidden">
+                            <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10"></div>
+                            <DollarSign className="h-8 w-8 mb-4 text-white/50" />
+                            <CardTitle className="text-sm font-medium text-white/80">Total Net Profit</CardTitle>
+                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                        </div>
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-purple-800/80 to-purple-500/80 text-white shadow-2xl shadow-purple-500/30 overflow-hidden">
+                            <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10"></div>
+                            <Package className="h-8 w-8 mb-4 text-white/50" />
+                            <CardTitle className="text-sm font-medium text-white/80">Total Units Sold</CardTitle>
+                            <p className="text-4xl font-bold mt-1">{calculationResults.totals.units}</p>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -380,7 +366,7 @@ export default function ProductProfitPage() {
                                 ))}
                             </CardContent>
                         </Card>
-                         <Card>
+                         <Card ref={chartContainerRef}>
                              <CardHeader>
                                 <CardTitle className="text-lg font-semibold">Profit Contribution</CardTitle>
                                 <CardDescription>How much each product contributes to the total profit.</CardDescription>

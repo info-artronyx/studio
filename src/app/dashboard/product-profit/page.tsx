@@ -13,14 +13,14 @@ import html2canvas from 'html2canvas';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Bot, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Loader2 } from 'lucide-react';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ProductProfitPage() {
@@ -169,9 +169,11 @@ export default function ProductProfitPage() {
             const chartNode = document.getElementById('profit-chart-for-pdf');
 
             if(chartNode) {
-                const canvas = await html2canvas(chartNode, { scale: 2, backgroundColor: null });
+                const canvas = await html2canvas(chartNode, { scale: 2, backgroundColor: '#ffffff' });
                 const imgData = canvas.toDataURL('image/png');
-                doc.addImage(imgData, 'PNG', 14, 100, 180, 90);
+                if (imgData.length > 10) { // Basic check for valid image data
+                    doc.addImage(imgData, 'PNG', 14, 100, 180, 90);
+                }
             }
             
             // --- Page 2: Per-Product Summary ---
@@ -189,11 +191,18 @@ export default function ProductProfitPage() {
             
             // --- Page 3+: Line Items ---
              if (rows.length > 0) {
-                 doc.addPage();
+                let finalY = (doc as any).lastAutoTable.finalY || 20;
+                if (finalY > 250) {
+                     doc.addPage();
+                     finalY = 20;
+                } else {
+                    finalY += 15;
+                }
+
                  doc.setFontSize(18);
-                 doc.text("Detailed Line Items", 14, 20);
+                 doc.text("Detailed Line Items", 14, finalY);
                 (doc as any).autoTable({
-                     startY: 28,
+                     startY: finalY + 8,
                     head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
                     body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
                     theme: 'grid',
@@ -316,9 +325,9 @@ export default function ProductProfitPage() {
                             </RechartsBarChart>
                         </ResponsiveContainer>
                     </div>
-
+                    
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-blue-500/10 text-center shadow-inner shadow-blue-500/10">
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-teal-500/10 text-center shadow-inner shadow-blue-500/10">
                             <CardHeader className="p-2">
                                 <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Revenue</CardTitle>
                             </CardHeader>
@@ -326,7 +335,7 @@ export default function ProductProfitPage() {
                                 <p className="text-3xl font-bold">৳{calculationResults.totals.revenue.toLocaleString()}</p>
                             </CardContent>
                         </Card>
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-yellow-500/10 text-center shadow-inner shadow-yellow-500/10">
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-orange-500/10 text-center shadow-inner shadow-yellow-500/10">
                              <CardHeader className="p-2">
                                 <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Total COGS</CardTitle>
                             </CardHeader>
@@ -334,7 +343,7 @@ export default function ProductProfitPage() {
                                 <p className="text-3xl font-bold">৳{calculationResults.totals.cogs.toLocaleString()}</p>
                             </CardContent>
                         </Card>
-                        <Card className="p-4 rounded-lg bg-gradient-to-br from-green-500/20 to-green-500/10 text-center shadow-inner shadow-green-500/10">
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-green-500/20 to-lime-500/10 text-center shadow-inner shadow-green-500/10">
                             <CardHeader className="p-2">
                                 <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Total Net Profit</CardTitle>
                             </CardHeader>
@@ -342,7 +351,7 @@ export default function ProductProfitPage() {
                                 <p className="text-3xl font-bold">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
                             </CardContent>
                         </Card>
-                         <Card className="p-4 rounded-lg bg-gradient-to-br from-indigo-500/20 to-indigo-500/10 text-center shadow-inner shadow-indigo-500/10">
+                         <Card className="p-4 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/10 text-center shadow-inner shadow-indigo-500/10">
                             <CardHeader className="p-2">
                                 <CardTitle className="text-sm font-medium text-indigo-800 dark:text-indigo-200">Total Units Sold</CardTitle>
                             </CardHeader>

@@ -799,8 +799,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const handleExportExcel = () => {
         const ordersToExport = getFilteredOrdersForExport().map(order => {
+             const { customerContact, notes, ...rest } = order;
             return {
-                ...order,
+                ...rest,
                 items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
             };
         });
@@ -898,24 +899,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
+        { key: 'customerName', label: 'Customer Name', icon: User },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
-        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'deliveryStatus', label: 'Status', icon: Activity },
-        { key: 'fraudCheck', label: 'Fraud Status', icon: ShieldAlert },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare, className: 'hidden md:table-cell' },
-        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio, className: 'hidden md:table-cell' },
-        { key: 'codCharge', label: 'COD (1%)', icon: Percent },
-        { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
-        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
-        { key: 'orderSource', label: 'Source', icon: Share2, className: 'hidden md:table-cell' },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'customerContact', label: 'Contact', icon: Phone },
-        { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
-        { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
-        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px', className: 'hidden lg:table-cell' }
+        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: 'Profit', icon: DollarSign },
+        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
+        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
     
     const handleCheckFraud = async (order: Order) => {
@@ -1728,6 +1720,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

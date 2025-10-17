@@ -13,7 +13,7 @@ import html2canvas from 'html2canvas';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Loader2, FileText, ShoppingCart, Truck, Megaphone } from 'lucide-react';
+import { Calendar as CalendarIcon, Package, DollarSign, TrendingUp, TrendingDown, Percent, FileDown, Check, ChevronsUpDown, Search, BarChart3, Loader2, FileText, ShoppingCart, Truck, Megaphone, Box } from 'lucide-react';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { cn } from '@/lib/utils';
@@ -145,55 +145,72 @@ export default function ProductProfitPage() {
             const fromDate = format(dateRange.from, "PPP");
             const toDate = format(dateRange.to, "PPP");
             const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
             const margin = 15;
 
             // --- Header ---
-            doc.setFillColor(17, 24, 39); // dark gray
-            doc.rect(0, 0, pageWidth, 40, 'F');
+            const headerGradient = doc.context2d.createLinearGradient(0, 0, pageWidth, 0);
+            headerGradient.addColorStop(0, '#1e3a8a'); // dark blue
+            headerGradient.addColorStop(1, '#be185d'); // pink
+            doc.context2d.fillStyle = headerGradient;
+            doc.rect(0, 0, pageWidth, 45, 'F');
             doc.setFontSize(22);
             doc.setTextColor(255);
             doc.setFont("helvetica", "bold");
-            doc.text("Product Profitability Report", pageWidth / 2, 25, { align: 'center' });
-            
-            doc.setFontSize(11);
-            doc.setTextColor(200);
+            doc.text("Product Profitability Report", pageWidth / 2, 20, { align: 'center' });
+            doc.setFontSize(10);
+            doc.setTextColor(220);
             doc.setFont("helvetica", "normal");
-            doc.text(`Date Range: ${fromDate} to ${toDate}`, pageWidth / 2, 32, { align: 'center' });
+            doc.text(`Date Range: ${fromDate} to ${toDate}`, pageWidth / 2, 28, { align: 'center' });
+            doc.text(`Generated on: ${format(new Date(), 'PPp')}`, pageWidth / 2, 34, { align: 'center' });
 
+
+            let startY = 60;
+            
             // --- Summary Infographics ---
-            doc.setFontSize(14);
-            doc.setTextColor(17, 24, 39);
-            doc.text("Aggregated Totals", margin, 55);
-
             const summaryItems = [
-                { title: "Total Revenue", value: `BDT ${totals.revenue.toLocaleString()}`, color: "#3B82F6", icon: TrendingUp },
-                { title: "Total COGS", value: `BDT ${totals.cogs.toLocaleString()}`, color: "#F59E0B", icon: TrendingDown },
-                { title: "Total Net Profit", value: `BDT ${totals.netProfit.toLocaleString()}`, color: "#10B981", icon: DollarSign },
-                { title: "Total Units Sold", value: `${totals.units}`, color: "#8B5CF6", icon: ShoppingCart },
+                { title: "Total Revenue", value: `৳${totals.revenue.toLocaleString()}`, colors: ['#2563eb', '#60a5fa'] },
+                { title: "Total COGS", value: `৳${totals.cogs.toLocaleString()}`, colors: ['#d97706', '#fbbf24'] },
+                { title: "Net Profit", value: `৳${totals.netProfit.toLocaleString()}`, colors: ['#16a34a', '#4ade80'] },
+                { title: "Units Sold", value: `${totals.units}`, colors: ['#7c3aed', '#a78bfa'] },
             ];
-            
-            let startY = 65;
-            summaryItems.forEach((item, index) => {
-                doc.setFillColor(item.color);
-                doc.roundedRect(margin, startY + (index * 20), pageWidth - (margin * 2), 15, 3, 3, 'F');
-                doc.setTextColor(255);
-                doc.setFontSize(12);
-                doc.text(item.title, margin + 5, startY + (index * 20) + 9);
-                doc.setFont("helvetica", "bold");
-                doc.text(item.value, pageWidth - margin - 5, startY + (index * 20) + 9, { align: 'right' });
-                doc.setFont("helvetica", "normal");
-            });
 
-            startY += summaryItems.length * 20 + 5;
+            const cardWidth = (pageWidth - (margin * 2) - 10) / 2;
+            const cardHeight = 35;
+
+            summaryItems.forEach((item, index) => {
+                const x = margin + (index % 2) * (cardWidth + 10);
+                const y = startY + Math.floor(index / 2) * (cardHeight + 10);
+
+                const gradient = doc.context2d.createLinearGradient(x, y, x + cardWidth, y + cardHeight);
+                gradient.addColorStop(0, item.colors[0]);
+                gradient.addColorStop(1, item.colors[1]);
+
+                doc.context2d.fillStyle = gradient;
+                doc.roundedRect(x, y, cardWidth, cardHeight, 5, 5, 'F');
+
+                doc.setFontSize(11);
+                doc.setTextColor('#ffffff');
+                doc.setFont('helvetica', 'normal');
+                doc.text(item.title, x + 8, y + 12);
+
+                doc.setFontSize(18);
+                doc.setFont('helvetica', 'bold');
+                doc.text(item.value, x + 8, y + 25);
+            });
             
+            startY += 2 * (cardHeight + 10);
+
+
             // --- Bar Chart ---
              if (chartContainerRef.current) {
                 const canvas = await html2canvas(chartContainerRef.current, { scale: 3, backgroundColor: '#ffffff' });
                 const imgData = canvas.toDataURL('image/png');
-                if (imgData && imgData.length > 100) { // Basic check for valid image data
+                if (imgData && imgData.length > 100) { 
                     doc.addPage();
                     doc.setFontSize(14);
                     doc.setTextColor(17, 24, 39);
+                    doc.setFont('helvetica', 'bold');
                     doc.text("Profit vs Revenue Contribution", margin, 20);
                     const imgProps = doc.getImageProperties(imgData);
                     const pdfWidth = pageWidth - (margin * 2);
@@ -209,21 +226,23 @@ export default function ProductProfitPage() {
                 doc.addPage();
                 doc.setFontSize(14);
                 doc.setTextColor(17, 24, 39);
+                doc.setFont('helvetica', 'bold');
                 doc.text("Per-Product & Line Item Details", margin, 20);
                 
                 (doc as any).autoTable({
                     startY: 28,
                     head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
-                    body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
+                    body: perProduct.map(p => [p.name, p.units, `৳${p.revenue.toLocaleString()}`, `৳${p.cogs.toLocaleString()}`, `৳${p.netProfit.toLocaleString()}`]),
                     theme: 'striped',
-                    headStyles: { fillColor: [59, 130, 246] },
+                    headStyles: { fillColor: [22, 101, 52] }, // dark green
                 });
 
                 (doc as any).autoTable({
                     startY: (doc as any).lastAutoTable.finalY + 10,
                     head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
-                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
+                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `৳${r.lineRevenue.toLocaleString()}`, `৳${r.lineCOGS.toLocaleString()}`, `৳${r.lineNetProfit.toLocaleString()}`]),
                     theme: 'grid',
+                    headStyles: { fillColor: [30, 64, 175] } // dark blue
                 });
             }
 
@@ -253,7 +272,7 @@ export default function ProductProfitPage() {
         <div className="p-4 sm:p-8 pt-6 space-y-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2" style={{ textShadow: '0 0 10px hsl(var(--primary)/0.3)' }}>
+                     <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
                         <BarChart3 className="h-7 w-7" />
                         Product Profitability Analysis
                      </h2>
@@ -330,7 +349,7 @@ export default function ProductProfitPage() {
             {calculationResults && (
                 <>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-blue-900 via-blue-800 to-purple-900 text-white shadow-2xl shadow-blue-500/30 overflow-hidden border-2 border-blue-500/50">
+                         <div className="relative p-6 rounded-2xl bg-gradient-to-br from-blue-900 via-blue-800 to-purple-900 text-white shadow-2xl shadow-blue-500/30 overflow-hidden border-2 border-blue-500/50">
                              <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
                             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                             <TrendingUp className="h-8 w-8 mb-4 text-white/50" />

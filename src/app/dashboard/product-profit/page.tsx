@@ -81,7 +81,6 @@ export default function ProductProfitPage() {
                 if (inventoryItem && productIds.includes(inventoryItem.id)) {
                     const lineRevenue = (item.price * item.quantity) - (item.discount || 0);
                     const lineCOGS = (item.purchasePrice || inventoryItem.purchasePrice) * item.quantity;
-                    // Note: a more complex profit calculation would allocate order-level costs here.
                     const lineNetProfit = lineRevenue - lineCOGS;
 
                     rows.push({
@@ -150,8 +149,8 @@ export default function ProductProfitPage() {
 
             // --- Header ---
             const headerGradient = doc.context2d.createLinearGradient(0, 0, pageWidth, 0);
-            headerGradient.addColorStop(0, '#1e3a8a'); // dark blue
-            headerGradient.addColorStop(1, '#be185d'); // pink
+            headerGradient.addColorStop(0, '#1e3a8a');
+            headerGradient.addColorStop(1, '#be185d');
             doc.context2d.fillStyle = headerGradient;
             doc.rect(0, 0, pageWidth, 45, 'F');
             doc.setFontSize(22);
@@ -164,15 +163,14 @@ export default function ProductProfitPage() {
             doc.text(`Date Range: ${fromDate} to ${toDate}`, pageWidth / 2, 28, { align: 'center' });
             doc.text(`Generated on: ${format(new Date(), 'PPp')}`, pageWidth / 2, 34, { align: 'center' });
 
-
             let startY = 60;
             
             // --- Summary Infographics ---
             const summaryItems = [
-                { title: "Total Revenue", value: `৳${totals.revenue.toLocaleString()}`, colors: ['#2563eb', '#60a5fa'] },
-                { title: "Total COGS", value: `৳${totals.cogs.toLocaleString()}`, colors: ['#d97706', '#fbbf24'] },
-                { title: "Net Profit", value: `৳${totals.netProfit.toLocaleString()}`, colors: ['#16a34a', '#4ade80'] },
-                { title: "Units Sold", value: `${totals.units}`, colors: ['#7c3aed', '#a78bfa'] },
+                { title: "Total Revenue", value: `BDT ${totals.revenue.toLocaleString()}`, colors: ['#2563eb', '#60a5fa'], icon: TrendingUp },
+                { title: "Total COGS", value: `BDT ${totals.cogs.toLocaleString()}`, colors: ['#d97706', '#fbbf24'], icon: TrendingDown },
+                { title: "Net Profit", value: `BDT ${totals.netProfit.toLocaleString()}`, colors: ['#16a34a', '#4ade80'], icon: DollarSign },
+                { title: "Units Sold", value: `${totals.units}`, colors: ['#7c3aed', '#a78bfa'], icon: Package },
             ];
 
             const cardWidth = (pageWidth - (margin * 2) - 10) / 2;
@@ -185,7 +183,6 @@ export default function ProductProfitPage() {
                 const gradient = doc.context2d.createLinearGradient(x, y, x + cardWidth, y + cardHeight);
                 gradient.addColorStop(0, item.colors[0]);
                 gradient.addColorStop(1, item.colors[1]);
-
                 doc.context2d.fillStyle = gradient;
                 doc.roundedRect(x, y, cardWidth, cardHeight, 5, 5, 'F');
 
@@ -193,7 +190,6 @@ export default function ProductProfitPage() {
                 doc.setTextColor('#ffffff');
                 doc.setFont('helvetica', 'normal');
                 doc.text(item.title, x + 8, y + 12);
-
                 doc.setFontSize(18);
                 doc.setFont('helvetica', 'bold');
                 doc.text(item.value, x + 8, y + 25);
@@ -201,9 +197,8 @@ export default function ProductProfitPage() {
             
             startY += 2 * (cardHeight + 10);
 
-
             // --- Bar Chart ---
-             if (chartContainerRef.current) {
+            if (chartContainerRef.current) {
                 const canvas = await html2canvas(chartContainerRef.current, { scale: 3, backgroundColor: '#ffffff' });
                 const imgData = canvas.toDataURL('image/png');
                 if (imgData && imgData.length > 100) { 
@@ -220,7 +215,6 @@ export default function ProductProfitPage() {
                 }
             }
 
-
             // --- Per-Product and Line Item Tables ---
             if (rows.length > 0) {
                 doc.addPage();
@@ -232,23 +226,22 @@ export default function ProductProfitPage() {
                 (doc as any).autoTable({
                     startY: 28,
                     head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
-                    body: perProduct.map(p => [p.name, p.units, `৳${p.revenue.toLocaleString()}`, `৳${p.cogs.toLocaleString()}`, `৳${p.netProfit.toLocaleString()}`]),
+                    body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
                     theme: 'striped',
-                    headStyles: { fillColor: [22, 101, 52] }, // dark green
+                    headStyles: { fillColor: [22, 101, 52] },
                 });
 
                 (doc as any).autoTable({
                     startY: (doc as any).lastAutoTable.finalY + 10,
                     head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
-                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `৳${r.lineRevenue.toLocaleString()}`, `৳${r.lineCOGS.toLocaleString()}`, `৳${r.lineNetProfit.toLocaleString()}`]),
+                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
                     theme: 'grid',
-                    headStyles: { fillColor: [30, 64, 175] } // dark blue
+                    headStyles: { fillColor: [30, 64, 175] }
                 });
             }
 
             doc.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
             toast({ title: "Success!", description: "Your PDF report has been downloaded." });
-
         } catch (error: any) {
             console.error("PDF generation error:", error);
             toast({ variant: 'destructive', title: 'PDF Error', description: error.message || 'An error occurred while generating the PDF.' });
@@ -349,28 +342,28 @@ export default function ProductProfitPage() {
             {calculationResults && (
                 <>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                         <div className="relative p-6 rounded-2xl bg-gradient-to-br from-blue-900 via-blue-800 to-purple-900 text-white shadow-2xl shadow-blue-500/30 overflow-hidden border-2 border-blue-500/50">
-                             <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-blue-900 to-indigo-900 text-white shadow-2xl shadow-blue-500/30 overflow-hidden border-2 border-blue-500/50">
+                            <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
                             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                             <TrendingUp className="h-8 w-8 mb-4 text-white/50" />
                             <CardTitle className="text-sm font-medium text-white/80">Total Revenue</CardTitle>
-                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                            <p className="text-4xl font-bold mt-1">BDT {calculationResults.totals.revenue.toLocaleString()}</p>
                         </div>
-                         <div className="relative p-6 rounded-2xl bg-gradient-to-br from-yellow-800 via-yellow-700 to-orange-800 text-white shadow-2xl shadow-yellow-500/30 overflow-hidden border-2 border-yellow-500/50">
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-yellow-800 to-amber-800 text-white shadow-2xl shadow-yellow-500/30 overflow-hidden border-2 border-yellow-500/50">
                             <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
                             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                             <TrendingDown className="h-8 w-8 mb-4 text-white/50" />
                             <CardTitle className="text-sm font-medium text-white/80">Total COGS</CardTitle>
-                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                            <p className="text-4xl font-bold mt-1">BDT {calculationResults.totals.cogs.toLocaleString()}</p>
                         </div>
-                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-green-800 via-green-700 to-teal-800 text-white shadow-2xl shadow-green-500/30 overflow-hidden border-2 border-green-500/50">
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-green-800 to-emerald-800 text-white shadow-2xl shadow-green-500/30 overflow-hidden border-2 border-green-500/50">
                             <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
                             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                             <DollarSign className="h-8 w-8 mb-4 text-white/50" />
                             <CardTitle className="text-sm font-medium text-white/80">Total Net Profit</CardTitle>
-                            <p className="text-4xl font-bold mt-1">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                            <p className="text-4xl font-bold mt-1">BDT {calculationResults.totals.netProfit.toLocaleString()}</p>
                         </div>
-                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-purple-800 via-purple-700 to-indigo-800 text-white shadow-2xl shadow-purple-500/30 overflow-hidden border-2 border-purple-500/50">
+                        <div className="relative p-6 rounded-2xl bg-gradient-to-br from-purple-800 to-fuchsia-800 text-white shadow-2xl shadow-purple-500/30 overflow-hidden border-2 border-purple-500/50">
                             <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
                             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl"></div>
                             <Package className="h-8 w-8 mb-4 text-white/50" />
@@ -390,9 +383,9 @@ export default function ProductProfitPage() {
                                         <h4 className="font-semibold text-primary">{p.name}</h4>
                                         <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
                                             <div><p className="text-muted-foreground">Units Sold:</p> <p className="font-semibold">{p.units}</p></div>
-                                            <div><p className="text-muted-foreground">Revenue:</p> <p className="font-semibold">৳{p.revenue.toLocaleString()}</p></div>
-                                            <div><p className="text-muted-foreground">COGS:</p> <p className="font-semibold">৳{p.cogs.toLocaleString()}</p></div>
-                                            <div><p className="text-muted-foreground">Net Profit:</p> <p className="font-bold text-green-500">৳{p.netProfit.toLocaleString()}</p></div>
+                                            <div><p className="text-muted-foreground">Revenue:</p> <p className="font-semibold">BDT {p.revenue.toLocaleString()}</p></div>
+                                            <div><p className="text-muted-foreground">COGS:</p> <p className="font-semibold">BDT {p.cogs.toLocaleString()}</p></div>
+                                            <div><p className="text-muted-foreground">Net Profit:</p> <p className="font-bold text-green-500">BDT {p.netProfit.toLocaleString()}</p></div>
                                         </div>
                                     </div>
                                 ))}
@@ -408,7 +401,7 @@ export default function ProductProfitPage() {
                                     <ResponsiveContainer width="100%" height="100%">
                                         <RechartsBarChart data={calculationResults.perProduct} layout="vertical" margin={{ left: 20, right: 20 }}>
                                             <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                                            <XAxis type="number" tickFormatter={(value) => `৳${Number(value) / 1000}k`} />
+                                            <XAxis type="number" tickFormatter={(value) => `BDT ${Number(value) / 1000}k`} />
                                             <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }}/>
                                             <Tooltip
                                                 cursor={{ fill: 'hsl(var(--muted))' }}
@@ -449,9 +442,9 @@ export default function ProductProfitPage() {
                                                 <TableCell>{new Date(row.date).toLocaleDateString()}</TableCell>
                                                 <TableCell>{row.product}</TableCell>
                                                 <TableCell className="text-right">{row.qty}</TableCell>
-                                                <TableCell className="text-right">৳{row.lineRevenue.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right">৳{row.lineCOGS.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-semibold text-green-500">৳{row.lineNetProfit.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">BDT {row.lineRevenue.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">BDT {row.lineCOGS.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold text-green-500">BDT {row.lineNetProfit.toLocaleString()}</TableCell>
                                                 <TableCell className="text-right font-semibold">{row.netMargin.toFixed(2)}%</TableCell>
                                             </TableRow>
                                         ))}

@@ -37,7 +37,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     const [users, setUsers] = useState<User[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
-    const [newUser, setNewUser] = useState({email: '', role: 'Moderator' as UserRole, name: '', password: ''});
+    const [newUser, setNewUser] = useState({email: '', role: 'Staff' as UserRole, name: '', password: ''});
     const [profileData, setProfileData] = useState<Partial<User>>({});
     const { toast } = useToast();
     const [isInviting, setIsInviting] = useState(false);
@@ -83,7 +83,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
             await setDoc(doc(db, "users", newFirebaseUser.uid), userData);
 
             toast({ title: 'User Created', description: `${newUser.name} has been successfully added.`});
-            setNewUser({email: '', role: 'Moderator', name: '', password: ''});
+            setNewUser({email: '', role: 'Staff', name: '', password: ''});
 
             if(process.env.NEXT_PUBLIC_ADMIN_EMAIL && process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
                 await signInWithEmailAndPassword(auth, process.env.NEXT_PUBLIC_ADMIN_EMAIL, process.env.NEXT_PUBLIC_ADMIN_PASSWORD);
@@ -286,9 +286,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Admin">Admin</SelectItem>
-                                        <SelectItem value="Moderator">Moderator</SelectItem>
                                         <SelectItem value="Staff">Staff</SelectItem>
-                                        <SelectItem value="Viewer">Viewer</SelectItem>
                                     </SelectContent>
                                 </Select>
                                
@@ -337,9 +335,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                                             </SelectTrigger>
                                                             <SelectContent>
                                                                 <SelectItem value="Admin">Admin</SelectItem>
-                                                                <SelectItem value="Moderator">Moderator</SelectItem>
                                                                 <SelectItem value="Staff">Staff</SelectItem>
-                                                                <SelectItem value="Viewer">Viewer</SelectItem>
                                                             </SelectContent>
                                                         </Select>
                                                     ) : (

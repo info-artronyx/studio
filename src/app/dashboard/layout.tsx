@@ -65,22 +65,19 @@ export default function DashboardLayout({
   }, [router]);
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', adminOnly: false, icon: Home },
-    { href: '/dashboard/customers', label: 'Customers', adminOnly: false, icon: Users },
-    { href: '/dashboard/product-profit', label: 'Product Profit', adminOnly: true, icon: PieChart },
-    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', adminOnly: false, icon: LineChart },
-    { href: '/dashboard/tasks', label: 'Tasks', adminOnly: false, icon: ListTodo },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', adminOnly: false, icon: Truck },
-    { href: '/dashboard/partners', label: 'Partnership', adminOnly: false, icon: Handshake },
-    { href: '/dashboard/investors', label: 'Investors', adminOnly: false, icon: Landmark },
+    { href: '/dashboard', label: 'Dashboard', icon: Home },
+    { href: '/dashboard/customers', label: 'Customers', icon: Users },
+    { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart },
+    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
+    { href: '/dashboard/tasks', label: 'Tasks', icon: ListTodo },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck },
+    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake },
+    { href: '/dashboard/investors', label: 'Investors', icon: Landmark },
   ];
 
-  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, adminOnly: false };
+  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };
   
-  const visibleNavItems = navItems.filter(item => {
-    if (!item.adminOnly) return true;
-    return user && ['Admin', 'Manager', 'Accountant'].includes(user.role);
-  });
+  const visibleNavItems = navItems;
 
 
   const renderDesktopNav = () => (
@@ -107,7 +104,6 @@ export default function DashboardLayout({
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                {item.adminOnly && <Lock className="absolute h-3 w-3 -bottom-1 -right-1 text-yellow-500" />}
                 <span className="sr-only">{item.label}</span>
               </Link>
             </TooltipTrigger>

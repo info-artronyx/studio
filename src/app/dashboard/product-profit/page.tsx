@@ -310,16 +310,16 @@ export default function ProductProfitPage() {
                             </CardHeader>
                              <CardContent className="space-y-6">
                                 <div className="grid grid-cols-2 gap-6">
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-blue-500/10 text-center shadow-inner shadow-blue-500/30">
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-900/50 to-blue-700/30 text-center shadow-inner shadow-blue-500/30">
                                          <p className="text-sm font-medium text-blue-200">Total Revenue</p>
                                          <p className="text-3xl font-bold text-white">৳{calculationResults.totals.revenue.toLocaleString()}</p>
                                      </div>
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-yellow-500/10 text-center shadow-inner shadow-yellow-500/30">
+                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-900/50 to-yellow-700/30 text-center shadow-inner shadow-yellow-500/30">
                                          <p className="text-sm font-medium text-yellow-200">Total COGS</p>
                                          <p className="text-3xl font-bold text-white">৳{calculationResults.totals.cogs.toLocaleString()}</p>
                                      </div>
                                 </div>
-                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-500/30 to-green-500/10 text-center shadow-lg shadow-green-500/20">
+                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-900/60 to-green-700/40 text-center shadow-lg shadow-green-500/20">
                                      <p className="text-lg font-semibold text-green-100">Total Net Profit</p>
                                      <p className="text-5xl font-extrabold text-white tracking-tighter">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
                                  </div>

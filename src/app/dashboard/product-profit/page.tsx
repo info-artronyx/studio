@@ -79,7 +79,6 @@ export default function ProductProfitPage() {
                 if (inventoryItem && productIds.includes(inventoryItem.id)) {
                     const lineRevenue = item.price * item.quantity;
                     const lineCOGS = (item.purchasePrice || inventoryItem.purchasePrice) * item.quantity;
-                    // Simplified profit for now. More complex expense allocation could be added.
                     const lineNetProfit = lineRevenue - lineCOGS;
 
                     rows.push({
@@ -144,7 +143,11 @@ export default function ProductProfitPage() {
                 useCORS: true,
                 backgroundColor: '#ffffff'
             });
+
             const imgData = canvas.toDataURL('image/png');
+            if (!imgData || imgData === 'data:,') {
+                 throw new Error("Canvas to data URL conversion failed or resulted in empty data.");
+            }
             
             const pdf = new jsPDF('p', 'mm', 'a4');
             const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -154,18 +157,31 @@ export default function ProductProfitPage() {
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
             let imgHeight = pdfWidth / ratio;
-    
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
+            
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+            heightLeft -= pdfHeight;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+                heightLeft -= pdfHeight;
+            }
+
             pdf.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
     
             toast({ title: "Success!", description: "Your PDF report has been downloaded." });
-        } catch (error) {
+        } catch (error: any) {
             console.error("PDF generation error:", error);
-            toast({ variant: 'destructive', title: 'PDF Error', description: 'An error occurred while generating the PDF.' });
+            toast({ variant: 'destructive', title: 'PDF Error', description: error.message || 'An error occurred while generating the PDF.' });
         } finally {
             setIsDownloading(false);
         }
     };
+
 
     if (loading) {
         return (
@@ -257,7 +273,7 @@ export default function ProductProfitPage() {
 
             {calculationResults && (
                 <>
-                     <div className="hidden">
+                     <div className="fixed -left-[9999px] top-0">
                         <div ref={pdfPrintRef} className="p-10 bg-white text-black w-[210mm]">
                             <h1 className="text-3xl font-bold mb-2">Product Profitability Report</h1>
                             <p className="text-sm text-gray-600 mb-6">

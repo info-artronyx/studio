@@ -7,6 +7,7 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { DateRange } from 'react-day-picker';
 import { subDays, format } from 'date-fns';
 import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -19,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ProductProfitPage() {
@@ -28,7 +29,6 @@ export default function ProductProfitPage() {
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
-    const pdfPrintRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
 
     const [selectedProducts, setSelectedProducts] = useState<InventoryItem[]>([]);
@@ -77,8 +77,9 @@ export default function ProductProfitPage() {
             order.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem && productIds.includes(inventoryItem.id)) {
-                    const lineRevenue = item.price * item.quantity;
+                    const lineRevenue = (item.price * item.quantity) - (item.discount || 0);
                     const lineCOGS = (item.purchasePrice || inventoryItem.purchasePrice) * item.quantity;
+                    // Note: a more complex profit calculation would allocate order-level costs here.
                     const lineNetProfit = lineRevenue - lineCOGS;
 
                     rows.push({
@@ -107,7 +108,7 @@ export default function ProductProfitPage() {
             units: Object.values(perProductSummary).reduce((sum, p) => sum + p.units, 0),
             revenue: Object.values(perProductSummary).reduce((sum, p) => sum + p.revenue, 0),
             cogs: Object.values(perProductSummary).reduce((sum, p) => sum + p.cogs, 0),
-            netProfit: Object.values(perProductSummary).reduce((sum, p) => sum + p.netProfit, 0),
+            netProfit: 0, // Recalculate based on revenue and cogs
         };
         
         totals.netProfit = totals.revenue - totals.cogs;
@@ -126,54 +127,82 @@ export default function ProductProfitPage() {
           }
       });
     };
-
+    
     const handleDownloadPdf = async () => {
-        const contentToPrint = pdfPrintRef.current;
-        if (!contentToPrint) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not find content to print.' });
+        if (!calculationResults || !dateRange?.from || !dateRange?.to) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please generate a report first.' });
             return;
         }
 
         setIsDownloading(true);
         toast({ title: "Generating PDF...", description: "Please wait while the report is being created." });
-        
+
         try {
-            const canvas = await html2canvas(contentToPrint, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff'
+            const doc = new jsPDF();
+            const { totals, perProduct, rows } = calculationResults;
+            const fromDate = format(dateRange.from, "PPP");
+            const toDate = format(dateRange.to, "PPP");
+
+            // --- Page 1: Cover & Summary ---
+            doc.setFontSize(22);
+            doc.setTextColor(40);
+            doc.text("Product Profitability Report", doc.internal.pageSize.getWidth() / 2, 25, { align: 'center' });
+
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            doc.text(`Date Range: ${fromDate} to ${toDate}`, doc.internal.pageSize.getWidth() / 2, 35, { align: 'center' });
+
+            // Summary Cards (as text)
+            doc.setFontSize(14);
+            doc.setTextColor(40);
+            doc.text("Aggregated Totals", 14, 55);
+            doc.setFontSize(11);
+            doc.setTextColor(100);
+            doc.text(`Total Revenue: BDT ${totals.revenue.toLocaleString()}`, 14, 65);
+            doc.text(`Total COGS: BDT ${totals.cogs.toLocaleString()}`, 14, 72);
+            doc.text(`Total Net Profit: BDT ${totals.netProfit.toLocaleString()}`, 14, 79);
+            doc.text(`Total Units Sold: ${totals.units}`, 14, 86);
+            
+            // Bar Chart
+            const chartCanvas = document.createElement('canvas');
+            chartCanvas.width = 600; chartCanvas.height = 300;
+            const chartNode = document.getElementById('profit-chart-for-pdf');
+
+            if(chartNode) {
+                const canvas = await html2canvas(chartNode, { scale: 2, backgroundColor: null });
+                const imgData = canvas.toDataURL('image/png');
+                doc.addImage(imgData, 'PNG', 14, 100, 180, 90);
+            }
+            
+            // --- Page 2: Per-Product Summary ---
+            doc.addPage();
+            doc.setFontSize(18);
+            doc.text("Per-Product Summary", 14, 20);
+
+            (doc as any).autoTable({
+                startY: 28,
+                head: [['Product', 'Units Sold', 'Revenue', 'COGS', 'Net Profit']],
+                body: perProduct.map(p => [p.name, p.units, `BDT ${p.revenue.toLocaleString()}`, `BDT ${p.cogs.toLocaleString()}`, `BDT ${p.netProfit.toLocaleString()}`]),
+                theme: 'striped',
+                headStyles: { fillColor: [22, 163, 74] },
             });
-
-            const imgData = canvas.toDataURL('image/png');
-            if (!imgData || imgData === 'data:,') {
-                 throw new Error("Canvas to data URL conversion failed or resulted in empty data.");
-            }
             
-            const pdf = new jsPDF('p', 'mm', 'a4');
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = pdf.internal.pageSize.getHeight();
-            
-            const canvasWidth = canvas.width;
-            const canvasHeight = canvas.height;
-            const ratio = canvasWidth / canvasHeight;
-            let imgHeight = pdfWidth / ratio;
-            
-            let heightLeft = imgHeight;
-            let position = 0;
+            // --- Page 3+: Line Items ---
+             if (rows.length > 0) {
+                 doc.addPage();
+                 doc.setFontSize(18);
+                 doc.text("Detailed Line Items", 14, 20);
+                (doc as any).autoTable({
+                     startY: 28,
+                    head: [['Order ID', 'Date', 'Product', 'Qty', 'Revenue', 'COGS', 'Profit']],
+                    body: rows.map(r => [r.orderId, new Date(r.date).toLocaleDateString(), r.product, r.qty, `BDT ${r.lineRevenue.toLocaleString()}`, `BDT ${r.lineCOGS.toLocaleString()}`, `BDT ${r.lineNetProfit.toLocaleString()}`]),
+                    theme: 'grid',
+                });
+             }
 
-            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-            heightLeft -= pdfHeight;
-
-            while (heightLeft > 0) {
-                position = heightLeft - imgHeight;
-                pdf.addPage();
-                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-                heightLeft -= pdfHeight;
-            }
-
-            pdf.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    
+            doc.save(`Product_Profit_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
             toast({ title: "Success!", description: "Your PDF report has been downloaded." });
+
         } catch (error: any) {
             console.error("PDF generation error:", error);
             toast({ variant: 'destructive', title: 'PDF Error', description: error.message || 'An error occurred while generating the PDF.' });
@@ -273,39 +302,55 @@ export default function ProductProfitPage() {
 
             {calculationResults && (
                 <>
-                     <div className="fixed -left-[9999px] top-0">
-                        <div ref={pdfPrintRef} className="p-10 bg-white text-black w-[210mm]">
-                            <h1 className="text-3xl font-bold mb-2">Product Profitability Report</h1>
-                            <p className="text-sm text-gray-600 mb-6">
-                                {format(dateRange?.from || new Date(), "PPP")} to {format(dateRange?.to || new Date(), "PPP")}
-                            </p>
-                            
-                            <h2 className="text-xl font-semibold mt-8 mb-4">Aggregated Totals</h2>
-                            <div className="grid grid-cols-2 gap-4">
-                                <p><strong>Total Revenue:</strong> ৳{calculationResults.totals.revenue.toLocaleString()}</p>
-                                <p><strong>Total COGS:</strong> ৳{calculationResults.totals.cogs.toLocaleString()}</p>
-                                <p><strong>Total Net Profit:</strong> ৳{calculationResults.totals.netProfit.toLocaleString()}</p>
-                                <p><strong>Total Units Sold:</strong> {calculationResults.totals.units}</p>
-                            </div>
-                            
-                            <h2 className="text-xl font-semibold mt-8 mb-4">Per-Product Summary</h2>
-                             <ChartContainer config={{}} className="w-full h-[300px]">
-                                <RechartsBarChart data={calculationResults.perProduct} layout="vertical">
-                                    <Bar dataKey="netProfit" fill="hsl(var(--primary))" />
-                                </RechartsBarChart>
-                            </ChartContainer>
-
-                        </div>
+                    {/* Hidden Chart for PDF generation */}
+                    <div id="profit-chart-for-pdf" className="fixed -left-[9999px] top-0 w-[800px] h-[400px] bg-white p-4">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <RechartsBarChart data={calculationResults.perProduct}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="name" />
+                                <YAxis />
+                                <Tooltip />
+                                <Legend />
+                                <Bar dataKey="netProfit" fill="#16a34a" name="Net Profit" />
+                                <Bar dataKey="revenue" fill="#3b82f6" name="Revenue" />
+                            </RechartsBarChart>
+                        </ResponsiveContainer>
                     </div>
 
-                    <Card className="bg-card/30 backdrop-blur-sm border-primary/20">
-                        <CardHeader>
-                            <CardTitle className="text-lg font-semibold flex items-center gap-2"><Bot className="h-5 w-5" /> AI Generated Summary & Suggestions</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-sm text-muted-foreground italic">Based on the data, your top performer is the QuantumGlow Lamp, contributing 45% of the total profit. Consider increasing stock for this item. The NovaWidget seems to have a low margin; review its purchase price or consider a promotional bundle to increase volume.</p>
-                        </CardContent>
-                    </Card>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-blue-500/20 to-blue-500/10 text-center shadow-inner shadow-blue-500/10">
+                            <CardHeader className="p-2">
+                                <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Revenue</CardTitle>
+                            </CardHeader>
+                             <CardContent className="p-2">
+                                <p className="text-3xl font-bold">৳{calculationResults.totals.revenue.toLocaleString()}</p>
+                            </CardContent>
+                        </Card>
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-yellow-500/20 to-yellow-500/10 text-center shadow-inner shadow-yellow-500/10">
+                             <CardHeader className="p-2">
+                                <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Total COGS</CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-2">
+                                <p className="text-3xl font-bold">৳{calculationResults.totals.cogs.toLocaleString()}</p>
+                            </CardContent>
+                        </Card>
+                        <Card className="p-4 rounded-lg bg-gradient-to-br from-green-500/20 to-green-500/10 text-center shadow-inner shadow-green-500/10">
+                            <CardHeader className="p-2">
+                                <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Total Net Profit</CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-2">
+                                <p className="text-3xl font-bold">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="p-4 rounded-lg bg-gradient-to-br from-indigo-500/20 to-indigo-500/10 text-center shadow-inner shadow-indigo-500/10">
+                            <CardHeader className="p-2">
+                                <CardTitle className="text-sm font-medium text-indigo-800 dark:text-indigo-200">Total Units Sold</CardTitle>
+                            </CardHeader>
+                           <CardContent className="p-2">
+                                <p className="text-3xl font-bold">{calculationResults.totals.units}</p>
+                            </CardContent>
+                        </Card>
+                    </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         <Card>
@@ -326,29 +371,26 @@ export default function ProductProfitPage() {
                                 ))}
                             </CardContent>
                         </Card>
-                        <Card>
+                         <Card>
                              <CardHeader>
-                                <CardTitle className="text-lg font-semibold">Aggregated Totals</CardTitle>
+                                <CardTitle className="text-lg font-semibold">Profit Contribution</CardTitle>
+                                <CardDescription>How much each product contributes to the total profit.</CardDescription>
                             </CardHeader>
-                             <CardContent className="space-y-6">
-                                <div className="grid grid-cols-2 gap-6">
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-blue-900/50 to-blue-500/30 text-center shadow-inner shadow-blue-500/30 text-white">
-                                         <p className="text-sm font-medium text-blue-200">Total Revenue</p>
-                                         <p className="text-3xl font-bold">৳{calculationResults.totals.revenue.toLocaleString()}</p>
-                                     </div>
-                                     <div className="p-4 rounded-lg bg-gradient-to-br from-yellow-900/50 to-yellow-600/30 text-center shadow-inner shadow-yellow-500/30 text-white">
-                                         <p className="text-sm font-medium text-yellow-200">Total COGS</p>
-                                         <p className="text-3xl font-bold">৳{calculationResults.totals.cogs.toLocaleString()}</p>
-                                     </div>
-                                </div>
-                                <div className="p-6 rounded-lg bg-gradient-to-br from-green-900/60 to-green-600/40 text-center shadow-lg shadow-green-500/20 text-white">
-                                     <p className="text-lg font-semibold text-green-100">Total Net Profit</p>
-                                     <p className="text-5xl font-extrabold tracking-tighter">৳{calculationResults.totals.netProfit.toLocaleString()}</p>
-                                 </div>
-                                 <div className="text-center">
-                                      <p className="text-sm text-muted-foreground">Total Units Sold</p>
-                                      <p className="text-2xl font-bold">{calculationResults.totals.units}</p>
-                                 </div>
+                            <CardContent>
+                               <ChartContainer config={{ netProfit: { label: 'Net Profit' } }} className="w-full h-[250px]">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <RechartsBarChart data={calculationResults.perProduct} layout="vertical" margin={{ left: 20, right: 20 }}>
+                                            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                            <XAxis type="number" tickFormatter={(value) => `৳${Number(value) / 1000}k`} />
+                                            <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }}/>
+                                            <Tooltip
+                                                cursor={{ fill: 'hsl(var(--muted))' }}
+                                                content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />}
+                                            />
+                                            <Bar dataKey="netProfit" name="Net Profit" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} />
+                                        </RechartsBarChart>
+                                    </ResponsiveContainer>
+                                </ChartContainer>
                             </CardContent>
                         </Card>
                     </div>

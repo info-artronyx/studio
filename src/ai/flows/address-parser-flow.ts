@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
+import { CITIES, ZONES, AREAS, STEADFAST_ZONES } from '@/lib/pathao-locations';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getIntegration } from '@/lib/integrations';
@@ -59,6 +59,7 @@ export async function parseAddress(input: AddressInput): Promise<AddressOutput> 
 const cityList = CITIES.map(c => `${c.city_id}: ${c.city_name}`).join('\n');
 const zoneList = ZONES.map(z => `${z.zone_id}: ${z.zone_name} (under city ${z.city_id})`).join('\n');
 const areaList = AREAS.map(a => `${a.area_id}: ${a.area_name} (under zone ${a.zone_id})`).join('\n');
+const steadfastZoneList = STEADFAST_ZONES.map(z => `${z.zone_id}: ${z.zone_name}`).join('\n');
 
 const prompt = ai.definePrompt({
   name: 'addressParserPrompt',
@@ -66,13 +67,13 @@ const prompt = ai.definePrompt({
   output: {schema: AddressOutputSchema},
   prompt: `You are an expert at parsing unstructured text to extract customer and address information for deliveries in Bangladesh.
 
-From the following text, extract the customer's name, phone number, and address details. Then, identify the correct City, Zone (Thana), and Area from the lists provided below. Your primary goal is to find the most accurate City, Zone, and Area IDs.
+From the following text, extract the customer's name, phone number, and address details. Then, identify the correct City, Zone (Thana), and Area from the lists provided below. Your primary goal is to find the most accurate City, Zone, and Area IDs. You have two sets of zones: Pathao and Steadfast. Prioritize finding a match from the Pathao list first. If a better match exists in the Steadfast list, you can use it, but clearly indicate which list the zone is from.
 
 The phone number should be a standard Bangladeshi mobile number.
 The customer name is usually at the beginning.
 The address may contain landmarks, but focus on the core address components for matching.
 
-If a zone/thana is mentioned, use its corresponding city ID from the zone list to determine the correct city. For example, if the address says "Badda", the zone list shows "Badda (under city 1)", so you must select City ID 1 (Dhaka).
+If a zone/thana is mentioned, use its corresponding city ID from the Pathao zone list to determine the correct city. For example, if the address says "Badda", the zone list shows "Badda (under city 1)", so you must select City ID 1 (Dhaka).
 
 If you are highly confident about a match, provide its corresponding ID. If you cannot find a confident match for a city, zone, or area, leave its ID and name fields empty.
 
@@ -85,11 +86,14 @@ If you are highly confident about a match, provide its corresponding ID. If you 
 **Available Cities (city_id: city_name):**
 ${cityList}
 ---
-**Available Zones (zone_id: zone_name):**
+**Available Pathao Zones (zone_id: zone_name):**
 ${zoneList}
 ---
-**Available Areas (area_id: area_name):**
+**Available Pathao Areas (area_id: area_name):**
 ${areaList}
+---
+**Available Steadfast Zones (zone_id: zone_name):**
+${steadfastZoneList}
 ---
 `,
 });
@@ -221,4 +225,5 @@ const addressParserFlow = ai.defineFlow(
 );
 
     
+
 

@@ -509,8 +509,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
             if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
             if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
+            if (result.address) updatedData.customerAddress = result.address;
+            
             setCurrentRowData(updatedData);
-            toast({ title: "Address Parsed", description: "Customer details extracted successfully." });
+            
+            toast({ title: "Address Parsed", description: "Customer details extracted and fields populated." });
         } catch (error) {
             console.error("AI address parsing failed:", error);
             toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
@@ -1722,6 +1725,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

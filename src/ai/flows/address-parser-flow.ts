@@ -41,7 +41,7 @@ const FraudCheckResultSchema = z.object({
 const AddressOutputSchema = z.object({
   customerName: z.string().optional().describe('The extracted full name of the customer.'),
   customerContact: z.string().optional().describe('The extracted phone number of the customer.'),
-  address: z.string().optional().describe('The extracted full street address.'),
+  address: z.string().optional().describe('The extracted full street address, cleaned and formatted.'),
   recipientCityId: z.number().optional().describe('The ID of the city from the provided list.'),
   recipientCityName: z.string().optional().describe('The name of the city from the provided list.'),
   recipientZoneId: z.number().optional().describe('The ID of the zone/thana from the provided list.'),
@@ -67,11 +67,11 @@ const prompt = ai.definePrompt({
   output: {schema: AddressOutputSchema},
   prompt: `You are an expert at parsing unstructured text to extract customer and address information for deliveries in Bangladesh.
 
-From the following text, extract the customer's name, phone number, and address details. Then, identify the correct City, Zone (Thana), and Area from the lists provided below. Your primary goal is to find the most accurate City, Zone, and Area IDs. You have two sets of zones: Pathao and Steadfast. Prioritize finding a match from the Pathao list first. If a better match exists in the Steadfast list, you can use it, but clearly indicate which list the zone is from.
+From the following text, extract the customer's name, phone number, and a cleaned, well-formatted full street address. Then, identify the correct City, Zone (Thana), and Area from the lists provided below. Your primary goal is to find the most accurate City, Zone, and Area IDs. You have two sets of zones: Pathao and Steadfast. Prioritize finding a match from the Pathao list first. If a better match exists in the Steadfast list, you can use it, but clearly indicate which list the zone is from.
 
 The phone number should be a standard Bangladeshi mobile number.
 The customer name is usually at the beginning.
-The address may contain landmarks, but focus on the core address components for matching.
+The address may contain landmarks, but focus on the core address components for matching. The final address field should be a clean, usable street address.
 
 If a zone/thana is mentioned, use its corresponding city ID from the Pathao zone list to determine the correct city. For example, if the address says "Badda", the zone list shows "Badda (under city 1)", so you must select City ID 1 (Dhaka).
 
@@ -225,5 +225,6 @@ const addressParserFlow = ai.defineFlow(
 );
 
     
+
 
 

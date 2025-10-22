@@ -22,6 +22,13 @@ const AddressInputSchema = z.object({
 });
 export type AddressInput = z.infer<typeof AddressInputSchema>;
 
+const CourierFraudDetailSchema = z.object({
+    orders: z.number(),
+    delivered: z.number(),
+    cancelled: z.number(),
+    cancelRate: z.number(),
+});
+
 const FraudCheckResultSchema = z.object({
     phone: z.string().optional(),
     status: z.enum(['queued', 'processing', 'completed', 'failed']).optional(),
@@ -31,7 +38,7 @@ const FraudCheckResultSchema = z.object({
         cancelled: z.number(),
         successRate: z.number(),
     }).optional(),
-    couriers: z.record(z.string(), z.any()).optional(),
+    couriers: z.record(z.string(), CourierFraudDetailSchema).optional(),
     indicator: z.enum(['green', 'yellow', 'red', 'neutral']).optional(),
     fetchedAt: z.string().optional(),
     expiresAt: z.string().optional(),
@@ -154,7 +161,7 @@ async function fetchFromFraudChecker(phone: string): Promise<z.infer<typeof Frau
     const cancelled = data.total_cancel || 0;
     const successRate = totalOrders > 0 ? (delivered / totalOrders) * 100 : 0;
 
-    const couriersData: { [key: string]: any } = {};
+    const couriersData: { [key: string]: z.infer<typeof CourierFraudDetailSchema> } = {};
     if(data.apis) {
         for (const key in data.apis) {
             const courier = data.apis[key];
@@ -223,8 +230,3 @@ const addressParserFlow = ai.defineFlow(
     return output!;
   }
 );
-
-    
-
-
-

@@ -68,7 +68,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         }));
         
         const pendingOrders = orders.filter(o => o.deliveryStatus === 'Sent to Courier');
-        const pendingAmount = pendingOrders.reduce((sum, order) => sum + (order.sellPrice - (order.advancePayment || 0)), 0);
+        const pendingAmount = pendingOrders.reduce((sum, order) => {
+            const receivable = order.sellPrice - (order.advancePayment || 0) - (order.codCharge || 0);
+            return sum + receivable;
+        }, 0);
         const pendingOrdersCount = pendingOrders.length;
 
 

@@ -59,14 +59,14 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     let profit = 0;
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
-    } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+    } else if (order.deliveryStatus === 'Cancelled') {
+        profit = 0;
+    } else { // For 'Delivered', 'Walk-in Customer', 'Processing', etc.
         let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
         }
         profit = sellPrice - totalDeductions;
-    } else if (order.deliveryStatus === 'Cancelled') {
-        profit = 0;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
@@ -791,28 +791,38 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const getFilteredOrdersForExport = () => {
-        if (!exportDateRange?.from || !exportDateRange?.to) {
-            return orders;
+        let ordersToProcess = [...orders];
+
+        if (exportDateRange?.from) {
+            const toDate = exportDateRange.to ? new Date(exportDateRange.to) : new Date(exportDateRange.from);
+            toDate.setHours(23, 59, 59, 999);
+            ordersToProcess = ordersToProcess.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= exportDateRange.from! && orderDate <= toDate;
+            });
         }
-        return orders.filter(order => {
-            const orderDate = new Date(order.date);
-            return orderDate >= (exportDateRange.from as Date) && orderDate <= (exportDateRange.to as Date);
-        });
+        return ordersToProcess;
     };
 
     const handleExportExcel = () => {
         const ordersToExport = getFilteredOrdersForExport().map(order => {
-             const { customerContact, notes, ...rest } = order;
+            const { profit, profitRatio } = calculateDerivedFields(order);
+            const { notes, customerContact, ...restOfOrder } = order;
             return {
-                ...rest,
-                items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
+                ...restOfOrder,
+                profit: profit,
+                profitRatio: `${profitRatio.toFixed(2)}%`,
+                items: order.items.map(item => `${item.name} (x${item.quantity})`).join(', '),
             };
         });
+
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
+        const fileName = `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
         setIsExportPopoverOpen(false);
+        toast({ title: "Export Successful", description: `${ordersToExport.length} orders exported to ${fileName}.` });
     };
 
     const handleExportPdf = () => {
@@ -1725,6 +1735,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

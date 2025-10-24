@@ -1,12 +1,11 @@
 
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark, Users } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark, Users, Hourglass } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, Task } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -46,12 +45,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const netProfit = grossProfit - otherExpensesTotal - codCharges;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
-        const categorizedExpenses: { [key: string]: number } = {};
-        expenses.forEach(expense => {
-            const category = expense.category || 'Other';
-            categorizedExpenses[category] = (categorizedExpenses[category] || 0) + expense.amount;
-        });
-        
         const successfulOrdersCount = deliveredOrders.length;
         
         const b2bSuppliers = suppliers.filter(s => s.sourceType === 'B2B Credit/Debit');
@@ -64,11 +57,19 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             };
         }).filter(s => s.orderCount > 0);
 
-        const expenseBreakdown = Object.entries(categorizedExpenses).map(([name, value]) => ({
+        const expenseBreakdown = Object.entries(expenses.reduce((acc, expense) => {
+            const category = expense.category || 'Other';
+            acc[category] = (acc[category] || 0) + expense.amount;
+            return acc;
+        }, {} as { [key: string]: number })).map(([name, value]) => ({
             title: name,
             value,
-            icon: Megaphone, // Default icon, can be customized later
+            icon: Megaphone,
         }));
+        
+        const pendingOrders = orders.filter(o => o.deliveryStatus === 'Sent to Courier');
+        const pendingAmount = pendingOrders.reduce((sum, order) => sum + (order.sellPrice - (order.advancePayment || 0)), 0);
+        const pendingOrdersCount = pendingOrders.length;
 
 
         return {
@@ -92,6 +93,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                  { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,
+            pendingAmount,
+            pendingOrdersCount
         };
     }, [orders, expenses, inventory, suppliers]);
     
@@ -123,6 +126,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     <CarouselCard
                         items={[
                             { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
+                            { title: "Pending", value: summary.pendingAmount, icon: Hourglass, count: summary.pendingOrdersCount },
                             { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount },
                             { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount }
                         ]}

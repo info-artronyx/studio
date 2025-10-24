@@ -145,7 +145,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDistributedAdCost = useMemo(() => {
-        if (adCampaigns.length === 0) return orders.map(o => ({...o, distributedAdCost: 0}));
+        if (adCampaigns.length === 0) {
+            return orders.map(o => ({...o, ...calculateDerivedFields(o, 0)}));
+        }
 
         const liveCampaigns = adCampaigns.filter(campaign => {
           const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
@@ -153,45 +155,43 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         });
 
         return orders.map(order => {
-            if (order.deliveryStatus !== 'Delivered' && order.deliveryStatus !== 'Walk-in Customer') {
-                return { ...order, distributedAdCost: 0, profit: calculateDerivedFields(order, 0).profit };
-            }
-
             let totalDistributedAdCost = 0;
 
-            liveCampaigns.forEach(campaign => {
-                const startDate = new Date(campaign.startDate);
-                const endDate = new Date(campaign.endDate);
+            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+                liveCampaigns.forEach(campaign => {
+                    const startDate = new Date(campaign.startDate);
+                    const endDate = new Date(campaign.endDate);
 
-                if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
-                    return;
-                }
+                    if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
+                        return;
+                    }
 
-                const orderHasCampaignProduct = order.items.some(item => {
-                    const inventoryItem = inventory.find(inv => inv.name === item.name);
-                    return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                });
-
-                if (orderHasCampaignProduct) {
-                    const campaignOrders = orders.filter(o => {
-                        if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
-                        const oDate = new Date(o.date);
-                        if (oDate < startDate || oDate > endDate) return false;
-                        return o.items.some(item => {
-                            const inventoryItem = inventory.find(inv => inv.name === item.name);
-                            return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                        });
+                    const orderHasCampaignProduct = order.items.some(item => {
+                        const inventoryItem = inventory.find(inv => inv.name === item.name);
+                        return inventoryItem && campaign.productIds.includes(inventoryItem.id);
                     });
 
-                    if (campaignOrders.length > 0) {
-                        totalDistributedAdCost += campaign.cost / campaignOrders.length;
-                    }
-                }
-            });
-            
-            const { profit } = calculateDerivedFields(order, totalDistributedAdCost);
+                    if (orderHasCampaignProduct) {
+                        const campaignOrders = orders.filter(o => {
+                            if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
+                            const oDate = new Date(o.date);
+                            if (oDate < startDate || oDate > endDate) return false;
+                            return o.items.some(item => {
+                                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                                return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                            });
+                        });
 
-            return { ...order, distributedAdCost: totalDistributedAdCost, profit };
+                        if (campaignOrders.length > 0) {
+                            totalDistributedAdCost += campaign.cost / campaignOrders.length;
+                        }
+                    }
+                });
+            }
+            
+            const derivedFields = calculateDerivedFields(order, totalDistributedAdCost);
+
+            return { ...order, ...derivedFields };
         });
     }, [orders, adCampaigns, inventory, expenses]);
 
@@ -506,9 +506,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const updatedData: Partial<Order> = { ...currentRowData };
             if(result.customerName) updatedData.customerName = result.customerName;
             if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
-            if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
-            if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
-            if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
+            if(result.recipientCityId) {
+                updatedData.recipientCity = result.recipientCityId;
+                updatedData.recipientCityName = result.recipientCityName;
+            }
+            if(result.recipientZoneId) {
+                updatedData.recipientZone = result.recipientZoneId;
+                updatedData.recipientZoneName = result.recipientZoneName;
+            }
+            if(result.recipientAreaId) {
+                updatedData.recipientArea = result.recipientAreaId;
+                updatedData.recipientAreaName = result.recipientAreaName;
+            }
             if (result.address) updatedData.customerAddress = result.address;
             
             setCurrentRowData(updatedData);
@@ -1404,7 +1413,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         placeholder="Select Zone"
                                         value={currentRowData?.recipientZone}
                                         onSelect={(val) => handleChange('recipientZone', val)}
-                                        items={ZONES.map(z => ({ id: z.zone_id, name: z.zone_name }))}
+                                        items={ZONES.filter(z => z.city_id === currentRowData?.recipientCity).map(z => ({ id: z.zone_id, name: z.zone_name }))}
                                     />
                                 </div>
                                  <div>
@@ -1413,7 +1422,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         placeholder="Select Area"
                                         value={currentRowData?.recipientArea}
                                         onSelect={(val) => handleChange('recipientArea', val)}
-                                        items={AREAS.map(a => ({ id: a.area_id, name: a.area_name }))}
+                                        items={AREAS.filter(a => a.zone_id === currentRowData?.recipientZone).map(a => ({ id: a.area_id, name: a.area_name }))}
                                     />
                                 </div>
                             </div>
@@ -1735,6 +1744,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

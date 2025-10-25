@@ -145,10 +145,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDistributedAdCost = useMemo(() => {
-        if (adCampaigns.length === 0) {
-            return orders.map(o => ({...o, ...calculateDerivedFields(o, 0)}));
-        }
-
         const liveCampaigns = adCampaigns.filter(campaign => {
           const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
           return !!correspondingExpense;
@@ -923,6 +919,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer Name', icon: User },
         { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
@@ -1744,6 +1741,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

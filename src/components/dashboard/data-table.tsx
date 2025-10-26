@@ -914,11 +914,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer Name', icon: User },
-        { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
+        { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
@@ -956,27 +956,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
         
         if (field === 'items') {
-            if (order.items.length > 1) {
-                return (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger>
-                                <div className="truncate max-w-[200px]">
-                                    {order.items.map(item => `${item.name} (x${item.quantity})`).join(', ')}
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <ul className="list-disc pl-4">
-                                    {order.items.map((item, index) => (
-                                        <li key={index}>{item.name} (x${item.quantity})</li>
-                                    ))}
-                                </ul>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                );
-            }
-            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+             return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <div className="truncate max-w-[200px]">
+                                {itemsText}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <ul className="list-disc pl-4">
+                                {order.items.map((item, index) => (
+                                    <li key={index}>{item.name} (x{item.quantity})</li>
+                                ))}
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
@@ -1635,7 +1633,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth }}>
+                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth, maxWidth: h.maxWidth }}>
                                         <Tooltip>
                                             <TooltipTrigger className="flex items-center gap-2">
                                                 {h.icon && <h.icon className="h-4 w-4" />}
@@ -1741,6 +1739,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

@@ -62,6 +62,7 @@ export default function SupplierPaymentsPage() {
     const [paymentSearch, setPaymentSearch] = useState('');
     const [financialsSearch, setFinancialsSearch] = useState('');
     const [stockHistorySearch, setStockHistorySearch] = useState('');
+    const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
 
 
      // State for Receive Stock
@@ -170,15 +171,36 @@ export default function SupplierPaymentsPage() {
     }, [payments, paymentSearch]);
 
     const filteredPurchaseReceipts = useMemo(() => {
-        if (!stockHistorySearch) return purchaseReceipts;
-        const query = stockHistorySearch.toLowerCase();
-        return purchaseReceipts.filter(r => 
-            (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
-            (r.receiptId?.toLowerCase().includes(query)) ||
-            (r.date.includes(query))
-        );
+        let results = purchaseReceipts;
+        if (stockHistorySearch) {
+            const query = stockHistorySearch.toLowerCase();
+            results = results.filter(r => 
+                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
+                (r.receiptId?.toLowerCase().includes(query)) ||
+                (r.date.includes(query))
+            );
+        }
+        return results;
     }, [purchaseReceipts, suppliers, stockHistorySearch]);
 
+    const productPurchaseHistory = useMemo(() => {
+        if (!searchedProduct) return [];
+        const history: (PurchaseReceiptItem & { receiptId: string, date: string, supplierName: string })[] = [];
+
+        purchaseReceipts.forEach(receipt => {
+            receipt.items.forEach(item => {
+                if (item.productId === searchedProduct.id) {
+                    history.push({
+                        ...item,
+                        receiptId: receipt.receiptId,
+                        date: receipt.date,
+                        supplierName: suppliers.find(s => s.id === receipt.supplierId)?.name || 'Unknown'
+                    });
+                }
+            });
+        });
+        return history.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [searchedProduct, purchaseReceipts, suppliers]);
 
     const handleAddSupplier = async () => {
         if (!newSupplier.name) {
@@ -700,7 +722,7 @@ export default function SupplierPaymentsPage() {
                             <Button onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}><PlusCircle className="mr-2 h-4 w-4"/>Receive New Stock</Button>
                         </CardHeader>
                          <CardContent className="relative max-h-[500px] overflow-auto">
-                             <div className="mb-4">
+                             <div className="mb-4 flex flex-col sm:flex-row gap-4">
                                 <div className="relative w-full sm:max-w-xs">
                                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                     <Input
@@ -710,74 +732,111 @@ export default function SupplierPaymentsPage() {
                                         className="pl-8"
                                     />
                                 </div>
+                                <div className="w-full sm:max-w-xs">
+                                     <ProductSearchCombobox 
+                                        inventory={inventory}
+                                        value={searchedProduct?.name || ''}
+                                        onSelect={(product) => setSearchedProduct(product)}
+                                     />
+                                </div>
+                                 {searchedProduct && (
+                                    <Button variant="ghost" onClick={() => setSearchedProduct(null)}>Clear Product Search</Button>
+                                )}
                             </div>
                             <div className="overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Supplier</TableHead>
-                                        <TableHead>Receipt ID</TableHead>
-                                        <TableHead>Notes</TableHead>
-                                        <TableHead className="text-right">Total Amount</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {filteredPurchaseReceipts.map(receipt => {
-                                        const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                                        const supplier = suppliers.find(s => s.id === receipt.supplierId);
-                                        return (
-                                        <TableRow key={receipt.id}>
-                                            <TableCell>{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
-                                            <TableCell>{supplier?.name || 'N/A'}</TableCell>
-                                            <TableCell className="font-mono text-xs">{receipt.receiptId}</TableCell>
-                                            <TableCell>{receipt.notes}</TableCell>
-                                            <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
-                                            <TableCell className="text-right">
-                                                <AlertDialog>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" className="h-8 w-8 p-0">
-                                                            <span className="sr-only">Open menu</span>
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                        </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem onSelect={() => setReceiptToView(receipt)}>
-                                                                <FileText className="mr-2 h-4 w-4" /> Voucher
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem onSelect={() => handleOpenEditReceipt(receipt)}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Edit
-                                                            </DropdownMenuItem>
-                                                            <AlertDialogTrigger asChild>
-                                                                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                                                </DropdownMenuItem>
-                                                            </AlertDialogTrigger>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                            This action cannot be undone. It will delete this purchase record, deduct the stock from inventory, and add the purchase amount back to your cash balance.
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteReceipt(receipt.id)} className="bg-destructive hover:bg-destructive/90">
-                                                                Yes, delete purchase
-                                                            </AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </TableCell>
+                            {searchedProduct && productPurchaseHistory.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Supplier</TableHead>
+                                            <TableHead>Receipt ID</TableHead>
+                                            <TableHead className="text-right">Qty</TableHead>
+                                            <TableHead className="text-right">Purchase Price</TableHead>
                                         </TableRow>
-                                        )
-                                    })}
-                                </TableBody>
-                            </Table>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {productPurchaseHistory.map((item, index) => (
+                                            <TableRow key={`${item.receiptId}-${index}`}>
+                                                <TableCell>{new Date(item.date).toLocaleDateString('en-CA')}</TableCell>
+                                                <TableCell>{item.supplierName}</TableCell>
+                                                <TableCell className="font-mono text-xs">{item.receiptId}</TableCell>
+                                                <TableCell className="text-right">{item.quantity}</TableCell>
+                                                <TableCell className="text-right font-semibold">BDT {item.purchasePrice.toLocaleString()}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            ) : searchedProduct ? (
+                                <p className="text-center text-muted-foreground p-4">No purchase history found for {searchedProduct.name}.</p>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Supplier</TableHead>
+                                            <TableHead>Receipt ID</TableHead>
+                                            <TableHead>Notes</TableHead>
+                                            <TableHead className="text-right">Total Amount</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredPurchaseReceipts.map(receipt => {
+                                            const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                                            const supplier = suppliers.find(s => s.id === receipt.supplierId);
+                                            return (
+                                            <TableRow key={receipt.id}>
+                                                <TableCell>{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
+                                                <TableCell>{supplier?.name || 'N/A'}</TableCell>
+                                                <TableCell className="font-mono text-xs">{receipt.receiptId}</TableCell>
+                                                <TableCell>{receipt.notes}</TableCell>
+                                                <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <AlertDialog>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                                <span className="sr-only">Open menu</span>
+                                                                <MoreHorizontal className="h-4 w-4" />
+                                                            </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem onSelect={() => setReceiptToView(receipt)}>
+                                                                    <FileText className="mr-2 h-4 w-4" /> Voucher
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => handleOpenEditReceipt(receipt)}>
+                                                                    <Edit className="mr-2 h-4 w-4" /> Edit
+                                                                </DropdownMenuItem>
+                                                                <AlertDialogTrigger asChild>
+                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                                    </DropdownMenuItem>
+                                                                </AlertDialogTrigger>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                This action cannot be undone. It will delete this purchase record, deduct the stock from inventory, and add the purchase amount back to your cash balance.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDeleteReceipt(receipt.id)} className="bg-destructive hover:bg-destructive/90">
+                                                                    Yes, delete purchase
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </TableCell>
+                                            </TableRow>
+                                            )
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            )}
                             </div>
                         </CardContent>
                     </Card>

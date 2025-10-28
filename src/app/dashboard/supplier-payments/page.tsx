@@ -64,6 +64,10 @@ export default function SupplierPaymentsPage() {
     const [stockHistorySearch, setStockHistorySearch] = useState('');
     const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
 
+    // State for editing payments
+    const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+    const [currentPaymentData, setCurrentPaymentData] = useState<Partial<SupplierPayment> | null>(null);
+
 
      // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
@@ -91,7 +95,7 @@ export default function SupplierPaymentsPage() {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        const unsubPayments = onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
+        const unsubPayments = onSnapshot(query(collection(db, 'supplierPayments'), orderBy('date', 'desc')), (snapshot) => {
             setPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
         });
          const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
@@ -160,7 +164,7 @@ export default function SupplierPaymentsPage() {
     }, [suppliers, supplierSearch]);
 
     const filteredPayments = useMemo(() => {
-        const sortedPayments = payments.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        let sortedPayments = [...payments];
         if (!paymentSearch) return sortedPayments;
         const query = paymentSearch.toLowerCase();
         return sortedPayments.filter(p => 
@@ -253,6 +257,8 @@ export default function SupplierPaymentsPage() {
         
         const batch = writeBatch(db);
 
+        const paymentRef = doc(collection(db, 'supplierPayments'));
+
         const paymentData: Omit<SupplierPayment, 'id'> = {
             supplierId: supplier.id,
             supplierName: supplier.name,
@@ -262,8 +268,8 @@ export default function SupplierPaymentsPage() {
             transactionId: newPayment.transactionId || '',
             notes: newPayment.notes || '',
             proofImageUrl,
+            expenseId: paymentRef.id,
         };
-        const paymentRef = doc(collection(db, 'supplierPayments'));
         batch.set(paymentRef, paymentData);
 
         const cashTransactionData: Omit<CashTransaction, 'id'> = {
@@ -464,6 +470,59 @@ export default function SupplierPaymentsPage() {
         await batch.commit();
         toast({ variant: 'destructive', title: 'Purchase Deleted', description: 'The purchase record and associated transactions have been reversed.' });
     };
+
+    const handleEditPayment = (payment: SupplierPayment) => {
+        setEditingPaymentId(payment.id);
+        setCurrentPaymentData({ ...payment });
+    };
+
+    const handleCancelEditPayment = () => {
+        setEditingPaymentId(null);
+        setCurrentPaymentData(null);
+    };
+
+    const handleUpdatePayment = async () => {
+        if (!editingPaymentId || !currentPaymentData) return;
+
+        const batch = writeBatch(db);
+        const paymentRef = doc(db, 'supplierPayments', editingPaymentId);
+        const { id, ...dataToUpdate } = currentPaymentData as SupplierPayment;
+
+        batch.update(paymentRef, dataToUpdate);
+
+        // Update corresponding cash transaction
+        const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", editingPaymentId));
+        const cashDocs = await getDocs(cashQuery);
+        if (!cashDocs.empty) {
+            const cashDocRef = cashDocs.docs[0].ref;
+            batch.update(cashDocRef, {
+                amount: dataToUpdate.amount,
+                memo: `Payment to ${dataToUpdate.supplierName}`,
+                date: dataToUpdate.date.split('T')[0],
+            });
+        }
+
+        await batch.commit();
+        toast({ title: 'Success', description: 'Payment updated successfully.' });
+        handleCancelEditPayment();
+    };
+
+    const handleDeletePayment = async (paymentId: string) => {
+        const batch = writeBatch(db);
+
+        // Delete the payment document
+        const paymentRef = doc(db, 'supplierPayments', paymentId);
+        batch.delete(paymentRef);
+
+        // Delete the associated cash transaction
+        const cashQuery = query(collection(db, "cashTransactions"), where("expenseId", "==", paymentId));
+        const cashDocs = await getDocs(cashQuery);
+        cashDocs.forEach(doc => batch.delete(doc.ref));
+
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Payment Deleted', description: 'The payment record has been removed.' });
+    };
+
 
     const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
         const isCurrentEditing = isEditingSupplier?.id === supplier.id;
@@ -910,17 +969,30 @@ export default function SupplierPaymentsPage() {
                                             <TableHead>Transaction ID / Ref</TableHead>
                                             <TableHead>Notes</TableHead>
                                             <TableHead>Proof</TableHead>
-                                            <TableHead className="text-right">Amount Paid</TableHead>
+                                            <TableHead className="text-right">Amount</TableHead>
+                                            <TableHead className="text-right">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {filteredPayments.map(p => (
+                                        {filteredPayments.map(p => {
+                                            const isEditing = editingPaymentId === p.id;
+                                            return (
                                             <TableRow key={p.id}>
-                                                <TableCell>{new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
+                                                <TableCell>{isEditing ? <Input type="date" value={currentPaymentData?.date?.split('T')[0] || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, date: e.target.value})} className="h-8"/> : new Date(p.date).toLocaleDateString('en-CA')}</TableCell>
                                                 <TableCell className="font-medium">{p.supplierName}</TableCell>
-                                                <TableCell><div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div></TableCell>
-                                                <TableCell className="font-mono text-xs">{p.transactionId}</TableCell>
-                                                <TableCell>{p.notes}</TableCell>
+                                                <TableCell>{isEditing ? (
+                                                     <Select value={currentPaymentData?.method} onValueChange={(val: any) => setCurrentPaymentData({...currentPaymentData, method: val})}>
+                                                        <SelectTrigger className="h-8"><SelectValue/></SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="Cash">Cash</SelectItem>
+                                                            <SelectItem value="Bank">Bank</SelectItem>
+                                                            <SelectItem value="bKash">bKash</SelectItem>
+                                                            <SelectItem value="Nagad">Nagad</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : <div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div>}</TableCell>
+                                                <TableCell className="font-mono text-xs">{isEditing ? <Input value={currentPaymentData?.transactionId || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, transactionId: e.target.value})} className="h-8"/> : p.transactionId}</TableCell>
+                                                <TableCell>{isEditing ? <Input value={currentPaymentData?.notes || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, notes: e.target.value})} className="h-8"/> : p.notes}</TableCell>
                                                 <TableCell>
                                                     {p.proofImageUrl && (
                                                         <a href={p.proofImageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
@@ -928,9 +1000,36 @@ export default function SupplierPaymentsPage() {
                                                         </a>
                                                     )}
                                                 </TableCell>
-                                                <TableCell className="text-right font-semibold text-green-600">BDT {p.amount.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold text-green-600">{isEditing ? <Input type="number" value={currentPaymentData?.amount || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, amount: parseFloat(e.target.value) || 0})} className="h-8"/> : `BDT ${p.amount.toLocaleString()}`}</TableCell>
+                                                <TableCell className="text-right">
+                                                    {isEditing ? (
+                                                        <div className="flex items-center gap-1 justify-end">
+                                                            <Button variant="ghost" size="icon" onClick={handleUpdatePayment}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                            <Button variant="ghost" size="icon" onClick={handleCancelEditPayment}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                        </div>
+                                                    ) : (
+                                                        <AlertDialog>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4"/></Button></DropdownMenuTrigger>
+                                                                <DropdownMenuContent>
+                                                                    <DropdownMenuItem onSelect={() => handleEditPayment(p)}><Edit className="mr-2 h-4 w-4"/>Edit</DropdownMenuItem>
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4"/>Delete</DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will delete the payment record and update the cash balance. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleDeletePayment(p.id)} className="bg-destructive hover:bg-destructive/90">Yes, delete</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    )}
+                                                </TableCell>
                                             </TableRow>
-                                        ))}
+                                        )})}
                                     </TableBody>
                                 </Table>
                             </div>

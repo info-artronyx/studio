@@ -74,6 +74,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     return { purchasePrice, sellPrice, profit, profitRatio, codCharge, distributedAdCost };
 };
 
+
 function formatPhoneNumber(phone: string): string {
     if (!phone) return '';
     let cleaned = phone.replace(/\D/g, '');
@@ -319,6 +320,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
             } else {
                 amountToAdd = order.sellPrice - (order.codCharge || 0);
+                if(order.deductDeliveryCost){
+                    amountToAdd -= (order.deliveryCost || 0);
+                }
                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
     
@@ -1739,6 +1743,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

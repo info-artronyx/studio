@@ -85,10 +85,6 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
             toast({ title: 'User Created', description: `${newUser.name} has been successfully added.`});
             setNewUser({email: '', role: 'Staff', name: '', password: ''});
 
-            if(process.env.NEXT_PUBLIC_ADMIN_EMAIL && process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
-                await signInWithEmailAndPassword(auth, process.env.NEXT_PUBLIC_ADMIN_EMAIL, process.env.NEXT_PUBLIC_ADMIN_PASSWORD);
-            }
-
         } catch (error: any) {
             console.error("Error creating user:", error);
             toast({ variant: 'destructive', title: 'Invitation Failed', description: error.message });
@@ -429,3 +425,5 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         </div>
     );
 }
+
+    

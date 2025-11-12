@@ -12,16 +12,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter } from 'lucide-react';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, where } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
 import type { PreOrder, PreOrderStatus, Order } from '@/types';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 
 
 export default function PreOrdersPage() {
@@ -31,6 +32,17 @@ export default function PreOrdersPage() {
     const [statusFilter, setStatusFilter] = useState<PreOrderStatus | 'all'>('all');
     const [selectedPreOrder, setSelectedPreOrder] = useState<PreOrder | null>(null);
     const { toast } = useToast();
+     const [newPreOrder, setNewPreOrder] = useState({
+        productName: '',
+        qty: '1',
+        price: '',
+        customerName: '',
+        customerPhone: '',
+        customerEmail: '',
+        customerAddress: '',
+        notes: '',
+    });
+
 
     useEffect(() => {
         const q = query(collection(db, 'preorders'), orderBy('receivedAt', 'desc'));
@@ -64,6 +76,45 @@ export default function PreOrdersPage() {
             case 'converted': return 'secondary';
             case 'cancelled': return 'destructive';
             default: return 'outline';
+        }
+    };
+
+    const handleCreatePreOrder = async () => {
+        const { productName, qty, price, customerName, customerPhone } = newPreOrder;
+        if (!productName || !qty || !price || !customerName || !customerPhone) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
+            return;
+        }
+
+        const newPreOrderData: Omit<PreOrder, 'id'> = {
+            submissionId: `manual-${Date.now()}`,
+            productId: `manual-${Date.now()}`,
+            productName: productName,
+            qty: parseInt(qty, 10),
+            price: parseFloat(price),
+            customer: {
+                name: customerName,
+                phone: newPreOrder.customerPhone,
+                email: newPreOrder.customerEmail,
+                address: newPreOrder.customerAddress,
+            },
+            notes: newPreOrder.notes,
+            status: 'new',
+            source: 'manual',
+            createdAt: serverTimestamp() as any,
+            receivedAt: new Date().toISOString(),
+            rawPayload: newPreOrder,
+        };
+
+        try {
+            await addDoc(collection(db, 'preorders'), newPreOrderData);
+            toast({ title: 'Success', description: 'Pre-order created successfully.' });
+            setNewPreOrder({
+                productName: '', qty: '1', price: '', customerName: '', customerPhone: '', customerEmail: '', customerAddress: '', notes: ''
+            });
+        } catch (error) {
+            console.error("Error creating pre-order:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to create pre-order.' });
         }
     };
     
@@ -132,6 +183,29 @@ export default function PreOrdersPage() {
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <h2 className="text-2xl font-bold tracking-tight">Pre-Orders</h2>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Add New Pre-Order</CardTitle>
+                    <CardDescription>Manually create a new pre-order entry.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <Input placeholder="Product Name*" value={newPreOrder.productName} onChange={e => setNewPreOrder({...newPreOrder, productName: e.target.value})} className="lg:col-span-3"/>
+                        <Input type="number" placeholder="Quantity*" value={newPreOrder.qty} onChange={e => setNewPreOrder({...newPreOrder, qty: e.target.value})} />
+                        <Input type="number" placeholder="Total Price*" value={newPreOrder.price} onChange={e => setNewPreOrder({...newPreOrder, price: e.target.value})} />
+                        <div />
+                        <Input placeholder="Customer Name*" value={newPreOrder.customerName} onChange={e => setNewPreOrder({...newPreOrder, customerName: e.target.value})} />
+                        <Input placeholder="Customer Phone*" value={newPreOrder.customerPhone} onChange={e => setNewPreOrder({...newPreOrder, customerPhone: e.target.value})} />
+                        <Input placeholder="Customer Email" value={newPreOrder.customerEmail} onChange={e => setNewPreOrder({...newPreOrder, customerEmail: e.target.value})} />
+                        <Textarea placeholder="Customer Address" value={newPreOrder.customerAddress} onChange={e => setNewPreOrder({...newPreOrder, customerAddress: e.target.value})} className="lg:col-span-3" rows={2}/>
+                        <Textarea placeholder="Notes (optional)" value={newPreOrder.notes} onChange={e => setNewPreOrder({...newPreOrder, notes: e.target.value})} className="lg:col-span-3" rows={2}/>
+                    </div>
+                    <Button onClick={handleCreatePreOrder}>
+                        <PlusCircle className="mr-2 h-4 w-4"/> Add Pre-Order
+                    </Button>
+                </CardContent>
+            </Card>
 
             <Card>
                 <CardHeader>

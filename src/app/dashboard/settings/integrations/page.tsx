@@ -176,7 +176,7 @@ export default function IntegrationsPage() {
             setPathaoStatus({connected: false, message: errorMessage});
             toast({ variant: 'destructive', title: 'Connection Error', description: errorMessage });
         } finally {
-            setLoading(prev => ({...prev, pathao: false}));
+            setLoading(prev => ({ ...prev, pathao: false}));
         }
     };
 
@@ -281,7 +281,7 @@ export default function IntegrationsPage() {
                                         Save WooCommerce
                                     </Button>
                                 </div>
-                                <div className="space-y-4 p-4 border rounded-lg">
+                                <div className="space-y-4 p-4 border rounded-lg mt-6">
                                     <h4 className="text-lg font-semibold">Pre-Orders Webhook</h4>
                                     <div className="space-y-2">
                                         <Label htmlFor="preorder-webhook-url">Webhook Endpoint</Label>
@@ -293,7 +293,7 @@ export default function IntegrationsPage() {
                                     <div className="space-y-2">
                                         <Label htmlFor="preorder-bearer">Bearer Token</Label>
                                         <div className="flex items-center gap-2">
-                                            <Input id="preorder-bearer" type={showSecrets['preorder-bearer'] ? 'text' : 'password'} value={integrations.preorders.bearerToken} onChange={(e) => handleInputChange('preorders', 'bearerToken', e.target.value)} />
+                                            <Input id="preorder-bearer" type={showSecrets['preorder-bearer'] ? 'text' : 'password'} placeholder="Generate a token" value={integrations.preorders.bearerToken} onChange={(e) => handleInputChange('preorders', 'bearerToken', e.target.value)} />
                                             <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('preorder-bearer')}><Eye className="h-4 w-4" /></Button>
                                             <Button variant="outline" size="icon" onClick={() => generateRandomToken('preorders', 'bearerToken')}><RefreshCw className="h-4 w-4" /></Button>
                                         </div>
@@ -301,7 +301,7 @@ export default function IntegrationsPage() {
                                     <div className="space-y-2">
                                         <Label htmlFor="preorder-signature">Signature Key</Label>
                                         <div className="flex items-center gap-2">
-                                            <Input id="preorder-signature" type={showSecrets['preorder-signature'] ? 'text' : 'password'} value={integrations.preorders.signatureKey} onChange={(e) => handleInputChange('preorders', 'signatureKey', e.target.value)} />
+                                            <Input id="preorder-signature" type={showSecrets['preorder-signature'] ? 'text' : 'password'} placeholder="Generate a secret key" value={integrations.preorders.signatureKey} onChange={(e) => handleInputChange('preorders', 'signatureKey', e.target.value)} />
                                             <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('preorder-signature')}><Eye className="h-4 w-4" /></Button>
                                             <Button variant="outline" size="icon" onClick={() => generateRandomToken('preorders', 'signatureKey')}><RefreshCw className="h-4 w-4" /></Button>
                                         </div>
@@ -641,3 +641,5 @@ export default function IntegrationsPage() {
         </TooltipProvider>
     );
 }
+
+    

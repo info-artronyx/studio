@@ -16,23 +16,27 @@ import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, 
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
-import type { PreOrder, PreOrderStatus, Order } from '@/types';
+import type { PreOrder, PreOrderStatus, Order, InventoryItem } from '@/types';
 import { format } from 'date-fns';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
+import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 
 
 export default function PreOrdersPage() {
     const [preOrders, setPreOrders] = useState<PreOrder[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<PreOrderStatus | 'all'>('all');
     const [selectedPreOrder, setSelectedPreOrder] = useState<PreOrder | null>(null);
     const { toast } = useToast();
-     const [newPreOrder, setNewPreOrder] = useState({
+    const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+    const [newPreOrder, setNewPreOrder] = useState({
+        productId: '',
         productName: '',
         qty: '1',
         price: '',
@@ -50,7 +54,15 @@ export default function PreOrdersPage() {
             setPreOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PreOrder)));
             setLoading(false);
         });
-        return () => unsubscribe();
+        
+        const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+            setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+        });
+
+        return () => {
+            unsubscribe();
+            unsubInventory();
+        };
     }, []);
 
     const filteredPreOrders = useMemo(() => {
@@ -80,15 +92,15 @@ export default function PreOrdersPage() {
     };
 
     const handleCreatePreOrder = async () => {
-        const { productName, qty, price, customerName, customerPhone } = newPreOrder;
-        if (!productName || !qty || !price || !customerName || !customerPhone) {
+        const { productName, productId, qty, price, customerName, customerPhone } = newPreOrder;
+        if (!productName || !productId || !qty || !price || !customerName || !customerPhone) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
             return;
         }
 
         const newPreOrderData: Omit<PreOrder, 'id'> = {
             submissionId: `manual-${Date.now()}`,
-            productId: `manual-${Date.now()}`,
+            productId: productId,
             productName: productName,
             qty: parseInt(qty, 10),
             price: parseFloat(price),
@@ -110,8 +122,9 @@ export default function PreOrdersPage() {
             await addDoc(collection(db, 'preorders'), newPreOrderData);
             toast({ title: 'Success', description: 'Pre-order created successfully.' });
             setNewPreOrder({
-                productName: '', qty: '1', price: '', customerName: '', customerPhone: '', customerEmail: '', customerAddress: '', notes: ''
+                productId: '', productName: '', qty: '1', price: '', customerName: '', customerPhone: '', customerEmail: '', customerAddress: '', notes: ''
             });
+            setIsCreateDialogOpen(false);
         } catch (error) {
             console.error("Error creating pre-order:", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to create pre-order.' });
@@ -180,37 +193,71 @@ export default function PreOrdersPage() {
         toast({ title: "Converted to Order!", description: `Pre-order #${preOrder.submissionId} is now a standard order with Invoice ID #${newInvoiceId}.` });
     };
 
-    return (
-        <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <h2 className="text-2xl font-bold tracking-tight">Pre-Orders</h2>
+    const handleProductSelect = (product: InventoryItem) => {
+        setNewPreOrder(prev => ({
+            ...prev,
+            productId: product.id,
+            productName: product.name,
+            price: product.sellPrice.toString(),
+        }));
+    };
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Add New Pre-Order</CardTitle>
-                    <CardDescription>Manually create a new pre-order entry.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <Input placeholder="Product Name*" value={newPreOrder.productName} onChange={e => setNewPreOrder({...newPreOrder, productName: e.target.value})} className="lg:col-span-3"/>
+    const renderCreateDialog = () => (
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Add New Pre-Order</DialogTitle>
+                    <DialogDescription>Manually create a new pre-order entry.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                    <div className="space-y-2">
+                        <label>Product*</label>
+                        <ProductSearchCombobox inventory={inventory} onSelect={handleProductSelect} value={newPreOrder.productName} />
+                    </div>
+                     <div className="grid grid-cols-2 gap-4">
                         <Input type="number" placeholder="Quantity*" value={newPreOrder.qty} onChange={e => setNewPreOrder({...newPreOrder, qty: e.target.value})} />
                         <Input type="number" placeholder="Total Price*" value={newPreOrder.price} onChange={e => setNewPreOrder({...newPreOrder, price: e.target.value})} />
-                        <div />
-                        <Input placeholder="Customer Name*" value={newPreOrder.customerName} onChange={e => setNewPreOrder({...newPreOrder, customerName: e.target.value})} />
-                        <Input placeholder="Customer Phone*" value={newPreOrder.customerPhone} onChange={e => setNewPreOrder({...newPreOrder, customerPhone: e.target.value})} />
-                        <Input placeholder="Customer Email" value={newPreOrder.customerEmail} onChange={e => setNewPreOrder({...newPreOrder, customerEmail: e.target.value})} />
-                        <Textarea placeholder="Customer Address" value={newPreOrder.customerAddress} onChange={e => setNewPreOrder({...newPreOrder, customerAddress: e.target.value})} className="lg:col-span-3" rows={2}/>
-                        <Textarea placeholder="Notes (optional)" value={newPreOrder.notes} onChange={e => setNewPreOrder({...newPreOrder, notes: e.target.value})} className="lg:col-span-3" rows={2}/>
                     </div>
+                    <div className="pt-4 border-t">
+                        <h4 className="font-medium text-sm mb-2">Customer Details</h4>
+                         <div className="space-y-4">
+                            <Input placeholder="Customer Name*" value={newPreOrder.customerName} onChange={e => setNewPreOrder({...newPreOrder, customerName: e.target.value})} />
+                            <Input placeholder="Customer Phone*" value={newPreOrder.customerPhone} onChange={e => setNewPreOrder({...newPreOrder, customerPhone: e.target.value})} />
+                            <Input placeholder="Customer Email" value={newPreOrder.customerEmail} onChange={e => setNewPreOrder({...newPreOrder, customerEmail: e.target.value})} />
+                            <Textarea placeholder="Customer Address" value={newPreOrder.customerAddress} onChange={e => setNewPreOrder({...newPreOrder, customerAddress: e.target.value})} rows={2}/>
+                         </div>
+                    </div>
+                    <Textarea placeholder="Notes (optional)" value={newPreOrder.notes} onChange={e => setNewPreOrder({...newPreOrder, notes: e.target.value})} rows={2}/>
+                </div>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="secondary">Cancel</Button>
+                    </DialogClose>
                     <Button onClick={handleCreatePreOrder}>
                         <PlusCircle className="mr-2 h-4 w-4"/> Add Pre-Order
                     </Button>
-                </CardContent>
-            </Card>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+
+    return (
+        <div className="p-4 sm:p-8 pt-6 space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                     <h2 className="text-2xl font-bold tracking-tight">Pre-Orders</h2>
+                     <CardDescription>View, manage, and convert incoming pre-orders.</CardDescription>
+                </div>
+                <Button onClick={() => setIsCreateDialogOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4"/> Add New Pre-Order
+                </Button>
+            </div>
+            
+            {renderCreateDialog()}
 
             <Card>
                 <CardHeader>
                     <CardTitle>Manage Pre-Orders</CardTitle>
-                    <CardDescription>View, manage, and convert incoming pre-orders.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-col sm:flex-row gap-4 mb-4">

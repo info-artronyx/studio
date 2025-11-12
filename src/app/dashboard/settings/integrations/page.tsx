@@ -75,6 +75,8 @@ export default function IntegrationsPage() {
         },
         preorders: {
             webhookUrl: '',
+            requestKey: '',
+            requestValue: '',
         }
     });
 
@@ -195,6 +197,15 @@ export default function IntegrationsPage() {
         handleInputChange(service, field, token);
         toast({ title: "Token Generated", description: "A secure token has been generated. Remember to save your settings." });
     };
+    
+    const generateRandomShortCode = (service: keyof typeof integrations, field: string, length: number = 6) => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let result = '';
+        for (let i = 0; i < length; i++) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        handleInputChange(service, field, result);
+    };
 
     return (
         <TooltipProvider>
@@ -280,17 +291,34 @@ export default function IntegrationsPage() {
                                     </Button>
                                 </div>
                                 <div className="space-y-4 p-4 border rounded-lg mt-6">
-                                    <h4 className="text-lg font-semibold">Pre-Orders Webhook</h4>
+                                    <h4 className="text-lg font-semibold">Pre-Orders Webhook (e.g., from JetFormBuilder)</h4>
                                     <div className="space-y-2">
                                         <Label htmlFor="preorder-webhook-url">Webhook Endpoint</Label>
                                         <div className="flex items-center gap-2">
                                             <Input id="preorder-webhook-url" value={integrations.preorders.webhookUrl} readOnly className="bg-muted"/>
                                             <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.preorders.webhookUrl, 'Pre-order Webhook URL')}><Copy className="h-4 w-4" /></Button>
                                         </div>
-                                        <p className="text-xs text-muted-foreground">
-                                          Use this URL in your form builder's webhook/callback setting. No bearer token or signature key is required for basic integration.
-                                        </p>
                                     </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="preorder-req-key">Request Key</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="preorder-req-key" placeholder="e.g., 47Sfo3" value={integrations.preorders.requestKey} onChange={e => handleInputChange('preorders', 'requestKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => generateRandomShortCode('preorders', 'requestKey')} title="Generate new key"><RefreshCw className="h-4 w-4" /></Button>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="preorder-req-value">Request Value</Label>
+                                             <div className="flex items-center gap-2">
+                                                <Input id="preorder-req-value" placeholder="e.g., rR759XMmQ373" value={integrations.preorders.requestValue} onChange={e => handleInputChange('preorders', 'requestValue', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => generateRandomToken('preorders', 'requestValue')} title="Generate new value"><RefreshCw className="h-4 w-4" /></Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                     <Button onClick={() => handleSave('preorders')} disabled={loading['preorders']}>
+                                        {loading['preorders'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Pre-order Settings
+                                    </Button>
                                 </div>
                             </AccordionContent>
                         </AccordionItem>
@@ -622,3 +650,5 @@ export default function IntegrationsPage() {
         </TooltipProvider>
     );
 }
+
+    

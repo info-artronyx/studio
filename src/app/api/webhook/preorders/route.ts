@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
             const formData = await req.formData();
             const formObject: { [key: string]: any } = {};
             formData.forEach((value, key) => {
+                // Handle nested fields like 'customer[name]'
                 const match = key.match(/(\w+)\[(\w+)\]/);
                 if (match) {
                     const [, parent, child] = match;
@@ -43,11 +44,12 @@ export async function POST(req: NextRequest) {
         const productName = payload.productName || payload.product_name || 'N/A';
         const qty = payload.qty || payload.quantity || 1;
         
-        // Correctly map customer fields
-        const customerName = payload.customer?.name || payload.customer_name || payload.name || 'N/A';
-        const customerPhone = payload.customer?.phone || payload.customer_phone || payload.phone;
-        const customerAddress = payload.customer?.address || payload.customer_address || payload.address || '';
-        const customerEmail = payload.customer?.email || payload.customer_email || payload.email || '';
+        // Correctly map simple and nested customer fields
+        const customerName = payload.name || payload.customer?.name || payload.customer_name || 'N/A';
+        const customerPhone = payload.phone || payload.Phone_Number || payload.customer?.phone || payload.customer_phone;
+        const customerAddress = payload.address || payload.customer?.address || payload.customer_address || '';
+        const customerEmail = payload.email || payload.customer?.email || payload.customer_email || '';
+        const notes = payload.notes || payload.message || payload.notes_or_message || '';
 
 
         if (!productId || !qty || !customerPhone) {
@@ -73,7 +75,7 @@ export async function POST(req: NextRequest) {
                 phone: customerPhone,
                 address: customerAddress,
             },
-            notes: payload.notes || '',
+            notes: notes,
             status: 'new',
             source: 'website',
             createdAt: serverTimestamp() as any,

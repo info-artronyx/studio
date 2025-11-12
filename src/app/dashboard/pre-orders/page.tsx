@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
@@ -85,6 +85,8 @@ export default function PreOrdersPage() {
     const getStatusVariant = (status: PreOrderStatus) => {
         switch (status) {
             case 'new': return 'default';
+            case 'pending': return 'secondary';
+            case 'confirmed': return 'outline';
             case 'converted': return 'secondary';
             case 'cancelled': return 'destructive';
             default: return 'outline';
@@ -274,6 +276,8 @@ export default function PreOrdersPage() {
                             <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
                             <Button className={cn("h-8 flex-shrink-0", statusFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('all')}>All</Button>
                             <Button className={cn("h-8 flex-shrink-0", statusFilter === 'new' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('new')}>New</Button>
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'pending' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('pending')}>Pending</Button>
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'confirmed' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('confirmed')}>Confirmed</Button>
                             <Button className={cn("h-8 flex-shrink-0", statusFilter === 'converted' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('converted')}>Converted</Button>
                             <Button className={cn("h-8 flex-shrink-0", statusFilter === 'cancelled' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('cancelled')}>Cancelled</Button>
                         </div>
@@ -333,9 +337,17 @@ export default function PreOrdersPage() {
                                                         </AlertDialog>
                                                     )}
                                                      {po.status === 'new' && (
+                                                        <>
+                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'pending')}>
+                                                            <Hourglass className="mr-2 h-4 w-4" /> Mark as Pending
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'confirmed')}>
+                                                            <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
+                                                        </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
                                                             <X className="mr-2 h-4 w-4" /> Cancel
                                                         </DropdownMenuItem>
+                                                        </>
                                                      )}
                                                      <AlertDialog>
                                                         <AlertDialogTrigger asChild>

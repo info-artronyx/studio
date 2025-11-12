@@ -69,7 +69,7 @@ export type Order = {
   fraudCheck?: FraudCheckResult;
 };
 
-export type PreOrderStatus = 'new' | 'imported' | 'cancelled' | 'converted';
+export type PreOrderStatus = 'new' | 'imported' | 'cancelled' | 'converted' | 'pending' | 'confirmed';
 
 export type PreOrder = {
   id: string;

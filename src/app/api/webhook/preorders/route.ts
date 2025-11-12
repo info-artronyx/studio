@@ -3,36 +3,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
-import { getIntegration } from '@/lib/integrations';
-import crypto from 'crypto';
 import type { PreOrder } from '@/types';
 
 export async function POST(req: NextRequest) {
     try {
-        // Security validation is temporarily removed to accommodate form builders without custom header support.
-        // In a production environment, it is highly recommended to re-enable bearer token or signature validation.
-
         let payload: any;
         const contentType = req.headers.get('content-type') || '';
         
         if (contentType.includes('application/json')) {
-            const body = await req.json();
-            payload = body;
+            payload = await req.json();
         } else if (contentType.includes('multipart/form-data') || contentType.includes('application/x-www-form-urlencoded')) {
             const formData = await req.formData();
             const formObject: { [key: string]: any } = {};
             formData.forEach((value, key) => {
-                // Handle nested fields like 'customer[name]'
-                const match = key.match(/(\w+)\[(\w+)\]/);
-                if (match) {
-                    const [, parent, child] = match;
-                    if (!formObject[parent]) {
-                        formObject[parent] = {};
-                    }
-                    formObject[parent][child] = value;
-                } else {
-                    formObject[key] = value;
-                }
+                formObject[key] = value;
             });
             payload = formObject;
         } else {

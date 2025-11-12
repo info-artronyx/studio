@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         const productName = payload.productName || payload.product_name || 'N/A';
         const qty = payload.qty || payload.quantity || 1;
         
-        // Correctly map simple and nested customer fields
+        // Correctly map simple and nested customer fields, prioritizing simple ones
         const customerName = payload.name || payload.customer?.name || payload.customer_name || 'N/A';
         const customerPhone = payload.phone || payload.Phone_Number || payload.customer?.phone || payload.customer_phone;
         const customerAddress = payload.address || payload.customer?.address || payload.customer_address || '';

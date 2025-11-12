@@ -69,6 +69,30 @@ export type Order = {
   fraudCheck?: FraudCheckResult;
 };
 
+export type PreOrderStatus = 'new' | 'imported' | 'cancelled' | 'converted';
+
+export type PreOrder = {
+  id: string;
+  submissionId: string;
+  productId: string;
+  productName: string;
+  qty: number;
+  price: number;
+  customer: {
+    name: string;
+    email?: string;
+    phone: string;
+    address?: string;
+  };
+  notes?: string;
+  status: PreOrderStatus;
+  source: 'website' | 'manual';
+  createdAt: string; // ISO String
+  receivedAt: string; // ISO String
+  rawPayload: any;
+};
+
+
 export type Expense = {
   id: string;
   date: string;

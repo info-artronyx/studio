@@ -1,0 +1,283 @@
+
+'use client'
+
+import { useState, useMemo, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast";
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, where } from 'firebase/firestore';
+import type { PreOrder, PreOrderStatus, Order } from '@/types';
+import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { cn } from '@/lib/utils';
+
+
+export default function PreOrdersPage() {
+    const [preOrders, setPreOrders] = useState<PreOrder[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<PreOrderStatus | 'all'>('all');
+    const [selectedPreOrder, setSelectedPreOrder] = useState<PreOrder | null>(null);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const q = query(collection(db, 'preorders'), orderBy('receivedAt', 'desc'));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            setPreOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as PreOrder)));
+            setLoading(false);
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const filteredPreOrders = useMemo(() => {
+        let filtered = preOrders;
+        if (statusFilter !== 'all') {
+            filtered = filtered.filter(po => po.status === statusFilter);
+        }
+        if (searchQuery) {
+            const lowercasedQuery = searchQuery.toLowerCase();
+            filtered = filtered.filter(po => 
+                po.submissionId.toLowerCase().includes(lowercasedQuery) ||
+                po.customer.name.toLowerCase().includes(lowercasedQuery) ||
+                po.customer.phone.includes(lowercasedQuery) ||
+                po.productName.toLowerCase().includes(lowercasedQuery)
+            );
+        }
+        return filtered;
+    }, [preOrders, searchQuery, statusFilter]);
+
+    const getStatusVariant = (status: PreOrderStatus) => {
+        switch (status) {
+            case 'new': return 'default';
+            case 'converted': return 'secondary';
+            case 'cancelled': return 'destructive';
+            default: return 'outline';
+        }
+    };
+    
+    const handleUpdateStatus = async (id: string, status: PreOrderStatus) => {
+        const ref = doc(db, 'preorders', id);
+        await updateDoc(ref, { status });
+        toast({ title: "Status Updated", description: `Pre-order status changed to ${status}.` });
+    };
+
+    const handleDelete = async (id: string) => {
+        const ref = doc(db, 'preorders', id);
+        await deleteDoc(ref);
+        toast({ variant: 'destructive', title: "Deleted", description: "Pre-order has been removed." });
+    };
+
+    const handleConvertToOrder = async (preOrder: PreOrder) => {
+         const ordersRef = collection(db, 'orders');
+        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+        let newInvoiceId = 2021;
+        if (!querySnapshot.empty) {
+            const lastOrder = querySnapshot.docs[0].data();
+            if(lastOrder.invoiceId && !isNaN(Number(lastOrder.invoiceId))) {
+                newInvoiceId = Number(lastOrder.invoiceId) + 1;
+            }
+        }
+        
+        const newOrder: Omit<Order, 'id'> = {
+            date: new Date().toISOString().split('T')[0],
+            invoiceId: newInvoiceId,
+            customerName: preOrder.customer.name,
+            customerContact: preOrder.customer.phone,
+            customerAddress: preOrder.customer.address || '',
+            customerEmail: preOrder.customer.email || '',
+            orderSource: 'Direct', // Or could be derived from preOrder.source
+            items: [{
+                id: preOrder.productId,
+                name: preOrder.productName,
+                quantity: preOrder.qty,
+                price: preOrder.price,
+                purchasePrice: 0, // Should be filled in later
+                discount: 0
+            }],
+            purchasePrice: 0, // Will be calculated
+            sellPrice: preOrder.price * preOrder.qty,
+            deliveryCost: 0,
+            deliveryStatus: 'Processing',
+            codCharge: 0,
+            profit: 0,
+            profitRatio: 0,
+            supplierName: '', // To be filled in later
+            notes: `Converted from Pre-Order #${preOrder.submissionId}. Notes: ${preOrder.notes || ''}`,
+        };
+
+        // Recalculate derived fields
+        const finalSellPrice = newOrder.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        newOrder.sellPrice = finalSellPrice;
+        // Profit cannot be accurately calculated yet without purchase price
+
+        await addDoc(ordersRef, newOrder);
+        await handleUpdateStatus(preOrder.id, 'converted');
+        
+        toast({ title: "Converted to Order!", description: `Pre-order #${preOrder.submissionId} is now a standard order with Invoice ID #${newInvoiceId}.` });
+    };
+
+    return (
+        <div className="p-4 sm:p-8 pt-6 space-y-6">
+            <h2 className="text-2xl font-bold tracking-tight">Pre-Orders</h2>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Manage Pre-Orders</CardTitle>
+                    <CardDescription>View, manage, and convert incoming pre-orders.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                        <div className="relative w-full flex-1">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search by ID, name, phone, product..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-8"
+                            />
+                        </div>
+                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
+                            <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('all')}>All</Button>
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'new' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('new')}>New</Button>
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'converted' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('converted')}>Converted</Button>
+                            <Button className={cn("h-8 flex-shrink-0", statusFilter === 'cancelled' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setStatusFilter('cancelled')}>Cancelled</Button>
+                        </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead><div className="flex items-center gap-2"><Hash className="h-4 w-4"/>Submission ID</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><User className="h-4 w-4"/>Name</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><Package className="h-4 w-4"/>Product</div></TableHead>
+                                    <TableHead>Qty</TableHead>
+                                    <TableHead>Price</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredPreOrders.map((po) => (
+                                    <TableRow key={po.id} className="cursor-pointer" onClick={() => setSelectedPreOrder(po)}>
+                                        <TableCell className="font-mono text-xs">{po.submissionId}</TableCell>
+                                        <TableCell>{po.customer.name}</TableCell>
+                                        <TableCell>{po.productName}</TableCell>
+                                        <TableCell>{po.qty}</TableCell>
+                                        <TableCell>BDT {po.price.toLocaleString()}</TableCell>
+                                        <TableCell><Badge variant={getStatusVariant(po.status)}>{po.status}</Badge></TableCell>
+                                        <TableCell>{format(new Date(po.receivedAt), 'PP')}</TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => e.stopPropagation()}>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                                    {po.status === 'new' && (
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                    <ChevronsRight className="mr-2 h-4 w-4" /> Convert to Order
+                                                                </DropdownMenuItem>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>Convert to Standard Order?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        This will create a new entry in your main orders table and mark this pre-order as 'converted'.
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleConvertToOrder(po)}>Confirm</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    )}
+                                                     {po.status === 'new' && (
+                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
+                                                            <X className="mr-2 h-4 w-4" /> Cancel
+                                                        </DropdownMenuItem>
+                                                     )}
+                                                     <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                <AlertDialogDescription>This will permanently delete this pre-order. This action cannot be undone.</AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDelete(po.id)} className="bg-destructive hover:bg-destructive/90">Yes, delete</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                     </AlertDialog>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
+
+            {selectedPreOrder && (
+                 <Dialog open={!!selectedPreOrder} onOpenChange={() => setSelectedPreOrder(null)}>
+                    <DialogContent className="max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle>Pre-Order Details</DialogTitle>
+                            <DialogDescription>Submission ID: {selectedPreOrder.submissionId}</DialogDescription>
+                        </DialogHeader>
+                        <div className="max-h-[60vh] overflow-y-auto space-y-4 p-1">
+                            <h4 className="font-semibold">Customer Information</h4>
+                            <p><strong>Name:</strong> {selectedPreOrder.customer.name}</p>
+                            <p><strong>Phone:</strong> {selectedPreOrder.customer.phone}</p>
+                            <p><strong>Email:</strong> {selectedPreOrder.customer.email}</p>
+                            <p><strong>Address:</strong> {selectedPreOrder.customer.address}</p>
+                            
+                            <h4 className="font-semibold pt-4 border-t">Product Information</h4>
+                            <p><strong>Product:</strong> {selectedPreOrder.productName} ({selectedPreOrder.productId})</p>
+                            <p><strong>Quantity:</strong> {selectedPreOrder.qty}</p>
+                            <p><strong>Price per item:</strong> BDT {selectedPreOrder.price.toLocaleString()}</p>
+                            
+                            {selectedPreOrder.notes && <><h4 className="font-semibold pt-4 border-t">Notes</h4><p>{selectedPreOrder.notes}</p></>}
+
+                            <details className="mt-4">
+                                <summary className="cursor-pointer font-semibold text-sm">View Raw Data</summary>
+                                <pre className="bg-muted p-2 rounded-md text-xs mt-2 overflow-auto">
+                                    {JSON.stringify(selectedPreOrder.rawPayload, null, 2)}
+                                </pre>
+                            </details>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="secondary" onClick={() => setSelectedPreOrder(null)}>Close</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
+        </div>
+    );
+}

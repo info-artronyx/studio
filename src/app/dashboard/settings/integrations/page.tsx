@@ -73,6 +73,11 @@ export default function IntegrationsPage() {
         fraudchecker: {
             apiKey: '',
         },
+        preorders: {
+            webhookUrl: '',
+            bearerToken: '',
+            signatureKey: '',
+        }
     });
 
     useEffect(() => {
@@ -100,6 +105,7 @@ export default function IntegrationsPage() {
                     newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
                     newIntegrationsState.pathao.webhookUrl = `${origin}/api/webhooks/pathao/tracking`;
                     newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
+                    newIntegrationsState.preorders.webhookUrl = `${origin}/api/webhook/preorders`;
                 }
 
                 setIntegrations(newIntegrationsState);
@@ -273,6 +279,36 @@ export default function IntegrationsPage() {
                                     <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']}>
                                         {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                         Save WooCommerce
+                                    </Button>
+                                </div>
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <h4 className="text-lg font-semibold">Pre-Orders Webhook</h4>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="preorder-webhook-url">Webhook Endpoint</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input id="preorder-webhook-url" value={integrations.preorders.webhookUrl} readOnly className="bg-muted"/>
+                                            <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.preorders.webhookUrl, 'Pre-order Webhook URL')}><Copy className="h-4 w-4" /></Button>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="preorder-bearer">Bearer Token</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input id="preorder-bearer" type={showSecrets['preorder-bearer'] ? 'text' : 'password'} value={integrations.preorders.bearerToken} onChange={(e) => handleInputChange('preorders', 'bearerToken', e.target.value)} />
+                                            <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('preorder-bearer')}><Eye className="h-4 w-4" /></Button>
+                                            <Button variant="outline" size="icon" onClick={() => generateRandomToken('preorders', 'bearerToken')}><RefreshCw className="h-4 w-4" /></Button>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="preorder-signature">Signature Key</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Input id="preorder-signature" type={showSecrets['preorder-signature'] ? 'text' : 'password'} value={integrations.preorders.signatureKey} onChange={(e) => handleInputChange('preorders', 'signatureKey', e.target.value)} />
+                                            <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('preorder-signature')}><Eye className="h-4 w-4" /></Button>
+                                            <Button variant="outline" size="icon" onClick={() => generateRandomToken('preorders', 'signatureKey')}><RefreshCw className="h-4 w-4" /></Button>
+                                        </div>
+                                    </div>
+                                     <Button onClick={() => handleSave('preorders')} disabled={loading['preorders']}>
+                                        {loading['preorders'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Pre-order Settings
                                     </Button>
                                 </div>
                             </AccordionContent>

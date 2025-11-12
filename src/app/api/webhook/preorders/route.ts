@@ -40,8 +40,15 @@ export async function POST(req: NextRequest) {
 
         const submissionId = payload.submissionId || payload.SUBMISSION_ID || `jetform-${Date.now()}`;
         const productId = payload.productId || payload.product_id || 'N/A';
+        const productName = payload.productName || payload.product_name || 'N/A';
         const qty = payload.qty || payload.quantity || 1;
+        
+        // Correctly map customer fields
+        const customerName = payload.customer?.name || payload.customer_name || payload.name || 'N/A';
         const customerPhone = payload.customer?.phone || payload.customer_phone || payload.phone;
+        const customerAddress = payload.customer?.address || payload.customer_address || payload.address || '';
+        const customerEmail = payload.customer?.email || payload.customer_email || payload.email || '';
+
 
         if (!productId || !qty || !customerPhone) {
             return NextResponse.json({ ok: false, message: 'Missing required fields (productId, qty, phone).' }, { status: 400 });
@@ -57,14 +64,14 @@ export async function POST(req: NextRequest) {
         const newPreOrder: Omit<PreOrder, 'id'> = {
             submissionId: submissionId,
             productId: productId,
-            productName: payload.productName || payload.product_name || 'N/A',
+            productName: productName,
             qty: Number(qty) || 1,
             price: Number(payload.price) || 0,
             customer: {
-                name: payload.customer?.name || payload.customer_name || 'N/A',
-                email: payload.customer?.email || payload.customer_email || '',
+                name: customerName,
+                email: customerEmail,
                 phone: customerPhone,
-                address: payload.customer?.address || payload.customer_address || '',
+                address: customerAddress,
             },
             notes: payload.notes || '',
             status: 'new',

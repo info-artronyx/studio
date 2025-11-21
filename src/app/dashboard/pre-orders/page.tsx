@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass } from 'lucide-react';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
@@ -24,6 +24,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
+import { Label } from '@/components/ui/label';
 
 
 export default function PreOrdersPage() {
@@ -46,6 +47,8 @@ export default function PreOrdersPage() {
         customerAddress: '',
         notes: '',
     });
+    const [isEditingPreOrder, setIsEditingPreOrder] = useState(false);
+    const [editingPreOrderData, setEditingPreOrderData] = useState<PreOrder | null>(null);
 
 
     useEffect(() => {
@@ -64,6 +67,15 @@ export default function PreOrdersPage() {
             unsubInventory();
         };
     }, []);
+
+    useEffect(() => {
+        if (selectedPreOrder) {
+            setEditingPreOrderData(JSON.parse(JSON.stringify(selectedPreOrder)));
+        } else {
+            setEditingPreOrderData(null);
+            setIsEditingPreOrder(false);
+        }
+    }, [selectedPreOrder]);
 
     const filteredPreOrders = useMemo(() => {
         let filtered = preOrders;
@@ -203,6 +215,31 @@ export default function PreOrdersPage() {
             price: product.sellPrice.toString(),
         }));
     };
+    
+    const handleUpdatePreOrder = async () => {
+        if (!editingPreOrderData) return;
+        const ref = doc(db, 'preorders', editingPreOrderData.id);
+        await updateDoc(ref, editingPreOrderData);
+        toast({ title: 'Success', description: 'Pre-order updated successfully.' });
+        setIsEditingPreOrder(false);
+        // The main listener will update the state, no need to manually close dialog
+    };
+    
+    const handleEditingChange = (field: keyof PreOrder | 'customer.name' | 'customer.phone' | 'customer.email' | 'customer.address', value: string | number) => {
+        if (!editingPreOrderData) return;
+        setEditingPreOrderData(prev => {
+            if (!prev) return null;
+            const newPreOrderData = { ...prev };
+            if (field.startsWith('customer.')) {
+                const customerField = field.split('.')[1] as keyof PreOrder['customer'];
+                newPreOrderData.customer = { ...newPreOrderData.customer, [customerField]: value };
+            } else {
+                (newPreOrderData as any)[field] = value;
+            }
+            return newPreOrderData;
+        });
+    };
+
 
     const renderCreateDialog = () => (
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -243,6 +280,80 @@ export default function PreOrdersPage() {
         </Dialog>
     );
 
+    const renderDetailsDialog = () => (
+         <Dialog open={!!selectedPreOrder} onOpenChange={() => setSelectedPreOrder(null)}>
+            <DialogContent className="max-w-xl">
+                <DialogHeader>
+                    <DialogTitle>Pre-Order Details</DialogTitle>
+                    <DialogDescription>Submission ID: {selectedPreOrder?.submissionId}</DialogDescription>
+                </DialogHeader>
+                {isEditingPreOrder && editingPreOrderData ? (
+                    <div className="max-h-[60vh] overflow-y-auto space-y-4 p-1">
+                        <h4 className="font-semibold">Customer Information</h4>
+                        <div className="space-y-2">
+                             <Label>Name</Label>
+                             <Input value={editingPreOrderData.customer.name} onChange={e => handleEditingChange('customer.name', e.target.value)} />
+                             <Label>Phone</Label>
+                             <Input value={editingPreOrderData.customer.phone} onChange={e => handleEditingChange('customer.phone', e.target.value)} />
+                             <Label>Email</Label>
+                             <Input value={editingPreOrderData.customer.email || ''} onChange={e => handleEditingChange('customer.email', e.target.value)} />
+                             <Label>Address</Label>
+                             <Textarea value={editingPreOrderData.customer.address || ''} onChange={e => handleEditingChange('customer.address', e.target.value)} />
+                        </div>
+                        
+                        <h4 className="font-semibold pt-4 border-t">Product Information</h4>
+                         <div className="space-y-2">
+                             <Label>Product Name</Label>
+                             <Input value={editingPreOrderData.productName} onChange={e => handleEditingChange('productName', e.target.value)} />
+                             <Label>Quantity</Label>
+                             <Input type="number" value={editingPreOrderData.qty} onChange={e => handleEditingChange('qty', Number(e.target.value))} />
+                             <Label>Price</Label>
+                             <Input type="number" value={editingPreOrderData.price} onChange={e => handleEditingChange('price', Number(e.target.value))} />
+                        </div>
+                        
+                         <h4 className="font-semibold pt-4 border-t">Notes</h4>
+                         <Textarea value={editingPreOrderData.notes || ''} onChange={e => handleEditingChange('notes', e.target.value)} />
+                    </div>
+                ) : (
+                    <div className="max-h-[60vh] overflow-y-auto space-y-4 p-1">
+                        <h4 className="font-semibold">Customer Information</h4>
+                        <p><strong>Name:</strong> {selectedPreOrder?.customer.name}</p>
+                        <p><strong>Phone:</strong> {selectedPreOrder?.customer.phone}</p>
+                        <p><strong>Email:</strong> {selectedPreOrder?.customer.email}</p>
+                        <p><strong>Address:</strong> {selectedPreOrder?.customer.address}</p>
+                        
+                        <h4 className="font-semibold pt-4 border-t">Product Information</h4>
+                        <p><strong>Product:</strong> {selectedPreOrder?.productName} ({selectedPreOrder?.productId})</p>
+                        <p><strong>Quantity:</strong> {selectedPreOrder?.qty}</p>
+                        <p><strong>Price per item:</strong> BDT {selectedPreOrder?.price.toLocaleString()}</p>
+                        
+                        {selectedPreOrder?.notes && <><h4 className="font-semibold pt-4 border-t">Notes</h4><p>{selectedPreOrder.notes}</p></>}
+
+                        <details className="mt-4">
+                            <summary className="cursor-pointer font-semibold text-sm">View Raw Data</summary>
+                            <pre className="bg-muted p-2 rounded-md text-xs mt-2 overflow-auto">
+                                {JSON.stringify(selectedPreOrder?.rawPayload, null, 2)}
+                            </pre>
+                        </details>
+                    </div>
+                )}
+                <DialogFooter>
+                     {isEditingPreOrder ? (
+                        <>
+                            <Button variant="secondary" onClick={() => setIsEditingPreOrder(false)}>Cancel</Button>
+                            <Button onClick={handleUpdatePreOrder}>Save Changes</Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button variant="outline" onClick={() => setIsEditingPreOrder(true)}>Edit</Button>
+                            <Button variant="secondary" onClick={() => setSelectedPreOrder(null)}>Close</Button>
+                        </>
+                    )}
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -256,6 +367,8 @@ export default function PreOrdersPage() {
             </div>
             
             {renderCreateDialog()}
+            {renderDetailsDialog()}
+
 
             <Card>
                 <CardHeader>
@@ -377,40 +490,6 @@ export default function PreOrdersPage() {
                 </CardContent>
             </Card>
 
-            {selectedPreOrder && (
-                 <Dialog open={!!selectedPreOrder} onOpenChange={() => setSelectedPreOrder(null)}>
-                    <DialogContent className="max-w-xl">
-                        <DialogHeader>
-                            <DialogTitle>Pre-Order Details</DialogTitle>
-                            <DialogDescription>Submission ID: {selectedPreOrder.submissionId}</DialogDescription>
-                        </DialogHeader>
-                        <div className="max-h-[60vh] overflow-y-auto space-y-4 p-1">
-                            <h4 className="font-semibold">Customer Information</h4>
-                            <p><strong>Name:</strong> {selectedPreOrder.customer.name}</p>
-                            <p><strong>Phone:</strong> {selectedPreOrder.customer.phone}</p>
-                            <p><strong>Email:</strong> {selectedPreOrder.customer.email}</p>
-                            <p><strong>Address:</strong> {selectedPreOrder.customer.address}</p>
-                            
-                            <h4 className="font-semibold pt-4 border-t">Product Information</h4>
-                            <p><strong>Product:</strong> {selectedPreOrder.productName} ({selectedPreOrder.productId})</p>
-                            <p><strong>Quantity:</strong> {selectedPreOrder.qty}</p>
-                            <p><strong>Price per item:</strong> BDT {selectedPreOrder.price.toLocaleString()}</p>
-                            
-                            {selectedPreOrder.notes && <><h4 className="font-semibold pt-4 border-t">Notes</h4><p>{selectedPreOrder.notes}</p></>}
-
-                            <details className="mt-4">
-                                <summary className="cursor-pointer font-semibold text-sm">View Raw Data</summary>
-                                <pre className="bg-muted p-2 rounded-md text-xs mt-2 overflow-auto">
-                                    {JSON.stringify(selectedPreOrder.rawPayload, null, 2)}
-                                </pre>
-                            </details>
-                        </div>
-                        <DialogFooter>
-                            <Button variant="secondary" onClick={() => setSelectedPreOrder(null)}>Close</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            )}
         </div>
     );
 }

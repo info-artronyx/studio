@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit } from 'lucide-react';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit, FileText } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { Label } from '@/components/ui/label';
+import PreOrderInvoiceDialog from '@/components/dashboard/preorder-invoice-dialog';
 
 
 export default function PreOrdersPage() {
@@ -41,6 +42,7 @@ export default function PreOrdersPage() {
         productName: '',
         qty: '1',
         price: '',
+        advancePayment: '',
         customerName: '',
         customerPhone: '',
         customerEmail: '',
@@ -49,6 +51,7 @@ export default function PreOrdersPage() {
     });
     const [isEditingPreOrder, setIsEditingPreOrder] = useState(false);
     const [editingPreOrderData, setEditingPreOrderData] = useState<PreOrder | null>(null);
+    const [invoicePreOrder, setInvoicePreOrder] = useState<PreOrder | null>(null);
 
 
     useEffect(() => {
@@ -106,7 +109,7 @@ export default function PreOrdersPage() {
     };
 
     const handleCreatePreOrder = async () => {
-        const { productName, productId, qty, price, customerName, customerPhone } = newPreOrder;
+        const { productName, productId, qty, price, customerName, customerPhone, advancePayment } = newPreOrder;
         if (!productName || !productId || !qty || !price || !customerName || !customerPhone) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
             return;
@@ -118,6 +121,7 @@ export default function PreOrdersPage() {
             productName: productName,
             qty: parseInt(qty, 10),
             price: parseFloat(price),
+            advancePayment: parseFloat(advancePayment) || 0,
             customer: {
                 name: customerName,
                 phone: newPreOrder.customerPhone,
@@ -136,7 +140,7 @@ export default function PreOrdersPage() {
             await addDoc(collection(db, 'preorders'), newPreOrderData);
             toast({ title: 'Success', description: 'Pre-order created successfully.' });
             setNewPreOrder({
-                productId: '', productName: '', qty: '1', price: '', customerName: '', customerPhone: '', customerEmail: '', customerAddress: '', notes: ''
+                productId: '', productName: '', qty: '1', price: '', advancePayment: '', customerName: '', customerPhone: '', customerEmail: '', customerAddress: '', notes: ''
             });
             setIsCreateDialogOpen(false);
         } catch (error) {
@@ -188,6 +192,7 @@ export default function PreOrdersPage() {
             purchasePrice: 0, // Will be calculated
             sellPrice: preOrder.price * preOrder.qty,
             deliveryCost: 0,
+            advancePayment: preOrder.advancePayment || 0,
             deliveryStatus: 'Processing',
             codCharge: 0,
             profit: 0,
@@ -219,7 +224,8 @@ export default function PreOrdersPage() {
     const handleUpdatePreOrder = async () => {
         if (!editingPreOrderData) return;
         const ref = doc(db, 'preorders', editingPreOrderData.id);
-        await updateDoc(ref, editingPreOrderData);
+        const { id, ...dataToSave } = editingPreOrderData;
+        await updateDoc(ref, dataToSave);
         toast({ title: 'Success', description: 'Pre-order updated successfully.' });
         setIsEditingPreOrder(false);
         // The main listener will update the state, no need to manually close dialog
@@ -229,12 +235,12 @@ export default function PreOrdersPage() {
         if (!editingPreOrderData) return;
         setEditingPreOrderData(prev => {
             if (!prev) return null;
-            const newPreOrderData = { ...prev };
+            const newPreOrderData = JSON.parse(JSON.stringify(prev)); // Deep copy
             if (field.startsWith('customer.')) {
                 const customerField = field.split('.')[1] as keyof PreOrder['customer'];
-                newPreOrderData.customer = { ...newPreOrderData.customer, [customerField]: value };
+                newPreOrderData.customer[customerField] = value;
             } else {
-                (newPreOrderData as any)[field] = value;
+                 (newPreOrderData as any)[field] = value;
             }
             return newPreOrderData;
         });
@@ -257,6 +263,7 @@ export default function PreOrdersPage() {
                         <Input type="number" placeholder="Quantity*" value={newPreOrder.qty} onChange={e => setNewPreOrder({...newPreOrder, qty: e.target.value})} />
                         <Input type="number" placeholder="Total Price*" value={newPreOrder.price} onChange={e => setNewPreOrder({...newPreOrder, price: e.target.value})} />
                     </div>
+                     <Input type="number" placeholder="Advance Payment (Optional)" value={newPreOrder.advancePayment} onChange={e => setNewPreOrder({...newPreOrder, advancePayment: e.target.value})} />
                     <div className="pt-4 border-t">
                         <h4 className="font-medium text-sm mb-2">Customer Details</h4>
                          <div className="space-y-4">
@@ -305,10 +312,20 @@ export default function PreOrdersPage() {
                          <div className="space-y-2">
                              <Label>Product Name</Label>
                              <Input value={editingPreOrderData.productName} onChange={e => handleEditingChange('productName', e.target.value)} />
-                             <Label>Quantity</Label>
-                             <Input type="number" value={editingPreOrderData.qty} onChange={e => handleEditingChange('qty', Number(e.target.value))} />
-                             <Label>Price</Label>
-                             <Input type="number" value={editingPreOrderData.price} onChange={e => handleEditingChange('price', Number(e.target.value))} />
+                            <div className="grid grid-cols-3 gap-2">
+                                <div>
+                                <Label>Quantity</Label>
+                                <Input type="number" value={editingPreOrderData.qty} onChange={e => handleEditingChange('qty', Number(e.target.value))} />
+                                </div>
+                                <div>
+                                <Label>Price</Label>
+                                <Input type="number" value={editingPreOrderData.price} onChange={e => handleEditingChange('price', Number(e.target.value))} />
+                                </div>
+                                 <div>
+                                <Label>Advance</Label>
+                                <Input type="number" value={editingPreOrderData.advancePayment || ''} onChange={e => handleEditingChange('advancePayment', Number(e.target.value))} />
+                                </div>
+                            </div>
                         </div>
                         
                          <h4 className="font-semibold pt-4 border-t">Notes</h4>
@@ -326,6 +343,7 @@ export default function PreOrdersPage() {
                         <p><strong>Product:</strong> {selectedPreOrder?.productName} ({selectedPreOrder?.productId})</p>
                         <p><strong>Quantity:</strong> {selectedPreOrder?.qty}</p>
                         <p><strong>Price per item:</strong> BDT {selectedPreOrder?.price.toLocaleString()}</p>
+                        {selectedPreOrder?.advancePayment && <p><strong>Advance Paid:</strong> BDT {selectedPreOrder.advancePayment.toLocaleString()}</p>}
                         
                         {selectedPreOrder?.notes && <><h4 className="font-semibold pt-4 border-t">Notes</h4><p>{selectedPreOrder.notes}</p></>}
 
@@ -337,17 +355,22 @@ export default function PreOrdersPage() {
                         </details>
                     </div>
                 )}
-                <DialogFooter>
+                <DialogFooter className="sm:justify-between w-full">
+                     <div className="flex-1">
+                          <Button variant="secondary" onClick={() => setInvoicePreOrder(selectedPreOrder)}>
+                              <FileText className="mr-2 h-4 w-4" /> View Invoice
+                          </Button>
+                    </div>
                      {isEditingPreOrder ? (
-                        <>
+                        <div className="flex gap-2">
                             <Button variant="secondary" onClick={() => setIsEditingPreOrder(false)}>Cancel</Button>
                             <Button onClick={handleUpdatePreOrder}>Save Changes</Button>
-                        </>
+                        </div>
                     ) : (
-                        <>
+                        <div className="flex gap-2">
                             <Button variant="outline" onClick={() => setIsEditingPreOrder(true)}>Edit</Button>
                             <Button variant="secondary" onClick={() => setSelectedPreOrder(null)}>Close</Button>
-                        </>
+                        </div>
                     )}
                 </DialogFooter>
             </DialogContent>
@@ -368,6 +391,13 @@ export default function PreOrdersPage() {
             
             {renderCreateDialog()}
             {renderDetailsDialog()}
+             {invoicePreOrder && (
+                <PreOrderInvoiceDialog
+                    isOpen={!!invoicePreOrder}
+                    onOpenChange={(open) => !open && setInvoicePreOrder(null)}
+                    preOrder={invoicePreOrder}
+                />
+            )}
 
 
             <Card>
@@ -405,6 +435,7 @@ export default function PreOrdersPage() {
                                     <TableHead><div className="flex items-center gap-2"><Package className="h-4 w-4"/>Product</div></TableHead>
                                     <TableHead>Qty</TableHead>
                                     <TableHead>Price</TableHead>
+                                    <TableHead>Advance</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Date</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
@@ -418,6 +449,7 @@ export default function PreOrdersPage() {
                                         <TableCell>{po.productName}</TableCell>
                                         <TableCell>{po.qty}</TableCell>
                                         <TableCell>BDT {po.price.toLocaleString()}</TableCell>
+                                        <TableCell>BDT {(po.advancePayment || 0).toLocaleString()}</TableCell>
                                         <TableCell><Badge variant={getStatusVariant(po.status)}>{po.status}</Badge></TableCell>
                                         <TableCell>{format(new Date(po.receivedAt), 'PP')}</TableCell>
                                         <TableCell className="text-right">

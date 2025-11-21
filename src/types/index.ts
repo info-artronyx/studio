@@ -78,6 +78,7 @@ export type PreOrder = {
   productName: string;
   qty: number;
   price: number;
+  advancePayment?: number;
   customer: {
     name: string;
     email?: string;

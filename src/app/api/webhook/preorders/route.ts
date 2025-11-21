@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
         const productId = payload.productId || payload.product_id || 'N/A';
         const productName = payload.productName || payload.product_name || 'N/A';
         const qty = payload.qty || payload.quantity || payload.Quantity || 1;
+        const advancePayment = payload.advancePayment || payload.advance || payload.advance_payment || 0;
         
         const customerName = payload.name || payload['Name *'] || payload.customer_name || 'N/A';
         const customerPhone = payload.phone || payload['Phone Number *'] || payload.customer_phone;
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
             productName: productName,
             qty: Number(qty) || 1,
             price: Number(payload.price) || 0,
+            advancePayment: Number(advancePayment) || 0,
             customer: {
                 name: customerName,
                 email: customerEmail,

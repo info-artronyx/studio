@@ -302,7 +302,7 @@ export default function ProductProfitPage() {
                                 <CommandInput placeholder="Search product..." />
                                 <CommandList>
                                     <CommandEmpty>No product found.</CommandEmpty>
-                                    <CommandGroup>
+                                    <CommandGroup className="max-h-60 overflow-y-auto">
                                         {inventory.map(item => (
                                             <CommandItem key={item.id} onSelect={() => handleProductSelection(item)}>
                                                 <Check className={cn("mr-2 h-4 w-4", selectedProducts.some(p=>p.id === item.id) ? "opacity-100" : "opacity-0")} />

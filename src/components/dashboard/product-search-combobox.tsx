@@ -67,7 +67,7 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
           <CommandInput placeholder="Search product..." />
           <CommandList>
             <CommandEmpty>No product found.</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className="max-h-60 overflow-y-auto">
               {inventory.map((item) => (
                 <CommandItem
                   key={item.id}

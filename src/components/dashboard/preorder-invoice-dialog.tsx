@@ -98,6 +98,10 @@ export default function PreOrderInvoiceDialog({ isOpen, onOpenChange, preOrder }
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl p-0">
+                <DialogHeader className="sr-only">
+                    <DialogTitle>Pre-Order Invoice</DialogTitle>
+                    <DialogDescription>A printable invoice for the pre-order.</DialogDescription>
+                </DialogHeader>
                 <ScrollArea className="max-h-[90vh]">
                      <div ref={invoiceRef} className="bg-white text-gray-800 p-8">
                         <header className="flex justify-between items-start pb-4 border-b-2">

@@ -92,14 +92,14 @@ export default function PreOrderInvoiceDialog({ isOpen, onOpenChange, preOrder }
     if (!preOrder) return null;
 
     const total = preOrder.price * preOrder.qty;
-    const advance = preOrder.advancePayment || 500;
+    const advance = preOrder.advancePayment || 0;
     const due = total - advance;
     
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl p-0">
                 <DialogHeader className="sr-only">
-                    <DialogTitle>Pre-Order Invoice</DialogTitle>
+                    <DialogTitle>Pre-Order Invoice for {preOrder.submissionId}</DialogTitle>
                     <DialogDescription>A printable invoice for the pre-order.</DialogDescription>
                 </DialogHeader>
                 <ScrollArea className="max-h-[90vh]">

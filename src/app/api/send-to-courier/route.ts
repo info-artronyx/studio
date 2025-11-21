@@ -71,16 +71,16 @@ async function sendToPathao(order: Order, config: any) {
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
     
-    // Default COD amount is sell price + delivery charge.
-    let codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0);
+    // Start with the product's selling price.
+    let amountToCollect = (order.sellPrice || 0);
     
-    // If 'Deduct From Profit' is checked, COD is just the sell price.
-    if (order.deductDeliveryCost) {
-        codAmount = (order.sellPrice || 0);
+    // If delivery cost is NOT deducted from profit, add it to the collection amount.
+    if (!order.deductDeliveryCost) {
+        amountToCollect += (order.deliveryCost || 0);
     }
     
-    // Subtract any advance payment from the final COD amount.
-    const amountToCollect = codAmount - (order.advancePayment || 0);
+    // Finally, subtract any advance payment from the total.
+    amountToCollect -= (order.advancePayment || 0);
 
     const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity})`).join(', ');
 
@@ -96,7 +96,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
 
-    const response = await fetch('https://portal.packzy.com/api/v1/create_order', {
+    const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
         method: 'POST',
         headers: {
             'Api-Key': apiKey,

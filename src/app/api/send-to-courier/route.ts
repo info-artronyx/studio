@@ -22,15 +22,15 @@ function formatSteadfastPhone(phone: string): string {
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
     // This is the final amount the courier will collect from the customer.
-    // It should be the remaining amount after any advance payment.
-    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+    // It should be the remaining amount after any advance payment, but INCLUDING the delivery charge.
+    const amountToCollect = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
         invoice: order.invoiceId, // Keep as number as per user's confirmation
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
-        cod_amount: amountToCollect, // This is the cash on delivery amount.
+        cod_amount: amountToCollect, // This is the final cash on delivery amount including delivery charge.
         note: order.notes || '',
     };
 

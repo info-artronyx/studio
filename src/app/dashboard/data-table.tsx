@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -467,6 +468,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
+        const numericFields = ['deliveryCost'];
+        if (numericFields.includes(field)) {
+             const parsedValue = parseFloat(value);
+              updatedData[field as 'deliveryCost'] = isNaN(parsedValue) ? 0 : parsedValue;
+        }
+
         if (field === 'customerContact') {
             const customer = customers.find(c => c.phone === value);
             if (customer) {
@@ -1048,11 +1055,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleSendToCourier = async () => {
-        if (!selectedCourier) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
-            return;
-        }
-
         const response = await fetch('/api/send-to-courier', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1326,7 +1328,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Label>Advance Payment</Label>
                                 <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                             </div>
-                            <div className="md:col-span-2">
+                             <div className="md:col-span-2">
                                 <Label>Courier</Label>
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Courier..."/></SelectTrigger>

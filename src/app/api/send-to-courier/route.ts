@@ -7,12 +7,11 @@ import type {Order, Courier, WhatsAppStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
-// --- Placeholder Functions for Courier APIs ---
-// Replace these with actual API calls to Steadfast
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
-
+    
+    // The amount to be collected by the courier, excluding delivery charge.
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
@@ -55,21 +54,22 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
 
 export async function POST(req: NextRequest) {
   try {
-    const {orderIds, courier} = (await req.json()) as {
+    const {orderIds} = (await req.json()) as {
       orderIds: string[];
-      courier: Courier;
     };
+    const courier: Courier = 'Steadfast';
 
-    if (!orderIds || orderIds.length === 0 || !courier) {
+
+    if (!orderIds || orderIds.length === 0) {
       return NextResponse.json(
-        {error: 'Missing order IDs or courier selection.'},
+        {error: 'Missing order IDs.'},
         {status: 400}
       );
     }
 
     const steadfastConfig = await getIntegration('steadfast');
 
-    if (courier === 'Steadfast' && (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey)) {
+    if (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey) {
         return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
     }
 

@@ -1,3 +1,4 @@
+
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -25,7 +26,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
-        invoice: String(order.invoiceId), // Ensure invoice is always a string
+        invoice: order.invoiceId, // Keep as number as per user's confirmation
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,

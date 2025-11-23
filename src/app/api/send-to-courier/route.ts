@@ -1,4 +1,3 @@
-
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -21,14 +20,16 @@ function formatSteadfastPhone(phone: string): string {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
+    // This is the final amount the courier will collect from the customer.
+    // It should be the remaining amount after any advance payment.
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
-        invoice: order.invoiceId, // Keep as number as per user feedback
+        invoice: String(order.invoiceId), // Ensure invoice is always a string
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
-        cod_amount: amountToCollect, // This is the final amount to be collected by the courier
+        cod_amount: amountToCollect, // This is the cash on delivery amount.
         note: order.notes || '',
     };
 

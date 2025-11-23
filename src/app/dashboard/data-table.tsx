@@ -111,7 +111,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
+    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('Steadfast');
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -973,7 +973,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <TooltipContent>
                             <ul className="list-disc pl-4">
                                 {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x${item.quantity})</li>
+                                    <li key={index}>{item.name} (x{item.quantity})</li>
                                 ))}
                             </ul>
                         </TooltipContent>
@@ -1115,7 +1115,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         setIsCourierDialogOpen(false);
         setSelectedRows([]);
-        setSelectedCourier('');
+        setSelectedCourier('Steadfast');
     };
 
     const handleSendToCourierAction = (order?: Order) => {
@@ -1720,23 +1720,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <AlertDialogHeader>
                     <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
                     <AlertDialogDescription>
-                        You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                        You are about to send {selectedRows.length} order(s) to Steadfast Courier. This action cannot be undone.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4">
-                    <Label htmlFor="courier-select">Courier Partner</Label>
-                    <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                        <SelectTrigger id="courier-select">
-                        <SelectValue placeholder="Choose Courier Partner" />
-                        </SelectTrigger>
-                        <SelectContent>
-                        <SelectItem value="Pathao">Pathao</SelectItem>
-                        <SelectItem value="Steadfast">Steadfast</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    </div>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel onClick={() => { setSelectedCourier('Steadfast'); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
                         Confirm & Send
                     </AlertDialogAction>
@@ -1749,6 +1737,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
     
+
 
 
 

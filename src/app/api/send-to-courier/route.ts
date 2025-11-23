@@ -71,18 +71,15 @@ async function sendToPathao(order: Order, config: any) {
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
     
-    // Start with the product's selling price.
-    let amountToCollect = (order.sellPrice || 0);
+    let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
     
-    // If delivery cost is NOT deducted from profit, add it to the collection amount.
     if (!order.deductDeliveryCost) {
         amountToCollect += (order.deliveryCost || 0);
     }
-    
-    // Finally, subtract any advance payment from the total.
-    amountToCollect -= (order.advancePayment || 0);
 
     const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity})`).join(', ');
+    const combinedNote = `${itemsDescription}${order.notes ? ` | ${order.notes}` : ''}`;
+
 
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),
@@ -90,8 +87,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
-        note: order.notes || '',
-        item_description: itemsDescription,
+        note: combinedNote,
     };
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));

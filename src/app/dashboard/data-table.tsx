@@ -937,7 +937,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
-        const statusInfo = getStatusInfo(order.deliveryStatus);
         
         if (field === 'items') {
             const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -973,7 +972,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            
+            const statusInfo = getStatusInfo(order.deliveryStatus);
             const content = (
                 <div className="flex items-center gap-1">
                     {order.trackingUrl && <Link2 className="h-4 w-4" />}
@@ -1580,7 +1579,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredOrders.map(order => (
+                                {filteredOrders.map(order => {
+                                    const statusInfo = getStatusInfo(order.deliveryStatus);
+                                    return (
                                     <TableRow 
                                         key={order.id} 
                                         data-state={selectedRows.includes(order.id) ? 'selected' : ''}
@@ -1593,7 +1594,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             />
                                         </TableCell>
                                         {tableHeaders.map(h => (
-                                            <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
+                                            <TableCell key={h.key} className={cn(
+                                                "whitespace-nowrap py-2 align-top", 
+                                                h.className,
+                                                { [statusInfo.color]: h.key === 'invoiceId' }
+                                            )}>
                                                 {renderCell(order, h.key as any)}
                                             </TableCell>
                                         ))}
@@ -1624,7 +1629,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
-                                ))}
+                                )})}
                             </TableBody>
                         </Table>
                     </div>

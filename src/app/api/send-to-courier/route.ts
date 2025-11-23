@@ -9,9 +9,6 @@ import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
-    console.log(`Sending order ${order.invoiceId} to Steadfast...`);
-    
-    // The amount to be collected by the courier, excluding delivery charge.
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
@@ -19,7 +16,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_name: order.customerName,
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
-        cod_amount: amountToCollect,
+        cod_amount: parseFloat(amountToCollect.toFixed(2)),
         note: order.notes,
     };
 

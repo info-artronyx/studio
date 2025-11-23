@@ -10,11 +10,16 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit, FileText } from 'lucide-react';
+import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit, FileText, Bot, XCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, query, orderBy, getDocs, limit, serverTimestamp, writeBatch } from 'firebase/firestore';
 import type { PreOrder, PreOrderStatus, Order, InventoryItem } from '@/types';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -25,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { Label } from '@/components/ui/label';
 import PreOrderInvoiceDialog from '@/components/dashboard/preorder-invoice-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 export default function PreOrdersPage() {
@@ -51,6 +57,8 @@ export default function PreOrdersPage() {
     const [isEditingPreOrder, setIsEditingPreOrder] = useState(false);
     const [editingPreOrderData, setEditingPreOrderData] = useState<PreOrder | null>(null);
     const [invoicePreOrder, setInvoicePreOrder] = useState<PreOrder | null>(null);
+    const [selectedRows, setSelectedRows] = useState<string[]>([]);
+    const isAllSelected = useMemo(() => filteredPreOrders.length > 0 && selectedRows.length === filteredPreOrders.length, [filteredPreOrders, selectedRows]);
 
 
     useEffect(() => {
@@ -96,20 +104,20 @@ export default function PreOrdersPage() {
         return filtered;
     }, [preOrders, searchQuery, statusFilter]);
 
-    const getStatusVariant = (status: PreOrderStatus) => {
+    const getStatusInfo = (status: PreOrderStatus) => {
         switch (status) {
-            case 'new': return 'default';
-            case 'pending': return 'secondary';
-            case 'confirmed': return 'outline';
-            case 'converted': return 'secondary';
-            case 'cancelled': return 'destructive';
-            default: return 'outline';
+            case 'new': return { variant: 'default', label: 'New', className: 'bg-blue-500/10 text-blue-600 border-blue-500/20' };
+            case 'pending': return { variant: 'secondary', label: 'Pending', className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20' };
+            case 'confirmed': return { variant: 'outline', label: 'Confirmed', className: 'bg-green-500/10 text-green-600 border-green-500/20' };
+            case 'converted': return { variant: 'secondary', label: 'Converted', className: 'bg-purple-500/10 text-purple-600 border-purple-500/20' };
+            case 'cancelled': return { variant: 'destructive', label: 'Cancelled', className: 'bg-red-500/10 text-red-600 border-red-500/20' };
+            default: return { variant: 'outline', label: status, className: '' };
         }
     };
 
     const handleCreatePreOrder = async () => {
         const { productName, productId, qty, price, customerName, customerPhone, advancePayment } = newPreOrder;
-        if (!productName || !productId || !qty || !price || !customerName || !customerPhone) {
+        if (!productName || !qty || !price || !customerName || !customerPhone) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
             return;
         }
@@ -179,16 +187,16 @@ export default function PreOrdersPage() {
             customerContact: preOrder.customer.phone,
             customerAddress: preOrder.customer.address || '',
             customerEmail: preOrder.customer.email || '',
-            orderSource: 'Direct', // Or could be derived from preOrder.source
+            orderSource: 'Direct',
             items: [{
                 id: preOrder.productId,
                 name: preOrder.productName,
                 quantity: preOrder.qty,
                 price: preOrder.price,
-                purchasePrice: 0, // Should be filled in later
+                purchasePrice: 0,
                 discount: 0
             }],
-            purchasePrice: 0, // Will be calculated
+            purchasePrice: 0,
             sellPrice: preOrder.price * preOrder.qty,
             deliveryCost: 0,
             advancePayment: preOrder.advancePayment || 0,
@@ -196,14 +204,12 @@ export default function PreOrdersPage() {
             codCharge: 0,
             profit: 0,
             profitRatio: 0,
-            supplierName: '', // To be filled in later
+            supplierName: '',
             notes: `Converted from Pre-Order #${preOrder.submissionId}. Notes: ${preOrder.notes || ''}`,
         };
 
-        // Recalculate derived fields
         const finalSellPrice = newOrder.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
         newOrder.sellPrice = finalSellPrice;
-        // Profit cannot be accurately calculated yet without purchase price
 
         await addDoc(ordersRef, newOrder);
         await handleUpdateStatus(preOrder.id, 'converted');
@@ -227,14 +233,13 @@ export default function PreOrdersPage() {
         await updateDoc(ref, dataToSave);
         toast({ title: 'Success', description: 'Pre-order updated successfully.' });
         setIsEditingPreOrder(false);
-        // The main listener will update the state, no need to manually close dialog
     };
     
     const handleEditingChange = (field: keyof PreOrder | 'customer.name' | 'customer.phone' | 'customer.email' | 'customer.address', value: string | number) => {
         if (!editingPreOrderData) return;
         setEditingPreOrderData(prev => {
             if (!prev) return null;
-            const newPreOrderData = JSON.parse(JSON.stringify(prev)); // Deep copy
+            const newPreOrderData = JSON.parse(JSON.stringify(prev));
             if (field.startsWith('customer.')) {
                 const customerField = field.split('.')[1] as keyof PreOrder['customer'];
                 newPreOrderData.customer[customerField] = value;
@@ -243,6 +248,39 @@ export default function PreOrdersPage() {
             }
             return newPreOrderData;
         });
+    };
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedRows(filteredPreOrders.map(po => po.id));
+        } else {
+            setSelectedRows([]);
+        }
+    };
+    const handleRowSelect = (id: string, checked: boolean) => {
+        setSelectedRows(prev => checked ? [...prev, id] : prev.filter(rowId => rowId !== id));
+    };
+
+    const handleBulkUpdateStatus = async (status: PreOrderStatus) => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const ref = doc(db, 'preorders', id);
+            batch.update(ref, { status });
+        });
+        await batch.commit();
+        toast({ title: 'Bulk Update Successful', description: `${selectedRows.length} pre-orders updated to ${status}.` });
+        setSelectedRows([]);
+    };
+
+    const handleBulkDelete = async () => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const ref = doc(db, 'preorders', id);
+            batch.delete(ref);
+        });
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Bulk Delete Successful', description: `${selectedRows.length} pre-orders have been deleted.` });
+        setSelectedRows([]);
     };
 
 
@@ -425,16 +463,63 @@ export default function PreOrdersPage() {
                         </div>
                     </div>
 
+                    {selectedRows.length > 0 && (
+                        <div className="mb-4 p-2 bg-muted rounded-lg flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-medium">{selectedRows.length} selected</p>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" size="sm">Bulk Actions</Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuSub>
+                                        <DropdownMenuSubTrigger>Change Status</DropdownMenuSubTrigger>
+                                        <DropdownMenuPortal>
+                                            <DropdownMenuSubContent>
+                                                <DropdownMenuItem onSelect={() => handleBulkUpdateStatus('new')}>Set as New</DropdownMenuItem>
+                                                <DropdownMenuItem onSelect={() => handleBulkUpdateStatus('pending')}>Set as Pending</DropdownMenuItem>
+                                                <DropdownMenuItem onSelect={() => handleBulkUpdateStatus('confirmed')}>Set as Confirmed</DropdownMenuItem>
+                                                <DropdownMenuItem onSelect={() => handleBulkUpdateStatus('cancelled')}>Set as Cancelled</DropdownMenuItem>
+                                            </DropdownMenuSubContent>
+                                        </DropdownMenuPortal>
+                                    </DropdownMenuSub>
+                                    <DropdownMenuSeparator />
+                                     <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive">Delete Selected</DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>This will permanently delete {selectedRows.length} pre-orders.</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">Yes, delete</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])}>Clear selection</Button>
+                        </div>
+                    )}
+
+
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead><div className="flex items-center gap-2"><Hash className="h-4 w-4"/>Submission ID</div></TableHead>
-                                    <TableHead><div className="flex items-center gap-2"><User className="h-4 w-4"/>Name</div></TableHead>
+                                    <TableHead className="w-[50px]">
+                                         <Checkbox
+                                            checked={isAllSelected}
+                                            onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                                            aria-label="Select all"
+                                        />
+                                    </TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><Hash className="h-4 w-4"/>ID</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><User className="h-4 w-4"/>Customer</div></TableHead>
                                     <TableHead><div className="flex items-center gap-2"><Package className="h-4 w-4"/>Product</div></TableHead>
-                                    <TableHead>Qty</TableHead>
                                     <TableHead>Price</TableHead>
-                                    <TableHead>Advance</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Date</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
@@ -442,15 +527,24 @@ export default function PreOrdersPage() {
                             </TableHeader>
                             <TableBody>
                                 {filteredPreOrders.map((po) => (
-                                    <TableRow key={po.id} className="cursor-pointer" onClick={() => setSelectedPreOrder(po)}>
-                                        <TableCell className="font-mono text-xs">{po.submissionId}</TableCell>
-                                        <TableCell>{po.customer.name}</TableCell>
-                                        <TableCell>{po.productName}</TableCell>
-                                        <TableCell>{po.qty}</TableCell>
-                                        <TableCell>BDT {po.price.toLocaleString()}</TableCell>
-                                        <TableCell>BDT {(po.advancePayment || 0).toLocaleString()}</TableCell>
-                                        <TableCell><Badge variant={getStatusVariant(po.status)}>{po.status}</Badge></TableCell>
-                                        <TableCell>{format(new Date(po.receivedAt), 'PP')}</TableCell>
+                                    <TableRow key={po.id} className="cursor-pointer" data-state={selectedRows.includes(po.id) && "selected"}>
+                                        <TableCell onClick={(e) => e.stopPropagation()}>
+                                            <Checkbox
+                                                checked={selectedRows.includes(po.id)}
+                                                onCheckedChange={(checked) => handleRowSelect(po.id, Boolean(checked))}
+                                                aria-label="Select row"
+                                            />
+                                        </TableCell>
+                                        <TableCell className="font-mono text-xs" onClick={() => setSelectedPreOrder(po)}>{po.submissionId}</TableCell>
+                                        <TableCell onClick={() => setSelectedPreOrder(po)}>{po.customer.name}<br/><span className="text-xs text-muted-foreground">{po.customer.phone}</span></TableCell>
+                                        <TableCell onClick={() => setSelectedPreOrder(po)}>{po.productName} (x{po.qty})</TableCell>
+                                        <TableCell onClick={() => setSelectedPreOrder(po)}>BDT {(po.price * po.qty).toLocaleString()}</TableCell>
+                                        <TableCell onClick={() => setSelectedPreOrder(po)}>
+                                            <Badge variant={getStatusInfo(po.status).variant as any} className={cn('whitespace-nowrap', getStatusInfo(po.status).className)}>
+                                                {getStatusInfo(po.status).label}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell onClick={() => setSelectedPreOrder(po)}>{format(new Date(po.receivedAt), 'PP')}</TableCell>
                                         <TableCell className="text-right">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
@@ -459,6 +553,10 @@ export default function PreOrdersPage() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                                     <DropdownMenuItem onSelect={() => setSelectedPreOrder(po)}>
+                                                        <Bot className="mr-2 h-4 w-4" /> View/Edit Details
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
                                                     {(po.status === 'new' || po.status === 'confirmed') && (
                                                         <AlertDialog>
                                                             <AlertDialogTrigger asChild>
@@ -496,15 +594,16 @@ export default function PreOrdersPage() {
                                                                 <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
-                                                                <X className="mr-2 h-4 w-4" /> Cancel
+                                                                <XCircle className="mr-2 h-4 w-4" /> Cancel
                                                             </DropdownMenuItem>
                                                         </>
                                                      )}
-                                                     {(po.status === 'new' || po.status === 'confirmed') && (
-                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
-                                                            <X className="mr-2 h-4 w-4" /> Cancel
+                                                     {po.status === 'confirmed' && (
+                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
+                                                                <XCircle className="mr-2 h-4 w-4" /> Cancel
                                                         </DropdownMenuItem>
                                                      )}
+                                                     <DropdownMenuSeparator />
                                                      <AlertDialog>
                                                         <AlertDialogTrigger asChild>
                                                             <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
@@ -529,6 +628,11 @@ export default function PreOrdersPage() {
                                 ))}
                             </TableBody>
                         </Table>
+                         {filteredPreOrders.length === 0 && (
+                            <div className="text-center p-8 text-muted-foreground">
+                                <p>No pre-orders found matching your criteria.</p>
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>

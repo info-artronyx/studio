@@ -31,22 +31,35 @@ export default function DashboardLayout({
         if (firebaseUser) {
             const userDocRef = doc(db, "users", firebaseUser.uid);
             const userDocSnap = await getDoc(userDocRef);
+            
+            let userData: User;
+
             if (userDocSnap.exists()) {
-                const userData = { id: userDocSnap.id, ...userDocSnap.data() } as User;
-                if (!userData.avatarUrl) {
-                    userData.avatarUrl = `https://avatar.vercel.sh/${userData.email}.png`
-                }
-                setUser(userData);
+                // User document exists, merge with auth data
+                userData = { 
+                    id: userDocSnap.id, 
+                    email: firebaseUser.email || '', 
+                    name: firebaseUser.displayName || 'Unnamed User',
+                    ...userDocSnap.data() 
+                } as User;
             } else {
-                 setUser({ 
+                 // User document does NOT exist, create a basic user object from auth
+                 userData = { 
                      id: firebaseUser.uid, 
                      email: firebaseUser.email || '', 
                      name: firebaseUser.displayName || 'Unnamed User', 
-                     role: 'Viewer',
-                     avatarUrl: `https://avatar.vercel.sh/${firebaseUser.email}.png`
-                });
+                     role: 'Viewer', // Assign a default role
+                };
             }
+            
+            // Ensure avatarUrl exists
+            if (!userData.avatarUrl) {
+                userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
+            }
+
+            setUser(userData);
         } else {
+            // No firebaseUser, so set user to null and redirect
             setUser(null);
             router.push('/');
         }

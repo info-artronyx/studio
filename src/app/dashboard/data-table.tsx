@@ -970,17 +970,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'courierInfo') {
-            const { color: statusColor } = getStatusInfo(order.deliveryStatus);
             if (!order.courier) return 'N/A';
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-1 rounded-full px-2 py-1 text-xs', statusColor)}>
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
                         <Link2 className="h-4 w-4" />
                         {order.trackingId}
                     </a>
                 )
             }
-            return <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5', statusColor)}>{order.courier} - {order.trackingId || 'N/A'}</span>;
+            return `${order.courier} - ${order.trackingId || 'N/A'}`;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1582,7 +1581,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>{renderCell(order, h.key as any)}</TableCell>)}
+                                        {tableHeaders.map(h => {
+                                            const statusInfo = getStatusInfo(order.deliveryStatus);
+                                            const cellClassName = h.key === 'courierInfo' && order.courier
+                                                ? cn("whitespace-nowrap py-0 align-top", statusInfo.color)
+                                                : cn("whitespace-nowrap py-2 align-top", h.className);
+                                            return <TableCell key={h.key} className={cellClassName}>{renderCell(order, h.key as any)}</TableCell>
+                                        })}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
@@ -1646,4 +1651,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

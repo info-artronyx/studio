@@ -200,7 +200,7 @@ export default function PreOrdersPage() {
             sellPrice: preOrder.price * preOrder.qty,
             deliveryCost: 0,
             advancePayment: preOrder.advancePayment || 0,
-            deliveryStatus: 'Processing',
+            deliveryStatus: 'Confirmed', // Changed from Processing to Confirmed
             codCharge: 0,
             profit: 0,
             profitRatio: 0,
@@ -560,6 +560,21 @@ export default function PreOrdersPage() {
                                                         <FileText className="mr-2 h-4 w-4" /> View Invoice
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
+                                                    
+                                                     <DropdownMenuSub>
+                                                        <DropdownMenuSubTrigger>
+                                                            <Hourglass className="mr-2 h-4 w-4" /> Change Status
+                                                        </DropdownMenuSubTrigger>
+                                                         <DropdownMenuPortal>
+                                                            <DropdownMenuSubContent>
+                                                                <DropdownMenuItem onSelect={() => handleUpdateStatus(po.id, 'new')} disabled={po.status === 'new'}>New</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => handleUpdateStatus(po.id, 'pending')} disabled={po.status === 'pending'}>Pending</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => handleUpdateStatus(po.id, 'confirmed')} disabled={po.status === 'confirmed'}>Confirmed</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => handleUpdateStatus(po.id, 'cancelled')} disabled={po.status === 'cancelled'}>Cancelled</DropdownMenuItem>
+                                                            </DropdownMenuSubContent>
+                                                        </DropdownMenuPortal>
+                                                    </DropdownMenuSub>
+
                                                     {(po.status === 'new' || po.status === 'confirmed' || po.status === 'pending') && (
                                                         <AlertDialog>
                                                             <AlertDialogTrigger asChild>
@@ -581,31 +596,7 @@ export default function PreOrdersPage() {
                                                             </AlertDialogContent>
                                                         </AlertDialog>
                                                     )}
-                                                     {po.status === 'new' && (
-                                                        <>
-                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'pending')}>
-                                                            <Hourglass className="mr-2 h-4 w-4" /> Mark as Pending
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'confirmed')}>
-                                                            <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
-                                                        </DropdownMenuItem>
-                                                        </>
-                                                     )}
-                                                     {po.status === 'pending' && (
-                                                        <>
-                                                            <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'confirmed')}>
-                                                                <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
-                                                                <XCircle className="mr-2 h-4 w-4" /> Cancel
-                                                            </DropdownMenuItem>
-                                                        </>
-                                                     )}
-                                                     {po.status === 'confirmed' && (
-                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
-                                                                <XCircle className="mr-2 h-4 w-4" /> Cancel
-                                                        </DropdownMenuItem>
-                                                     )}
+                                                     
                                                      <DropdownMenuSeparator />
                                                      <AlertDialog>
                                                         <AlertDialogTrigger asChild>

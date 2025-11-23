@@ -163,7 +163,8 @@ export async function POST(req: NextRequest) {
 
       const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
       
-      if (order.deliveryStatus !== 'Processing' && order.deliveryStatus !== 'Unapproved') {
+      const allowedStatuses = ['Processing', 'Unapproved', 'Confirmed'];
+      if (!allowedStatuses.includes(order.deliveryStatus)) {
           results.push({ orderId: order.invoiceId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
           continue;
       }

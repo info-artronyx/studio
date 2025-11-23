@@ -26,11 +26,11 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     const amountToCollect = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
-        invoice: order.invoiceId, // Keep as number as per user's confirmation
+        invoice: order.invoiceId,
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
-        cod_amount: amountToCollect, // This is the final cash on delivery amount including delivery charge.
+        cod_amount: parseFloat(amountToCollect.toFixed(2)),
         note: order.notes || '',
     };
 
@@ -44,7 +44,15 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         body: JSON.stringify(steadfastOrder),
     });
     
-    const data = await response.json();
+    const responseText = await response.text();
+    let data;
+    try {
+        data = JSON.parse(responseText);
+    } catch (e) {
+        console.error("Steadfast API did not return valid JSON:", responseText);
+        throw new Error(`Steadfast API returned a non-JSON response. Status: ${response.status}.`);
+    }
+
 
     if (response.ok && data.status === 200 && data.consignment) {
         const consignment = data.consignment;

@@ -34,8 +34,6 @@ import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
-import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
-import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
@@ -1628,7 +1626,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />}
-             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+            <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                     <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>

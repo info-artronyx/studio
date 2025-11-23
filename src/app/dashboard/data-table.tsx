@@ -950,7 +950,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <TooltipContent>
                             <ul className="list-disc pl-4">
                                 {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x${item.quantity})</li>
+                                    <li key={index}>{item.name} (x{item.quantity})</li>
                                 ))}
                             </ul>
                         </TooltipContent>
@@ -970,16 +970,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'courierInfo') {
+            const { color: statusColor } = getStatusInfo(order.deliveryStatus);
             if (!order.courier) return 'N/A';
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-1 rounded-full px-2 py-1 text-xs', statusColor)}>
                         <Link2 className="h-4 w-4" />
                         {order.trackingId}
                     </a>
                 )
             }
-            return `${order.courier} - ${order.trackingId || 'N/A'}`;
+            return <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5', statusColor)}>{order.courier} - {order.trackingId || 'N/A'}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1352,7 +1353,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                       <SelectItem value="Unapproved">Unapproved</SelectItem>
                                       <SelectItem value="Processing">Processing</SelectItem>
                                       <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                      <SelectItem value="Assigned to Delivery Man">Assigned</SelectItem>
+                                      <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>

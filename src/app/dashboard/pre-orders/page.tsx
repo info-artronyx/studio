@@ -58,9 +58,7 @@ export default function PreOrdersPage() {
     const [editingPreOrderData, setEditingPreOrderData] = useState<PreOrder | null>(null);
     const [invoicePreOrder, setInvoicePreOrder] = useState<PreOrder | null>(null);
     const [selectedRows, setSelectedRows] = useState<string[]>([]);
-    const isAllSelected = useMemo(() => filteredPreOrders.length > 0 && selectedRows.length === filteredPreOrders.length, [filteredPreOrders, selectedRows]);
-
-
+    
     useEffect(() => {
         const q = query(collection(db, 'preorders'), orderBy('receivedAt', 'desc'));
         const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -103,6 +101,8 @@ export default function PreOrdersPage() {
         }
         return filtered;
     }, [preOrders, searchQuery, statusFilter]);
+
+    const isAllSelected = useMemo(() => filteredPreOrders.length > 0 && selectedRows.length === filteredPreOrders.length, [filteredPreOrders, selectedRows]);
 
     const getStatusInfo = (status: PreOrderStatus) => {
         switch (status) {
@@ -556,11 +556,14 @@ export default function PreOrdersPage() {
                                                      <DropdownMenuItem onSelect={() => setSelectedPreOrder(po)}>
                                                         <Bot className="mr-2 h-4 w-4" /> View/Edit Details
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => setInvoicePreOrder(po)}>
+                                                        <FileText className="mr-2 h-4 w-4" /> View Invoice
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
-                                                    {(po.status === 'new' || po.status === 'confirmed') && (
+                                                    {(po.status === 'new' || po.status === 'confirmed' || po.status === 'pending') && (
                                                         <AlertDialog>
                                                             <AlertDialogTrigger asChild>
-                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} disabled={po.status === 'converted'}>
                                                                     <ChevronsRight className="mr-2 h-4 w-4" /> Convert to Order
                                                                 </DropdownMenuItem>
                                                             </AlertDialogTrigger>

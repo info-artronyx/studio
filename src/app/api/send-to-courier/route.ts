@@ -13,10 +13,10 @@ function formatSteadfastPhone(phone: string): string {
     if (cleaned.startsWith('880')) {
         cleaned = cleaned.substring(2);
     }
-    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
-        return `0${cleaned}`;
+    if (!cleaned.startsWith('0')) {
+        cleaned = `0${cleaned}`;
     }
-    return cleaned;
+    return cleaned.substring(0, 11);
 }
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
@@ -24,11 +24,11 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
-        invoice: String(order.invoiceId),
+        invoice: order.invoiceId, // Keep as number as per user feedback
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
-        cod_amount: parseFloat(amountToCollect.toFixed(2)),
+        cod_amount: amountToCollect, // This is the final amount to be collected by the courier
         note: order.notes || '',
     };
 

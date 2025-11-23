@@ -110,7 +110,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier>('Steadfast');
+    const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -483,7 +483,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
             }
         }
-        
+
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };

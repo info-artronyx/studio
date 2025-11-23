@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
-import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
@@ -111,7 +110,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('');
+    const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -469,10 +468,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'recipientCity', 'recipientZone', 'recipientArea'];
+        const numericFields = ['deliveryCost'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'recipientCity' | 'recipientZone' | 'recipientArea'] = isNaN(parsedValue) ? undefined : parsedValue;
+              updatedData[field as 'deliveryCost'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -484,15 +483,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
             }
         }
-        
-        if (field === 'recipientCity') {
-            updatedData.recipientZone = undefined;
-            updatedData.recipientArea = undefined;
-        }
-        if(field === 'recipientZone') {
-            updatedData.recipientArea = undefined;
-        }
-
 
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
@@ -506,18 +496,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const updatedData: Partial<Order> = { ...currentRowData };
             if(result.customerName) updatedData.customerName = result.customerName;
             if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
-            if(result.recipientCityId) {
-                updatedData.recipientCity = result.recipientCityId;
-                updatedData.recipientCityName = result.recipientCityName;
-            }
-            if(result.recipientZoneId) {
-                updatedData.recipientZone = result.recipientZoneId;
-                updatedData.recipientZoneName = result.recipientZoneName;
-            }
-            if(result.recipientAreaId) {
-                updatedData.recipientArea = result.recipientAreaId;
-                updatedData.recipientAreaName = result.recipientAreaName;
-            }
             if (result.address) updatedData.customerAddress = result.address;
             
             setCurrentRowData(updatedData);
@@ -905,6 +883,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
             case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
             case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
+            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserCheck };
             case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle };
             default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
         }
@@ -982,10 +961,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
+            let statusText = order.deliveryStatus;
+            if (statusText === 'Assigned to Delivery Man') statusText = 'Assigned';
             return (
                 <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 whitespace-nowrap', color)}>
                     <Icon className="h-3.5 w-3.5"/> 
-                    {order.deliveryStatus}
+                    {statusText}
                 </span>
             );
         }
@@ -1074,11 +1055,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleSendToCourier = async () => {
-        if (!selectedCourier) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Please select a courier partner.' });
-            return;
-        }
-
         const response = await fetch('/api/send-to-courier', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1112,7 +1088,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         setIsCourierDialogOpen(false);
         setSelectedRows([]);
-        setSelectedCourier('');
     };
 
     const handleSendToCourierAction = (order?: Order) => {
@@ -1176,6 +1151,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
                                 <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                <SelectItem value="Assigned to Delivery Man">Assigned</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
@@ -1209,36 +1185,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             </AlertDialogFooter>
         </AlertDialogContent>
     );
-
-    const LocationCombobox = ({ value, onSelect, placeholder, items }: { value?: number, onSelect: (value: string) => void, placeholder: string, items: { id: number, name: string }[] }) => {
-        const [open, setOpen] = useState(false);
-        return (
-            <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
-                    <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
-                        {value ? items.find(item => item.id === value)?.name : placeholder}
-                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[300px] p-0">
-                    <Command>
-                        <CommandInput placeholder={`Search ${placeholder.toLowerCase()}...`} />
-                        <CommandList>
-                            <CommandEmpty>No results found.</CommandEmpty>
-                            <CommandGroup>
-                                {items.map(item => (
-                                    <CommandItem key={item.id} value={item.name} onSelect={() => { onSelect(item.id.toString()); setOpen(false); }}>
-                                        <Check className={cn("mr-2 h-4 w-4", value === item.id ? "opacity-100" : "opacity-0")} />
-                                        {item.name}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </Command>
-                </PopoverContent>
-            </Popover>
-        );
-    };
     
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
@@ -1387,7 +1333,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Courier..."/></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Pathao">Pathao</SelectItem>
                                         <SelectItem value="Steadfast">Steadfast</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -1395,35 +1340,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="md:col-span-2">
                                 <Label>Tracking ID</Label>
                                 <Input placeholder="Enter consignment/tracking ID" value={currentRowData?.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
-                            </div>
-                            <div className="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <Label>City</Label>
-                                    <LocationCombobox
-                                        placeholder="Select City"
-                                        value={currentRowData?.recipientCity}
-                                        onSelect={(val) => handleChange('recipientCity', val)}
-                                        items={CITIES.map(c => ({ id: c.city_id, name: c.city_name }))}
-                                    />
-                                </div>
-                                 <div>
-                                    <Label>Zone / Thana</Label>
-                                    <LocationCombobox
-                                        placeholder="Select Zone"
-                                        value={currentRowData?.recipientZone}
-                                        onSelect={(val) => handleChange('recipientZone', val)}
-                                        items={ZONES.filter(z => z.city_id === currentRowData?.recipientCity).map(z => ({ id: z.zone_id, name: z.zone_name }))}
-                                    />
-                                </div>
-                                 <div>
-                                    <Label>Area</Label>
-                                    <LocationCombobox
-                                        placeholder="Select Area"
-                                        value={currentRowData?.recipientArea}
-                                        onSelect={(val) => handleChange('recipientArea', val)}
-                                        items={AREAS.filter(a => a.zone_id === currentRowData?.recipientZone).map(a => ({ id: a.area_id, name: a.area_name }))}
-                                    />
-                                </div>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1437,6 +1353,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                       <SelectItem value="Unapproved">Unapproved</SelectItem>
                                       <SelectItem value="Processing">Processing</SelectItem>
                                       <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                      <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>
@@ -1571,6 +1488,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Assigned to Delivery Man'))} size="sm" onClick={() => setStatusFilter('Assigned to Delivery Man')}><UserCheck className="h-4 w-4" />Assigned</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
@@ -1714,24 +1632,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <AlertDialogHeader>
                     <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
                     <AlertDialogDescription>
-                        You are about to send {selectedRows.length} order(s) to the selected courier partner. This action cannot be undone.
+                        You are about to send {selectedRows.length} order(s) to Steadfast Courier. This action cannot be undone.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4">
-                    <Label htmlFor="courier-select">Courier Partner</Label>
-                    <Select onValueChange={(value: Courier) => setSelectedCourier(value)}>
-                        <SelectTrigger id="courier-select">
-                        <SelectValue placeholder="Choose Courier Partner" />
-                        </SelectTrigger>
-                        <SelectContent>
-                        <SelectItem value="Pathao">Pathao</SelectItem>
-                        <SelectItem value="Steadfast">Steadfast</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    </div>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                        <AlertDialogCancel onClick={() => { setSelectedRows([]); }}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleSendToCourier}>
                         Confirm & Send
                     </AlertDialogAction>
                     </AlertDialogFooter>
@@ -1741,8 +1647,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     );
 }
 
-
     
+
 
 
 

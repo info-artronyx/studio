@@ -4,9 +4,6 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task, Supplier, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
-import { DataTable } from '@/components/dashboard/data-table';
-import ExpensesSection from '@/components/dashboard/expenses-section';
-import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { subDays, format, startOfMonth, endOfMonth } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,10 +12,28 @@ import { BarChart, LineChart } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
-import InventorySection from '@/components/dashboard/inventory-section';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
+import dynamic from 'next/dynamic';
+
+const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
+  loading: () => <Skeleton className="h-96 w-full" />,
+  ssr: false
+});
+const InventorySection = dynamic(() => import('@/components/dashboard/inventory-section'), {
+  loading: () => <Skeleton className="h-96 w-full" />,
+  ssr: false
+});
+const ExpensesSection = dynamic(() => import('@/components/dashboard/expenses-section'), {
+  loading: () => <Skeleton className="h-96 w-full" />,
+  ssr: false
+});
+const CashFlowSection = dynamic(() => import('@/components/dashboard/cash-flow-section'), {
+  loading: () => <Skeleton className="h-96 w-full" />,
+  ssr: false
+});
+
 
 type DashboardPageProps = {
   user: User | null;

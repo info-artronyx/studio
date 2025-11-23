@@ -70,14 +70,8 @@ async function sendToPathao(order: Order, config: any) {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
-    
-    let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
-    
-    // Corrected Logic: Add delivery cost to COD amount if it's NOT deducted from profit (i.e., if customer will pay for it)
-    if (order.deductDeliveryCost !== true) {
-        amountToCollect += (order.deliveryCost || 0);
-    }
 
+    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
     const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity})`).join(', ');
     const combinedNote = `${itemsDescription}${order.notes ? ` | ${order.notes}` : ''}`;
 

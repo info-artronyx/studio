@@ -484,6 +484,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             }
         }
 
+
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
     };
@@ -951,7 +952,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <TooltipContent>
                             <ul className="list-disc pl-4">
                                 {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x{item.quantity})</li>
+                                    <li key={index}>{item.name} (x${item.quantity})</li>
                                 ))}
                             </ul>
                         </TooltipContent>
@@ -1627,7 +1628,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 onOpenChange={setIsScannerOpen}
                 onScan={onBarcodeScanned}
             />}
-            <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                     <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
@@ -1646,3 +1647,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

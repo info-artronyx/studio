@@ -73,6 +73,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     
     let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
     
+    // Corrected Logic: Add delivery cost to COD amount if it's NOT deducted from profit (i.e., if customer will pay for it)
     if (order.deductDeliveryCost !== true) {
         amountToCollect += (order.deliveryCost || 0);
     }

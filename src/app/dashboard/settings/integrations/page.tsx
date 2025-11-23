@@ -37,8 +37,6 @@ export default function IntegrationsPage() {
             clientId: '',
             clientSecret: '',
             shopId: '',
-            webhookUrl: '',
-            webhookSecret: '',
         },
         steadfast: {
             enabled: false,
@@ -103,7 +101,6 @@ export default function IntegrationsPage() {
                 if(origin) {
                     newIntegrationsState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
                     newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
-                    newIntegrationsState.pathao.webhookUrl = `${origin}/api/webhooks/pathao/tracking`;
                     newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
                     newIntegrationsState.preorders.webhookUrl = `${origin}/api/webhook/preorders`;
                 }
@@ -361,7 +358,7 @@ export default function IntegrationsPage() {
                                                 <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-client-secret')}>{showSecrets['pathao-client-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
                                             </div>
                                         </div>
-                                         <div className="space-y-2">
+                                         <div className="space-y-2 md:col-span-2">
                                             <Label htmlFor="pathao-shopid" className="flex items-center gap-1">
                                                 Shop ID (Store ID)
                                                 <Tooltip>
@@ -374,22 +371,6 @@ export default function IntegrationsPage() {
                                                 </Tooltip>
                                             </Label>
                                             <Input id="pathao-shopid" placeholder="Enter Pathao Shop ID" value={integrations.pathao.shopId} onChange={(e) => handleInputChange('pathao', 'shopId', e.target.value)} />
-                                        </div>
-                                         <div className="space-y-2">
-                                            <Label htmlFor="pathao-webhook">Tracking Webhook URL (Call Back URL)</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="pathao-webhook" value={integrations.pathao.webhookUrl} readOnly className="bg-muted" />
-                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.pathao.webhookUrl, 'Pathao Webhook URL')}><Copy className="h-4 w-4"/></Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="pathao-webhook-secret">Webhook Secret</Label>
-                                             <div className="flex items-center gap-2">
-                                                <Input id="pathao-webhook-secret" type={showSecrets['pathao-webhook-secret'] ? 'text' : 'password'} placeholder="Generate a strong secret" value={integrations.pathao.webhookSecret} onChange={e => handleInputChange('pathao', 'webhookSecret', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('pathao-webhook-secret')} title="Show/Hide secret">{showSecrets['pathao-webhook-secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.pathao.webhookSecret, 'Pathao Webhook Secret')} title="Copy secret"><Copy className="h-4 w-4" /></Button>
-                                                <Button variant="outline" size="icon" onClick={() => generateRandomToken('pathao', 'webhookSecret')} title="Generate new secret"><RefreshCw className="h-4 w-4" /></Button>
-                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex flex-col sm:flex-row items-center gap-4">

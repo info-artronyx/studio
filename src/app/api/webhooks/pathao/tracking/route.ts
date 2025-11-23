@@ -61,15 +61,9 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
 export async function POST(req: NextRequest) {
     try {
         const pathaoConfig = await getIntegration('pathao');
-        const authTokenHeader = req.headers.get('Authorization');
-        const authToken = authTokenHeader?.startsWith('Bearer ') ? authTokenHeader.split(' ')[1] : null;
-
-        // 1. Verify the request is from Pathao
-        if (!pathaoConfig?.webhookSecret || authToken !== pathaoConfig.webhookSecret) {
-            console.warn('Unauthorized Pathao webhook attempt received.');
-            return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
-        }
-
+        // Placeholder for webhook secret verification. You should implement a proper verification strategy.
+        // For example, checking a secret token passed in the header.
+        
         const body = await req.json();
         console.log("Pathao Webhook Payload Received:", JSON.stringify(body, null, 2));
 

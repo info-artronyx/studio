@@ -15,18 +15,17 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
         case 'cancelled':
             return 'Cancelled';
         // The user requested to only map Delivered and Cancelled statuses.
-        // Other statuses like 'returned to merchant' or 'in review' will be ignored.
+        // Other statuses like 'returned to merchant' or 'in_review' will be ignored for major status updates.
         default:
-            return null; // Ignore statuses we don't handle explicitly
+            return null; // Ignore statuses we don't handle explicitly for major status updates
     }
 };
 
 async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, orderData: Order, suppliers: Supplier[]) {
-    // First, check if a reserve transaction for this order already exists
+    // First, check if a reserve transaction for this order already exists to prevent duplicates.
     const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderDocRef.id), where("type", "==", "reserve"));
     const existingCashTransactions = await getDocs(cashQuery);
     
-    // If a transaction already exists, do nothing to prevent duplicates.
     if (!existingCashTransactions.empty) {
         console.log(`Cash transaction for order ${orderData.invoiceId} already exists. Skipping.`);
         return;
@@ -42,9 +41,11 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
         memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
     } else {
         amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
+         if (orderData.deductDeliveryCost) {
+            amountToAdd -= (orderData.deliveryCost || 0);
+        }
         memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
     }
-
 
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],
@@ -57,75 +58,88 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
     batch.set(newCashRef, cashTransactionData);
 }
 
-
 export async function POST(req: NextRequest) {
     try {
         const steadfastConfig = await getIntegration('steadfast');
-        const authToken = req.headers.get('Authentication');
+        const authTokenHeader = req.headers.get('Authorization');
+        const authToken = authTokenHeader?.startsWith('Bearer ') ? authTokenHeader.split(' ')[1] : null;
 
         // 1. Verify the request is from Steadfast
-        if (!steadfastConfig?.webhookAuthToken || authToken !== steadfastConfig.webhookAuthToken) {
+        if (steadfastConfig?.webhookAuthToken && authToken !== steadfastConfig.webhookAuthToken) {
             console.warn('Unauthorized Steadfast webhook attempt received.');
-            return NextResponse.json({error: 'Unauthorized'}, {status: 401});
+            return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
         }
 
         const body = await req.json();
         console.log("Steadfast Webhook Payload Received:", JSON.stringify(body, null, 2));
 
-        const {invoice, status, note} = body;
-        const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
-
-        if (!invoice || !mappedStatus) {
-            console.log(`Webhook ignored for invoice ${invoice} with unhandled status: ${status}`);
-            return NextResponse.json({message: `Webhook for status "${status}" ignored.`}, {status: 200});
+        const { invoice, status, tracking_message, notification_type } = body;
+        
+        // 2. Find the order(s) in Firestore using the invoice ID
+        if (!invoice) {
+             console.warn(`Steadfast webhook: Invoice ID is missing.`);
+             return NextResponse.json({status: 'error', message: 'Invalid invoice ID'}, {status: 400});
+        }
+        
+        const ordersRef = collection(db, 'orders');
+        // Invoice ID can be a number or a string from Steadfast, but we store it as a number.
+        const parsedInvoiceId = parseInt(String(invoice).replace(/\D/g, ''), 10);
+        if (isNaN(parsedInvoiceId)) {
+            console.warn(`Steadfast webhook: Could not parse invoice ID ${invoice}.`);
+            return NextResponse.json({status: 'error', message: 'Invalid invoice ID format'}, {status: 400});
         }
 
-        // 2. Find the order in Firestore using the invoice ID
-        const ordersRef = collection(db, 'orders');
-        const q = query(ordersRef, where('invoiceId', '==', parseInt(invoice, 10)));
+        const q = query(ordersRef, where('invoiceId', '==', parsedInvoiceId));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
             console.warn(`Steadfast webhook: Order with invoice ID ${invoice} not found.`);
-            return NextResponse.json({error: 'Order not found'}, {status: 404});
+            return NextResponse.json({status: 'error', message: 'Order not found'}, {status: 404});
         }
-
+        
         // Fetch all suppliers once to avoid repeated reads inside loop
         const suppliersSnapshot = await getDocs(collection(db, 'suppliers'));
         const suppliers = suppliersSnapshot.docs.map(doc => doc.data() as Supplier);
 
         const batch = writeBatch(db);
+        let statusUpdated = false;
         
         for (const orderDoc of querySnapshot.docs) {
              const order = { id: orderDoc.id, ...orderDoc.data() } as Order;
              
-             // Avoid redundant updates
-             if (order.deliveryStatus === mappedStatus) {
-                 console.log(`Order ${invoice} is already in "${mappedStatus}" state. No update needed.`);
-                 continue;
+             const updateData: Partial<Order> = {};
+             
+             // Update notes with tracking message if available
+             if (tracking_message) {
+                 updateData.notes = order.notes ? `${order.notes} | Steadfast: ${tracking_message}` : `Steadfast: ${tracking_message}`;
              }
 
-             const updateData: Partial<Order> = {
-                 deliveryStatus: mappedStatus,
-                 notes: order.notes ? `${order.notes} | Steadfast: ${note}` : `Steadfast: ${note}`
-             };
+             // Handle status update only if notification_type is delivery_status
+             if (notification_type === 'delivery_status' && status) {
+                 const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
+                 if (mappedStatus && order.deliveryStatus !== mappedStatus) {
+                     updateData.deliveryStatus = mappedStatus;
+                     statusUpdated = true;
 
-             if (mappedStatus === 'Delivered') {
-                 // Pass the full order data and suppliers list to the function
-                 await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order, suppliers);
+                     if (mappedStatus === 'Delivered') {
+                         await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order, suppliers);
+                     }
+                 }
              }
-
-             batch.update(orderDoc.ref, updateData);
-             console.log(`Order ${invoice} status updated to: ${mappedStatus}`);
+             
+             if (Object.keys(updateData).length > 0) {
+                 batch.update(orderDoc.ref, updateData);
+                 console.log(`Order ${invoice} will be updated.`);
+             }
         }
 
         // 3. Commit the changes to Firestore
         await batch.commit();
-
-        return NextResponse.json({message: 'Webhook processed successfully.'}, {status: 200});
+        
+        return NextResponse.json({status: "success", message: "Webhook received successfully."}, {status: 200});
 
     } catch (error: any) {
         console.error('Error processing Steadfast webhook:', error);
-        return NextResponse.json({error: 'Failed to process webhook', details: error.message}, {status: 500});
+        return NextResponse.json({status: 'error', message: 'Failed to process webhook', details: error.message}, {status: 500});
     }
 }

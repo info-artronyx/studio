@@ -11,7 +11,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { CITIES, ZONES, AREAS } from '@/lib/pathao-locations';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getIntegration } from '@/lib/integrations';
@@ -49,12 +48,6 @@ const AddressOutputSchema = z.object({
   customerName: z.string().optional().describe('The extracted full name of the customer.'),
   customerContact: z.string().optional().describe('The extracted phone number of the customer.'),
   address: z.string().optional().describe('The extracted full street address, cleaned and formatted.'),
-  recipientCityId: z.number().optional().describe('The ID of the city (district) from the provided list.'),
-  recipientCityName: z.string().optional().describe('The name of the city (district) from the provided list.'),
-  recipientZoneId: z.number().optional().describe('The ID of the zone (police station/thana) from the provided list.'),
-  recipientZoneName: z.string().optional().describe('The name of the zone (police station/thana) from the provided list.'),
-  recipientAreaId: z.number().optional().describe('The ID of the area from the provided list.'),
-  recipientAreaName: z.string().optional().describe('The name of the area from the provided list.'),
   fraudCheck: FraudCheckResultSchema.optional().describe('The fraud check result for the customer\'s phone number.'),
 });
 export type AddressOutput = z.infer<typeof AddressOutputSchema>;
@@ -63,41 +56,22 @@ export async function parseAddress(input: AddressInput): Promise<AddressOutput> 
   return addressParserFlow(input);
 }
 
-const cityList = CITIES.map(c => `${c.city_id}: ${c.city_name}`).join('\n');
-const zoneList = ZONES.map(z => `${z.zone_id}: ${z.zone_name} (under city ${z.city_id})`).join('\n');
-const areaList = AREAS.map(a => `${a.area_id}: ${a.area_name} (under zone ${a.zone_id})`).join('\n');
-
 const prompt = ai.definePrompt({
   name: 'addressParserPrompt',
   input: {schema: AddressInputSchema},
   output: {schema: AddressOutputSchema},
-  prompt: `You are an expert at parsing unstructured text to extract customer and address information for deliveries in Bangladesh.
+  prompt: `You are an expert at parsing unstructured text to extract customer and address information.
 
-From the following text, extract the customer's name, phone number, and a cleaned, well-formatted full street address. Then, identify the correct District (City), Police Station (Zone/Thana), and Area from the lists provided below. Your primary goal is to find the most accurate IDs for these locations.
+From the following text, extract the customer's name, phone number, and a cleaned, well-formatted full street address.
 
 The phone number should be a standard Bangladeshi mobile number.
 The customer name is usually at the beginning.
 The address may contain landmarks, but focus on the core address components for matching. The final address field should be a clean, usable street address.
 
-If a thana/police station is mentioned, use its corresponding city ID from the zone list to determine the correct district. For example, if the address says "Badda", the zone list shows "Badda (under city 1)", so you must select City ID 1 (Dhaka).
-
-If you are highly confident about a match, provide its corresponding ID. If you cannot find a confident match for a district, police station, or area, leave its ID and name fields empty.
-
 **Input Text:**
 \`\`\`
 {{{text}}}
 \`\`\`
-
----
-**Available Districts (city_id: city_name):**
-${cityList}
----
-**Available Police Stations (zone_id: zone_name):**
-${zoneList}
----
-**Available Areas (area_id: area_name):**
-${areaList}
----
 `,
 });
 

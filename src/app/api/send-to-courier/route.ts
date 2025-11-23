@@ -6,75 +6,14 @@ import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
 import type {Order, Courier, WhatsAppStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import { getPathaoAccessToken } from '@/lib/pathao';
 
 // --- Placeholder Functions for Courier APIs ---
-// Replace these with actual API calls to Pathao and Steadfast
-
-async function sendToPathao(order: Order, config: any) {
-  console.log(`Sending order ${order.invoiceId} to Pathao...`);
-
-  if (!order.recipientCity || !order.recipientZone) {
-      throw new Error('City and Zone are required for Pathao delivery.');
-  }
-
-  const accessToken = await getPathaoAccessToken(config.clientId, config.clientSecret);
-
-  const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
-
-  const payload = {
-      store_id: config.shopId,
-      merchant_order_id: order.invoiceId.toString(),
-      recipient_name: order.customerName,
-      recipient_phone: order.customerContact,
-      recipient_address: order.customerAddress,
-      recipient_city: order.recipientCity,
-      recipient_zone: order.recipientZone,
-      recipient_area: order.recipientArea,
-      delivery_type: 48, // 48 for standard, 24 for on-demand
-      item_type: 2, // 2 for parcel
-      special_instruction: order.notes,
-      item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
-      item_weight: 0.5, // Example weight
-      amount_to_collect: amountToCollect,
-      item_description: order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
-  };
-
-  console.log('Pathao Payload:', JSON.stringify(payload, null, 2));
-
-  
-  const response = await fetch('https://api-hermes.pathao.com/aladdin/api/v1/orders', { // Use the correct Pathao API endpoint
-    method: 'POST',
-    headers: { 
-      'Authorization': `Bearer ${accessToken}`, 
-      'Content-Type': 'application/json', 
-      'Accept': 'application/json' 
-    },
-    body: JSON.stringify(payload)
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    console.error('Pathao API Error Response:', data);
-    throw new Error(data.message || 'Pathao API Error');
-  }
-
-  const trackingId = data.consignment_id;
-  const trackingUrl = `https://tracking.pathao.com/tracking?id=${trackingId}`;
-  
-  return { trackingId, trackingUrl };
-  
-
-}
+// Replace these with actual API calls to Steadfast
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     console.log(`Sending order ${order.invoiceId} to Steadfast...`);
 
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
-    const itemsDescription = order.items.map(item => `${item.name} (Qty: ${item.quantity})`).join(', ');
-    const combinedNote = `${itemsDescription}${order.notes ? ` | ${order.notes}` : ''}`;
-
 
     const steadfastOrder = {
         invoice: order.invoiceId.toString(),
@@ -82,7 +21,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_phone: order.customerContact,
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
-        note: combinedNote,
+        note: order.notes,
     };
 
     console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
@@ -128,12 +67,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const pathaoConfig = await getIntegration('pathao');
     const steadfastConfig = await getIntegration('steadfast');
 
-    if (courier === 'Pathao' && (!pathaoConfig?.clientId || !pathaoConfig?.clientSecret || !pathaoConfig?.shopId)) {
-        return NextResponse.json({ error: 'Pathao API is not fully configured in settings.' }, { status: 400 });
-    }
     if (courier === 'Steadfast' && (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey)) {
         return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
     }
@@ -162,9 +97,7 @@ export async function POST(req: NextRequest) {
 
       try {
         let courierResponse;
-        if (courier === 'Pathao') {
-            courierResponse = await sendToPathao(order, pathaoConfig);
-        } else if (courier === 'Steadfast') {
+        if (courier === 'Steadfast') {
             courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
         } else {
              throw new Error(`Unsupported courier: ${courier}`);

@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -9,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, UserRoundCheck } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -111,7 +109,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier | ''>('Steadfast');
+    const [selectedCourier, setSelectedCourier] = useState<Courier>('Steadfast');
     const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
     const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
@@ -1115,7 +1113,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         setIsCourierDialogOpen(false);
         setSelectedRows([]);
-        setSelectedCourier('Steadfast');
     };
 
     const handleSendToCourierAction = (order?: Order) => {
@@ -1724,8 +1721,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => { setSelectedCourier('Steadfast'); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
+                        <AlertDialogCancel onClick={() => { setSelectedRows([]); }}>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleSendToCourier}>
                         Confirm & Send
                     </AlertDialogAction>
                     </AlertDialogFooter>
@@ -1734,27 +1731,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

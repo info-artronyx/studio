@@ -8,19 +8,29 @@ import {getIntegration} from '@/lib/integrations';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 
+function formatSteadfastPhone(phone: string): string {
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('880')) {
+        cleaned = cleaned.substring(2);
+    }
+    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
+        return `0${cleaned}`;
+    }
+    return cleaned;
+}
+
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
+    
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const steadfastOrder = {
-        invoice: order.invoiceId.toString(),
+        invoice: String(order.invoiceId),
         recipient_name: order.customerName,
-        recipient_phone: order.customerContact,
+        recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
         cod_amount: parseFloat(amountToCollect.toFixed(2)),
-        note: order.notes,
+        note: order.notes || '',
     };
-
-    console.log('Steadfast Payload:', JSON.stringify(steadfastOrder, null, 2));
 
     const response = await fetch('https://portal.steadfast.com.bd/api/v1/create_order', {
         method: 'POST',
@@ -36,9 +46,10 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
 
     if (response.ok && data.status === 200 && data.consignment) {
         const consignment = data.consignment;
-        const trackingId = consignment.consignment_id;
-        const trackingUrl = `https://steadfast.com.bd/track/${consignment.tracking_code}`;
-        return { trackingId, trackingUrl };
+        return { 
+            trackingId: consignment.consignment_id,
+            trackingUrl: `https://steadfast.com.bd/track/${consignment.tracking_code}`
+        };
     } else {
         console.error('Steadfast API Error:', data);
         throw new Error(data.message || `Steadfast API returned status ${data.status || response.status}`);

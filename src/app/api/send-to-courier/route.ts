@@ -73,7 +73,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     
     let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
     
-    if (!order.deductDeliveryCost) {
+    if (order.deductDeliveryCost !== true) {
         amountToCollect += (order.deliveryCost || 0);
     }
 

@@ -1,4 +1,5 @@
 
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -8,7 +9,7 @@ export type OrderItem = {
   discount?: number;
 };
 
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man';
 export type Courier = 'Pathao' | 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
 

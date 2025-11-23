@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, UserRoundCheck } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -59,20 +59,33 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     let profit = 0;
     if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
         profit = -(deliveryCost + RETURN_CHARGE);
-    } else if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+    } else if (order.deliveryStatus === 'Cancelled') {
+        profit = 0;
+    } else { // For 'Delivered', 'Walk-in Customer', 'Processing', etc.
         let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
         }
         profit = sellPrice - totalDeductions;
-    } else if (order.deliveryStatus === 'Cancelled') {
-        profit = 0;
     }
     
     const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
     
     return { purchasePrice, sellPrice, profit, profitRatio, codCharge, distributedAdCost };
 };
+
+
+function formatPhoneNumber(phone: string): string {
+    if (!phone) return '';
+    let cleaned = phone.replace(/\D/g, '');
+    if (cleaned.startsWith('880')) {
+        cleaned = cleaned.substring(2);
+    }
+    if (cleaned.length === 10 && !cleaned.startsWith('0')) {
+        return '0' + cleaned;
+    }
+    return cleaned;
+}
 
 
 type DataTableProps = {
@@ -109,6 +122,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         from: subDays(new Date(), 7),
         to: new Date(),
     });
+    const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
+    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -131,50 +146,51 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDistributedAdCost = useMemo(() => {
-        if (adCampaigns.length === 0) return orders.map(o => ({...o, distributedAdCost: 0}));
+        const liveCampaigns = adCampaigns.filter(campaign => {
+          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
+          return !!correspondingExpense;
+        });
 
         return orders.map(order => {
-            if (order.deliveryStatus !== 'Delivered') {
-                return { ...order, distributedAdCost: 0, profit: calculateDerivedFields(order, 0).profit };
-            }
-
             let totalDistributedAdCost = 0;
 
-            adCampaigns.forEach(campaign => {
-                const startDate = new Date(campaign.startDate);
-                const endDate = new Date(campaign.endDate);
+            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+                liveCampaigns.forEach(campaign => {
+                    const startDate = new Date(campaign.startDate);
+                    const endDate = new Date(campaign.endDate);
 
-                if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
-                    return;
-                }
+                    if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
+                        return;
+                    }
 
-                const orderHasCampaignProduct = order.items.some(item => {
-                    const inventoryItem = inventory.find(inv => inv.name === item.name);
-                    return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                });
-
-                if (orderHasCampaignProduct) {
-                    const campaignOrders = orders.filter(o => {
-                        if (o.deliveryStatus !== 'Delivered') return false;
-                        const oDate = new Date(o.date);
-                        if (oDate < startDate || oDate > endDate) return false;
-                        return o.items.some(item => {
-                            const inventoryItem = inventory.find(inv => inv.name === item.name);
-                            return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                        });
+                    const orderHasCampaignProduct = order.items.some(item => {
+                        const inventoryItem = inventory.find(inv => inv.name === item.name);
+                        return inventoryItem && campaign.productIds.includes(inventoryItem.id);
                     });
 
-                    if (campaignOrders.length > 0) {
-                        totalDistributedAdCost += campaign.cost / campaignOrders.length;
-                    }
-                }
-            });
-            
-            const { profit } = calculateDerivedFields(order, totalDistributedAdCost);
+                    if (orderHasCampaignProduct) {
+                        const campaignOrders = orders.filter(o => {
+                            if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
+                            const oDate = new Date(o.date);
+                            if (oDate < startDate || oDate > endDate) return false;
+                            return o.items.some(item => {
+                                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                                return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                            });
+                        });
 
-            return { ...order, distributedAdCost: totalDistributedAdCost, profit };
+                        if (campaignOrders.length > 0) {
+                            totalDistributedAdCost += campaign.cost / campaignOrders.length;
+                        }
+                    }
+                });
+            }
+            
+            const derivedFields = calculateDerivedFields(order, totalDistributedAdCost);
+
+            return { ...order, ...derivedFields };
         });
-    }, [orders, adCampaigns, inventory]);
+    }, [orders, adCampaigns, inventory, expenses]);
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDistributedAdCost;
@@ -225,6 +241,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
@@ -232,6 +249,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleCancel = () => {
         setEditingRowId(null);
         setCurrentRowData(null);
+        setCustomProductFlags({});
     };
     
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
@@ -281,18 +299,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id), where("type", "==", "reserve"));
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
-        // First, delete any previous transaction for this order to avoid duplicates or incorrect amounts on re-save.
+        // Always delete previous transaction(s) for this order to ensure a clean slate.
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
+        // If the new status is a cash-generating one, create the correct transaction.
         if (isCashStatus) {
-            // Now, create a new transaction if the status is a cash-generating one.
             const supplier = suppliers.find(s => s.name === order.supplierName);
             let amountToAdd: number;
             let memo: string;
@@ -302,6 +320,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
             } else {
                 amountToAdd = order.sellPrice - (order.codCharge || 0);
+                if(order.deductDeliveryCost){
+                    amountToAdd -= (order.deliveryCost || 0);
+                }
                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
     
@@ -314,10 +335,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
-    
         }
-        // If status is not cash-generating, the existing transaction has already been deleted,
-        // so no further action is needed.
     };
     
     const autoCreateOrUpdateCustomer = async (order: Order, batch: any) => {
@@ -396,6 +414,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         await updateCashFlowForStatusChange(finalData as Order, batch);
+        
+        // Handle new products and update purchase price in inventory
+        for (const item of finalData.items || []) {
+            if (customProductFlags[item.id]) {
+                 const newProductRef = doc(collection(db, 'inventory'));
+                 const newProductData: Omit<InventoryItem, 'id'> = {
+                    name: item.name,
+                    sku: `CUSTOM-${Date.now()}`,
+                    barcode: `CUSTOM-${Date.now()}`,
+                    quantity: 0, // Will be deducted if order is Delivered
+                    purchasePrice: item.purchasePrice,
+                    sellPrice: item.price,
+                    imageUrl: 'https://placehold.co/400x400.png',
+                };
+                batch.set(newProductRef, newProductData);
+                // We don't need to link this back to the order item, as it's saved by name.
+            } else {
+                 const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem && item.purchasePrice > 0 && inventoryItem.purchasePrice !== item.purchasePrice) {
+                    const invRef = doc(db, "inventory", inventoryItem.id);
+                    batch.update(invRef, { purchasePrice: item.purchasePrice });
+                }
+            }
+        }
+
 
         const { id, ...dataToSave } = finalData;
         batch.set(doc(db, "orders", id!), dataToSave);
@@ -418,6 +461,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         setEditingRowId(null);
         setCurrentRowData(null);
+        setCustomProductFlags({});
         toast({ title: "Success", description: "Order saved successfully." });
     };
 
@@ -459,14 +503,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsParsingAddress(true);
         try {
             const result = await parseAddress({ text: currentRowData.customerAddress });
-            const updatedData = { ...currentRowData };
+            const updatedData: Partial<Order> = { ...currentRowData };
             if(result.customerName) updatedData.customerName = result.customerName;
-            if(result.customerContact) updatedData.customerContact = result.customerContact;
-            if(result.recipientCityId) updatedData.recipientCity = result.recipientCityId;
-            if(result.recipientZoneId) updatedData.recipientZone = result.recipientZoneId;
-            if(result.recipientAreaId) updatedData.recipientArea = result.recipientAreaId;
+            if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
+            if(result.recipientCityId) {
+                updatedData.recipientCity = result.recipientCityId;
+                updatedData.recipientCityName = result.recipientCityName;
+            }
+            if(result.recipientZoneId) {
+                updatedData.recipientZone = result.recipientZoneId;
+                updatedData.recipientZoneName = result.recipientZoneName;
+            }
+            if(result.recipientAreaId) {
+                updatedData.recipientArea = result.recipientAreaId;
+                updatedData.recipientAreaName = result.recipientAreaName;
+            }
+            if (result.address) updatedData.customerAddress = result.address;
+            
             setCurrentRowData(updatedData);
-            toast({ title: "Address Parsed", description: "Customer details extracted successfully." });
+            
+            toast({ title: "Address Parsed", description: "Customer details extracted and fields populated." });
         } catch (error) {
             console.error("AI address parsing failed:", error);
             toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
@@ -544,6 +600,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const handleAddNew = async () => {
+        setCustomProductFlags({});
         let maxId = 0;
         orders.forEach(order => {
             const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
@@ -743,27 +800,38 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const getFilteredOrdersForExport = () => {
-        if (!exportDateRange?.from || !exportDateRange?.to) {
-            return orders;
+        let ordersToProcess = [...orders];
+
+        if (exportDateRange?.from) {
+            const toDate = exportDateRange.to ? new Date(exportDateRange.to) : new Date(exportDateRange.from);
+            toDate.setHours(23, 59, 59, 999);
+            ordersToProcess = ordersToProcess.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= exportDateRange.from! && orderDate <= toDate;
+            });
         }
-        return orders.filter(order => {
-            const orderDate = new Date(order.date);
-            return orderDate >= (exportDateRange.from as Date) && orderDate <= (exportDateRange.to as Date);
-        });
+        return ordersToProcess;
     };
 
     const handleExportExcel = () => {
         const ordersToExport = getFilteredOrdersForExport().map(order => {
+            const { profit, profitRatio } = calculateDerivedFields(order);
+            const { notes, customerContact, ...restOfOrder } = order;
             return {
-                ...order,
-                items: order.items.map(item => item.name).join(', '), // Flatten items for Excel
+                ...restOfOrder,
+                profit: profit,
+                profitRatio: `${profitRatio.toFixed(2)}%`,
+                items: order.items.map(item => `${item.name} (x${item.quantity})`).join(', '),
             };
         });
+
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`);
+        const fileName = `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
         setIsExportPopoverOpen(false);
+        toast({ title: "Export Successful", description: `${ordersToExport.length} orders exported to ${fileName}.` });
     };
 
     const handleExportPdf = () => {
@@ -837,6 +905,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
             case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
             case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
+            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserRoundCheck };
             case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle };
             default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
         }
@@ -850,49 +919,76 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus"; label: string, minWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
-        { key: 'items', label: 'Product', minWidth: '300px', icon: Package },
-        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'purchasePrice', label: 'Purchase Price', icon: TrendingDown },
-        { key: 'deliveryCost', label: 'Delivery Cost', icon: Truck },
-        { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'customerName', label: 'Customer Name', icon: User },
+        { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'whatsAppStatus', label: 'WhatsApp', icon: MessageSquare, className: 'hidden md:table-cell' },
-        { key: 'distributedAdCost', label: 'Ads Cost', icon: Radio, className: 'hidden md:table-cell' },
-        { key: 'codCharge', label: 'COD (1%)', icon: Percent },
+        { key: 'supplierName', label: 'Supplier', icon: Factory },
+        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
         { key: 'profit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
-        { key: 'supplierName', label: 'Supplier', icon: Factory },
-        { key: 'orderSource', label: 'Source', icon: Share2, className: 'hidden md:table-cell' },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'customerContact', label: 'Contact', icon: Phone },
-        { key: 'customerEmail', label: 'Email', icon: Mail, className: 'hidden lg:table-cell' },
-        { key: 'customerAddress', label: 'Address', icon: MapPin, className: 'hidden lg:table-cell' },
-        { key: 'notes', label: 'Notes', icon: MessageSquareQuote, minWidth: '150px' }
+        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
     
-    const renderCell = (order: Order, field: keyof Order | "notes" | "courierInfo" | "whatsAppStatus") => {
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setCheckingFraudId(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setCheckingFraudId(null);
+        }
+    };
+    
+    const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
         
         if (field === 'items') {
-            if (order.items.length > 1) {
-                return (
-                    <div>
-                        {order.items.map((item, index) => (
-                            <div key={item.id || index}>{item.name} (x{item.quantity})</div>
-                        ))}
-                    </div>
-                );
-            }
-            return order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+             return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <div className="truncate max-w-[200px]">
+                                {itemsText}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <ul className="list-disc pl-4">
+                                {order.items.map((item, index) => (
+                                    <li key={index}>{item.name} (x${item.quantity})</li>
+                                ))}
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
+            let statusText = order.deliveryStatus;
+            if (statusText === 'Assigned to Delivery Man') statusText = 'Assigned';
             return (
                 <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 whitespace-nowrap', color)}>
                     <Icon className="h-3.5 w-3.5"/> 
-                    {order.deliveryStatus}
+                    {statusText}
                 </span>
             );
         }
@@ -907,6 +1003,37 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 )
             }
             return `${order.courier} - ${order.trackingId || 'N/A'}`;
+        }
+         if (field === 'fraudCheck') {
+            const { fraudCheck } = order;
+            if (checkingFraudId === order.id || fraudCheck?.status === 'processing') {
+                return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+            }
+            if (!fraudCheck || fraudCheck.status === 'failed' || fraudCheck.indicator === 'neutral') {
+                return <span className="text-xs text-muted-foreground">N/A</span>;
+            }
+            const indicatorClasses = {
+                green: 'text-green-500 bg-green-500/10 shadow-lg shadow-green-500/30',
+                yellow: 'text-yellow-500 bg-yellow-500/10 shadow-lg shadow-yellow-500/30',
+                red: 'text-red-500 bg-red-500/10 shadow-lg shadow-red-500/30',
+            };
+            const indicatorColor = indicatorClasses[fraudCheck.indicator];
+
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-full transition-shadow duration-300", indicatorColor)}>
+                                <div className={cn("h-2 w-2 rounded-full", indicatorColor.replace('text-', 'bg-').split(' ')[0])}></div>
+                                <span className="text-xs font-medium">{fraudCheck.successRate.toFixed(0)}%</span>
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{fraudCheck.successfulParcelCount} / {fraudCheck.totalParcelCount} parcels received</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'whatsAppStatus') {
             if (!order.whatsAppStatus) return 'N/A';
@@ -1052,6 +1179,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
                                 <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                <SelectItem value="Assigned to Delivery Man">Assigned</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
@@ -1120,13 +1248,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
-            viewOrderData.customerName,
-            viewOrderData.customerContact,
-            viewOrderData.customerAddress,
-            viewOrderData.customerEmail || '',
+            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Name: ${viewOrderData.customerName}`,
+            `Contact: ${viewOrderData.customerContact}`,
+            `Address: ${viewOrderData.customerAddress}`,
+            viewOrderData.customerEmail ? `Email: ${viewOrderData.customerEmail}` : null,
+            viewOrderData.notes ? `Note: ${viewOrderData.notes}` : null,
             `Total: ৳${total.toLocaleString()}`
-        ].join('\n');
+        ].filter(Boolean).join('\n');
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -1135,12 +1264,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p>{viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
-                        <p>{viewOrderData.customerName}</p>
-                        <p>{viewOrderData.customerContact}</p>
-                        <p>{viewOrderData.customerAddress}</p>
-                        {viewOrderData.customerEmail && <p>{viewOrderData.customerEmail}</p>}
-                        <p className="font-bold pt-2">Total Price: ৳{total.toLocaleString()}</p>
+                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p><strong>Name:</strong> {viewOrderData.customerName}</p>
+                        <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
+                        <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
+                        {viewOrderData.customerEmail && <p><strong>Email:</strong> {viewOrderData.customerEmail}</p>}
+                        {viewOrderData.notes && <p className="mt-2 pt-2 border-t"><strong>Note:</strong> {viewOrderData.notes}</p>}
+                        <p className="font-bold pt-2"><strong>Total Price:</strong> ৳{total.toLocaleString()}</p>
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
@@ -1190,11 +1320,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {currentRowData?.items?.map((item, index) => (
                                      <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                         <div className="col-span-12 sm:col-span-4">
-                                            <ProductSearchCombobox 
-                                                inventory={inventory}
-                                                onSelect={(product) => handleProductSelect(item.id, product)}
-                                                value={item.name || ''}
-                                            />
+                                            {customProductFlags[item.id] ? (
+                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                            ) : (
+                                                <ProductSearchCombobox 
+                                                    inventory={inventory}
+                                                    onSelect={(product) => handleProductSelect(item.id, product)}
+                                                    value={item.name || ''}
+                                                />
+                                            )}
+                                            <div className="flex items-center space-x-2 mt-2">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                            </div>
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
@@ -1278,7 +1416,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         placeholder="Select Zone"
                                         value={currentRowData?.recipientZone}
                                         onSelect={(val) => handleChange('recipientZone', val)}
-                                        items={ZONES.map(z => ({ id: z.zone_id, name: z.zone_name }))}
+                                        items={ZONES.filter(z => z.city_id === currentRowData?.recipientCity).map(z => ({ id: z.zone_id, name: z.zone_name }))}
                                     />
                                 </div>
                                  <div>
@@ -1287,7 +1425,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         placeholder="Select Area"
                                         value={currentRowData?.recipientArea}
                                         onSelect={(val) => handleChange('recipientArea', val)}
-                                        items={AREAS.map(a => ({ id: a.area_id, name: a.area_name }))}
+                                        items={AREAS.filter(a => a.zone_id === currentRowData?.recipientZone).map(a => ({ id: a.area_id, name: a.area_name }))}
                                     />
                                 </div>
                             </div>
@@ -1303,6 +1441,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                       <SelectItem value="Unapproved">Unapproved</SelectItem>
                                       <SelectItem value="Processing">Processing</SelectItem>
                                       <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                      <SelectItem value="Assigned to Delivery Man">Assigned</SelectItem>
                                       <SelectItem value="Delivered">Delivered</SelectItem>
                                       <SelectItem value="Cancelled">Cancelled</SelectItem>
                                       <SelectItem value="Returned">Returned</SelectItem>
@@ -1437,6 +1576,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent to Courier</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Assigned to Delivery Man'))} size="sm" onClick={() => setStatusFilter('Assigned to Delivery Man')}><UserRoundCheck className="h-4 w-4" />Assigned</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
@@ -1503,7 +1643,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth }}>
+                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth, maxWidth: h.maxWidth }}>
                                         <Tooltip>
                                             <TooltipTrigger className="flex items-center gap-2">
                                                 {h.icon && <h.icon className="h-4 w-4" />}
@@ -1542,6 +1682,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
+                                                        {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                        Check Fraud Record
+                                                    </DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
@@ -1592,7 +1736,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </Select>
                     </div>
                     <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => {setSelectedCourier(''); setSelectedRows([])}}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel onClick={() => { setSelectedCourier(''); setSelectedRows([]); }}>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleSendToCourier} disabled={!selectedCourier}>
                         Confirm & Send
                     </AlertDialogAction>
@@ -1602,6 +1746,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

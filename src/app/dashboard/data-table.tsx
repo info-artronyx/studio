@@ -34,6 +34,8 @@ import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '../ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
+import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
+import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
@@ -481,7 +483,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 toast({ title: 'Customer Found', description: 'Customer details have been auto-filled.' });
             }
         }
-
 
         const derivedFields = calculateDerivedFields(updatedData);
         setCurrentRowData({ ...updatedData, ...derivedFields });
@@ -936,6 +937,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
+        const statusInfo = getStatusInfo(order.deliveryStatus);
         
         if (field === 'items') {
             const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -970,16 +972,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'courierInfo') {
-            if (!order.courier) return 'N/A';
+            if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
+            
+            const content = (
+                <div className="flex items-center gap-1">
+                    {order.trackingUrl && <Link2 className="h-4 w-4" />}
+                    <span>{order.trackingId || order.courier}</span>
+                </div>
+            );
+            
+            const cellClasses = cn('px-2 py-1 text-xs font-medium rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap', statusInfo.color);
+
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                        <Link2 className="h-4 w-4" />
-                        {order.trackingId}
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cellClasses}>
+                        {content}
                     </a>
                 )
             }
-            return `${order.courier} - ${order.trackingId || 'N/A'}`;
+            return <span className={cellClasses}>{content}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1581,13 +1592,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => {
-                                            const statusInfo = getStatusInfo(order.deliveryStatus);
-                                            const cellClassName = h.key === 'courierInfo' && order.courier
-                                                ? cn("whitespace-nowrap py-0 align-top", statusInfo.color)
-                                                : cn("whitespace-nowrap py-2 align-top", h.className);
-                                            return <TableCell key={h.key} className={cellClassName}>{renderCell(order, h.key as any)}</TableCell>
-                                        })}
+                                        {tableHeaders.map(h => (
+                                            <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
+                                                {renderCell(order, h.key as any)}
+                                            </TableCell>
+                                        ))}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>

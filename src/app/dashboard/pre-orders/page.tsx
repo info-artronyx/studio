@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useState, useMemo, useEffect } from 'react';
@@ -460,7 +459,7 @@ export default function PreOrdersPage() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                                    {po.status === 'new' && (
+                                                    {(po.status === 'new' || po.status === 'confirmed') && (
                                                         <AlertDialog>
                                                             <AlertDialogTrigger asChild>
                                                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
@@ -489,10 +488,22 @@ export default function PreOrdersPage() {
                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'confirmed')}>
                                                             <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
                                                         </DropdownMenuItem>
+                                                        </>
+                                                     )}
+                                                     {po.status === 'pending' && (
+                                                        <>
+                                                            <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'confirmed')}>
+                                                                <CheckCircle className="mr-2 h-4 w-4" /> Mark as Confirmed
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
+                                                                <X className="mr-2 h-4 w-4" /> Cancel
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                     )}
+                                                     {(po.status === 'new' || po.status === 'confirmed') && (
                                                         <DropdownMenuItem onClick={() => handleUpdateStatus(po.id, 'cancelled')}>
                                                             <X className="mr-2 h-4 w-4" /> Cancel
                                                         </DropdownMenuItem>
-                                                        </>
                                                      )}
                                                      <AlertDialog>
                                                         <AlertDialogTrigger asChild>

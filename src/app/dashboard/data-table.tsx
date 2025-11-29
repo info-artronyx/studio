@@ -13,7 +13,7 @@ import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Do
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
 import { useToast } from "@/hooks/use-toast";
-import InvoiceDialog from './invoice-dialog';
+import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -38,7 +38,7 @@ import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, Command
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
-const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
+const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
     loading: () => <p>Loading scanner...</p>,
 });
@@ -171,7 +171,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         };
     }, []);
 
-    const ordersWithDistributedAdCost = useMemo(() => {
+    const ordersWithDerivedFields = useMemo(() => {
         const liveCampaigns = adCampaigns.filter(campaign => {
           const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
           return !!correspondingExpense;
@@ -219,7 +219,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, [orders, adCampaigns, inventory, expenses]);
 
     const filteredOrders = useMemo(() => {
-        let filtered = ordersWithDistributedAdCost;
+        let filtered = ordersWithDerivedFields;
         
         if (orderTypeFilter) {
             if (orderTypeFilter === 'retail') {
@@ -253,7 +253,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter]);
+    }, [ordersWithDerivedFields, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -349,21 +349,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (order.type === 'dropship') {
                 amountToAdd = order.profit; // Artronyx's profit
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
-
-                // Update reseller balance
-                if(order.resellerId && order.resellerProfit) {
-                    const resellerRef = doc(db, "resellers", order.resellerId);
-                    // Use a transaction to safely update the balance
-                    await runTransaction(db, async (transaction) => {
-                        const resellerDoc = await transaction.get(resellerRef);
-                        if (!resellerDoc.exists()) {
-                            throw "Reseller does not exist!";
-                        }
-                        const currentBalance = resellerDoc.data().balance || 0;
-                        const newBalance = currentBalance + order.resellerProfit;
-                        transaction.update(resellerRef, { balance: newBalance });
-                    });
-                }
             } else { // Retail order
                 amountToAdd = order.sellPrice - (order.codCharge || 0);
                 if(order.deductDeliveryCost){

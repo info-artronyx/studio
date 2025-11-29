@@ -5,7 +5,7 @@ import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { subDays, format, startOfMonth, endOfMonth } from 'date-fns';
+import { subDays, format, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
 import { BarChart, LineChart, Users, TrendingUp, PackageCheck, Hourglass, PackageX, DollarSign } from 'lucide-react';
@@ -218,13 +218,13 @@ export default function DashboardPage({ user }: DashboardPageProps) {
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-       <Tabs defaultValue="artronyx" className="space-y-4">
+       <Tabs defaultValue="main" className="space-y-4">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="artronyx">Artronyx</TabsTrigger>
-            <TabsTrigger value="dropshipping">Dropshipping / Reselling</TabsTrigger>
-            <TabsTrigger value="wholesale">Wholesale</TabsTrigger>
+            <TabsTrigger value="main">Main</TabsTrigger>
+            <TabsTrigger value="dropship">Dropship</TabsTrigger>
+            <TabsTrigger value="retailers">Retailers</TabsTrigger>
           </TabsList>
-          <TabsContent value="artronyx" className="space-y-4">
+          <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
                   <MonthlySummary orders={monthlyOrders} expenses={expenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -298,7 +298,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                     </div>
               </main>
           </TabsContent>
-           <TabsContent value="dropshipping" className="space-y-4">
+           <TabsContent value="dropship" className="space-y-4">
              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                 <Carousel
@@ -347,7 +347,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 orderTypeFilter="dropship"
             />
           </TabsContent>
-          <TabsContent value="wholesale">
+          <TabsContent value="retailers">
             <Card>
               <CardHeader>
                 <CardTitle>Wholesale Dashboard</CardTitle>

@@ -1,4 +1,5 @@
 
+
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -6,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, TrendingUp, PackageCheck, Hourglass, PackageX, Users, DollarSign, BarChart } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, TrendingUp, PackageCheck, Hourglass, PackageX, Users, DollarSign, BarChart, Upload } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, setDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 import type { Reseller, Order, Expense, InventoryItem } from '@/types';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,8 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
 import { DataTable } from '@/app/dashboard/data-table';
+import { getDownloadURL, ref, uploadString } from 'firebase/storage';
+import Image from 'next/image';
 
 
 export default function DropWholesalePage() {
@@ -44,6 +47,7 @@ export default function DropWholesalePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
   const [selectedOrderRows, setSelectedOrderRows] = useState<string[]>([]);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const unsubResellers = onSnapshot(collection(db, 'resellers'), (snapshot) => {
@@ -140,6 +144,27 @@ export default function DropWholesalePage() {
     );
   }, [resellersWithMetrics, searchQuery]);
 
+    const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>, isNew: boolean) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if (isNew) {
+                    setNewReseller(prev => ({ ...prev, storeLogoFile: reader.result as string }));
+                } else if (isEditing) {
+                    setIsEditing(prev => prev ? { ...prev, storeLogoFile: reader.result as string } : null);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+    
+    const uploadLogo = async (fileDataUrl: string, resellerId: string): Promise<string> => {
+        const storageRef = ref(storage, `reseller-logos/${resellerId}`);
+        const snapshot = await uploadString(storageRef, fileDataUrl, 'data_url');
+        return getDownloadURL(snapshot.ref);
+    };
+
   const handleAddReseller = async () => {
     if (!newReseller.storeName || !newReseller.contactName || !newReseller.contactInfo) {
         toast({ variant: 'destructive', title: 'Error', description: 'Store name, contact name, and contact info are required.' });
@@ -154,7 +179,14 @@ export default function DropWholesalePage() {
         metrics: { totalProfit: 0, delivered: 0, cancelled: 0, pending: 0 },
         createdAt: new Date().toISOString(),
     };
-    await addDoc(collection(db, 'resellers'), resellerData);
+    
+    const docRef = await addDoc(collection(db, 'resellers'), resellerData);
+    
+    if (newReseller.storeLogoFile) {
+        const logoUrl = await uploadLogo(newReseller.storeLogoFile, docRef.id);
+        await setDoc(docRef, { storeLogoFile: logoUrl }, { merge: true });
+    }
+
     toast({ title: 'Success', description: 'Reseller added successfully.' });
     setNewReseller({ storeName: '', contactName: '', contactInfo: '', address: '' });
   };
@@ -162,6 +194,11 @@ export default function DropWholesalePage() {
   const handleUpdateReseller = async () => {
     if (!isEditing) return;
     const { id, ...dataToSave } = isEditing;
+    
+    if (isEditing.storeLogoFile && isEditing.storeLogoFile.startsWith('data:image')) {
+        dataToSave.storeLogoFile = await uploadLogo(isEditing.storeLogoFile, id);
+    }
+
     await setDoc(doc(db, 'resellers', id), dataToSave);
     toast({ title: 'Success', description: 'Reseller updated successfully.' });
     setIsEditing(null);
@@ -177,6 +214,17 @@ export default function DropWholesalePage() {
     const value = isCurrentEditing && isEditing ? isEditing[field as keyof Reseller] : reseller[field as keyof Reseller];
 
     if (isCurrentEditing) {
+        if(field === 'storeLogoFile') {
+            return (
+                <div className="flex flex-col items-center gap-2">
+                    {isEditing.storeLogoFile && <Image src={isEditing.storeLogoFile} alt="logo" width={40} height={40} className="rounded-md" />}
+                    <Button size="sm" variant="outline" onClick={() => logoInputRef.current?.click()}>
+                        <Upload className="mr-2 h-4 w-4" /> Change
+                    </Button>
+                    <input ref={logoInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleLogoChange(e, false)} />
+                </div>
+            )
+        }
         if (field === 'balance') {
              return <Input type="number" value={value as number} onChange={(e) => setIsEditing({...isEditing, [field]: parseFloat(e.target.value) || 0})} className="h-8" />;
         }
@@ -196,6 +244,10 @@ export default function DropWholesalePage() {
             </div>
           );
        }
+    }
+    
+    if(field === 'storeLogoFile' && value) {
+        return <Image src={value as string} alt="logo" width={40} height={40} className="rounded-md" />
     }
 
     return value as string;
@@ -302,6 +354,10 @@ export default function DropWholesalePage() {
                     <Input placeholder="Contact Person Name*" value={newReseller.contactName || ''} onChange={e => setNewReseller({ ...newReseller, contactName: e.target.value })} />
                     <Input placeholder="Contact Info (Phone/Email)*" value={newReseller.contactInfo || ''} onChange={e => setNewReseller({ ...newReseller, contactInfo: e.target.value })} />
                     <Textarea placeholder="Address" className="sm:col-span-2" value={newReseller.address || ''} onChange={e => setNewReseller({ ...newReseller, address: e.target.value })} rows={2}/>
+                    <div>
+                        <label className="text-sm font-medium">Store Logo</label>
+                        <Input type="file" accept="image/*" className="mt-2" onChange={(e) => handleLogoChange(e, true)} />
+                    </div>
                 </div>
                 <Button onClick={handleAddReseller} className="w-full sm:w-auto">
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Reseller
@@ -330,6 +386,7 @@ export default function DropWholesalePage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>Logo</TableHead>
                                 <TableHead>Store Name</TableHead>
                                 <TableHead>Contact Person</TableHead>
                                 <TableHead>Contact Info</TableHead>
@@ -341,6 +398,7 @@ export default function DropWholesalePage() {
                         <TableBody>
                             {filteredResellers.map((reseller) => (
                                 <TableRow key={reseller.id}>
+                                    <TableCell>{renderCell(reseller, 'storeLogoFile')}</TableCell>
                                     <TableCell className="font-medium">{renderCell(reseller, 'storeName')}</TableCell>
                                     <TableCell>{renderCell(reseller, 'contactName')}</TableCell>
                                     <TableCell>{renderCell(reseller, 'contactInfo')}</TableCell>

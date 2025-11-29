@@ -277,8 +277,8 @@ export type Reseller = {
     contactName: string;
     contactInfo: string;
     address?: string;
-    vatTin?: string;
     storeLogoFile?: string;
+    vatTin?: string;
     payoutSettings?: any;
     balance: number;
     metrics: {

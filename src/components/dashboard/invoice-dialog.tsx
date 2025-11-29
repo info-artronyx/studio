@@ -4,7 +4,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
-import type { Order } from '@/types';
+import type { Order, Reseller } from '@/types';
 import { useRef, useState, useEffect } from 'react';
 import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
 import { Separator } from '../ui/separator';
@@ -12,18 +12,25 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '../ui/scroll-area';
+import Image from 'next/image';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
     order: Order | null;
+    resellers?: Reseller[];
 };
 
-export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder }: InvoiceDialogProps) {
+export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
+
+    const reseller = useMemo(() => {
+        if (!initialOrder?.resellerId) return null;
+        return resellers.find(r => r.id === initialOrder.resellerId);
+    }, [initialOrder, resellers]);
 
     useEffect(() => {
         if (initialOrder) {
@@ -165,11 +172,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
-                                                                        <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
-                                                                    </div>
-                                                                    <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.</p>
-                                                                    <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>+880 1615923340</p>
+                                                                    {reseller && reseller.storeLogoFile ? (
+                                                                        <img src={reseller.storeLogoFile} alt={`${reseller.storeName} Logo`} style={{ maxHeight: '60px', maxWidth: '150px' }} />
+                                                                    ) : (
+                                                                        <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
+                                                                            <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
+                                                                        </div>
+                                                                    )}
+                                                                    <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
+                                                                       {reseller ? reseller.address : '346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.'}
+                                                                    </p>
+                                                                    <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
+                                                                        {reseller ? reseller.contactInfo : '+880 1615923340'}
+                                                                    </p>
                                                                 </div>
                                                             </td>
                                                             <td style={{ textAlign: 'right', verticalAlign: 'top', lineHeight: '1.25' }}>

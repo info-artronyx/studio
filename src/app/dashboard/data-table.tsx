@@ -1689,7 +1689,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             </Card>
             {renderEditDialog()}
             {renderViewOrderDialog()}
-            {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
+            {invoiceOrder && <InvoiceDialog order={invoiceOrder} resellers={resellers} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
             />}

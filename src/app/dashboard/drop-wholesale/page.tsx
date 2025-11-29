@@ -9,7 +9,7 @@ import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, Trendi
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
-import type { Reseller, Order } from '@/types';
+import type { Reseller, Order, Expense, InventoryItem } from '@/types';
 import { useState, useMemo, useEffect } from 'react';
 import {
   AlertDialog,
@@ -27,11 +27,14 @@ import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
+import { DataTable } from '@/components/dashboard/data-table';
 
 
 export default function DropWholesalePage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState<Reseller | null>(null);
   const [newReseller, setNewReseller] = useState<Partial<Omit<Reseller, 'id' | 'createdAt'>>>({
@@ -39,6 +42,7 @@ export default function DropWholesalePage() {
   });
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
+  const [selectedOrderRows, setSelectedOrderRows] = useState<string[]>([]);
 
   useEffect(() => {
     const unsubResellers = onSnapshot(collection(db, 'resellers'), (snapshot) => {
@@ -48,9 +52,18 @@ export default function DropWholesalePage() {
     const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
     });
+    const unsubExpenses = onSnapshot(collection(db, 'expenses'), (snapshot) => {
+        setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
+      });
+    const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+        setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+    });
+
     return () => {
       unsubResellers();
       unsubOrders();
+      unsubExpenses();
+      unsubInventory();
     }
   }, []);
   
@@ -242,39 +255,16 @@ export default function DropWholesalePage() {
                  </CardContent>
               </Card>
           </div>
-          <Card>
-            <CardHeader>
-                <CardTitle>Dropshipping Orders</CardTitle>
-                <CardDescription>All orders placed by your resellers.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Invoice ID</TableHead>
-                            <TableHead>Reseller</TableHead>
-                            <TableHead>Product(s)</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Profit</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {dropshipOrders.slice(0, 10).map(order => {
-                           const reseller = resellers.find(r => r.id === order.resellerId);
-                           return (
-                            <TableRow key={order.id}>
-                                <TableCell>{order.invoiceId}</TableCell>
-                                <TableCell>{reseller?.storeName || 'N/A'}</TableCell>
-                                <TableCell>{order.items.map(i => i.name).join(', ')}</TableCell>
-                                <TableCell>{order.deliveryStatus}</TableCell>
-                                <TableCell className="text-right font-semibold text-green-500">৳{order.profit.toLocaleString()}</TableCell>
-                            </TableRow>
-                           )
-                        })}
-                    </TableBody>
-                </Table>
-            </CardContent>
-          </Card>
+          
+            <DataTable
+                orders={dropshipOrders}
+                selectedRows={selectedOrderRows}
+                setSelectedRows={setSelectedOrderRows}
+                expenses={expenses}
+                inventory={inventory}
+                resellers={resellers}
+                orderTypeFilter="dropship"
+            />
           
           <Card>
             <CardHeader>

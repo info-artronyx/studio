@@ -63,7 +63,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         resellerProfit = sellPrice - totalOurPriceToReseller;
         
         // Artronyx profit for dropship
-        let totalDeductions = purchasePrice + (distributedAdCost || 0);
+        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
         }
@@ -1717,7 +1717,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-    
-
-    

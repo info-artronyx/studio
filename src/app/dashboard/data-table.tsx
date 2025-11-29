@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -93,9 +93,11 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -193,6 +195,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDistributedAdCost;
+        
+        if (orderTypeFilter) {
+            if (orderTypeFilter === 'retail') {
+                filtered = filtered.filter(order => !order.type || order.type === 'retail');
+            } else {
+                filtered = filtered.filter(order => order.type === orderTypeFilter);
+            }
+        }
 
         if (statusFilter !== 'all') {
             filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
@@ -218,7 +228,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRangeFilter]);
+    }, [ordersWithDistributedAdCost, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -301,20 +311,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
-        // Always delete previous transaction(s) for this order to ensure a clean slate.
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
-        // If the new status is a cash-generating one, create the correct transaction.
         if (isCashStatus) {
-            const supplier = suppliers.find(s => s.name === order.supplierName);
             let amountToAdd: number;
             let memo: string;
     
-            if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
+            if (order.type === 'dropship') {
                 amountToAdd = order.profit;
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
             } else {
@@ -414,7 +421,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         await updateCashFlowForStatusChange(finalData as Order, batch);
         
-        // Handle new products and update purchase price in inventory
         for (const item of finalData.items || []) {
             if (customProductFlags[item.id]) {
                  const newProductRef = doc(collection(db, 'inventory'));
@@ -422,13 +428,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     name: item.name,
                     sku: `CUSTOM-${Date.now()}`,
                     barcode: `CUSTOM-${Date.now()}`,
-                    quantity: 0, // Will be deducted if order is Delivered
+                    quantity: 0,
                     purchasePrice: item.purchasePrice,
                     sellPrice: item.price,
                     imageUrl: 'https://placehold.co/400x400.png',
                 };
                 batch.set(newProductRef, newProductData);
-                // We don't need to link this back to the order item, as it's saved by name.
             } else {
                  const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem && item.purchasePrice > 0 && inventoryItem.purchasePrice !== item.purchasePrice) {
@@ -595,7 +600,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
-            notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷'
+            notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
+            type: orderTypeFilter || 'retail',
         };
         const derivedFields = calculateDerivedFields(newOrderData);
         
@@ -1160,7 +1166,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
                                 <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                <SelectItem value="Assigned to Delivery Man">Assigned</SelectItem>
+                                <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
@@ -1299,8 +1305,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                         <Separator />
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                             <div>
+                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {orderTypeFilter === 'dropship' && (
+                                 <div className="space-y-1.5">
+                                    <Label>Reseller</Label>
+                                    <Select 
+                                        value={currentRowData?.resellerId || ''} 
+                                        onValueChange={val => handleChange('resellerId', val)}
+                                    >
+                                        <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
+                                        <SelectContent>
+                                            {resellers.map(r => <SelectItem key={r.id} value={r.id}>{r.storeName}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+                             <div className="space-y-1.5">
                                 <Label>Supplier</Label>
                                 <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
                                     <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
@@ -1309,7 +1329,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div>
+                            <div className="space-y-1.5">
                                 <Label>Order Source</Label>
                                 <Select value={currentRowData?.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
                                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -1325,7 +1345,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div>
+                             <div className="space-y-1.5">
                                 <Label>Delivery Cost</Label>
                                 <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
                                 <div className="flex items-center space-x-2 mt-2">
@@ -1333,25 +1353,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
                                 </div>
                             </div>
-                            <div>
+                             <div className="space-y-1.5">
                                 <Label>Advance Payment</Label>
                                 <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                             </div>
-                             <div className="md:col-span-2">
-                                <Label>Courier</Label>
-                                <Select value={currentRowData?.courier || ''} onValueChange={(val: Courier) => handleChange('courier', val)}>
-                                    <SelectTrigger><SelectValue placeholder="Select Courier..."/></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Steadfast">Steadfast</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="md:col-span-2">
-                                <Label>Tracking ID</Label>
-                                <Input placeholder="Enter consignment/tracking ID" value={currentRowData?.trackingId || ''} onChange={e => handleChange('trackingId', e.target.value)} />
-                            </div>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
                             <div>
                                 <Label>Status</Label>
                                 <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
@@ -1692,3 +1700,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
 
 
+
+    

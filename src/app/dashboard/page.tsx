@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task, Supplier, User, Reseller } from '@/types';
@@ -385,3 +386,5 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
 }
+
+    

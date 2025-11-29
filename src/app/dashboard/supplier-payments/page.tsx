@@ -49,7 +49,7 @@ export default function SupplierPaymentsPage() {
     
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
-    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'B2B Credit/Debit', notes: '' });
+    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
     // State for new payment
@@ -118,14 +118,12 @@ export default function SupplierPaymentsPage() {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string } } = {};
 
         suppliers.forEach(s => {
-            if (s.sourceType === 'B2B Credit/Debit') {
-                financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name };
-            }
+            financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name };
         });
 
         orders.forEach(order => {
              const supplier = suppliers.find(s => s.name === order.supplierName);
-             if (supplier && financials[supplier.id] && supplier.sourceType === 'B2B Credit/Debit') {
+             if (supplier && financials[supplier.id]) {
                  financials[supplier.id].totalDue += order.purchasePrice;
              }
         });
@@ -215,7 +213,7 @@ export default function SupplierPaymentsPage() {
         }
         await addDoc(collection(db, 'suppliers'), newSupplier);
         toast({ title: 'Success', description: 'Supplier added successfully.' });
-        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '', sourceType: 'B2B Credit/Debit', notes: '' });
+        setNewSupplier({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '' });
     };
 
     const handleUpdateSupplier = async () => {
@@ -531,17 +529,6 @@ export default function SupplierPaymentsPage() {
         const value = isCurrentEditing && isEditingSupplier ? isEditingSupplier[field] : supplier[field];
 
         if (isCurrentEditing) {
-             if (field === 'sourceType') {
-                return (
-                    <Select value={value as any} onValueChange={val => setIsEditingSupplier({...isEditingSupplier!, sourceType: val as any})}>
-                        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Dropshipping/Reselling">Dropshipping/Reselling</SelectItem>
-                            <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
-                        </SelectContent>
-                    </Select>
-                );
-            }
             if (field === 'notes') {
                 return <Textarea value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8" />;
             }
@@ -733,7 +720,7 @@ export default function SupplierPaymentsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle>Supplier Financials Overview</CardTitle>
-                            <CardDescription>Summary of total dues, payments, and outstanding balances for each B2B Credit/Debit supplier.</CardDescription>
+                            <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
                         </CardHeader>
                         <CardContent className="relative max-h-96 overflow-auto">
                             <div className="mb-4">
@@ -1049,15 +1036,8 @@ export default function SupplierPaymentsPage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <Input placeholder="Supplier Name*" value={newSupplier.name} onChange={e => setNewSupplier({ ...newSupplier, name: e.target.value })} />
                                 <Input placeholder="Contact Number" value={newSupplier.contactNumber} onChange={e => setNewSupplier({ ...newSupplier, contactNumber: e.target.value })} />
-                                <Select value={newSupplier.sourceType} onValueChange={(val: 'Dropshipping/Reselling' | 'B2B Credit/Debit') => setNewSupplier({ ...newSupplier, sourceType: val })}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Dropshipping/Reselling">Dropshipping/Reselling</SelectItem>
-                                    <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
-                                </SelectContent>
-                                </Select>
                                 <Input placeholder="Store Address" value={newSupplier.address} onChange={e => setNewSupplier({ ...newSupplier, address: e.target.value })} />
-                                <Input placeholder="WhatsApp Group Link" className="sm:col-span-2" value={newSupplier.whatsappLink} onChange={e => setNewSupplier({ ...newSupplier, whatsappLink: e.target.value })} />
+                                <Input placeholder="WhatsApp Group Link" value={newSupplier.whatsappLink} onChange={e => setNewSupplier({ ...newSupplier, whatsappLink: e.target.value })} />
                                 <Textarea placeholder="Notes (location, product type, usual prices)" className="sm:col-span-2" value={newSupplier.notes} onChange={e => setNewSupplier({ ...newSupplier, notes: e.target.value })} />
                             </div>
                             <Button onClick={handleAddSupplier} className="w-full sm:w-auto">
@@ -1088,7 +1068,6 @@ export default function SupplierPaymentsPage() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Name</TableHead>
-                                            <TableHead><div className="flex items-center gap-2"><Globe className="h-4 w-4" />Source</div></TableHead>
                                             <TableHead>Contact</TableHead>
                                             <TableHead>Address</TableHead>
                                             <TableHead><div className="flex items-center gap-2"><Pencil className="h-4 w-4" />Notes</div></TableHead>
@@ -1100,7 +1079,6 @@ export default function SupplierPaymentsPage() {
                                         {filteredSuppliers.map((supplier) => (
                                             <TableRow key={supplier.id}>
                                                 <TableCell className="font-medium">{renderSupplierCell(supplier, 'name')}</TableCell>
-                                                <TableCell>{renderSupplierCell(supplier, 'sourceType')}</TableCell>
                                                 <TableCell>{renderSupplierCell(supplier, 'contactNumber')}</TableCell>
                                                 <TableCell>{renderSupplierCell(supplier, 'address')}</TableCell>
                                                 <TableCell>{renderSupplierCell(supplier, 'notes')}</TableCell>

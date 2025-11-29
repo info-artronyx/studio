@@ -21,7 +21,7 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
     }
 };
 
-async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, orderData: Order, suppliers: Supplier[]) {
+async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, orderData: Order) {
     // First, check if a reserve transaction for this order already exists to prevent duplicates.
     const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderDocRef.id), where("type", "==", "reserve"));
     const existingCashTransactions = await getDocs(cashQuery);
@@ -31,21 +31,11 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
         return;
     }
 
-    const supplier = suppliers.find(s => s.name === orderData.supplierName);
-    
-    let amountToAdd: number;
-    let memo: string;
-
-    if (supplier && supplier.sourceType === 'Dropshipping/Reselling') {
-        amountToAdd = orderData.profit;
-        memo = `Profit from Dropship Order ID: ${orderData.invoiceId}`;
-    } else {
-        amountToAdd = orderData.sellPrice - (orderData.codCharge || 0);
-         if (orderData.deductDeliveryCost) {
-            amountToAdd -= (orderData.deliveryCost || 0);
-        }
-        memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
+    let amountToAdd: number = orderData.sellPrice - (orderData.codCharge || 0);
+    if (orderData.deductDeliveryCost) {
+        amountToAdd -= (orderData.deliveryCost || 0);
     }
+    const memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
 
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],
@@ -97,10 +87,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({status: 'error', message: 'Order not found'}, {status: 404});
         }
         
-        // Fetch all suppliers once to avoid repeated reads inside loop
-        const suppliersSnapshot = await getDocs(collection(db, 'suppliers'));
-        const suppliers = suppliersSnapshot.docs.map(doc => doc.data() as Supplier);
-
         const batch = writeBatch(db);
         let statusUpdated = false;
         
@@ -122,7 +108,7 @@ export async function POST(req: NextRequest) {
                      statusUpdated = true;
 
                      if (mappedStatus === 'Delivered') {
-                         await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order, suppliers);
+                         await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order);
                      }
                  }
              }

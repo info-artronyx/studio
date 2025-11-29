@@ -159,7 +159,6 @@ export type Supplier = {
   contactNumber?: string;
   address?: string;
   whatsappLink?: string;
-  sourceType?: 'Dropshipping/Reselling' | 'B2B Credit/Debit';
   notes?: string;
 };
 

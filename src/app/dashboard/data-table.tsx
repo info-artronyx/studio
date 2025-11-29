@@ -13,7 +13,7 @@ import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Do
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
 import { useToast } from "@/hooks/use-toast";
-import InvoiceDialog from '@/components/dashboard/invoice-dialog';
+import InvoiceDialog from './invoice-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -28,7 +28,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
+import CourierEntryDialog from './courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
@@ -38,7 +38,7 @@ import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, Command
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
-const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
+const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
     ssr: false,
     loading: () => <p>Loading scanner...</p>,
 });
@@ -49,52 +49,51 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const items = order.items || [];
     const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     
-    const isFailedOrReturned = order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned' || order.deliveryStatus === 'Cancelled';
+    const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
-    // Sell price is 0 for failed/returned/cancelled orders, otherwise calculated from items.
-    const sellPrice = isFailedOrReturned ? 0 : items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
-
     const deliveryCost = Number(order.deliveryCost) || 0;
+    const advancePayment = Number(order.advancePayment) || 0;
     
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && !isFailedOrReturned && order.applyCodCharge !== false;
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
+    const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let artronyxProfit = 0;
     let resellerProfit = 0;
     
-    const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
+    const status = order.deliveryStatus;
 
-    if (order.type === 'dropship') {
-        const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-        // Reseller's profit is NOT affected by COD charge.
-        resellerProfit = sellPrice - totalOurPriceToReseller;
-        
-        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-        if(order.deductDeliveryCost) {
-            totalDeductions += deliveryCost;
-        }
-        
-        if (isFailedOrReturned) {
-            artronyxProfit = -(purchasePrice + deliveryCost + (order.deliveryStatus === 'Returned' ? RETURN_CHARGE : 0));
-            resellerProfit = 0; // Reseller profit is zero on failed orders
-        } else {
-             artronyxProfit = totalOurPriceToReseller - totalDeductions;
-        }
-
+    if (status === 'Cancelled') {
+        // No profit or loss for cancelled orders
+        artronyxProfit = 0;
+        resellerProfit = 0;
+    } else if (status === 'Failed' || status === 'Returned') {
+        const lossFromCharges = deliveryCost + (status === 'Returned' ? RETURN_CHARGE : 0);
+        artronyxProfit = advancePayment - lossFromCharges;
+        resellerProfit = 0; // Reseller profit is zero on failed/returned orders
     } else {
-        // Standard retail profit calculation
-        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-        if(order.deductDeliveryCost) {
-            totalDeductions += deliveryCost;
-        }
-
-        if (isFailedOrReturned) {
-            artronyxProfit = -(purchasePrice + deliveryCost + (order.deliveryStatus === 'Returned' ? RETURN_CHARGE : 0));
+        // Calculation for 'Delivered', 'Walk-in Customer', 'Processing', etc.
+        if (order.type === 'dropship') {
+            const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            resellerProfit = sellPrice - totalOurPriceToReseller;
+            
+            // Artronyx profit calculation deducts COD from its end
+            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+            if(order.deductDeliveryCost) {
+                totalDeductions += deliveryCost;
+            }
+            artronyxProfit = totalOurPriceToReseller - totalDeductions;
         } else {
+            // Standard retail profit calculation
+            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+            if(order.deductDeliveryCost) {
+                totalDeductions += deliveryCost;
+            }
             artronyxProfit = sellPrice - totalDeductions;
         }
     }
     
-    const profitRatio = sellPrice > 0 ? (artronyxProfit / sellPrice) * 100 : 0;
+    // For profit ratio, use sell price if delivered, otherwise profit is a direct loss/gain
+    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellPrice > 0 ? (artronyxProfit / sellPrice) * 100 : 0;
     
     return { purchasePrice, sellPrice, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
 };

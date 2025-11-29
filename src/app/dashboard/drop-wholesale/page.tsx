@@ -125,7 +125,7 @@ export default function DropWholesalePage() {
               if(order.deliveryStatus === 'Delivered'){
                 resellerStats[order.resellerId].deliveredCount += 1;
                 resellerStats[order.resellerId].totalRevenue += order.sellPrice;
-                resellerStats[order.resellerId].totalProfit += order.profit;
+                resellerStats[order.resellerId].totalProfit += (order.resellerProfit || 0);
               }
           }
       });
@@ -254,12 +254,12 @@ export default function DropWholesalePage() {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean, count?: number }) => (
-    <div className="p-6">
-        <div className="flex items-center justify-between pb-2">
-            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
+    <div className="p-4">
+        <div className="flex items-center justify-between pb-1">
+            <h3 className="text-xs font-medium tracking-tight text-muted-foreground">{title}</h3>
             <Icon className="h-4 w-4 text-muted-foreground text-primary" />
         </div>
-        <div className="text-2xl font-bold">
+        <div className="text-xl font-bold">
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -267,12 +267,12 @@ export default function DropWholesalePage() {
   );
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div className="p-6">
-        <h3 className="text-lg font-semibold text-primary">{name}</h3>
+    <div className="p-4">
+        <h3 className="text-base font-semibold text-primary mb-2">{name}</h3>
         <Carousel
             opts={{ align: "start", loop: true }}
             plugins={[Autoplay({ delay: 3000, stopOnInteraction: true })]}
-            className="w-full mt-4"
+            className="w-full"
         >
             <CarouselContent>
                 <CarouselItem><StatCard title="Delivered Orders" value={deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
@@ -294,8 +294,8 @@ export default function DropWholesalePage() {
           <TabsTrigger value="wholesale">Wholesale</TabsTrigger>
         </TabsList>
         <TabsContent value="dropshipping" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+          <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-3">
+              <Card className="rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                 <Carousel
                     opts={{ align: "start", loop: true }}
                     plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
@@ -310,24 +310,24 @@ export default function DropWholesalePage() {
                 </Carousel>
               </Card>
 
-               <Card className="lg:col-span-2 rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
-                 <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5 text-primary" /> Top 5 Resellers (This Month)</CardTitle>
+               <Card className="lg:col-span-2 rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+                 <CardHeader className="pb-2 pt-4">
+                    <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-primary" /> Top Resellers (This Month)</CardTitle>
                  </CardHeader>
-                 <CardContent>
+                 <CardContent className="p-2">
                     <Carousel
                         opts={{ align: "start" }}
                         className="w-full"
                     >
                         <CarouselContent>
                             {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="md:basis-1/2 lg:basis-1/3">
+                                <CarouselItem key={reseller.name} className="md:basis-1/2">
                                   <TopResellerCard {...reseller} />
                                 </CarouselItem>
                             ))}
                         </CarouselContent>
-                         {topResellers.length > 3 && <CarouselPrevious className="-left-4" />}
-                         {topResellers.length > 3 && <CarouselNext className="-right-4" />}
+                         {topResellers.length > 2 && <CarouselPrevious className="hidden sm:flex -left-4" />}
+                         {topResellers.length > 2 && <CarouselNext className="hidden sm:flex -right-4" />}
                     </Carousel>
                  </CardContent>
               </Card>

@@ -37,7 +37,7 @@ export type Order = {
   date: string;
   items: OrderItem[];
   invoiceId: number | string;
-  type: OrderType;
+  type?: OrderType;
   resellerId?: string; // Link to Reseller collection
   purchasePrice: number;
   sellPrice: number; // This is total customer sale price
@@ -45,7 +45,7 @@ export type Order = {
   deductDeliveryCost?: boolean;
   advancePayment?: number;
   deliveryStatus: DeliveryStatus;
-  supplierName: string | 'By Cash Balance';
+  supplierName: string;
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel' | 'Facebook' | 'Instagram' | 'Website' | 'Store';
   customerContact: string;
   customerName: string;

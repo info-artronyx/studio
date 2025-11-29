@@ -118,7 +118,9 @@ export default function SupplierPaymentsPage() {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string } } = {};
 
         suppliers.forEach(s => {
-            financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name };
+            if (s.sourceType === 'B2B Credit/Debit') {
+                financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name };
+            }
         });
 
         orders.forEach(order => {
@@ -574,7 +576,7 @@ export default function SupplierPaymentsPage() {
             if(!open) {
                 setIsReceiveStockOpen(false);
                 setEditingReceipt(null);
-                setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }], notes: '', status: 'draft' });
+                setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
                 setIsAddingNewSupplier(false);
                 setCustomNewSupplier({ name: '', contactNumber: '' });
                 setCustomProductFlags({});
@@ -731,7 +733,7 @@ export default function SupplierPaymentsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle>Supplier Financials Overview</CardTitle>
-                            <CardDescription>Summary of total dues, payments, and outstanding balances for each supplier.</CardDescription>
+                            <CardDescription>Summary of total dues, payments, and outstanding balances for each B2B Credit/Debit supplier.</CardDescription>
                         </CardHeader>
                         <CardContent className="relative max-h-96 overflow-auto">
                             <div className="mb-4">

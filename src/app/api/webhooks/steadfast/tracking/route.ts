@@ -64,20 +64,20 @@ export async function POST(req: NextRequest) {
         const authTokenHeader = req.headers.get('Authorization');
         const authToken = authTokenHeader?.startsWith('Bearer ') ? authTokenHeader.split(' ')[1] : null;
 
-        // 1. Verify the request is from Steadfast
+        // 1. Verify the request is from Steadfast/Packzy
         if (steadfastConfig?.webhookAuthToken && authToken !== steadfastConfig.webhookAuthToken) {
-            console.warn('Unauthorized Steadfast webhook attempt received.');
+            console.warn('Unauthorized Packzy webhook attempt received.');
             return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
         }
 
         const body = await req.json();
-        console.log("Steadfast Webhook Payload Received:", JSON.stringify(body, null, 2));
+        console.log("Packzy Webhook Payload Received:", JSON.stringify(body, null, 2));
 
         const { invoice, status, tracking_message, notification_type } = body;
         
         // 2. Find the order(s) in Firestore using the invoice ID
         if (!invoice) {
-             console.warn(`Steadfast webhook: Invoice ID is missing.`);
+             console.warn(`Packzy webhook: Invoice ID is missing.`);
              return NextResponse.json({status: 'error', message: 'Invalid invoice ID'}, {status: 400});
         }
         
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
         // Invoice ID can be a number or a string from Steadfast, but we store it as a number.
         const parsedInvoiceId = parseInt(String(invoice).replace(/\D/g, ''), 10);
         if (isNaN(parsedInvoiceId)) {
-            console.warn(`Steadfast webhook: Could not parse invoice ID ${invoice}.`);
+            console.warn(`Packzy webhook: Could not parse invoice ID ${invoice}.`);
             return NextResponse.json({status: 'error', message: 'Invalid invoice ID format'}, {status: 400});
         }
 
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            console.warn(`Steadfast webhook: Order with invoice ID ${invoice} not found.`);
+            console.warn(`Packzy webhook: Order with invoice ID ${invoice} not found.`);
             return NextResponse.json({status: 'error', message: 'Order not found'}, {status: 404});
         }
         
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
              
              // Update notes with tracking message if available
              if (tracking_message) {
-                 updateData.notes = order.notes ? `${order.notes} | Steadfast: ${tracking_message}` : `Steadfast: ${tracking_message}`;
+                 updateData.notes = order.notes ? `${order.notes} | Packzy: ${tracking_message}` : `Packzy: ${tracking_message}`;
              }
 
              // Handle status update only if notification_type is delivery_status
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({status: "success", message: "Webhook received successfully."}, {status: 200});
 
     } catch (error: any) {
-        console.error('Error processing Steadfast webhook:', error);
+        console.error('Error processing Packzy webhook:', error);
         return NextResponse.json({status: 'error', message: 'Failed to process webhook', details: error.message}, {status: 500});
     }
 }

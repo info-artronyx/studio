@@ -43,7 +43,7 @@ const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
     loading: () => <p>Loading scanner...</p>,
 });
 
-const RETURN_CHARGE = 20;
+const RETURN_CHARGE = 200;
 
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number, distributedAdCost: number } => {
     const items = order.items || [];
@@ -1593,15 +1593,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 aria-label="Select row"
                                             />
                                         </TableCell>
-                                        {tableHeaders.map(h => (
-                                            <TableCell key={h.key} className={cn(
-                                                "whitespace-nowrap py-2 align-top", 
-                                                h.className,
-                                                { [statusInfo.color]: h.key === 'invoiceId' }
-                                            )}>
-                                                {renderCell(order, h.key as any)}
-                                            </TableCell>
-                                        ))}
+                                        {tableHeaders.map(h => {
+                                            const cellContent = renderCell(order, h.key as any);
+                                            return (
+                                                <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
+                                                    {h.key === 'invoiceId' ? 
+                                                        <span className={cn('px-2 py-1 text-xs font-medium rounded-full', statusInfo.color)}>
+                                                            {cellContent}
+                                                        </span>
+                                                        : cellContent
+                                                    }
+                                                </TableCell>
+                                            )
+                                        })}
                                         <TableCell className="py-2 align-top">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>

@@ -21,7 +21,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from '../ui/label';
 import { ProductSearchCombobox } from './product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc, runTransaction } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -45,7 +45,7 @@ const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
 
 const RETURN_CHARGE = 200;
 
-const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number, sellPrice: number, profit: number; profitRatio: number, codCharge: number, distributedAdCost: number } => {
+const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
     const items = order.items || [];
     const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
@@ -55,22 +55,37 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
-    let profit = 0;
-    if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
-        profit = -(deliveryCost + RETURN_CHARGE);
-    } else if (order.deliveryStatus === 'Cancelled') {
-        profit = 0;
-    } else { // For 'Delivered', 'Walk-in Customer', 'Processing', etc.
-        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+    let artronyxProfit = 0;
+    let resellerProfit = 0;
+
+    if (order.type === 'dropship') {
+        const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        resellerProfit = sellPrice - totalOurPriceToReseller;
+        
+        // Artronyx profit for dropship
+        let totalDeductions = purchasePrice + (distributedAdCost || 0);
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
         }
-        profit = sellPrice - totalDeductions;
+        artronyxProfit = totalOurPriceToReseller - totalDeductions;
+    } else {
+        // Standard retail profit calculation
+         if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
+            artronyxProfit = -(deliveryCost + RETURN_CHARGE);
+        } else if (order.deliveryStatus === 'Cancelled') {
+            artronyxProfit = 0;
+        } else { // For 'Delivered', 'Walk-in Customer', 'Processing', etc.
+            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+            if(order.deductDeliveryCost) {
+                totalDeductions += deliveryCost;
+            }
+            artronyxProfit = sellPrice - totalDeductions;
+        }
     }
     
-    const profitRatio = sellPrice > 0 ? (profit / sellPrice) * 100 : 0;
+    const profitRatio = sellPrice > 0 ? (artronyxProfit / sellPrice) * 100 : 0;
     
-    return { purchasePrice, sellPrice, profit, profitRatio, codCharge, distributedAdCost };
+    return { purchasePrice, sellPrice, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
 };
 
 
@@ -322,9 +337,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             let memo: string;
     
             if (order.type === 'dropship') {
-                amountToAdd = order.profit;
+                amountToAdd = order.profit; // Artronyx's profit
                 memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
-            } else {
+
+                // Update reseller balance
+                if(order.resellerId && order.resellerProfit) {
+                    const resellerRef = doc(db, "resellers", order.resellerId);
+                    // Use a transaction to safely update the balance
+                    await runTransaction(db, async (transaction) => {
+                        const resellerDoc = await transaction.get(resellerRef);
+                        if (!resellerDoc.exists()) {
+                            throw "Reseller does not exist!";
+                        }
+                        const currentBalance = resellerDoc.data().balance || 0;
+                        const newBalance = currentBalance + order.resellerProfit;
+                        transaction.update(resellerRef, { balance: newBalance });
+                    });
+                }
+            } else { // Retail order
                 amountToAdd = order.sellPrice - (order.codCharge || 0);
                 if(order.deductDeliveryCost){
                     amountToAdd -= (order.deliveryCost || 0);
@@ -520,7 +550,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         const updatedItems = currentRowData.items.map(item => {
             if (item.id === itemId) {
-                const numericFields = ['quantity', 'price', 'discount', 'purchasePrice'];
+                const numericFields = ['quantity', 'price', 'discount', 'purchasePrice', 'priceToReseller'];
                 let finalValue = value;
                 if(numericFields.includes(field)) {
                     finalValue = parseFloat(value) || 0;
@@ -563,6 +593,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             quantity: 1,
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
+            priceToReseller: 0,
             discount: 0
         };
         
@@ -595,7 +626,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
-            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0}], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0}], 
             invoiceId: newInvoiceId,
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
@@ -864,7 +895,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     quantity: 1,
                     price: product.sellPrice,
                     purchasePrice: product.purchasePrice,
-                    discount: 0
+                    discount: 0,
+                    priceToReseller: 0,
                 }],
                 invoiceId: newInvoiceId,
                 deliveryStatus: 'Processing',
@@ -1293,6 +1325,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         </div>
                                         <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                         <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        
+                                        {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
+
                                         <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                         <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                         <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -1681,24 +1716,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    

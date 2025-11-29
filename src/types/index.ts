@@ -1,3 +1,4 @@
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -59,7 +60,8 @@ export type Order = {
   recipientAreaName?: string;
   distributedAdCost?: number;
   codCharge: number;
-  profit: number;
+  profit: number; // Artronyx's profit
+  resellerProfit?: number; // Reseller's profit for dropship orders
   profitRatio: number;
   otherExpenses?: number;
   notes?: string;

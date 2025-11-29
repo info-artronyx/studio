@@ -1,3 +1,4 @@
+
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -8,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, TrendingUp, PackageCheck, Hourglass, PackageX, Users, DollarSign, BarChart } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, setDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 import type { Reseller, Order, Expense, InventoryItem } from '@/types';
 import { useState, useMemo, useEffect } from 'react';
 import {
@@ -27,7 +28,7 @@ import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
-import { DataTable } from '@/components/dashboard/data-table';
+import { DataTable } from '@/app/dashboard/data-table';
 
 
 export default function DropWholesalePage() {
@@ -88,6 +89,26 @@ export default function DropWholesalePage() {
     return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount };
   }, [currentMonthDropshipOrders]);
 
+    const resellersWithMetrics = useMemo(() => {
+        return resellers.map(reseller => {
+            const resellerOrders = dropshipOrders.filter(o => o.resellerId === reseller.id);
+            const deliveredOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
+
+            const totalProfit = deliveredOrders.reduce((sum, order) => sum + (order.resellerProfit || 0), 0);
+            
+            return {
+                ...reseller,
+                metrics: {
+                    totalProfit,
+                    delivered: deliveredOrders.length,
+                    cancelled: resellerOrders.filter(o => o.deliveryStatus === 'Cancelled' || o.deliveryStatus === 'Returned').length,
+                    pending: resellerOrders.filter(o => o.deliveryStatus === 'Processing' || o.deliveryStatus === 'Sent to Courier').length
+                }
+            };
+        });
+    }, [resellers, dropshipOrders]);
+
+
   const topResellers = useMemo(() => {
       const resellerStats: {[key: string]: { name: string, deliveredCount: number, totalRevenue: number, totalProfit: number }} = {};
       
@@ -109,14 +130,15 @@ export default function DropWholesalePage() {
   }, [currentMonthDropshipOrders, resellers]);
 
   const filteredResellers = useMemo(() => {
-    if (!searchQuery) return resellers;
+    let resellersToFilter = resellersWithMetrics;
+    if (!searchQuery) return resellersToFilter;
     const lowercasedQuery = searchQuery.toLowerCase();
-    return resellers.filter(reseller =>
+    return resellersToFilter.filter(reseller =>
         reseller.storeName.toLowerCase().includes(lowercasedQuery) ||
         reseller.contactName.toLowerCase().includes(lowercasedQuery) ||
         reseller.contactInfo.includes(lowercasedQuery)
     );
-  }, [resellers, searchQuery]);
+  }, [resellersWithMetrics, searchQuery]);
 
   const handleAddReseller = async () => {
     if (!newReseller.storeName || !newReseller.contactName || !newReseller.contactInfo) {
@@ -155,6 +177,9 @@ export default function DropWholesalePage() {
     const value = isCurrentEditing && isEditing ? isEditing[field as keyof Reseller] : reseller[field as keyof Reseller];
 
     if (isCurrentEditing) {
+        if (field === 'balance') {
+             return <Input type="number" value={value as number} onChange={(e) => setIsEditing({...isEditing, [field]: parseFloat(e.target.value) || 0})} className="h-8" />;
+        }
         return <Input value={value as string || ''} onChange={(e) => setIsEditing({...isEditing, [field]: e.target.value})} className="h-8" />;
     }
     

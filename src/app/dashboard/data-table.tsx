@@ -13,7 +13,7 @@ import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Do
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
 import { useToast } from "@/hooks/use-toast";
-import InvoiceDialog from './invoice-dialog';
+import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -634,6 +634,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
             type: orderTypeFilter || 'retail',
         };
+        
+        if (orderTypeFilter === 'dropship') {
+            newOrderData.deliveryCost = 130;
+        }
+
         const derivedFields = calculateDerivedFields(newOrderData);
         
         setCurrentRowData({ ...newOrderData, ...derivedFields });
@@ -1712,7 +1717,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-    
-
-

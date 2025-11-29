@@ -28,7 +28,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from './courier-entry-dialog';
+import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';

@@ -182,10 +182,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                                         </div>
                                                                     )}
                                                                     <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                       {reseller ? reseller.address : '346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.'}
+                                                                       {reseller?.address ? reseller.address : '346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.'}
                                                                     </p>
                                                                     <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                        {reseller ? reseller.contactInfo : '+880 1615923340'}
+                                                                        {reseller?.contactInfo ? reseller.contactInfo : '+880 1615923340'}
                                                                     </p>
                                                                 </div>
                                                             </td>

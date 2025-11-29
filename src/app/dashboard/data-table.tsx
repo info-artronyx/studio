@@ -53,16 +53,19 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const deliveryCost = Number(order.deliveryCost) || 0;
     
     const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
-    const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
     
     let artronyxProfit = 0;
     let resellerProfit = 0;
+    
+    // COD Charge is always present, but deducted differently based on order type.
+    const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
 
     if (order.type === 'dropship') {
         const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        // Reseller's profit is NOT affected by COD charge.
         resellerProfit = sellPrice - totalOurPriceToReseller;
         
-        // Artronyx profit for dropship
+        // Artronyx profit for dropship. COD charge is deducted from Artronyx's profit.
         let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
@@ -1553,7 +1556,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2 justify-end flex-wrap mb-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
                          {selectedRows.length > 0 && (
                              <>
                                 <AlertDialog>

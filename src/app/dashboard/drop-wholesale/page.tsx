@@ -354,7 +354,7 @@ export default function DropWholesalePage() {
                     <Input placeholder="Contact Person Name*" value={newReseller.contactName || ''} onChange={e => setNewReseller({ ...newReseller, contactName: e.target.value })} />
                     <Input placeholder="Contact Info (Phone/Email)*" value={newReseller.contactInfo || ''} onChange={e => setNewReseller({ ...newReseller, contactInfo: e.target.value })} />
                     <Textarea placeholder="Address" className="sm:col-span-2" value={newReseller.address || ''} onChange={e => setNewReseller({ ...newReseller, address: e.target.value })} rows={2}/>
-                    <div>
+                    <div className="sm:col-span-2">
                         <label className="text-sm font-medium">Store Logo</label>
                         <Input type="file" accept="image/*" className="mt-2" onChange={(e) => handleLogoChange(e, true)} />
                     </div>

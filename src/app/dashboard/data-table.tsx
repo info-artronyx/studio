@@ -57,10 +57,10 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const advancePayment = Number(order.advancePayment) || 0;
 
     // 2.1 COD Charge
-    const isCodApplicable = order.deliveryStatus === 'Delivered' &&
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && 
                             order.applyCodCharge !== false &&
                             advancePayment < sellPrice;
-    const codCharge = isCodApplicable ? (sellPrice - advancePayment) * 0.01 : 0;
+    const codCharge = isCodApplicable ? (sellPrice * 0.01) : 0;
     
     let artronyxProfit = 0;
     let resellerProfit = 0;
@@ -74,7 +74,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         resellerProfit = 0; // No profit for reseller on failed/returned orders
         if (order.type === 'dropship' && status === 'Returned') {
             // Dropshipper/Reseller Return
-            artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
+             artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
         } else {
             // Normal Retail Return or Failed order
             const returnCharge = status === 'Returned' ? RETAIL_RETURN_CHARGE : 0;

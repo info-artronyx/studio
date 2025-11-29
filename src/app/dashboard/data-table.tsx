@@ -21,7 +21,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -70,16 +70,20 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         artronyxProfit = advancePayment - lossFromCharges;
         resellerProfit = 0;
     } else { // Calculation for 'Delivered', 'Walk-in Customer', 'Processing', etc.
-        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-        if(order.deductDeliveryCost) {
-            totalDeductions += deliveryCost;
-        }
-
         if (order.type === 'dropship') {
             const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
             resellerProfit = sellPrice - totalOurPriceToReseller;
-            artronyxProfit = totalOurPriceToReseller - totalDeductions;
-        } else { // Standard retail
+            
+            let totalDeductionsFromArtronyx = purchasePrice + (distributedAdCost || 0) + codCharge;
+             if(order.deductDeliveryCost) {
+                totalDeductionsFromArtronyx += deliveryCost;
+            }
+            artronyxProfit = totalOurPriceToReseller - totalDeductionsFromArtronyx;
+        } else {
+            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+            if(order.deductDeliveryCost) {
+                totalDeductions += deliveryCost;
+            }
             artronyxProfit = sellPrice - totalDeductions;
         }
     }
@@ -1703,4 +1707,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

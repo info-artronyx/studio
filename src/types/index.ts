@@ -1,4 +1,3 @@
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -162,6 +161,7 @@ export type Supplier = {
   address?: string;
   whatsappLink?: string;
   notes?: string;
+  sourceType?: 'B2B Credit/Debit' | 'Dropshipping/Reselling';
 };
 
 export type Customer = {

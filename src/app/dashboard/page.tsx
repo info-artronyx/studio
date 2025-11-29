@@ -54,6 +54,8 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [selectedDropshipRows, setSelectedDropshipRows] = useState<string[]>([]);
+
 
   useEffect(() => {
     const unsubscribes = [
@@ -224,7 +226,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
           </TabsList>
           <TabsContent value="artronyx" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
-                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
+                  <MonthlySummary orders={monthlyOrders} expenses={expenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <DashboardCashFlow transactions={cashTransactions} />
                          <Card className="md:col-span-2">
@@ -335,39 +337,15 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                  </CardContent>
               </Card>
           </div>
-          <Card>
-            <CardHeader>
-                <CardTitle>Dropshipping Orders</CardTitle>
-                <CardDescription>All orders placed by your resellers.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Invoice ID</TableHead>
-                            <TableHead>Reseller</TableHead>
-                            <TableHead>Product(s)</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Profit</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {dropshipOrders.slice(0, 10).map(order => {
-                           const reseller = resellers.find(r => r.id === order.resellerId);
-                           return (
-                            <TableRow key={order.id}>
-                                <TableCell>{order.invoiceId}</TableCell>
-                                <TableCell>{reseller?.storeName || 'N/A'}</TableCell>
-                                <TableCell>{order.items.map(i => i.name).join(', ')}</TableCell>
-                                <TableCell>{order.deliveryStatus}</TableCell>
-                                <TableCell className="text-right font-semibold text-green-500">৳{order.profit.toLocaleString()}</TableCell>
-                            </TableRow>
-                           )
-                        })}
-                    </TableBody>
-                </Table>
-            </CardContent>
-          </Card>
+            <DataTable
+                orders={dropshipOrders}
+                selectedRows={selectedDropshipRows}
+                setSelectedRows={setSelectedDropshipRows}
+                expenses={expenses}
+                inventory={inventory}
+                resellers={resellers}
+                orderTypeFilter="dropship"
+            />
           </TabsContent>
           <TabsContent value="wholesale">
             <Card>
@@ -386,5 +364,3 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
 }
-
-    

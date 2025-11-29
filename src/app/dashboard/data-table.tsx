@@ -63,36 +63,27 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const status = order.deliveryStatus;
 
     if (status === 'Cancelled') {
-        // No profit or loss for cancelled orders
         artronyxProfit = 0;
         resellerProfit = 0;
     } else if (status === 'Failed' || status === 'Returned') {
         const lossFromCharges = deliveryCost + (status === 'Returned' ? RETURN_CHARGE : 0);
         artronyxProfit = advancePayment - lossFromCharges;
-        resellerProfit = 0; // Reseller profit is zero on failed/returned orders
-    } else {
-        // Calculation for 'Delivered', 'Walk-in Customer', 'Processing', etc.
+        resellerProfit = 0;
+    } else { // Calculation for 'Delivered', 'Walk-in Customer', 'Processing', etc.
+        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+        if(order.deductDeliveryCost) {
+            totalDeductions += deliveryCost;
+        }
+
         if (order.type === 'dropship') {
             const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
             resellerProfit = sellPrice - totalOurPriceToReseller;
-            
-            // Artronyx profit calculation deducts COD from its end
-            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
-                totalDeductions += deliveryCost;
-            }
             artronyxProfit = totalOurPriceToReseller - totalDeductions;
-        } else {
-            // Standard retail profit calculation
-            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
-                totalDeductions += deliveryCost;
-            }
+        } else { // Standard retail
             artronyxProfit = sellPrice - totalDeductions;
         }
     }
     
-    // For profit ratio, use sell price if delivered, otherwise profit is a direct loss/gain
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellPrice > 0 ? (artronyxProfit / sellPrice) * 100 : 0;
     
     return { purchasePrice, sellPrice, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
@@ -1712,3 +1703,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

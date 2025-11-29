@@ -48,16 +48,19 @@ const RETURN_CHARGE = 200;
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
     const items = order.items || [];
     const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
-    const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
+    const isFailedOrReturned = order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned' || order.deliveryStatus === 'Cancelled';
+    
+    // Sell price is 0 for failed/returned/cancelled orders, otherwise calculated from items.
+    const sellPrice = isFailedOrReturned ? 0 : items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+
     const deliveryCost = Number(order.deliveryCost) || 0;
     
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && order.deliveryStatus !== 'Returned' && order.applyCodCharge !== false;
+    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && !isFailedOrReturned && order.applyCodCharge !== false;
     
     let artronyxProfit = 0;
     let resellerProfit = 0;
     
-    // COD Charge is always present, but deducted differently based on order type.
     const codCharge = isCodApplicable ? sellPrice * 0.01 : 0;
 
     if (order.type === 'dropship') {
@@ -65,23 +68,28 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         // Reseller's profit is NOT affected by COD charge.
         resellerProfit = sellPrice - totalOurPriceToReseller;
         
-        // Artronyx profit for dropship. COD charge is deducted from Artronyx's profit.
         let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
         if(order.deductDeliveryCost) {
             totalDeductions += deliveryCost;
         }
-        artronyxProfit = totalOurPriceToReseller - totalDeductions;
+        
+        if (isFailedOrReturned) {
+            artronyxProfit = -(purchasePrice + deliveryCost + (order.deliveryStatus === 'Returned' ? RETURN_CHARGE : 0));
+            resellerProfit = 0; // Reseller profit is zero on failed orders
+        } else {
+             artronyxProfit = totalOurPriceToReseller - totalDeductions;
+        }
+
     } else {
         // Standard retail profit calculation
-         if (order.deliveryStatus === 'Failed' || order.deliveryStatus === 'Returned') {
-            artronyxProfit = -(deliveryCost + RETURN_CHARGE);
-        } else if (order.deliveryStatus === 'Cancelled') {
-            artronyxProfit = 0;
-        } else { // For 'Delivered', 'Walk-in Customer', 'Processing', etc.
-            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
-                totalDeductions += deliveryCost;
-            }
+        let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
+        if(order.deductDeliveryCost) {
+            totalDeductions += deliveryCost;
+        }
+
+        if (isFailedOrReturned) {
+            artronyxProfit = -(purchasePrice + deliveryCost + (order.deliveryStatus === 'Returned' ? RETURN_CHARGE : 0));
+        } else {
             artronyxProfit = sellPrice - totalDeductions;
         }
     }

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order, Reseller } from '@/types';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
@@ -172,8 +172,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    {reseller && reseller.storeLogoFile ? (
-                                                                        <img src={reseller.storeLogoFile} alt={`${reseller.storeName} Logo`} style={{ maxHeight: '60px', maxWidth: '150px' }} />
+                                                                    {reseller ? (
+                                                                        <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
+                                                                            {reseller.storeName}
+                                                                        </div>
                                                                     ) : (
                                                                         <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
                                                                             <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>

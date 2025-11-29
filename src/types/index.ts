@@ -3,11 +3,13 @@ export type OrderItem = {
   id: string;
   name: string;
   quantity: number;
-  price: number;
+  price: number; // This is the Customer Sale Price for dropshipping orders
   purchasePrice: number;
+  priceToReseller?: number; // ARTRONYX's price to the dropshipper
   discount?: number;
 };
 
+export type OrderType = 'retail' | 'dropship' | 'wholesale';
 export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man' | 'Confirmed';
 export type Courier = 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
@@ -30,14 +32,15 @@ export type FraudCheckResult = {
   }
 };
 
-
 export type Order = {
   id: string;
   date: string;
   items: OrderItem[];
   invoiceId: number | string;
+  type: OrderType;
+  resellerId?: string; // Link to Reseller collection
   purchasePrice: number;
-  sellPrice: number;
+  sellPrice: number; // This is total customer sale price
   deliveryCost: number;
   deductDeliveryCost?: boolean;
   advancePayment?: number;
@@ -92,7 +95,6 @@ export type PreOrder = {
   receivedAt: string; // ISO String
   rawPayload: any;
 };
-
 
 export type Expense = {
   id: string;
@@ -265,5 +267,35 @@ export type PurchaseReceipt = {
     notes?: string;
     attachmentUrl?: string;
     createdBy: string;
+    createdAt: string; // ISO String
+};
+
+export type Reseller = {
+    id: string;
+    storeName: string;
+    contactName: string;
+    contactInfo: string;
+    address?: string;
+    vatTin?: string;
+    storeLogoFile?: string;
+    payoutSettings?: any;
+    balance: number;
+    metrics: {
+        totalProfit: number;
+        delivered: number;
+        cancelled: number;
+        pending: number;
+    };
+    createdAt: string; // ISO String
+};
+
+export type WholesaleClient = {
+    id: string;
+    companyName: string;
+    contactName: string;
+    contactInfo: string;
+    address: string;
+    vatTin?: string;
+    balance: number;
     createdAt: string; // ISO String
 };

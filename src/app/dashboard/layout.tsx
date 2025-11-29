@@ -1,9 +1,10 @@
+
 'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart, ShoppingCart } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart, ShoppingCart, ShoppingBag } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
@@ -80,6 +81,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/dashboard/customers', label: 'Customers', icon: Users },
     { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart },
+    { href: '/dashboard/drop-wholesale', label: 'Drop / Wholesale', icon: ShoppingBag },
     { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
     { href: '/dashboard/tasks', label: 'Tasks', icon: ListTodo },

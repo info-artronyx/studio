@@ -254,12 +254,12 @@ export default function DropWholesalePage() {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
-    <div className={cn(!small && "p-1")}>
+    <div className={cn(!small && "p-4")}>
         <div className="flex items-center justify-between pb-1">
             <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
             <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
         </div>
-        <div className={cn("font-bold", small ? "text-base" : "text-lg")}>
+        <div className={cn("font-bold", small ? "text-lg" : "text-2xl")}>
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -268,7 +268,7 @@ export default function DropWholesalePage() {
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
     <div className="p-4 border rounded-lg h-full bg-background/50">
-        <h3 className="text-sm font-semibold text-primary mb-2 text-center">{name}</h3>
+        <h3 className="text-base font-semibold text-primary mb-2 text-center">{name}</h3>
         <div className="space-y-3">
              <StatCard title="Delivered" value={deliveredCount} icon={PackageCheck} isCurrency={false} small />
              <StatCard title="Revenue" value={totalRevenue} icon={TrendingUp} small />
@@ -288,7 +288,7 @@ export default function DropWholesalePage() {
           <TabsTrigger value="wholesale">Wholesale</TabsTrigger>
         </TabsList>
         <TabsContent value="dropshipping" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               <Card className="rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                 <Carousel
                     opts={{ align: "start", loop: true }}
@@ -296,17 +296,17 @@ export default function DropWholesalePage() {
                     className="w-full"
                 >
                     <CarouselContent>
-                        <CarouselItem><div className="p-4"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></div></CarouselItem>
-                        <CarouselItem><div className="p-4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></div></CarouselItem>
-                        <CarouselItem><div className="p-4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></div></CarouselItem>
-                        <CarouselItem><div className="p-4"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></div></CarouselItem>
+                        <CarouselItem><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
+                        <CarouselItem><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                        <CarouselItem><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
+                        <CarouselItem><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
               </Card>
 
-               <Card className="lg:col-span-2 rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+               <Card className="rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                  <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4 text-primary" /> Top Resellers (This Month)</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4 text-primary" /> Top Resellers</CardTitle>
                  </CardHeader>
                  <CardContent className="p-2">
                     <Carousel
@@ -315,13 +315,13 @@ export default function DropWholesalePage() {
                     >
                         <CarouselContent>
                             {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/3 p-2">
+                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/2 lg:basis-1/3 p-2">
                                   <TopResellerCard {...reseller} />
                                 </CarouselItem>
                             ))}
                         </CarouselContent>
-                         {topResellers.length > 3 && <CarouselPrevious className="hidden sm:flex -left-4" />}
-                         {topResellers.length > 3 && <CarouselNext className="hidden sm:flex -right-4" />}
+                         {topResellers.length > 2 && <CarouselPrevious className="hidden sm:flex -left-4" />}
+                         {topResellers.length > 2 && <CarouselNext className="hidden sm:flex -right-4" />}
                     </Carousel>
                  </CardContent>
               </Card>

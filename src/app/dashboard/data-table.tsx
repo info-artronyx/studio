@@ -56,7 +56,6 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const advancePayment = Number(order.advancePayment) || 0;
 
     // 2. Charge Calculations
-    // 2.1 COD Charge
     const isCodApplicable = order.deliveryStatus === 'Delivered' && 
                             order.applyCodCharge !== false &&
                             advancePayment < sellTotal;
@@ -75,17 +74,14 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         resellerProfit = sellTotal - resellerPriceTotal;
 
         if (status === 'Returned') {
-             // 3.3 Reseller Return Case
              artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
         } else if (status === 'Delivered') {
-            // 3.2 Dropshipping Profit (Successful)
             let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
             if (order.deductDeliveryCost) {
                 artronyxDeductions += deliveryCost;
             }
             artronyxProfit = resellerPriceTotal - artronyxDeductions;
         } else {
-            // Processing, Confirmed, etc. dropship orders have their profit calculated as if successful
              let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
             if (order.deductDeliveryCost) {
                 artronyxDeductions += deliveryCost;
@@ -94,21 +90,18 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
         }
     } else { // Retail Orders
         if (status === 'Delivered' || status === 'Walk-in Customer' || status === 'Processing' || status === 'Confirmed' || status === 'Sent to Courier' || status === 'Assigned to Delivery Man') {
-            // 3.1 Retail Profit (Successful & In-progress)
             let totalDeductions = purchaseTotal + (distributedAdCost || 0) + codCharge;
             if(order.deductDeliveryCost) {
                 totalDeductions += deliveryCost;
             }
             artronyxProfit = sellTotal - totalDeductions;
         } else if (status === 'Failed' || status === 'Returned') {
-            // Retail Failed/Returned Case
             const returnCharge = status === 'Returned' ? RETAIL_RETURN_CHARGE : 0;
             const totalLoss = deliveryCost + returnCharge;
             artronyxProfit = advancePayment - totalLoss;
         }
     }
     
-    // 4. Profit Ratio Calculation
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
         ? (artronyxProfit / sellTotal) * 100 
         : 0;

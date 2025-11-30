@@ -76,6 +76,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             icon: Megaphone,
         }));
         
+        const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
+        
         const pendingOrders = orders.filter(o => o.deliveryStatus === 'Sent to Courier');
         const pendingAmount = pendingOrders.reduce((sum, order) => {
             const receivable = order.sellPrice - (order.advancePayment || 0) - (order.codCharge || 0);
@@ -96,12 +98,13 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS: cogs + otherExpensesTotal + deductibleDeliveryCosts + codCharges,
+            totalCOS: cogs + otherExpensesTotal + deductibleDeliveryCosts + codCharges + distributedAdCosts,
             cosBreakdown: [
                 { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
                 ...expenseBreakdown,
                  { title: 'Delivery Costs (Deducted)', value: deductibleDeliveryCosts, icon: Truck },
                  { title: 'COD Charges (1%)', value: codCharges, icon: DollarSign },
+                 { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,
             pendingAmount,
@@ -271,4 +274,5 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+
 

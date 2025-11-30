@@ -83,11 +83,12 @@ export default function ProfitTrackerPage() {
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
-            const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+             const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
             return sum + orderProfit;
         }, 0);
-
-        const totalManualExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
+        
+        const manualExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment');
+        const totalManualExpenses = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
         const netProfit = totalProfitFromOrders - totalManualExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
@@ -137,12 +138,22 @@ export default function ProfitTrackerPage() {
             const date = format(new Date(order.date), 'MMM dd');
             if (dailyData[date] && (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer')) {
                 dailyData[date].sales += order.sellPrice;
-                dailyData[date].profit += (order.sellPrice || 0) - (order.purchasePrice || 0);
+                const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+                dailyData[date].profit += orderProfit;
+            }
+        });
+        
+        filteredExpenses.forEach(expense => {
+            if(expense.category !== 'Supplier Payment') {
+                const date = format(new Date(expense.date), 'MMM dd');
+                if (dailyData[date]) {
+                    dailyData[date].profit -= expense.amount;
+                }
             }
         });
 
         return Object.values(dailyData);
-    }, [filteredOrders, dateRange]);
+    }, [filteredOrders, filteredExpenses, dateRange]);
     
     const handleDownloadPdf = async () => {
         const contentToPrint = printRef.current;

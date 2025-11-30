@@ -100,28 +100,26 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             };
 
             const styles = `
-                <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
-                    @font-face {
+                @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+                @font-face {
                       font-family: 'Gegola';
                       src: url('/fonts/Gegola.woff2') format('woff2');
                       font-weight: normal;
                       font-style: normal;
                     }
-                    @page { size: A4; margin: 0; }
-                    body { 
-                        font-family: 'Poppins', sans-serif;
-                        -webkit-print-color-adjust: exact !important;
-                        print-color-adjust: exact !important;
-                        background-color: white;
-                        color: black;
-                        margin: 0;
-                    }
-                    .font-gebola {
-                        font-family: 'Gegola', sans-serif;
-                    }
-                    .no-print { display: none !important; }
-                </style>
+                @page { size: A4; margin: 0; }
+                body { 
+                    font-family: 'Poppins', sans-serif;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                    background-color: white;
+                    color: black;
+                    margin: 0;
+                }
+                .font-gebola {
+                    font-family: 'Gegola', sans-serif;
+                }
+                .no-print { display: none !important; }
             `;
             
             const contentToPrint = document.createElement('div');
@@ -173,20 +171,30 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
                                                                     {reseller ? (
-                                                                        <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
-                                                                            {reseller.storeName}
-                                                                        </div>
+                                                                        <>
+                                                                            <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
+                                                                                {reseller.storeName}
+                                                                            </div>
+                                                                            <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
+                                                                               {reseller.address}
+                                                                            </p>
+                                                                            <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
+                                                                                {reseller.contactInfo}
+                                                                            </p>
+                                                                        </>
                                                                     ) : (
-                                                                        <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
-                                                                            <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
-                                                                        </div>
+                                                                        <>
+                                                                            <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
+                                                                                <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
+                                                                            </div>
+                                                                            <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
+                                                                               346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.
+                                                                            </p>
+                                                                            <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
+                                                                                +880 1615923340
+                                                                            </p>
+                                                                        </>
                                                                     )}
-                                                                    <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                       {reseller?.address ? reseller.address : '346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.'}
-                                                                    </p>
-                                                                    <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                        {reseller?.contactInfo ? reseller.contactInfo : '+880 1615923340'}
-                                                                    </p>
                                                                 </div>
                                                             </td>
                                                             <td style={{ textAlign: 'right', verticalAlign: 'top', lineHeight: '1.25' }}>
@@ -209,6 +217,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>BILL TO</div>
                                                                 <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>{order.customerName}</div>
+                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563' }}>{order.customerAddress}</div>
                                                             </td>
                                                             {consignmentId && (
                                                                 <td style={{ textAlign: 'right', verticalAlign: 'top' }}>

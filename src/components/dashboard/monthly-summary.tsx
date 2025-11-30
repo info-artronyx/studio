@@ -33,7 +33,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const manualExpenses = expenses.filter(e => e.category !== 'Supplier Payment');
+        const manualExpenses = expenses.filter(e => e.category !== 'Supplier Payment' && e.category !== 'Advertising Campaign');
         const otherExpensesTotal = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
@@ -68,9 +68,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const expenseBreakdown = Object.entries(
             manualExpenses.reduce((acc, expense) => {
                 const category = expense.category || 'Other';
-                if(category !== 'Supplier Payment'){
-                    acc[category] = (acc[category] || 0) + expense.amount;
-                }
+                acc[category] = (acc[category] || 0) + expense.amount;
                 return acc;
             }, {} as { [key: string]: number })
         ).map(([name, value]) => ({
@@ -277,6 +275,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+
 
 
 

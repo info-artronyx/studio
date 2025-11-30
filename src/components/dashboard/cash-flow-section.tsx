@@ -193,8 +193,9 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     if (field === 'type') {
       let colorClass = '';
       if (value === 'reserve') colorClass = 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300';
-      else if (value === 'withdraw' || value === 'manual_expense') colorClass = 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300';
+      else if (value === 'withdraw') colorClass = 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300';
       else if (value === 'supplier_payment') colorClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300';
+       else if (value === 'manual_expense') colorClass = 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300';
       
       return (
         <span className={`capitalize px-2 py-1 text-xs font-medium rounded-full ${colorClass}`}>
@@ -263,10 +264,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="all">All Transactions</SelectItem>
-                        <SelectItem value="reserve">Reserve</SelectItem>
-                        <SelectItem value="withdraw">Withdraw</SelectItem>
-                        <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
-                        <SelectItem value="manual_expense">Manual Expenses</SelectItem>
+                        <SelectItem value="reserve">Inflow (Reserve)</SelectItem>
+                        <SelectItem value="withdraw">Outflow (Withdraw)</SelectItem>
+                        <SelectItem value="supplier_payment">Outflow (Supplier Payments)</SelectItem>
+                        <SelectItem value="manual_expense">Outflow (Manual & COGS Expenses)</SelectItem>
                     </SelectContent>
                 </Select>
                 <div className="relative w-full sm:flex-grow">

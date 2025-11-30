@@ -43,15 +43,11 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p>Loading scanner...</p>,
 });
 
-const RETAIL_RETURN_CHARGE = 20;
-const RESELLER_RETURN_PENALTY = 200;
-
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
-    const deliveryCost = Number(order.deliveryCost) || 0;
     const advancePayment = Number(order.advancePayment) || 0;
 
     const isCodApplicable = order.deliveryStatus === 'Delivered' && 
@@ -60,43 +56,19 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
-    let artronyxProfit = 0;
+    // Per new rules, profit at order level is just sell price - purchase price.
+    // All other expenses are handled at a global level or as pure cashflow.
+    const profit = sellTotal - purchaseTotal;
+    
     let resellerProfit = 0;
-    
-    const status = order.deliveryStatus;
-
-    if (status === 'Delivered' || status === 'Walk-in Customer') {
-        let revenue = 0;
-        
-        if (order.type === 'dropship') {
-            const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            resellerProfit = sellTotal - resellerPriceTotal;
-            revenue = resellerPriceTotal; // Artronyx revenue is the price to reseller
-        } else { // Retail
-            revenue = sellTotal;
-        }
-
-        artronyxProfit = revenue - codCharge;
-        if(order.deductDeliveryCost) {
-            artronyxProfit -= deliveryCost;
-        }
-
-    } else if (status === 'Cancelled' || status === 'Unapproved' || status === 'Processing' || status === 'Sent to Courier' || status === 'Assigned to Delivery Man') {
-        artronyxProfit = 0;
-        resellerProfit = 0;
-    } else if (status === 'Failed' || status === 'Returned') {
-        // As per new rules, Return Charges do not count as a loss against profit.
-        // They are a cashflow event. The only "loss" here would be if delivery cost was deducted.
-        artronyxProfit = 0;
-        if(order.deductDeliveryCost){
-            artronyxProfit = -deliveryCost; // This is a direct loss if deducted from profit
-        }
-        resellerProfit = 0;
+     if (order.type === 'dropship') {
+        const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        resellerProfit = sellTotal - resellerPriceTotal;
     }
+
+    const profitRatio = sellTotal > 0 ? (profit / sellTotal) * 100 : 0;
     
-    const profitRatio = sellTotal > 0 ? (artronyxProfit / sellTotal) * 100 : 0;
-    
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: artronyxProfit, resellerProfit, profitRatio, codCharge };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit, resellerProfit, profitRatio, codCharge };
 };
 
 
@@ -303,9 +275,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             });
         }
     
-        // Only create new cashflow entries for relevant statuses
+        // Only create new cashflow entries for Delivered or Walk-in orders
         if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-            const amountToAdd = order.sellPrice - (order.advancePayment || 0);
+            // Per new rules, revenue is the full sell price. COGS is handled via supplier payments.
+            const amountToAdd = order.sellPrice;
             const memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             
             if (amountToAdd > 0) {
@@ -318,25 +291,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 };
                 const cashRef = doc(collection(db, 'cashTransactions'));
                 batch.set(cashRef, cashTransactionData);
-            }
-        } else if (order.deliveryStatus === 'Returned' || order.deliveryStatus === 'Failed') {
-            // If there was an advance payment, it's now part of the cash balance.
-            if (order.advancePayment && order.advancePayment > 0) {
-                const returnCharge = order.deliveryStatus === 'Returned' ? RETAIL_RETURN_CHARGE : 0;
-                // Delivery cost is handled separately as cash-out if not deducted from profit.
-                // The net cash effect is the advance minus any return charges.
-                const cashBack = order.advancePayment - returnCharge;
-                if(cashBack > 0){
-                    const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                        date: new Date().toISOString().split('T')[0],
-                        amount: cashBack,
-                        type: 'reserve',
-                        memo: `Advance from Returned/Failed Order: ${order.invoiceId}`,
-                        orderId: order.id,
-                    };
-                    const cashRef = doc(collection(db, 'cashTransactions'));
-                    batch.set(cashRef, cashTransactionData);
-                }
             }
         }
     };

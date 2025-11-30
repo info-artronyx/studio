@@ -70,9 +70,7 @@ export default function ProfitTrackerPage() {
         });
         const fExpenses = expenses.filter(expense => {
             const expenseDate = new Date(expense.date);
-            const isWithinRange = expenseDate >= (dateRange.from as Date) && expenseDate <= (dateRange.to as Date);
-            // Exclude supplier payments from profit calculation
-            return isWithinRange && expense.category !== 'Supplier Payment';
+            return expenseDate >= (dateRange.from as Date) && expenseDate <= (dateRange.to as Date);
         });
         return { filteredOrders: fOrders, filteredExpenses: fExpenses };
     }, [orders, expenses, dateRange]);
@@ -85,8 +83,12 @@ export default function ProfitTrackerPage() {
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
-        const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-        const netProfit = totalProfitFromOrders - totalExpenses;
+        
+        // Per new rules, only manual expenses are deducted from profit.
+        const manualExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment');
+        const totalManualExpenses = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+        const netProfit = totalProfitFromOrders - totalManualExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -103,7 +105,7 @@ export default function ProfitTrackerPage() {
             totalOrders: deliveredOrders.length,
             totalSales,
             totalProfit: totalProfitFromOrders,
-            totalExpenses,
+            totalExpenses: totalManualExpenses,
             netProfit,
             netProfitMargin,
             onlineDeliveredSales,

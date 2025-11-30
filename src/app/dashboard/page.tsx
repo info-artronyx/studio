@@ -19,6 +19,7 @@ import dynamic from 'next/dynamic';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Autoplay from "embla-carousel-autoplay";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 
 const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
@@ -264,8 +265,8 @@ export default function DashboardPage({ user }: DashboardPageProps) {
               </main>
           </TabsContent>
            <TabsContent value="dropship" className="space-y-4">
-             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
-              <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+             <div className="grid gap-4 md:grid-cols-2">
+              <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm md:col-span-1 lg:col-span-1">
                 <Carousel
                     opts={{ align: "start", loop: true }}
                     plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}

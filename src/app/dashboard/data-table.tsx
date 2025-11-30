@@ -18,30 +18,34 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Label } from '@/components/ui/label';
-import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
+import { Label } from '../ui/label';
+import { ProductSearchCombobox } from './product-search-combobox';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Textarea } from '../ui/textarea';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Separator } from '../ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import CourierEntryDialog from './courier-entry-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
-import { AppCalendar } from '@/components/ui/app-calendar';
+import { AppCalendar } from '../ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
-const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
+const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
     ssr: false,
     loading: () => <p>Loading scanner...</p>,
 });
+
+const RETAIL_RETURN_CHARGE = 20;
+const RESELLER_RETURN_PENALTY = 200;
+
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
@@ -265,18 +269,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
-        // Delete any existing cash transaction for this order to avoid duplicates
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
-        // Only create new cashflow entries for Delivered or Walk-in orders
-        if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+        if (isCashStatus) {
             // Per new rules, revenue is the full sell price. COGS is handled via supplier payments.
             const amountToAdd = order.sellPrice;
             const memo = `Revenue from Invoice ID: ${order.invoiceId}`;
@@ -1615,3 +1618,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

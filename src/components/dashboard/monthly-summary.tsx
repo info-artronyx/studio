@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -32,17 +33,24 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const otherExpensesTotal = expenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
+        const manualExpenses = expenses.filter(e => e.category !== 'Supplier Payment');
+        const otherExpensesTotal = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + (order.profit || 0), 0);
-        const netProfit = totalProfitFromOrders;
+        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
+            const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+             return sum + orderProfit;
+        }, 0);
+
+        const netProfit = totalProfitFromOrders - otherExpensesTotal;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
-        const deliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
-        const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
+        // Separate delivery costs based on whether they are deducted from profit or not
+        const deductibleDeliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        
         const grossProfit = totalSales - cogs;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
@@ -58,11 +66,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             };
         }).filter(s => s.orderCount > 0);
 
-        const expenseBreakdown = Object.entries(expenses.reduce((acc, expense) => {
+        const expenseBreakdown = Object.entries(manualExpenses.reduce((acc, expense) => {
             const category = expense.category || 'Other';
-            if (category !== 'Supplier Payment') {
-              acc[category] = (acc[category] || 0) + expense.amount;
-            }
+            acc[category] = (acc[category] || 0) + expense.amount;
             return acc;
         }, {} as { [key: string]: number })).map(([name, value]) => ({
             title: name,
@@ -90,13 +96,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             onlineDeliveredSales: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0),
             onlineDeliveredOrdersCount: deliveredOrders.filter(o => o.deliveryStatus === 'Delivered').length,
             successfulOrdersCount,
-            totalCOS: cogs + otherExpensesTotal + deliveryCosts + codCharges + distributedAdCosts,
+            totalCOS: cogs + otherExpensesTotal + deductibleDeliveryCosts + codCharges,
             cosBreakdown: [
                 { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
                 ...expenseBreakdown,
-                 { title: 'Delivery Costs (Deducted)', value: deliveryCosts, icon: Truck },
+                 { title: 'Delivery Costs (Deducted)', value: deductibleDeliveryCosts, icon: Truck },
                  { title: 'COD Charges (1%)', value: codCharges, icon: DollarSign },
-                 { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,
             pendingAmount,
@@ -266,3 +271,4 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+

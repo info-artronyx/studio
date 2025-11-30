@@ -268,7 +268,6 @@ export default function SupplierPaymentsPage() {
             transactionId: newPayment.transactionId || '',
             notes: newPayment.notes || '',
             proofImageUrl,
-            expenseId: paymentRef.id,
         };
         batch.set(paymentRef, paymentData);
 

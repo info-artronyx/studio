@@ -264,7 +264,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
               </main>
           </TabsContent>
            <TabsContent value="dropship" className="space-y-4">
-             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
               <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                 <Carousel
                     opts={{ align: "start", loop: true }}

@@ -32,19 +32,20 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
+        const otherExpensesTotal = expenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
+
+        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + (order.profit || 0), 0);
+        const netProfit = totalProfitFromOrders - otherExpensesTotal;
+        const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+        
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
         const deliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
-        const grossProfit = totalSales - cogs - deliveryCosts - distributedAdCosts;
+        const grossProfit = totalProfitFromOrders;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
-        const otherExpensesTotal = expenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
-
-        const netProfit = grossProfit - otherExpensesTotal - codCharges;
-        const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
-        
         const successfulOrdersCount = deliveredOrders.length;
         
         const b2bSuppliers = suppliers.filter(s => s.sourceType === 'B2B Credit/Debit');

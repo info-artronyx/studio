@@ -216,8 +216,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>BILL TO</div>
-                                                                <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>{order.customerName}</div>
-                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563' }}>{order.customerAddress}</div>
+                                                                <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>
+                                                                    {reseller ? reseller.storeName : order.customerName}
+                                                                </div>
+                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563' }}>
+                                                                    {reseller ? reseller.contactInfo : order.customerContact}
+                                                                </div>
                                                             </td>
                                                             {consignmentId && (
                                                                 <td style={{ textAlign: 'right', verticalAlign: 'top' }}>

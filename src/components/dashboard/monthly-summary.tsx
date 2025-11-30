@@ -35,7 +35,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const otherExpensesTotal = expenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + (order.profit || 0), 0);
-        const netProfit = totalProfitFromOrders - otherExpensesTotal;
+        const netProfit = totalProfitFromOrders;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
@@ -43,7 +43,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
 
-        const grossProfit = totalProfitFromOrders;
+        const grossProfit = totalSales - cogs;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
         const successfulOrdersCount = deliveredOrders.length;
@@ -94,8 +94,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             cosBreakdown: [
                 { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
                 ...expenseBreakdown,
-                 { title: 'Delivery Costs', value: deliveryCosts, icon: Truck },
-                 { title: 'COD Charges', value: codCharges, icon: DollarSign },
+                 { title: 'Delivery Costs (Deducted)', value: deliveryCosts, icon: Truck },
+                 { title: 'COD Charges (1%)', value: codCharges, icon: DollarSign },
                  { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,

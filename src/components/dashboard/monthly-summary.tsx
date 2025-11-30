@@ -37,7 +37,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const otherExpensesTotal = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
-            const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+             const orderProfit = order.profit || 0;
              return sum + orderProfit;
         }, 0);
 
@@ -48,7 +48,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
 
-        // Separate delivery costs based on whether they are deducted from profit or not
         const deductibleDeliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
         
         const grossProfit = totalSales - cogs;
@@ -66,11 +65,15 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             };
         }).filter(s => s.orderCount > 0);
 
-        const expenseBreakdown = Object.entries(manualExpenses.reduce((acc, expense) => {
-            const category = expense.category || 'Other';
-            acc[category] = (acc[category] || 0) + expense.amount;
-            return acc;
-        }, {} as { [key: string]: number })).map(([name, value]) => ({
+        const expenseBreakdown = Object.entries(
+            manualExpenses.reduce((acc, expense) => {
+                const category = expense.category || 'Other';
+                if(category !== 'Supplier Payment'){
+                    acc[category] = (acc[category] || 0) + expense.amount;
+                }
+                return acc;
+            }, {} as { [key: string]: number })
+        ).map(([name, value]) => ({
             title: name,
             value,
             icon: Megaphone,
@@ -274,5 +277,6 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+
 
 

@@ -267,8 +267,8 @@ export default function DropWholesalePage() {
   );
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div className="p-4">
-        <h3 className="text-base font-semibold text-primary mb-2">{name}</h3>
+    <div className="p-3">
+        <h3 className="text-sm font-semibold text-primary mb-1">{name}</h3>
         <Carousel
             opts={{ align: "start", loop: true }}
             plugins={[Autoplay({ delay: 3000, stopOnInteraction: true })]}
@@ -311,8 +311,8 @@ export default function DropWholesalePage() {
               </Card>
 
                <Card className="lg:col-span-2 rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
-                 <CardHeader className="pb-2 pt-4">
-                    <CardTitle className="flex items-center gap-2 text-base"><Users className="h-5 w-5 text-primary" /> Top Resellers (This Month)</CardTitle>
+                 <CardHeader className="pb-2 pt-4 px-4">
+                    <CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4 text-primary" /> Top Resellers (This Month)</CardTitle>
                  </CardHeader>
                  <CardContent className="p-2">
                     <Carousel

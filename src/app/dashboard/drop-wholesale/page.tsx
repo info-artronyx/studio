@@ -253,13 +253,13 @@ export default function DropWholesalePage() {
     return value as string;
   }
 
-  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean, count?: number }) => (
-    <div className="p-1">
+  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
+    <div className={cn(!small && "p-1")}>
         <div className="flex items-center justify-between pb-1">
-            <h3 className="text-xs font-medium tracking-tight text-muted-foreground">{title}</h3>
-            <Icon className="h-4 w-4 text-muted-foreground text-primary" />
+            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
+            <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
         </div>
-        <div className="text-lg font-bold">
+        <div className={cn("font-bold", small ? "text-base" : "text-lg")}>
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -267,19 +267,13 @@ export default function DropWholesalePage() {
   );
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div>
-        <h3 className="text-xs font-semibold text-primary mb-1 text-center">{name}</h3>
-        <Carousel
-            opts={{ align: "start", loop: true }}
-            plugins={[Autoplay({ delay: 3000, stopOnInteraction: true })]}
-            className="w-full"
-        >
-            <CarouselContent>
-                <CarouselItem><StatCard title="Delivered" value={deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                <CarouselItem><StatCard title="Revenue" value={totalRevenue} icon={TrendingUp} /></CarouselItem>
-                <CarouselItem><StatCard title="Profit" value={totalProfit} icon={DollarSign} /></CarouselItem>
-            </CarouselContent>
-        </Carousel>
+    <div className="p-4 border rounded-lg h-full bg-background/50">
+        <h3 className="text-sm font-semibold text-primary mb-2 text-center">{name}</h3>
+        <div className="space-y-3">
+             <StatCard title="Delivered" value={deliveredCount} icon={PackageCheck} isCurrency={false} small />
+             <StatCard title="Revenue" value={totalRevenue} icon={TrendingUp} small />
+             <StatCard title="Profit" value={totalProfit} icon={DollarSign} small />
+        </div>
     </div>
   );
 
@@ -302,10 +296,10 @@ export default function DropWholesalePage() {
                     className="w-full"
                 >
                     <CarouselContent>
-                        <CarouselItem><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
-                        <CarouselItem><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                        <CarouselItem><div className="p-4"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></div></CarouselItem>
+                        <CarouselItem><div className="p-4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></div></CarouselItem>
+                        <CarouselItem><div className="p-4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></div></CarouselItem>
+                        <CarouselItem><div className="p-4"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></div></CarouselItem>
                     </CarouselContent>
                 </Carousel>
               </Card>
@@ -321,7 +315,7 @@ export default function DropWholesalePage() {
                     >
                         <CarouselContent>
                             {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/3">
+                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/3 p-2">
                                   <TopResellerCard {...reseller} />
                                 </CarouselItem>
                             ))}

@@ -303,28 +303,6 @@ export default function DropWholesalePage() {
                     </CarouselContent>
                 </Carousel>
               </Card>
-
-               <Card className="rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
-                 <CardHeader className="pb-2 pt-4 px-4">
-                    <CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4 text-primary" /> Top Resellers</CardTitle>
-                 </CardHeader>
-                 <CardContent className="p-2">
-                    <Carousel
-                        opts={{ align: "start" }}
-                        className="w-full"
-                    >
-                        <CarouselContent>
-                            {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/2 lg:basis-1/3 p-2">
-                                  <TopResellerCard {...reseller} />
-                                </CarouselItem>
-                            ))}
-                        </CarouselContent>
-                         {topResellers.length > 2 && <CarouselPrevious className="hidden sm:flex -left-4" />}
-                         {topResellers.length > 2 && <CarouselNext className="hidden sm:flex -right-4" />}
-                    </Carousel>
-                 </CardContent>
-              </Card>
           </div>
           
             <DataTable

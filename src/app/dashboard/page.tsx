@@ -169,15 +169,15 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
-    <div className={cn("p-6")}>
+    <div className={cn("p-4")}>
         <div className="flex items-center justify-between pb-1">
-            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-base" : "text-lg")}>{title}</h3>
-            <Icon className={cn("h-5 w-5 text-muted-foreground text-primary")} />
+            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
+            <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
         </div>
-        <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
+        <div className={cn("font-bold", small ? "text-lg" : "text-3xl")}>
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
-        {count !== undefined && <p className="text-sm text-muted-foreground mt-1">{count} orders</p>}
+        {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
     </div>
   );
   
@@ -265,23 +265,20 @@ export default function DashboardPage({ user }: DashboardPageProps) {
               </main>
           </TabsContent>
            <TabsContent value="dropship" className="space-y-4">
-             <div className="grid gap-4 md:grid-cols-2">
-              <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm md:col-span-2">
+             <div className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                 <Carousel
                     opts={{ align: "start", loop: true }}
                     plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
                     className="w-full"
                 >
-                    <CarouselContent>
-                        <CarouselItem className="md:basis-1/2"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                    <CarouselContent className="md:-ml-2">
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
-              </Card>
-
-          </div>
+              </div>
             <DataTable
                 orders={dropshipOrders}
                 selectedRows={selectedDropshipRows}
@@ -309,3 +306,4 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
 }
+

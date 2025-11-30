@@ -47,20 +47,20 @@ const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
+    // 1. Base Amount Calculations
     const items = order.items || [];
-    // 1.1 Purchase Price
-    const purchasePrice = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
-    // 1.2 Sell Price
-    const sellPrice = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+    const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
+    const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const deliveryCost = Number(order.deliveryCost) || 0;
     const advancePayment = Number(order.advancePayment) || 0;
 
+    // 2. Charge Calculations
     // 2.1 COD Charge
-    const isCodApplicable = order.deliveryStatus !== 'Walk-in Customer' && 
+    const isCodApplicable = order.deliveryStatus === 'Delivered' && 
                             order.applyCodCharge !== false &&
-                            advancePayment < sellPrice;
-    const codCharge = isCodApplicable ? (sellPrice * 0.01) : 0;
+                            advancePayment < sellTotal;
+    const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
     let artronyxProfit = 0;
     let resellerProfit = 0;
@@ -70,40 +70,50 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     if (status === 'Cancelled') {
         artronyxProfit = 0;
         resellerProfit = 0;
-    } else if (status === 'Failed' || status === 'Returned') {
-        resellerProfit = 0; // No profit for reseller on failed/returned orders
-        if (order.type === 'dropship' && status === 'Returned') {
-            // Dropshipper/Reseller Return
+    } else if (order.type === 'dropship') {
+        const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        resellerProfit = sellTotal - resellerPriceTotal;
+
+        if (status === 'Returned') {
+             // 3.3 Reseller Return Case
              artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
+        } else if (status === 'Delivered') {
+            // 3.2 Dropshipping Profit (Successful)
+            let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
+            if (order.deductDeliveryCost) {
+                artronyxDeductions += deliveryCost;
+            }
+            artronyxProfit = resellerPriceTotal - artronyxDeductions;
         } else {
-            // Normal Retail Return or Failed order
+            // Processing, Confirmed, etc. dropship orders have their profit calculated as if successful
+             let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
+            if (order.deductDeliveryCost) {
+                artronyxDeductions += deliveryCost;
+            }
+            artronyxProfit = resellerPriceTotal - artronyxDeductions;
+        }
+    } else { // Retail Orders
+        if (status === 'Delivered' || status === 'Walk-in Customer' || status === 'Processing' || status === 'Confirmed' || status === 'Sent to Courier' || status === 'Assigned to Delivery Man') {
+            // 3.1 Retail Profit (Successful & In-progress)
+            let totalDeductions = purchaseTotal + (distributedAdCost || 0) + codCharge;
+            if(order.deductDeliveryCost) {
+                totalDeductions += deliveryCost;
+            }
+            artronyxProfit = sellTotal - totalDeductions;
+        } else if (status === 'Failed' || status === 'Returned') {
+            // Retail Failed/Returned Case
             const returnCharge = status === 'Returned' ? RETAIL_RETURN_CHARGE : 0;
             const totalLoss = deliveryCost + returnCharge;
             artronyxProfit = advancePayment - totalLoss;
         }
-    } else if (status === 'Delivered' || status === 'Walk-in Customer' || status === 'Processing' || status === 'Unapproved' || status === 'Confirmed' || status === 'Sent to Courier' || status === 'Assigned to Delivery Man') {
-        if (order.type === 'dropship') {
-            const totalOurPriceToReseller = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            resellerProfit = sellPrice - totalOurPriceToReseller;
-            
-            let artronyxDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
-                artronyxDeductions += deliveryCost;
-            }
-            artronyxProfit = totalOurPriceToReseller - artronyxDeductions;
-
-        } else { // Retail Order
-            let totalDeductions = purchasePrice + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
-                totalDeductions += deliveryCost;
-            }
-            artronyxProfit = sellPrice - totalDeductions;
-        }
     }
     
-    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellPrice > 0 ? (artronyxProfit / sellPrice) * 100 : 0;
+    // 4. Profit Ratio Calculation
+    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
+        ? (artronyxProfit / sellTotal) * 100 
+        : 0;
     
-    return { purchasePrice, sellPrice, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
 };
 
 

@@ -22,7 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils';
 
 
-const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
+const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
   loading: () => <Skeleton className="h-96 w-full" />,
   ssr: false
 });
@@ -124,10 +124,12 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     });
     
     monthlyExpenses.forEach(expense => {
-        const formattedDate = format(new Date(expense.date), 'MMM dd');
-        if(dataByDay[formattedDate]) {
-           dataByDay[formattedDate].expenses += expense.amount;
-        }
+        if(expense.category !== 'Supplier Payment') {
+                const date = format(new Date(expense.date), 'MMM dd');
+                if (dataByDay[date]) {
+                   dataByDay[date].profit -= expense.amount;
+                }
+            }
     });
 
     return { monthlyOrders, monthlyExpenses, chartData: Object.values(dataByDay) };
@@ -242,7 +244,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                               </TabsList>
                               <TabsContent value="orders">
                                 <DataTable
-                                  orders={monthlyOrders}
+                                  orders={orders}
                                   selectedRows={selectedRows}
                                   setSelectedRows={setSelectedRows}
                                   expenses={expenses}

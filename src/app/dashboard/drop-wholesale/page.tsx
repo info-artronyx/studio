@@ -254,12 +254,12 @@ export default function DropWholesalePage() {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean, count?: number }) => (
-    <div className="p-4">
+    <div className="p-1">
         <div className="flex items-center justify-between pb-1">
             <h3 className="text-xs font-medium tracking-tight text-muted-foreground">{title}</h3>
             <Icon className="h-4 w-4 text-muted-foreground text-primary" />
         </div>
-        <div className="text-xl font-bold">
+        <div className="text-lg font-bold">
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -267,17 +267,17 @@ export default function DropWholesalePage() {
   );
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div className="p-2">
-        <h3 className="text-sm font-semibold text-primary mb-1">{name}</h3>
+    <div>
+        <h3 className="text-xs font-semibold text-primary mb-1 text-center">{name}</h3>
         <Carousel
             opts={{ align: "start", loop: true }}
             plugins={[Autoplay({ delay: 3000, stopOnInteraction: true })]}
             className="w-full"
         >
             <CarouselContent>
-                <CarouselItem><StatCard title="Delivered Orders" value={deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                <CarouselItem><StatCard title="Total Revenue" value={totalRevenue} icon={TrendingUp} /></CarouselItem>
-                <CarouselItem><StatCard title="Total Profit" value={totalProfit} icon={DollarSign} /></CarouselItem>
+                <CarouselItem><StatCard title="Delivered" value={deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                <CarouselItem><StatCard title="Revenue" value={totalRevenue} icon={TrendingUp} /></CarouselItem>
+                <CarouselItem><StatCard title="Profit" value={totalProfit} icon={DollarSign} /></CarouselItem>
             </CarouselContent>
         </Carousel>
     </div>
@@ -321,13 +321,13 @@ export default function DropWholesalePage() {
                     >
                         <CarouselContent>
                             {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 lg:basis-1/3">
+                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 md:basis-1/3">
                                   <TopResellerCard {...reseller} />
                                 </CarouselItem>
                             ))}
                         </CarouselContent>
-                         {topResellers.length > 2 && <CarouselPrevious className="hidden sm:flex -left-4" />}
-                         {topResellers.length > 2 && <CarouselNext className="hidden sm:flex -right-4" />}
+                         {topResellers.length > 3 && <CarouselPrevious className="hidden sm:flex -left-4" />}
+                         {topResellers.length > 3 && <CarouselNext className="hidden sm:flex -right-4" />}
                     </Carousel>
                  </CardContent>
               </Card>
@@ -472,3 +472,5 @@ export default function DropWholesalePage() {
     </div>
   );
 }
+
+    

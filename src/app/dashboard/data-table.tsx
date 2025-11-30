@@ -18,27 +18,27 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Label } from '../ui/label';
-import { ProductSearchCombobox } from './product-search-combobox';
+import { Label } from '@/components/ui/label';
+import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import { Textarea } from '../ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
-import { Separator } from '../ui/separator';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from './courier-entry-dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
-import { AppCalendar } from '../ui/app-calendar';
+import { AppCalendar } from '@/components/ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
-const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
+const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
     loading: () => <p>Loading scanner...</p>,
 });
@@ -47,46 +47,39 @@ const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
 
-const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
+const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
-    const deliveryCost = Number(order.deliveryCost) || 0;
     const advancePayment = Number(order.advancePayment) || 0;
 
-    const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false && advancePayment < sellTotal;
-    const codCharge = isCodApplicable ? sellTotal * 0.01 : 0;
-
-    let artronyxProfit = 0;
+    const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
+    const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
+    
+    let orderProfit = 0;
     let resellerProfit = 0;
     
     const status = order.deliveryStatus;
 
-    if (order.type === 'dropship') {
-        const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-        resellerProfit = sellTotal - resellerPriceTotal;
-
-        if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
-            artronyxProfit = 0; // No profit or loss on ARTRONYX side from the order itself
-        } else {
-            // ARTRONYX profit is based on the price given to the reseller
-            artronyxProfit = resellerPriceTotal - purchaseTotal - codCharge - (order.deductDeliveryCost ? deliveryCost : 0) - (distributedAdCost || 0);
-        }
-    } else { // Retail Order
-        if (status === 'Cancelled') {
-            artronyxProfit = 0;
-        } else if (status === 'Failed' || status === 'Returned') {
-             artronyxProfit = 0; // Per new rules, delivery/return charges are cashflow items, not affecting profit unless explicitly marked.
-        } else {
-            // For Delivered, Processing, etc.
-            artronyxProfit = sellTotal - purchaseTotal - codCharge - (order.deductDeliveryCost ? deliveryCost : 0) - (distributedAdCost || 0);
+    if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
+        orderProfit = 0;
+        resellerProfit = 0;
+    } else {
+        if (order.type === 'dropship') {
+            const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            resellerProfit = sellTotal - resellerPriceTotal;
+            orderProfit = resellerPriceTotal - purchaseTotal;
+        } else { // Retail
+            orderProfit = sellTotal - purchaseTotal;
         }
     }
-
-    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 ? (artronyxProfit / sellTotal) * 100 : 0;
     
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
+    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
+        ? (orderProfit / sellTotal) * 100 
+        : 0;
+    
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
 };
 
 
@@ -163,52 +156,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDerivedFields = useMemo(() => {
-        // Filter for campaigns that have a corresponding, non-supplier-payment expense
-        const liveCampaigns = adCampaigns.filter(campaign => {
-          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId && e.category !== 'Supplier Payment');
-          return !!correspondingExpense;
-        });
-
         return orders.map(order => {
-            let totalDistributedAdCost = 0;
-
-            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-                liveCampaigns.forEach(campaign => {
-                    const startDate = new Date(campaign.startDate);
-                    const endDate = new Date(campaign.endDate);
-
-                    if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
-                        return;
-                    }
-
-                    const orderHasCampaignProduct = order.items.some(item => {
-                        const inventoryItem = inventory.find(inv => inv.name === item.name);
-                        return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                    });
-
-                    if (orderHasCampaignProduct) {
-                        const campaignOrders = orders.filter(o => {
-                            if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
-                            const oDate = new Date(o.date);
-                            if (oDate < startDate || oDate > endDate) return false;
-                            return o.items.some(item => {
-                                const inventoryItem = inventory.find(inv => inv.name === item.name);
-                                return inventoryItem && campaign.productIds.includes(inventoryItem.id);
-                            });
-                        });
-
-                        if (campaignOrders.length > 0) {
-                            totalDistributedAdCost += campaign.cost / campaignOrders.length;
-                        }
-                    }
-                });
-            }
-            
-            const derivedFields = calculateDerivedFields(order, totalDistributedAdCost);
-
+            const derivedFields = calculateDerivedFields(order);
             return { ...order, ...derivedFields };
         });
-    }, [orders, adCampaigns, inventory, expenses]);
+    }, [orders]);
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
@@ -338,13 +290,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             let amountToAdd: number;
             let memo: string;
     
-            // Per final rules: cash inflow is based on what ARTRONYX receives.
             if (order.type === 'dropship') {
                  const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 amountToAdd = resellerPriceTotal - (order.codCharge || 0); // Artronyx receives reseller price minus COD.
+                 amountToAdd = resellerPriceTotal;
                 memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
             } else { // Retail order
-                 amountToAdd = order.sellPrice - (order.codCharge || 0); // Artronyx receives full sale price minus COD.
+                 amountToAdd = order.sellPrice;
                  memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
     
@@ -1062,28 +1013,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
             const currencyPrefix = '৳';
             
-            if (field === 'profit') {
-                 return (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <span className={cn("flex items-center gap-1", isNegative ? "text-destructive" : "")}>
-                                    {currencyPrefix}{Number(value).toLocaleString('en-IN')}
-                                    {(order.deductDeliveryCost || order.distributedAdCost || order.codCharge) ? <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" /> : null}
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent className="text-xs">
-                                <p>Sell: {order.sellPrice.toLocaleString()}</p>
-                                <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
-                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
-                                {order.distributedAdCost && <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>}
-                                {order.codCharge && <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>}
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                 );
-            }
-
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
@@ -1703,4 +1632,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

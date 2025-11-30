@@ -267,7 +267,7 @@ export default function DropWholesalePage() {
   );
   
   const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div className="p-3">
+    <div className="p-2">
         <h3 className="text-sm font-semibold text-primary mb-1">{name}</h3>
         <Carousel
             opts={{ align: "start", loop: true }}
@@ -321,7 +321,7 @@ export default function DropWholesalePage() {
                     >
                         <CarouselContent>
                             {topResellers.map(reseller => (
-                                <CarouselItem key={reseller.name} className="md:basis-1/2">
+                                <CarouselItem key={reseller.name} className="basis-full sm:basis-1/2 lg:basis-1/3">
                                   <TopResellerCard {...reseller} />
                                 </CarouselItem>
                             ))}

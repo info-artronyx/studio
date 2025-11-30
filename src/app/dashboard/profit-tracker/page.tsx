@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -525,4 +526,3 @@ export default function ProfitTrackerPage() {
         </div>
     );
 }
-

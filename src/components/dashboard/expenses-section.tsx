@@ -12,14 +12,14 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, query, where, getDocs } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Textarea } from '../ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { DateRange } from 'react-day-picker';
-import { Calendar } from '../ui/calendar';
+import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -138,21 +138,23 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         const campaignRef = doc(collection(db, 'adCampaigns'));
         batch.set(campaignRef, adCampaignData);
          setNewAdCampaign({ name: '', dateRange: { from: new Date(), to: new Date() }, selectedProducts: [] });
-    } else {
-        const cashTransactionData: Omit<CashTransaction, 'id'> = {
-          date: expenseData.date,
-          amount: amount,
-          type: 'manual_expense',
-          memo: `Manual Expense: ${expenseData.description}`,
-          expenseId: expenseRef.id,
-        };
-        const q = query(collection(db, "cashTransactions"), where("expenseId", "==", expenseRef.id));
-        const existing = await getDocs(q);
-        if (existing.empty) {
-          const cashRef = doc(collection(db, 'cashTransactions'));
-          batch.set(cashRef, cashTransactionData);
-        }
+    }
+        
+    const cashTransactionData: Omit<CashTransaction, 'id'> = {
+        date: expenseData.date,
+        amount: amount,
+        type: 'manual_expense',
+        memo: `Manual Expense: ${expenseData.description}`,
+        expenseId: expenseRef.id,
+    };
+    const q = query(collection(db, "cashTransactions"), where("expenseId", "==", expenseRef.id));
+    const existing = await getDocs(q);
+    if (existing.empty) {
+        const cashRef = doc(collection(db, 'cashTransactions'));
+        batch.set(cashRef, cashTransactionData);
+    }
 
+    if (!isAdCampaign) {
         handleOpenVoucher(newExpenseRecord);
     }
     

@@ -15,9 +15,9 @@ import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import * as XLSX from 'xlsx';
-import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
-import { AppCalendar } from '../ui/app-calendar';
+import { AppCalendar } from '@/components/ui/app-calendar';
 import { format, subDays } from 'date-fns';
 
 
@@ -266,7 +266,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                         <SelectItem value="reserve">Reserve</SelectItem>
                         <SelectItem value="withdraw">Withdraw</SelectItem>
                         <SelectItem value="supplier_payment">Supplier Payments</SelectItem>
-                        <SelectItem value="manual_expense">Manual & COGS Expenses</SelectItem>
+                        <SelectItem value="manual_expense">Manual Expenses</SelectItem>
                     </SelectContent>
                 </Select>
                 <div className="relative w-full sm:flex-grow">

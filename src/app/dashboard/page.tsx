@@ -235,14 +235,14 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                         <div className="space-y-4">
                              <Tabs defaultValue="orders">
                               <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-4 md:w-full">
-                                <TabsTrigger value="orders">Orders</TabsTrigger>
+                                <TabsTrigger value="orders">Orders (This Month)</TabsTrigger>
                                 <TabsTrigger value="inventory">Inventory</TabsTrigger>
                                 <TabsTrigger value="expenses">Expenses</TabsTrigger>
                                 <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>
                               </TabsList>
                               <TabsContent value="orders">
                                 <DataTable
-                                  orders={orders}
+                                  orders={monthlyOrders}
                                   selectedRows={selectedRows}
                                   setSelectedRows={setSelectedRows}
                                   expenses={expenses}
@@ -308,4 +308,3 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
 }
-

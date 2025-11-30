@@ -82,7 +82,7 @@ export default function ProfitTrackerPage() {
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
-        const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const totalExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
         const netProfit = totalProfitFromOrders - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
@@ -289,7 +289,7 @@ export default function ProfitTrackerPage() {
                         </Card>
                          <Card className="col-span-1">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">Profit/Loss</CardTitle>
+                                <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
                                 <DollarSign className="h-4 w-4 text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
@@ -369,7 +369,7 @@ export default function ProfitTrackerPage() {
                                     <TableBody>
                                         {summary.topProfitableOrders.map(order => (
                                         <TableRow key={order.id}>
-                                            <TableCell className="font-mono text-xs">{order.orderId}</TableCell>
+                                            <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
                                             <TableCell className="text-right font-medium text-green-600">৳{order.profit.toLocaleString()}</TableCell>
                                         </TableRow>
                                         ))}
@@ -424,7 +424,7 @@ export default function ProfitTrackerPage() {
                 </Card>
                  <Card className={cn(summary.netProfit < 0 ? "border-red-500/30" : "border-green-500/30")}>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Profit/Loss</CardTitle>
+                        <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
                         <DollarSign className={cn("h-4 w-4", summary.netProfit < 0 ? "text-red-500" : "text-green-500")} />
                     </CardHeader>
                     <CardContent>

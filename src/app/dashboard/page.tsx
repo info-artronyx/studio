@@ -167,13 +167,13 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     )
   }
 
-  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean, count?: number }) => (
-    <div className="p-4">
-        <div className="flex items-center justify-between pb-2">
-            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
-            <Icon className="h-4 w-4 text-muted-foreground text-primary" />
+  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
+    <div className={cn(!small && "p-4")}>
+        <div className="flex items-center justify-between pb-1">
+            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
+            <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
         </div>
-        <div className="text-2xl font-bold">
+        <div className={cn("font-bold", small ? "text-lg" : "text-2xl")}>
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -272,10 +272,10 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                     className="w-full"
                 >
                     <CarouselContent>
-                        <CarouselItem><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
-                        <CarouselItem><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                        <CarouselItem><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} small /></CarouselItem>
+                        <CarouselItem><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} small /></CarouselItem>
+                        <CarouselItem><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} small /></CarouselItem>
+                        <CarouselItem><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} small /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
               </Card>

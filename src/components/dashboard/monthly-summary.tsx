@@ -40,7 +40,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const grossProfit = totalSales - cogs - deliveryCosts - distributedAdCosts;
         const grossProfitMargin = totalSales > 0 ? (grossProfit / totalSales) * 100 : 0;
 
-        const otherExpensesTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+        const otherExpensesTotal = expenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
 
         const netProfit = grossProfit - otherExpensesTotal - codCharges;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
@@ -265,4 +265,3 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
 };
 
     
-

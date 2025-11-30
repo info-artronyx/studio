@@ -82,15 +82,18 @@ export default function ProfitTrackerPage() {
         const onlineDeliveredSales = filteredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0);
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
-        const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
-             const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+        const totalOrderProfit = deliveredOrders.reduce((sum, order) => {
+            const orderProfit = order.sellPrice - order.purchasePrice;
             return sum + orderProfit;
         }, 0);
-        
+
         const manualExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment');
         const totalManualExpenses = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
-        const netProfit = totalProfitFromOrders - totalManualExpenses;
+        const codCharges = deliveredOrders.reduce((sum, order) => sum + (order.codCharge || 0), 0);
+        const deductibleDeliveryCosts = deliveredOrders.filter(o => o.deductDeliveryCost).reduce((sum, order) => sum + (order.deliveryCost || 0), 0);
+        
+        const netProfit = totalOrderProfit - totalManualExpenses - codCharges - deductibleDeliveryCosts;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const inventoryValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -98,20 +101,20 @@ export default function ProfitTrackerPage() {
         const profitBySource: { [key: string]: number } = {};
         deliveredOrders.forEach(order => {
             const source = order.supplierName || 'Store Stock';
-            const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+            const orderProfit = order.sellPrice - order.purchasePrice;
             profitBySource[source] = (profitBySource[source] || 0) + orderProfit;
         });
 
         const topProfitableOrders = [...deliveredOrders].sort((a,b) => {
-            const profitA = (a.sellPrice || 0) - (a.purchasePrice || 0);
-            const profitB = (b.sellPrice || 0) - (b.purchasePrice || 0);
+            const profitA = a.sellPrice - a.purchasePrice;
+            const profitB = b.sellPrice - b.purchasePrice;
             return profitB - profitA;
         }).slice(0, 10);
         
         return {
             totalOrders: deliveredOrders.length,
             totalSales,
-            totalProfit: totalProfitFromOrders,
+            totalProfit: totalOrderProfit,
             totalExpenses: totalManualExpenses,
             netProfit,
             netProfitMargin,
@@ -138,7 +141,7 @@ export default function ProfitTrackerPage() {
             const date = format(new Date(order.date), 'MMM dd');
             if (dailyData[date] && (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer')) {
                 dailyData[date].sales += order.sellPrice;
-                const orderProfit = (order.sellPrice || 0) - (order.purchasePrice || 0);
+                const orderProfit = order.sellPrice - order.purchasePrice;
                 dailyData[date].profit += orderProfit;
             }
         });
@@ -392,7 +395,7 @@ export default function ProfitTrackerPage() {
                                         {summary.topProfitableOrders.map(order => (
                                         <TableRow key={order.id}>
                                             <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
-                                            <TableCell className="text-right font-medium text-green-600">৳{((order.sellPrice || 0) - (order.purchasePrice || 0)).toLocaleString()}</TableCell>
+                                            <TableCell className="text-right font-medium text-green-600">৳{(order.sellPrice-order.purchasePrice).toLocaleString()}</TableCell>
                                         </TableRow>
                                         ))}
                                     </TableBody>
@@ -533,7 +536,7 @@ export default function ProfitTrackerPage() {
                                     <TableRow key={order.id} className="border-b-primary/20 hover:bg-primary/10">
                                         <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
                                         <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
-                                        <TableCell className="text-right font-medium text-green-400">৳{((order.sellPrice || 0) - (order.purchasePrice || 0)).toLocaleString()}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-400">৳{(order.sellPrice - order.purchasePrice).toLocaleString()}</TableCell>
                                     </TableRow>
                                     ))}
                                 </TableBody>

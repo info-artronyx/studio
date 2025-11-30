@@ -47,32 +47,46 @@ const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
 
-const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
+const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
+    const deliveryCost = Number(order.deliveryCost) || 0;
     const advancePayment = Number(order.advancePayment) || 0;
 
-    const isCodApplicable = order.deliveryStatus === 'Delivered' && 
-                            order.applyCodCharge !== false &&
-                            advancePayment < sellTotal;
+    const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false && advancePayment < sellTotal;
+    const codCharge = isCodApplicable ? sellTotal * 0.01 : 0;
 
-    const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
-    
-    // Per new rules, profit at order level is just sell price - purchase price.
-    // All other expenses are handled at a global level or as pure cashflow.
-    const profit = sellTotal - purchaseTotal;
-    
+    let artronyxProfit = 0;
     let resellerProfit = 0;
-     if (order.type === 'dropship') {
+    
+    const status = order.deliveryStatus;
+
+    if (order.type === 'dropship') {
         const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
         resellerProfit = sellTotal - resellerPriceTotal;
+
+        if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
+            artronyxProfit = 0; // No profit or loss on ARTRONYX side from the order itself
+        } else {
+            // ARTRONYX profit is based on the price given to the reseller
+            artronyxProfit = resellerPriceTotal - purchaseTotal - codCharge - (order.deductDeliveryCost ? deliveryCost : 0) - (distributedAdCost || 0);
+        }
+    } else { // Retail Order
+        if (status === 'Cancelled') {
+            artronyxProfit = 0;
+        } else if (status === 'Failed' || status === 'Returned') {
+             artronyxProfit = 0; // Per new rules, delivery/return charges are cashflow items, not affecting profit unless explicitly marked.
+        } else {
+            // For Delivered, Processing, etc.
+            artronyxProfit = sellTotal - purchaseTotal - codCharge - (order.deductDeliveryCost ? deliveryCost : 0) - (distributedAdCost || 0);
+        }
     }
 
-    const profitRatio = sellTotal > 0 ? (profit / sellTotal) * 100 : 0;
+    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 ? (artronyxProfit / sellTotal) * 100 : 0;
     
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit, resellerProfit, profitRatio, codCharge };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: artronyxProfit, resellerProfit, profitRatio, codCharge, distributedAdCost };
 };
 
 
@@ -149,11 +163,52 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDerivedFields = useMemo(() => {
+        // Filter for campaigns that have a corresponding, non-supplier-payment expense
+        const liveCampaigns = adCampaigns.filter(campaign => {
+          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId && e.category !== 'Supplier Payment');
+          return !!correspondingExpense;
+        });
+
         return orders.map(order => {
-            const derivedFields = calculateDerivedFields(order);
+            let totalDistributedAdCost = 0;
+
+            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+                liveCampaigns.forEach(campaign => {
+                    const startDate = new Date(campaign.startDate);
+                    const endDate = new Date(campaign.endDate);
+
+                    if (new Date(order.date) < startDate || new Date(order.date) > endDate) {
+                        return;
+                    }
+
+                    const orderHasCampaignProduct = order.items.some(item => {
+                        const inventoryItem = inventory.find(inv => inv.name === item.name);
+                        return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                    });
+
+                    if (orderHasCampaignProduct) {
+                        const campaignOrders = orders.filter(o => {
+                            if (o.deliveryStatus !== 'Delivered' && o.deliveryStatus !== 'Walk-in Customer') return false;
+                            const oDate = new Date(o.date);
+                            if (oDate < startDate || oDate > endDate) return false;
+                            return o.items.some(item => {
+                                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                                return inventoryItem && campaign.productIds.includes(inventoryItem.id);
+                            });
+                        });
+
+                        if (campaignOrders.length > 0) {
+                            totalDistributedAdCost += campaign.cost / campaignOrders.length;
+                        }
+                    }
+                });
+            }
+            
+            const derivedFields = calculateDerivedFields(order, totalDistributedAdCost);
+
             return { ...order, ...derivedFields };
         });
-    }, [orders]);
+    }, [orders, adCampaigns, inventory, expenses]);
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
@@ -280,21 +335,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     
         if (isCashStatus) {
-            // Per new rules, revenue is the full sell price. COGS is handled via supplier payments.
-            const amountToAdd = order.sellPrice;
-            const memo = `Revenue from Invoice ID: ${order.invoiceId}`;
-            
-            if (amountToAdd > 0) {
-                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: amountToAdd,
-                    type: 'reserve',
-                    memo: memo,
-                    orderId: order.id,
-                };
-                const cashRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cashRef, cashTransactionData);
+            let amountToAdd: number;
+            let memo: string;
+    
+            // Per final rules: cash inflow is based on what ARTRONYX receives.
+            if (order.type === 'dropship') {
+                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 amountToAdd = resellerPriceTotal - (order.codCharge || 0); // Artronyx receives reseller price minus COD.
+                memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
+            } else { // Retail order
+                 amountToAdd = order.sellPrice - (order.codCharge || 0); // Artronyx receives full sale price minus COD.
+                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
+    
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: amountToAdd,
+                type: 'reserve',
+                memo: memo,
+                orderId: order.id,
+            };
+            const cashRef = doc(collection(db, 'cashTransactions'));
+            batch.set(cashRef, cashTransactionData);
         }
     };
     
@@ -994,10 +1056,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const color = order.whatsAppStatus === 'Sent' ? 'text-green-600' : order.whatsAppStatus === 'Failed' ? 'text-destructive' : 'text-muted-foreground';
             return <span className={cn('text-xs', color)}>{order.whatsAppStatus}</span>
         }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'codCharge', 'profit'].includes(field as string)) {
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'profit'].includes(field as string)) {
             const value = order[field as keyof Order] || 0;
             const isNegative = field === 'profit' && Number(value) < 0;
+
             const currencyPrefix = '৳';
+            
+            if (field === 'profit') {
+                 return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className={cn("flex items-center gap-1", isNegative ? "text-destructive" : "")}>
+                                    {currencyPrefix}{Number(value).toLocaleString('en-IN')}
+                                    {(order.deductDeliveryCost || order.distributedAdCost || order.codCharge) ? <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" /> : null}
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="text-xs">
+                                <p>Sell: {order.sellPrice.toLocaleString()}</p>
+                                <p> - Purchase: {order.purchasePrice.toLocaleString()}</p>
+                                {order.deductDeliveryCost && <p> - Delivery: {(order.deliveryCost || 0).toLocaleString()}</p>}
+                                {order.distributedAdCost && <p> - Ad Cost: {(order.distributedAdCost || 0).toLocaleString()}</p>}
+                                {order.codCharge && <p> - COD: {(order.codCharge || 0).toLocaleString()}</p>}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                 );
+            }
 
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
         }

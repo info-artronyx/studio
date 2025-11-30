@@ -41,7 +41,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
              return sum + orderProfit;
         }, 0);
 
-        const netProfit = totalProfitFromOrders - otherExpensesTotal;
+        const netProfit = totalProfitFromOrders;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
         const cogs = deliveredOrders.reduce((sum, order) => sum + (order.purchasePrice || 0), 0);
@@ -275,6 +275,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
+
 
 
 

@@ -22,8 +22,8 @@ function formatSteadfastPhone(phone: string): string {
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
     // This is the final amount the courier will collect from the customer.
-    // It should be the remaining amount after any advance payment, but INCLUDING the delivery charge.
-    const amountToCollect = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
+    // It's the total sell price minus any advance payment. `sellPrice` should already include delivery cost if applicable.
+    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
 

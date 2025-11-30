@@ -69,7 +69,9 @@ export default function ProfitTrackerPage() {
         });
         const fExpenses = expenses.filter(expense => {
             const expenseDate = new Date(expense.date);
-            return expenseDate >= (dateRange.from as Date) && expenseDate <= (dateRange.to as Date);
+            const isWithinRange = expenseDate >= (dateRange.from as Date) && expenseDate <= (dateRange.to as Date);
+            // Exclude supplier payments from profit calculation
+            return isWithinRange && expense.category !== 'Supplier Payment';
         });
         return { filteredOrders: fOrders, filteredExpenses: fExpenses };
     }, [orders, expenses, dateRange]);
@@ -82,7 +84,7 @@ export default function ProfitTrackerPage() {
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => sum + order.profit, 0);
-        const totalExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment').reduce((sum, expense) => sum + expense.amount, 0);
+        const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
         const netProfit = totalProfitFromOrders - totalExpenses;
         const netProfitMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
         
@@ -523,3 +525,4 @@ export default function ProfitTrackerPage() {
         </div>
     );
 }
+

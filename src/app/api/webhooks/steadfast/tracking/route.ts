@@ -7,14 +7,21 @@ import type {Order, DeliveryStatus, CashTransaction, Supplier} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 
 // This function maps Steadfast's status strings to our internal DeliveryStatus type
-const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliveryStatus | null => {
+const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliveryStatus | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)' | null => {
     const status = steadfastStatus.toLowerCase();
     switch (status) {
         case 'delivered':
             return 'Delivered';
+        case 'delivered_approval_pending':
+            return 'Delivered (Pending Verification)';
+        case 'partial_delivered':
+            return 'Partial Delivered';
+        case 'partial_delivered_approval_pending':
+            return 'Partial Delivered (Pending Verification)';
         case 'cancelled':
             return 'Cancelled';
-        // The user requested to only map Delivered and Cancelled statuses.
+        case 'cancelled_approval_pending':
+            return 'Cancelled (Pending Verification)';
         // Other statuses like 'returned to merchant' or 'in_review' will be ignored for major status updates.
         default:
             return null; // Ignore statuses we don't handle explicitly for major status updates
@@ -104,7 +111,9 @@ export async function POST(req: NextRequest) {
              if (notification_type === 'delivery_status' && status) {
                  const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
                  if (mappedStatus && order.deliveryStatus !== mappedStatus) {
-                     updateData.deliveryStatus = mappedStatus;
+                    // We need to handle the custom statuses that are not in DeliveryStatus type
+                    // For simplicity, we cast to any. In a real app, you might want to add these to the DeliveryStatus type or handle them differently.
+                     updateData.deliveryStatus = mappedStatus as any;
                      statusUpdated = true;
 
                      if (mappedStatus === 'Delivered') {

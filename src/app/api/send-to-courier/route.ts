@@ -25,8 +25,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     // It should be the remaining amount after any advance payment, but INCLUDING the delivery charge.
     const amountToCollect = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
-    const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join(', ');
-    const noteWithProducts = [productDetails, order.notes].filter(Boolean).join(' | ');
+    const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
 
     const steadfastOrder = {
         invoice: order.invoiceId,
@@ -34,7 +33,8 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
-        note: noteWithProducts,
+        note: order.notes, // Maps directly to Steadfast's note field
+        item_description: productDetails, // Maps to Steadfast's item_description field
     };
 
     const response = await fetch('https://portal.packzy.com/api/v1/create_order', {

@@ -59,7 +59,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 
         const expenseBreakdown = Object.entries(expenses.reduce((acc, expense) => {
             const category = expense.category || 'Other';
-            acc[category] = (acc[category] || 0) + expense.amount;
+            if (category !== 'Supplier Payment') {
+              acc[category] = (acc[category] || 0) + expense.amount;
+            }
             return acc;
         }, {} as { [key: string]: number })).map(([name, value]) => ({
             title: name,
@@ -263,5 +265,3 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         </TooltipProvider>
     );
 };
-
-    

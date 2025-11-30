@@ -38,6 +38,11 @@ export default function IntegrationsPage() {
             webhookUrl: '',
             webhookAuthToken: ''
         },
+        'steadfast-reseller': {
+            enabled: false,
+            apiKey: '',
+            secretKey: '',
+        },
         whatsapp: {
             enabled: false,
             vendor: '360dialog',
@@ -135,7 +140,7 @@ export default function IntegrationsPage() {
             await saveIntegration(service, integrations[service]);
             toast({
                 title: "Settings Saved",
-                description: `Your ${service} API settings have been successfully saved.`,
+                description: `Your ${service.replace('-', ' ')} API settings have been successfully saved.`,
             });
         } catch (error) {
             console.error(`Error saving ${service} settings:`, error);
@@ -302,10 +307,10 @@ export default function IntegrationsPage() {
                                 </div>
                             </AccordionTrigger>
                             <AccordionContent className="p-6 space-y-6">
-                                {/* Steadfast */}
+                                {/* Main Steadfast */}
                                 <div className="space-y-4 p-4 border rounded-lg">
                                      <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">Steadfast Courier</h4>
+                                        <h4 className="text-lg font-semibold">Steadfast Courier (Main)</h4>
                                         <div className="flex items-center gap-2">
                                             <Label htmlFor="steadfast-enabled" className="text-sm">Enable</Label>
                                             <Switch id="steadfast-enabled" checked={integrations.steadfast.enabled} onCheckedChange={(checked) => handleInputChange('steadfast', 'enabled', checked)} />
@@ -346,6 +351,36 @@ export default function IntegrationsPage() {
                                      <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>
                                         {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                         Save Steadfast
+                                    </Button>
+                                </div>
+                                 {/* Reseller Steadfast */}
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                     <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold">Steadfast Courier (for Resellers)</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="steadfast-reseller-enabled" className="text-sm">Enable</Label>
+                                            <Switch id="steadfast-reseller-enabled" checked={integrations['steadfast-reseller'].enabled} onCheckedChange={(checked) => handleInputChange('steadfast-reseller', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="steadfast-reseller-api-key">API Key</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="steadfast-reseller-api-key" type={showSecrets['steadfast-reseller-api-key'] ? 'text' : 'password'} placeholder="Enter Reseller Steadfast API Key" value={integrations['steadfast-reseller'].apiKey} onChange={(e) => handleInputChange('steadfast-reseller', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('steadfast-reseller-api-key')}>{showSecrets['steadfast-reseller-api-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
+                                        </div>
+                                         <div className="space-y-2">
+                                            <Label htmlFor="steadfast-reseller-secret-key">Secret Key</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="steadfast-reseller-secret-key" type={showSecrets['steadfast-reseller-secret-key'] ? 'text' : 'password'} placeholder="Enter Reseller Steadfast Secret Key" value={integrations['steadfast-reseller'].secretKey} onChange={(e) => handleInputChange('steadfast-reseller', 'secretKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('steadfast-reseller-secret-key')}>{showSecrets['steadfast-reseller-secret-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                     <Button onClick={() => handleSave('steadfast-reseller')} disabled={loading['steadfast-reseller']}>
+                                        {loading['steadfast-reseller'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                        Save Reseller Steadfast
                                     </Button>
                                 </div>
                             </AccordionContent>
@@ -547,5 +582,3 @@ export default function IntegrationsPage() {
         </TooltipProvider>
     );
 }
-
-    

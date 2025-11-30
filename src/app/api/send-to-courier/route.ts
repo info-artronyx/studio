@@ -21,8 +21,6 @@ function formatSteadfastPhone(phone: string): string {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
-    // This is the final amount the courier will collect from the customer.
-    // It's the total sell price minus any advance payment. `sellPrice` should already include delivery cost if applicable.
     const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
 
     const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
@@ -33,8 +31,8 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
-        note: order.notes, // Maps directly to Steadfast's note field
-        item_description: productDetails, // Maps to Steadfast's item_description field
+        note: order.notes,
+        item_description: productDetails,
     };
 
     const response = await fetch('https://portal.packzy.com/api/v1/create_order', {
@@ -87,13 +85,9 @@ export async function POST(req: NextRequest) {
         {status: 400}
       );
     }
-
-    const steadfastConfig = await getIntegration('steadfast');
-
-    if (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey) {
-        return NextResponse.json({ error: 'Steadfast API is not configured in settings.' }, { status: 400 });
-    }
-
+    
+    const mainSteadfastConfig = await getIntegration('steadfast');
+    const resellerSteadfastConfig = await getIntegration('steadfast-reseller');
 
     const batch = writeBatch(db);
     const results = [];
@@ -119,6 +113,16 @@ export async function POST(req: NextRequest) {
       try {
         let courierResponse;
         if (courier === 'Steadfast') {
+            const isResellerOrder = order.type === 'dropship';
+            const steadfastConfig = isResellerOrder && resellerSteadfastConfig?.enabled 
+                ? resellerSteadfastConfig 
+                : mainSteadfastConfig;
+
+            if (!steadfastConfig?.apiKey || !steadfastConfig?.secretKey) {
+                const configType = isResellerOrder ? 'Reseller Steadfast' : 'Main Steadfast';
+                throw new Error(`${configType} API is not configured in settings.`);
+            }
+            
             courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
         } else {
              throw new Error(`Unsupported courier: ${courier}`);

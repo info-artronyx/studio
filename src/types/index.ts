@@ -163,6 +163,7 @@ export type Supplier = {
   address?: string;
   whatsappLink?: string;
   notes?: string;
+  sourceType?: 'B2B Credit/Debit' | 'Wholesale' | 'Retail';
 };
 
 export type Customer = {

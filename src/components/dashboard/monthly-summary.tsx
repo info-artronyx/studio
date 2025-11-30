@@ -29,11 +29,23 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     
     const summary = useMemo(() => {
-        const deliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
+        const monthStart = startOfMonth(new Date());
+        const monthEnd = endOfMonth(new Date());
+        
+        const monthlyOrders = orders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= monthStart && orderDate <= monthEnd;
+        });
+
+        const deliveredOrders = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
         const totalSales = deliveredOrders.reduce((sum, order) => sum + order.sellPrice, 0);
         
-        const manualExpenses = expenses.filter(e => e.category !== 'Supplier Payment' && e.category !== 'Advertising Campaign');
+        const manualExpenses = expenses.filter(e => {
+            const expenseDate = new Date(e.date);
+            return expenseDate >= monthStart && expenseDate <= monthEnd && e.category !== 'Supplier Payment' && e.category !== 'Advertising Campaign';
+        });
+
         const otherExpensesTotal = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
 
         const totalProfitFromOrders = deliveredOrders.reduce((sum, order) => {
@@ -65,6 +77,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             };
         }).filter(s => s.orderCount > 0);
 
+        const getCategoryIcon = (category: string) => {
+            switch (category.toLowerCase()) {
+                case 'utilities': return Truck;
+                case 'marketing': return Megaphone;
+                case 'transport': return Truck;
+                case 'salary': return Users;
+                default: return Box;
+            }
+        };
+
         const expenseBreakdown = Object.entries(
             manualExpenses.reduce((acc, expense) => {
                 const category = expense.category || 'Other';
@@ -74,7 +96,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         ).map(([name, value]) => ({
             title: name,
             value,
-            icon: Megaphone, // This will be replaced by a function to get icon by category
+            icon: getCategoryIcon(name),
         }));
         
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);

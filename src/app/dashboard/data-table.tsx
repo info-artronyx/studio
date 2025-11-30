@@ -18,21 +18,21 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Label } from '@/components/ui/label';
-import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
+import { Label } from '../ui/label';
+import { ProductSearchCombobox } from './product-search-combobox';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Textarea } from '../ui/textarea';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Separator } from '../ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import CourierEntryDialog from './courier-entry-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
-import { AppCalendar } from '@/components/ui/app-calendar';
+import { AppCalendar } from '../ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
@@ -47,7 +47,6 @@ const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
-    // 1. Base Amount Calculations
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
@@ -55,7 +54,6 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const deliveryCost = Number(order.deliveryCost) || 0;
     const advancePayment = Number(order.advancePayment) || 0;
 
-    // 2. Charge Calculations
     const isCodApplicable = order.deliveryStatus === 'Delivered' && 
                             order.applyCodCharge !== false &&
                             advancePayment < sellTotal;
@@ -66,40 +64,37 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     
     const status = order.deliveryStatus;
 
-    if (status === 'Cancelled') {
-        artronyxProfit = 0;
-        resellerProfit = 0;
-    } else if (order.type === 'dropship') {
-        const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-        resellerProfit = sellTotal - resellerPriceTotal;
-
-        if (status === 'Returned') {
-             artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
-        } else if (status === 'Delivered') {
+    if (status === 'Delivered' || status === 'Walk-in Customer') {
+        if (order.type === 'dropship') {
+            const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            resellerProfit = sellTotal - resellerPriceTotal;
+            
             let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
             if (order.deductDeliveryCost) {
                 artronyxDeductions += deliveryCost;
             }
             artronyxProfit = resellerPriceTotal - artronyxDeductions;
-        } else {
-             let artronyxDeductions = purchaseTotal + codCharge + (distributedAdCost || 0);
-            if (order.deductDeliveryCost) {
-                artronyxDeductions += deliveryCost;
-            }
-            artronyxProfit = resellerPriceTotal - artronyxDeductions;
-        }
-    } else { // Retail Orders
-        if (status === 'Delivered' || status === 'Walk-in Customer' || status === 'Processing' || status === 'Confirmed' || status === 'Sent to Courier' || status === 'Assigned to Delivery Man') {
+        } else { // Retail
             let totalDeductions = purchaseTotal + (distributedAdCost || 0) + codCharge;
-            if(order.deductDeliveryCost) {
+            if (order.deductDeliveryCost) {
                 totalDeductions += deliveryCost;
             }
             artronyxProfit = sellTotal - totalDeductions;
-        } else if (status === 'Failed' || status === 'Returned') {
+        }
+    } else if (status === 'Failed' || status === 'Returned') {
+        if (order.type === 'dropship') {
+            artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
+            resellerProfit = 0;
+        } else { // Retail
             const returnCharge = status === 'Returned' ? RETAIL_RETURN_CHARGE : 0;
             const totalLoss = deliveryCost + returnCharge;
             artronyxProfit = advancePayment - totalLoss;
         }
+    } else {
+        // For statuses like 'Processing', 'Cancelled', 'Confirmed', etc.
+        // there's no realized profit or loss yet.
+        artronyxProfit = 0;
+        resellerProfit = 0;
     }
     
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 

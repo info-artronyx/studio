@@ -18,21 +18,21 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Label } from '../ui/label';
-import { ProductSearchCombobox } from './product-search-combobox';
+import { Label } from '@/components/ui/label';
+import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-import { Textarea } from '../ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
-import { Separator } from '../ui/separator';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
-import CourierEntryDialog from './courier-entry-dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
-import { AppCalendar } from '../ui/app-calendar';
+import { AppCalendar } from '@/components/ui/app-calendar';
 import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
@@ -57,6 +57,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     const isCodApplicable = order.deliveryStatus === 'Delivered' && 
                             order.applyCodCharge !== false &&
                             advancePayment < sellTotal;
+
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
     let artronyxProfit = 0;
@@ -91,8 +92,7 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
             artronyxProfit = advancePayment - totalLoss;
         }
     } else {
-        // For statuses like 'Processing', 'Cancelled', 'Confirmed', etc.
-        // there's no realized profit or loss yet.
+        // For statuses like 'Processing', 'Cancelled', 'Confirmed', etc. there's no realized profit or loss yet.
         artronyxProfit = 0;
         resellerProfit = 0;
     }

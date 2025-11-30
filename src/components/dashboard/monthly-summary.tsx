@@ -74,7 +74,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         ).map(([name, value]) => ({
             title: name,
             value,
-            icon: Megaphone,
+            icon: Megaphone, // This will be replaced by a function to get icon by category
         }));
         
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);

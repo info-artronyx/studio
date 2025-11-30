@@ -46,6 +46,7 @@ const BarcodeScannerDialog = dynamic(() => import('./barcode-scanner-dialog'), {
 const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
+
 const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number = 0): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; distributedAdCost: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
@@ -71,14 +72,15 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
     } else if (status === 'Failed' || status === 'Returned') {
         if (order.type === 'dropship') {
             artronyxProfit = advancePayment - RESELLER_RETURN_PENALTY;
-            resellerProfit = 0;
+            resellerProfit = 0; // No profit for reseller on returned/failed orders
         } else { // Retail
             const returnCharge = status === 'Returned' ? RETAIL_RETURN_CHARGE : 0;
             const totalLoss = deliveryCost + returnCharge;
             artronyxProfit = advancePayment - totalLoss;
         }
     } else {
-        // For statuses like 'Delivered', 'Walk-in Customer', 'Processing', etc. there's no realized profit or loss yet.
+        // For statuses like 'Delivered', 'Walk-in Customer', 'Processing', etc.
+        // We calculate the potential profit as if it were delivered.
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
             resellerProfit = sellTotal - resellerPriceTotal;
@@ -88,15 +90,17 @@ const calculateDerivedFields = (order: Partial<Order>, distributedAdCost: number
                 artronyxDeductions += deliveryCost;
             }
             artronyxProfit = resellerPriceTotal - artronyxDeductions;
+
         } else { // Retail
             let totalDeductions = purchaseTotal + (distributedAdCost || 0) + codCharge;
-            if (order.deductDeliveryCost) {
+             if (order.deductDeliveryCost) {
                 totalDeductions += deliveryCost;
             }
             artronyxProfit = sellTotal - totalDeductions;
         }
     }
     
+    // Profit ratio is only meaningful for successfully completed orders
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
         ? (artronyxProfit / sellTotal) * 100 
         : 0;
@@ -178,8 +182,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     }, []);
 
     const ordersWithDerivedFields = useMemo(() => {
+        // Filter for campaigns that have a corresponding, non-supplier-payment expense
         const liveCampaigns = adCampaigns.filter(campaign => {
-          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId);
+          const correspondingExpense = expenses.find(e => e.id === campaign.expenseId && e.category !== 'Supplier Payment');
           return !!correspondingExpense;
         });
 
@@ -353,14 +358,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             let memo: string;
     
             if (order.type === 'dropship') {
-                amountToAdd = order.profit; // Artronyx's profit
-                memo = `Profit from Dropship Order ID: ${order.invoiceId}`;
+                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 amountToAdd = resellerPriceTotal;
+                memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
             } else { // Retail order
-                amountToAdd = order.sellPrice - (order.codCharge || 0);
-                if(order.deductDeliveryCost){
-                    amountToAdd -= (order.deliveryCost || 0);
-                }
-                memo = `Revenue from Invoice ID: ${order.invoiceId}`;
+                 amountToAdd = order.sellPrice - (order.codCharge || 0);
+                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
     
             const cashTransactionData: Omit<CashTransaction, 'id'> = {

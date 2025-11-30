@@ -151,7 +151,8 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     const deliveredCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Delivered').length;
     const pendingCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Processing' || o.deliveryStatus === 'Sent to Courier').length;
     const cancelledCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Cancelled' || o.deliveryStatus === 'Returned').length;
-    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount };
+    const totalArtronyxProfit = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, o) => sum + (o.profit || 0), 0);
+    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, totalArtronyxProfit };
   }, [currentMonthDropshipOrders]);
 
   
@@ -169,12 +170,12 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
-    <div className={cn("p-4")}>
+    <div className={cn(!small && "p-6")}>
         <div className="flex items-center justify-between pb-1">
-            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
+            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-sm" : "text-base")}>{title}</h3>
             <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
         </div>
-        <div className={cn("font-bold", small ? "text-lg" : "text-3xl")}>
+        <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
@@ -276,6 +277,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
               </div>

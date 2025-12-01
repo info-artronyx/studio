@@ -153,6 +153,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
   
    const tableHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
         { key: 'invoiceId', label: 'Invoice', icon: Hash },
+        { key: 'customerName', label: 'Name', icon: UserIcon },
         { key: 'items', label: 'Items', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },

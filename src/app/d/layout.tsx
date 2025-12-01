@@ -1,8 +1,8 @@
+
 'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Header from '@/components/dashboard/header';
 import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -56,46 +56,52 @@ export default function DropshipperLayout({
             const userDocSnap = await getDoc(userDocRef);
 
             if (userDocSnap.exists()) {
-                const adminUser = { id: userDocSnap.id, ...userDocSnap.data() } as User;
-                setOriginalUser(adminUser);
+                const loggedInUser = { id: userDocSnap.id, ...userDocSnap.data() } as User;
+                
+                if (!loggedInUser.role) {
+                     router.push('/'); // Or a "not authorized" page
+                     return;
+                }
 
-                if (impersonatedId && adminUser.role === 'admin') {
-                    // Admin is impersonating a dropshipper
+                if (impersonatedId && loggedInUser.role === 'admin') {
+                    setOriginalUser(loggedInUser);
                     const dropshipperDocRef = doc(db, "users", impersonatedId);
                     const dropshipperDocSnap = await getDoc(dropshipperDocRef);
-                    if (dropshipperDocSnap.exists()) {
+                    if (dropshipperDocSnap.exists() && dropshipperDocSnap.data().role === 'dropshipper') {
                         const dropshipperUser = { id: dropshipperDocSnap.id, ...dropshipperDocSnap.data() } as User;
-                        if (!dropshipperUser.avatarUrl) {
+                         if (!dropshipperUser.avatarUrl) {
                              dropshipperUser.avatarUrl = `https://avatar.vercel.sh/${dropshipperUser.email || dropshipperUser.id}.png`;
                         }
                         setUser(dropshipperUser);
                     } else {
-                        // Dropshipper not found, redirect admin
+                        toast({ variant: 'destructive', title: 'Impersonation Failed', description: 'The selected user is not a valid dropshipper.'});
                         router.push('/dashboard/drop-wholesale');
                     }
-                } else if (adminUser.role === 'dropshipper') {
-                    // Normal dropshipper login
-                    if (!adminUser.avatarUrl) {
-                        adminUser.avatarUrl = `https://avatar.vercel.sh/${adminUser.email || firebaseUser.uid}.png`;
+                } else if (loggedInUser.role === 'dropshipper') {
+                    if (impersonatedId) {
+                        router.push('/d'); // Dropshippers cannot impersonate
+                        return;
                     }
-                    setUser(adminUser);
+                    if (!loggedInUser.avatarUrl) {
+                        loggedInUser.avatarUrl = `https://avatar.vercel.sh/${loggedInUser.email || firebaseUser.uid}.png`;
+                    }
+                    setUser(loggedInUser);
                 } else {
-                    // Admin trying to access /d without impersonating
+                    // Non-dropshipper and not an admin trying to impersonate
+                    toast({ variant: 'destructive', title: 'Access Denied', description: 'You do not have permission to view this page.'});
                     router.push('/dashboard');
                 }
             } else {
-                // User document doesn't exist, redirect to login
                  router.push('/');
             }
         } else {
-            // No firebase user, redirect to login
             router.push('/');
         }
         setLoading(false);
     });
 
     return () => unsubscribeAuth();
-  }, [router, impersonatedId]);
+  }, [router, impersonatedId, toast]);
   
 
   if (loading) {
@@ -116,7 +122,8 @@ export default function DropshipperLayout({
   
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        return React.cloneElement(child, { user: user } as { user: User });
+        // Ensure that the child component can accept the 'user' prop
+        return React.cloneElement(child as React.ReactElement<{ user: User }>, { user: user! });
     }
     return child;
   });
@@ -132,18 +139,10 @@ export default function DropshipperLayout({
         )}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
             <div className="flex items-center gap-4">
-                <div className="flex flex-col">
-                    <h1 className="text-xl font-bold tracking-tighter flex items-center gap-2" style={{fontFamily: 'Handjet, sans-serif'}}>
-                        <ShoppingBag className="h-6 w-6 text-primary"/>
-                        <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
-                    </h1>
-                     <p className="text-xs text-muted-foreground -mt-1.5 ml-8" style={{fontFamily: 'Handjet, sans-serif'}}>
-                        by
-                        <span className="font-gebola text-base ml-1">
-                            <span className="text-primary">artronyx.</span>
-                        </span>
-                    </p>
-                </div>
+                 <h1 className="text-xl font-bold tracking-tighter flex items-center gap-2" style={{fontFamily: 'Handjet, sans-serif'}}>
+                    <ShoppingBag className="h-6 w-6 text-primary"/>
+                    <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
+                </h1>
             </div>
              <div className="ml-auto flex items-center gap-2 sm:gap-4">
                 <ThemeToggle />
@@ -169,6 +168,12 @@ export default function DropshipperLayout({
         <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {childrenWithProps}
         </main>
+        <footer className="text-center p-4 text-xs text-muted-foreground border-t">
+             <p className="font-gebola text-base ml-1">
+                by <span className="text-primary">artronyx.</span>
+            </p>
+        </footer>
     </div>
   );
 }
+

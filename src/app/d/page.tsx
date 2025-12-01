@@ -6,7 +6,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX, AlertTriangle, PieChart as PieChartIcon } from 'lucide-react';
+import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
@@ -79,9 +79,10 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
     const totalOrders = currentMonthOrders.length;
     const deliveredOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Delivered');
     const returnedOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Returned');
-    const totalValue = deliveredOrders.reduce((sum, o) => sum + o.sellPrice, 0);
+    
+    const totalValue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0);
     const deliveredCount = deliveredOrders.length;
-    const pendingCount = currentMonthOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed'].includes(o.deliveryStatus)).length;
+    const pendingCount = currentMonthOrders.filter(o => ['Unapproved', 'Processing', 'Sent to Courier', 'Confirmed'].includes(o.deliveryStatus)).length;
     const cancelledCount = currentMonthOrders.filter(o => ['Cancelled', 'Failed'].includes(o.deliveryStatus)).length;
     
     const totalResellerProfit = deliveredOrders.reduce((sum, order) => {
@@ -102,9 +103,10 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
     { name: 'Delivered', value: dropshipSummary.deliveredCount },
     { name: 'Pending', value: dropshipSummary.pendingCount },
     { name: 'Cancelled', value: dropshipSummary.cancelledCount },
+    { name: 'Returned', value: dropshipSummary.returnedCount },
   ].filter(item => item.value > 0);
 
-  const COLORS = ['#16a34a', '#f59e0b', '#ef4444'];
+  const COLORS = ['#16a34a', '#f59e0b', '#ef4444', '#facc15'];
 
 
   return (
@@ -125,7 +127,7 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                         >
                             <CarouselContent className="md:-ml-2">
                                 <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} /></CarouselItem>
-                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Sales Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} /></CarouselItem>
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} /></CarouselItem>
                                 <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
                                 <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
                                 <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>

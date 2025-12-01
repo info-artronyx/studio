@@ -76,6 +76,7 @@ export default function DashboardLayout({
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home },
     { href: '/dashboard/customers', label: 'Customers', icon: Users },
+    { href: '/dashboard/drop-wholesale', label: 'Dropshop', icon: ShoppingBag },
     { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart },
     { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
@@ -107,16 +108,19 @@ export default function DashboardLayout({
     return null; // The redirect is handled in the effect
   }
   
-  // Pass user and setUser to specific pages that need them
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        return React.cloneElement(child, { user, setUser } as { user: User, setUser: React.Dispatch<React.SetStateAction<User | null>> });
+        return React.cloneElement(child, { user } as { user: User });
     }
     return child;
   });
   
    if (user.role === 'dropshipper') {
-    return <main className="flex-1 p-4 sm:px-6 sm:py-0">{childrenWithProps}</main>;
+    return (
+        <main className="flex-1 p-4 sm:px-6 sm:py-0">
+             {childrenWithProps}
+        </main>
+    );
   }
 
   return (

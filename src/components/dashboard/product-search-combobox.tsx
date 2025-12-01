@@ -28,11 +28,6 @@ type ProductSearchComboboxProps = {
 
 export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSearchComboboxProps) {
   const [open, setOpen] = React.useState(false)
-  const [internalValue, setInternalValue] = React.useState(value);
-
-  React.useEffect(() => {
-    setInternalValue(value);
-  }, [value]);
 
   const handleSelect = (currentValue: string) => {
     const selectedProduct = inventory.find(
@@ -40,7 +35,6 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
     );
     if (selectedProduct) {
         onSelect(selectedProduct);
-        setInternalValue(selectedProduct.name);
     }
     setOpen(false)
   }
@@ -52,11 +46,11 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-8 font-normal"
+          className="w-full justify-between h-9 font-normal"
         >
           <span className="block truncate">
-          {internalValue
-            ? inventory.find((item) => item.name.toLowerCase() === internalValue.toLowerCase())?.name
+          {value
+            ? inventory.find((item) => item.name.toLowerCase() === value.toLowerCase())?.name
             : "Select product..."}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -77,7 +71,7 @@ export function ProductSearchCombobox({ inventory, onSelect, value }: ProductSea
                   <Check
                     className={cn(
                       "mr-2 h-4 w-4",
-                      internalValue.toLowerCase() === item.name.toLowerCase() ? "opacity-100" : "opacity-0"
+                      value && value.toLowerCase() === item.name.toLowerCase() ? "opacity-100" : "opacity-0"
                     )}
                   />
                   {item.name}

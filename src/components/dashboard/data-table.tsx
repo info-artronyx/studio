@@ -581,6 +581,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             newOrderData.advancePayment = 200;
              if (user?.role === 'dropshipper') {
                 newOrderData.resellerId = user.id;
+                newOrderData.deliveryStatus = 'Unapproved';
             }
         }
 
@@ -1291,7 +1292,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-5">
-                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true}/>
+                                                    <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} />
                                                 </div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} disabled className="h-8 bg-muted" /></div>
@@ -1358,15 +1359,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {currentRowData?.items?.map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-4">
-                                                    {customProductFlags[item.id] ? (
-                                                        <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                    {customProductFlags[item.id] || (isDropshipperView && !inventory.some(p => p.name === item.name)) ? (
+                                                        <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                     ) : (
                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                     )}
-                                                    <div className="flex items-center space-x-2 mt-2">
+                                                    {!isDropshipperView && <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
                                                         <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
-                                                    </div>
+                                                    </div>}
                                                 </div>
                                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                                 <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />

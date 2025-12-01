@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, InventoryItem, User, Reseller, Expense } from '@/types';
+import type { Order, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,8 +11,6 @@ import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carouse
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
 import { DataTable } from '@/components/dashboard/data-table';
 
 
@@ -38,7 +36,6 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 
 export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
@@ -55,20 +52,14 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      if(inventory.length > 0) setLoading(false);
+      setLoading(false);
     }, (error) => {
         console.error("Error fetching orders:", error);
         setLoading(false);
     });
 
-    const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
-        setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
-        if(orders.length > 0 || snapshot.docs.length > 0) setLoading(false);
-    });
-
     return () => {
       unsubOrders();
-      unsubInventory();
     };
   }, [user]);
 
@@ -188,27 +179,15 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                         </Card>
                     )}
                     
-                    <Tabs defaultValue="orders" className="space-y-4">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="orders">Orders</TabsTrigger>
-                            <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="orders">
-                             <DataTable
-                                orders={orders}
-                                selectedRows={selectedRows}
-                                setSelectedRows={setSelectedRows}
-                                expenses={[]}
-                                inventory={inventory}
-                                orderTypeFilter="dropship"
-                                user={user}
-                            />
-                        </TabsContent>
-                        <TabsContent value="inventory">
-                            <DropshipperInventoryTable inventory={inventory} />
-                        </TabsContent>
-                    </Tabs>
-
+                    <DataTable
+                        orders={orders}
+                        selectedRows={selectedRows}
+                        setSelectedRows={setSelectedRows}
+                        expenses={[]}
+                        inventory={[]}
+                        orderTypeFilter="dropship"
+                        user={user}
+                    />
                 </>
             )}
         </main>

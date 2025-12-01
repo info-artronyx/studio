@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, InventoryItem, User, Reseller } from '@/types';
+import type { Order, InventoryItem, User, Reseller, Expense } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,10 +10,10 @@ import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
-import DropshipperDataTable from '@/components/dashboard/dropshipper-data-table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
+import { DataTable } from '@/components/dashboard/data-table';
 
 
 type DropshipperDashboardPageProps = {
@@ -40,6 +40,9 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
   const [orders, setOrders] = useState<Order[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+
   
   useEffect(() => {
     if (!user?.id) {
@@ -193,9 +196,13 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                             <TabsTrigger value="inventory">Inventory</TabsTrigger>
                         </TabsList>
                         <TabsContent value="orders">
-                             <DropshipperDataTable
+                             <DataTable
                                 orders={orders}
+                                selectedRows={selectedRows}
+                                setSelectedRows={setSelectedRows}
+                                expenses={expenses}
                                 inventory={inventory}
+                                orderTypeFilter="dropship"
                                 user={user}
                             />
                         </TabsContent>

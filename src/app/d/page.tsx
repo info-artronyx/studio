@@ -4,7 +4,6 @@ import type { Order, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,6 +12,8 @@ import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import DropshipperDataTable from '@/components/dashboard/dropshipper-data-table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
 
 
 type DropshipperDashboardPageProps = {
@@ -53,7 +54,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      setLoading(false);
+      if(inventory.length > 0) setLoading(false);
     }, (error) => {
         console.error("Error fetching orders:", error);
         setLoading(false);
@@ -61,13 +62,14 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
 
     const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
         setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+        if(orders.length > 0 || snapshot.docs.length > 0) setLoading(false);
     });
 
     return () => {
       unsubOrders();
       unsubInventory();
     };
-  }, [user]);
+  }, [user, inventory.length, orders.length]);
 
   const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
@@ -184,13 +186,24 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                             </CardContent>
                         </Card>
                     )}
+                    
+                    <Tabs defaultValue="orders" className="space-y-4">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="orders">Orders</TabsTrigger>
+                            <TabsTrigger value="inventory">Inventory</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="orders">
+                             <DropshipperDataTable
+                                orders={orders}
+                                inventory={inventory}
+                                user={user}
+                            />
+                        </TabsContent>
+                        <TabsContent value="inventory">
+                            <DropshipperInventoryTable inventory={inventory} />
+                        </TabsContent>
+                    </Tabs>
 
-
-                   <DropshipperDataTable
-                        orders={orders}
-                        inventory={inventory}
-                        user={user}
-                    />
                 </>
             )}
         </main>

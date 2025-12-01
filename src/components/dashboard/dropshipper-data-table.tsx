@@ -337,7 +337,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                           <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                         </Button>
                                     </div>
-                                     <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না।</p>
+                                     <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। এডভান্স পেমেন্ট লিংক এ রেফারেন্স হিসেবে এই অর্ডার এর Invoice ID টি দিন। </p>
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label>Advance Trx ID</Label>

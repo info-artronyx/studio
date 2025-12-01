@@ -118,6 +118,12 @@ export default function LoginPage() {
             >
                 {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : 'Login'}
             </Button>
+             <div className="mt-4 text-center text-sm">
+                Don't have an account?{" "}
+                <Link href="/register" className="underline text-primary">
+                    Sign up
+                </Link>
+            </div>
           </form>
         </CardContent>
       </Card>

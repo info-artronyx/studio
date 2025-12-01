@@ -11,7 +11,7 @@ import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carouse
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { DataTable } from '@/components/dashboard/data-table';
+import DropshipperOrders from '@/components/dashboard/dropshipper-orders';
 
 
 type DropshipperDashboardPageProps = {
@@ -36,9 +36,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 
 export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
   useEffect(() => {
     if (!user?.id) {
@@ -59,13 +57,8 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
         setLoading(false);
     });
 
-     const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
-      setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
-    });
-
     return () => {
       unsubOrders();
-      unsubInventory();
     };
   }, [user]);
 
@@ -185,15 +178,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                         </Card>
                     )}
                     
-                    <DataTable
-                        orders={orders}
-                        selectedRows={selectedRows}
-                        setSelectedRows={setSelectedRows}
-                        expenses={[]}
-                        inventory={inventory}
-                        orderTypeFilter="dropship"
-                        user={user}
-                    />
+                    <DropshipperOrders user={user} initialOrders={orders} />
                 </>
             )}
         </main>

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -162,10 +163,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
-        // If it's a dropshipper user, filter by their ID
         if (user && user.role === 'dropshipper') {
              filtered = filtered.filter(order => order.resellerId === user.id);
-        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
+        } else if (orderTypeFilter) {
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {

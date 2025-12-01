@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export default function DropshipPage() {
@@ -27,9 +27,11 @@ export default function DropshipPage() {
       nidNumber: '',
       nidImageUrl: '',
   });
+  const [registrationLink, setRegistrationLink] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
+      setRegistrationLink(`${window.location.origin}/register`);
       const q = query(collection(db, 'dropshippers'));
       const unsub = onSnapshot(q, (snapshot) => {
           setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Dropshipper)));
@@ -98,11 +100,34 @@ export default function DropshipPage() {
     });
   }
 
+  const copyRegistrationLink = () => {
+    navigator.clipboard.writeText(registrationLink);
+    toast({
+        title: 'Link Copied!',
+        description: 'Registration link has been copied to your clipboard.',
+    });
+  }
+
 
   return (
     <div className="p-4 sm:p-8 pt-6 space-y-6">
         <h2 className="text-3xl font-bold tracking-tight">Dropshipping & Wholesale Hub</h2>
         
+        <Card>
+            <CardHeader>
+                <CardTitle>Public Registration Link</CardTitle>
+                <CardDescription>Share this link with potential dropshippers to allow them to register themselves.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex w-full max-w-sm items-center space-x-2">
+                    <Input value={registrationLink} readOnly />
+                    <Button type="button" size="icon" onClick={copyRegistrationLink}>
+                        <Copy className="h-4 w-4" />
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+
         <Card>
             <CardHeader>
                 <CardTitle>Register New Dropshipper</CardTitle>

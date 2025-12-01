@@ -73,7 +73,7 @@ export async function sendWhatsAppMessage(order: Order) {
         const client = twilio(accountSid, authToken);
         
         let fromNumber = whatsAppConfig.phoneId.replace(/\D/g, ''); // Clean the number
-        if (!fromNumber.startsWith('whatsapp:+')) {
+        if (!fromNumber.startsWith('whatsapp:')) {
           fromNumber = `whatsapp:+${fromNumber}`;
         }
         

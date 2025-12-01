@@ -48,8 +48,6 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
     });
     const [isParsingAddress, setIsParsingAddress] = useState(false);
 
-    const dropshipInventory = useMemo(() => inventory.filter(item => item.isDropship), [inventory]);
-
     const ordersWithDerivedFields = useMemo(() => {
         return orders.map(order => {
             const derivedFields = calculateDropshipFields(order);
@@ -310,7 +308,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                         <div key={item.id} className="flex flex-wrap items-end gap-2">
                                             <div className="flex-grow min-w-[150px]">
                                                 <Label className="text-xs">Product</Label>
-                                                <ProductSearchCombobox inventory={dropshipInventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                             </div>
                                             <div className="w-16">
                                                 <Label className="text-xs">Qty</Label>

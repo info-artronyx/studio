@@ -284,6 +284,7 @@ export type PurchaseReceipt = {
 };
 
 export type Dropshipper = {
+  id: string;
   userId: string;
   storeName: string;
   address: string;

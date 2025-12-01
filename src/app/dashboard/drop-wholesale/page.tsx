@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Loader2, Send } from 'lucide-react';
 
-export default function DropshipPage({ user }: { user: User }) {
+export default function DropshipPage() {
   const [dropshippers, setDropshippers] = useState<Dropshipper[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -38,7 +38,7 @@ export default function DropshipPage({ user }: { user: User }) {
   }, []);
 
   const handleRegisterDropshipper = async () => {
-    const { name, email, password, storeName, address, nidNumber, nidImageUrl } = newDropshipper;
+    const { name, email, password, storeName, address, nidNumber } = newDropshipper;
     if (!name || !email || !password || !storeName || !address || !nidNumber) {
         toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
         return;
@@ -60,15 +60,14 @@ export default function DropshipPage({ user }: { user: User }) {
         };
         batch.set(doc(db, "users", uid), userData);
 
-        const dropshipperData: Omit<Dropshipper, 'id'> = {
-            userId: uid,
+        const dropshipperData: Omit<Dropshipper, 'id'|'userId'> = {
             storeName: storeName,
             address: address,
             nidNumber: nidNumber,
-            nidImageUrl: nidImageUrl,
+            nidImageUrl: newDropshipper.nidImageUrl,
             joinedAt: new Date(),
         };
-        batch.set(doc(db, "dropshippers", uid), dropshipperData);
+        batch.set(doc(db, "dropshippers", uid), {userId: uid, ...dropshipperData});
         
         await batch.commit();
 

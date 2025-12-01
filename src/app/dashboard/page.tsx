@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, SupplierPayment, Task, Supplier, User, Reseller } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Dropshipper } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -51,8 +51,8 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
-  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [supplierPayments, setSupplierPayments] = useState<any[]>([]);
+  const [dropshippers, setDropshippers] = useState<Dropshipper[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [selectedDropshipRows, setSelectedDropshipRows] = useState<string[]>([]);
@@ -80,21 +80,23 @@ export default function DashboardPage({ user }: DashboardPageProps) {
         setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
       }),
       onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
-        setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as SupplierPayment)));
+        setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
       }),
-       onSnapshot(collection(db, 'resellers'), (snapshot) => {
-        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+       onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+        setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Dropshipper)));
       }),
     ];
 
     return () => unsubscribes.forEach(unsub => unsub());
   }, []);
   
-  const { monthlyOrders, monthlyExpenses, chartData } = useMemo(() => {
+  const { monthlyOrders, monthlyExpenses, chartData, dropshipOrders, currentMonthDropshipOrders, userSpecificOrders } = useMemo(() => {
     const monthStart = startOfMonth(new Date());
     const today = new Date();
 
-    const monthlyOrders = orders.filter(order => {
+    const userSpecificOrders = user?.role === 'dropshipper' ? orders.filter(o => o.orderBy === user.id) : orders;
+
+    const monthlyOrders = userSpecificOrders.filter(order => {
         const orderDate = new Date(order.date);
         return orderDate >= monthStart && orderDate <= today;
     });
@@ -104,7 +106,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
         return expenseDate >= monthStart && expenseDate <= today;
     });
 
-    const dataByDay: { [key: string]: { date: string, sales: number, expenses: number, profit: number } } = {};
+    const dataByDay: { [key: string]: { date: string, sales: number, profit: number } } = {};
 
     for (let i = 0; i < today.getDate(); i++) {
         const day = new Date(monthStart);
@@ -131,21 +133,22 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 }
             }
     });
+    
+    const allDropshipOrders = orders.filter(o => o.type === 'dropship');
 
-    return { monthlyOrders, monthlyExpenses, chartData: Object.values(dataByDay) };
-  }, [orders, expenses]);
+    return { 
+        monthlyOrders, 
+        monthlyExpenses, 
+        chartData: Object.values(dataByDay), 
+        dropshipOrders: allDropshipOrders,
+        currentMonthDropshipOrders: allDropshipOrders.filter(order => {
+            const orderDate = new Date(order.date);
+            return orderDate >= monthStart && orderDate <= today;
+        }),
+        userSpecificOrders,
+    };
+  }, [orders, expenses, user]);
 
-  const dropshipOrders = useMemo(() => orders.filter(o => o.type === 'dropship'), [orders]);
-  
-  const currentMonthDropshipOrders = useMemo(() => {
-    const now = new Date();
-    const monthStart = startOfMonth(now);
-    const monthEnd = endOfMonth(now);
-    return dropshipOrders.filter(order => {
-        const orderDate = new Date(order.date);
-        return orderDate >= monthStart && orderDate <= monthEnd;
-    });
-  }, [dropshipOrders]);
   
   const dropshipSummary = useMemo(() => {
     const totalOrders = currentMonthDropshipOrders.length;
@@ -184,14 +187,29 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
   
+  if (user?.role === 'dropshipper') {
+    return (
+         <div className="flex min-h-screen w-full flex-col">
+            <main className="flex flex-1 flex-col gap-4 py-4">
+                <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
+                 <DataTable
+                  orders={userSpecificOrders}
+                  selectedRows={selectedRows}
+                  setSelectedRows={setSelectedRows}
+                  expenses={[]}
+                  inventory={inventory}
+                />
+            </main>
+        </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
        <Tabs defaultValue="main" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="main">Main</TabsTrigger>
-            <TabsTrigger value="dropship">Dropship</TabsTrigger>
-            <TabsTrigger value="retailers">Retailers</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="main">Main Dashboard</TabsTrigger>
+            <TabsTrigger value="dropship">Dropship Dashboard</TabsTrigger>
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
@@ -289,22 +307,9 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 setSelectedRows={setSelectedDropshipRows}
                 expenses={expenses}
                 inventory={inventory}
-                resellers={resellers}
+                dropshippers={dropshippers}
                 orderTypeFilter="dropship"
             />
-          </TabsContent>
-          <TabsContent value="retailers">
-            <Card>
-              <CardHeader>
-                <CardTitle>Wholesale Dashboard</CardTitle>
-                <CardDescription>
-                  Manage wholesale clients and bulk orders.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-center text-muted-foreground p-8">Coming Soon!</p>
-              </CardContent>
-            </Card>
           </TabsContent>
         </Tabs>
     </div>

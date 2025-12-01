@@ -32,7 +32,7 @@ type NavItem = {
 type HeaderProps = {
   orders: Order[];
   navItems: NavItem[];
-  settingsNav: NavItem;
+  settingsNav: NavItem | null;
   user: User | null;
 };
 
@@ -52,7 +52,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
     }
   };
 
-  const allNavItems = [...navItems, settingsNav];
+  const allNavItems = settingsNav ? [...navItems, settingsNav] : navItems;
   
   return (
     <>
@@ -107,7 +107,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
             <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg">
               <DropdownMenuLabel>{user?.name || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>
+              {settingsNav && <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>}
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>

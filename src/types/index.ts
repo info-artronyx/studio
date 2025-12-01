@@ -10,7 +10,7 @@ export type OrderItem = {
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man' | 'Confirmed';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man' | 'Confirmed' | 'pending' | 'shipped';
 export type Courier = 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
 
@@ -37,10 +37,12 @@ export type Order = {
   date: string;
   items: OrderItem[];
   invoiceId: number | string;
+  orderBy: string; // dropshipperUserId
+  dropshipPrice?: number;
+  
   type?: OrderType;
-  storeId?: string; // Link to the new stores collection for dropshippers
   purchasePrice: number;
-  sellPrice: number; // This is total customer sale price
+  sellPrice: number; 
   deliveryCost: number;
   deliveryDeducted?: boolean;
   advancePayment?: number;
@@ -60,10 +62,7 @@ export type Order = {
   recipientAreaName?: string;
   distributedAdCost?: number;
   codCharge: number;
-  orderProfit: number; // sellTotal - purchaseTotal
-  artronyxProfit?: number; // For dropship orders
-  resellerProfit?: number; // Kept for potential backward compatibility, but logic moving to store-based profit
-  profit: number; // Generic profit, will be superseded by more specific fields
+  profit: number; 
   profitRatio: number;
   otherExpenses?: number;
   notes?: string;
@@ -75,6 +74,8 @@ export type Order = {
   fraudCheck?: FraudCheckResult;
   isReturn?: boolean;
   returnCharge?: number;
+  createdAt: any;
+  updatedAt: any;
 };
 
 
@@ -155,7 +156,7 @@ export type InventoryItem = {
   websiteUrl?: string;
 };
 
-export type UserRole = 'Admin' | 'Staff' | 'Viewer' | 'dropshipper';
+export type UserRole = 'owner' | 'dropshipper' | 'admin' | 'Staff' | 'Viewer';
 
 export type User = {
     id: string;
@@ -163,6 +164,7 @@ export type User = {
     email: string;
     role: UserRole;
     avatarUrl?: string;
+    createdAt?: any;
 };
 
 export type Supplier = {
@@ -281,65 +283,15 @@ export type PurchaseReceipt = {
     createdAt: string; // ISO String
 };
 
-export type Store = {
-    id: string; // Same as owner's UID
-    ownerId: string;
-    storeName: string;
-    phone: string;
-    address: string;
-    nidNumber: string;
-    nidImageUrl: string;
-    deliveryArea?: string;
-    codPreference: boolean;
-    createdAt: string; // ISO string
-    role: 'dropshipper';
-    plan: 'free' | 'paid';
-    status: 'active' | 'pending_verification' | 'suspended';
-    balance: number;
-    metrics: {
-        totalOrders: number;
-        totalSales: number;
-        totalProfit: number;
-    };
-};
-
 export type Dropshipper = {
-    uid: string;
-    storeId: string;
-    storeName: string;
-    phone: string;
-    status: 'active' | 'pending_verification' | 'suspended';
-    createdAt: string; // ISO string
-};
-
-// Deprecated, use Store or Dropshipper instead
-export type Reseller = {
-    id: string;
-    storeName: string;
-    contactName: string;
-    contactInfo: string;
-    address?: string;
-    storeLogoFile?: string;
-    vatTin?: string;
-    payoutSettings?: any;
-    balance: number;
-    metrics: {
-        totalProfit: number;
-        delivered: number;
-        cancelled: number;
-        pending: number;
-    };
-    createdAt: string; // ISO String
-};
-
-
-export type WholesaleClient = {
-    id: string;
-    companyName: string;
-    contactName: string;
-    contactInfo: string;
-    address: string;
-    vatTin?: string;
-    balance: number;
-    createdAt: string; // ISO String
-};
+  userId: string;
+  storeName: string;
+  address: string;
+  nidNumber: string;
+  nidImageUrl: string;
+  joinedAt: any;
+}
+// Deprecated types. Keep for reference, but new logic should use User and Dropshipper
+export type Store = {};
+export type Reseller = {};
+export type WholesaleClient = {};

@@ -36,7 +36,6 @@ export default function DashboardLayout({
             let userData: User;
 
             if (userDocSnap.exists()) {
-                // User document exists, merge with auth data
                 userData = { 
                     id: userDocSnap.id, 
                     email: firebaseUser.email || '', 
@@ -44,7 +43,6 @@ export default function DashboardLayout({
                     ...userDocSnap.data() 
                 } as User;
             } else {
-                 // User document does NOT exist, create a basic user object from auth
                  userData = { 
                      id: firebaseUser.uid, 
                      email: firebaseUser.email || '', 
@@ -53,14 +51,12 @@ export default function DashboardLayout({
                 };
             }
             
-            // Ensure avatarUrl exists
             if (!userData.avatarUrl) {
                 userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
             }
 
             setUser(userData);
         } else {
-            // No firebaseUser, so set user to null and redirect
             setUser(null);
             router.push('/');
         }
@@ -78,21 +74,21 @@ export default function DashboardLayout({
   }, [router]);
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
-    { href: '/dashboard/customers', label: 'Customers', icon: Users },
-    { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart },
-    { href: '/dashboard/drop-wholesale', label: 'Drop / Wholesale', icon: ShoppingBag },
-    { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart },
-    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart },
-    { href: '/dashboard/tasks', label: 'Tasks', icon: ListTodo },
-    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck },
-    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake },
-    { href: '/dashboard/investors', label: 'Investors', icon: Landmark },
+    { href: '/dashboard', label: 'Dashboard', icon: Home, roles: ['owner', 'admin', 'dropshipper'] },
+    { href: '/dashboard/customers', label: 'Customers', icon: Users, roles: ['owner', 'admin', 'dropshipper'] },
+    { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart, roles: ['owner', 'admin'] },
+    { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart, roles: ['owner', 'admin'] },
+    { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart, roles: ['owner', 'admin'] },
+    { href: '/dashboard/tasks', label: 'Tasks', icon: ListTodo, roles: ['owner', 'admin'] },
+    { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, roles: ['owner', 'admin'] },
+    { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, roles: ['owner', 'admin'] },
+    { href: '/dashboard/investors', label: 'Investors', icon: Landmark, roles: ['owner', 'admin'] },
   ];
 
-  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };
+  const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, roles: ['owner', 'admin', 'dropshipper'] };
   
-  const visibleNavItems = navItems;
+  const visibleNavItems = navItems.filter(item => user?.role && item.roles.includes(user.role));
+  const canSeeSettings = user?.role && settingsNav.roles.includes(user.role);
 
 
   const renderDesktopNav = () => (
@@ -127,7 +123,7 @@ export default function DashboardLayout({
         ))}
       </nav>
       <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
-        <Tooltip>
+        {canSeeSettings && <Tooltip>
           <TooltipTrigger asChild>
             <Link
               href={settingsNav.href}
@@ -140,7 +136,7 @@ export default function DashboardLayout({
             </Link>
           </TooltipTrigger>
           <TooltipContent side="right" className="bg-primary text-primary-foreground border-primary/50">Settings</TooltipContent>
-        </Tooltip>
+        </Tooltip>}
       </nav>
     </aside>
   );
@@ -168,9 +164,7 @@ export default function DashboardLayout({
   // Pass user and setUser to specific pages that need them
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-      if (pathname.startsWith('/dashboard/settings') || pathname === '/dashboard' || pathname.startsWith('/dashboard/profit-tracker') || pathname.startsWith('/dashboard/partners') || pathname.startsWith('/dashboard/investors')) {
-         return React.cloneElement(child, { user, setUser } as { user: User, setUser: React.Dispatch<React.SetStateAction<User | null>> });
-      }
+        return React.cloneElement(child, { user, setUser } as { user: User, setUser: React.Dispatch<React.SetStateAction<User | null>> });
     }
     return child;
   });
@@ -180,7 +174,7 @@ export default function DashboardLayout({
       <div className="flex min-h-screen w-full flex-col bg-background">
         {renderDesktopNav()}
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-20">
-          <Header orders={orders} navItems={visibleNavItems} settingsNav={settingsNav} user={user} />
+          <Header orders={orders} navItems={visibleNavItems} settingsNav={canSeeSettings ? settingsNav : null} user={user} />
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
              {childrenWithProps}
           </main>

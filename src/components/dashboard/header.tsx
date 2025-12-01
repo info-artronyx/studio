@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Menu, type LucideIcon } from 'lucide-react';
 import type { Order, User } from '@/types';
 import { useState } from 'react';
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -40,6 +40,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -57,7 +58,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
   return (
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-          <Sheet>
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button size="icon" variant="outline" className="sm:hidden bg-transparent">
                 <Menu className="h-5 w-5" />
@@ -73,6 +74,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
                 <Link
                   href="/dashboard"
                   className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
+                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <span className="text-xl transition-all group-hover:scale-110">a.</span>
                   <span className="sr-only">Artronyx Vision</span>
@@ -81,6 +83,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
                   <Link
                     key={item.label}
                     href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
                     className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
                       "text-primary font-semibold": pathname === item.href
                     })}

@@ -92,7 +92,7 @@ export default function DropshipPage() {
   };
 
   const copyAppLink = (dropshipper: Dropshipper) => {
-    const link = `${window.location.origin}/dashboard`;
+    const link = `${window.location.origin}/d`;
     navigator.clipboard.writeText(link);
     toast({
         title: 'Link Copied!',

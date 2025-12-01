@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Dropshipper } from '@/types';
@@ -20,6 +19,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import Autoplay from "embla-carousel-autoplay";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 
 const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
@@ -56,6 +56,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [selectedDropshipRows, setSelectedDropshipRows] = useState<string[]>([]);
+  const router = useRouter();
 
 
   useEffect(() => {
@@ -90,13 +91,11 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     return () => unsubscribes.forEach(unsub => unsub());
   }, []);
   
-  const { monthlyOrders, monthlyExpenses, chartData, dropshipOrders, currentMonthDropshipOrders, userSpecificOrders } = useMemo(() => {
+  const { monthlyOrders, monthlyExpenses, chartData, dropshipOrders, currentMonthDropshipOrders } = useMemo(() => {
     const monthStart = startOfMonth(new Date());
     const today = new Date();
 
-    const userSpecificOrders = user?.role === 'dropshipper' ? orders.filter(o => o.orderBy === user.id) : orders;
-
-    const monthlyOrders = userSpecificOrders.filter(order => {
+    const monthlyOrders = orders.filter(order => {
         const orderDate = new Date(order.date);
         return orderDate >= monthStart && orderDate <= today;
     });
@@ -145,9 +144,8 @@ export default function DashboardPage({ user }: DashboardPageProps) {
             const orderDate = new Date(order.date);
             return orderDate >= monthStart && orderDate <= today;
         }),
-        userSpecificOrders,
     };
-  }, [orders, expenses, user]);
+  }, [orders, expenses]);
 
   
   const dropshipSummary = useMemo(() => {
@@ -160,6 +158,11 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, totalArtronyxProfit };
   }, [currentMonthDropshipOrders]);
 
+  
+  if (user?.role === 'dropshipper') {
+    router.replace('/d');
+    return null;
+  }
   
   if(loading) {
     return (
@@ -187,22 +190,6 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     </div>
   );
   
-  if (user?.role === 'dropshipper') {
-    return (
-         <div className="flex min-h-screen w-full flex-col">
-            <main className="flex flex-1 flex-col gap-4 py-4">
-                <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
-                 <DataTable
-                  orders={userSpecificOrders}
-                  selectedRows={selectedRows}
-                  setSelectedRows={setSelectedRows}
-                  expenses={[]}
-                  inventory={inventory}
-                />
-            </main>
-        </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">

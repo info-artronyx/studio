@@ -44,7 +44,7 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
-    const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0) - (item.discount || 0)), 0);
+    const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const advancePayment = Number(order.advancePayment) || 0;
 
@@ -101,7 +101,7 @@ type DataTableProps = {
     user?: AppUser | null;
 };
 
-export default function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();

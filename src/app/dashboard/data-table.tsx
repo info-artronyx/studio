@@ -780,12 +780,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleExportExcel = () => {
         const ordersToExport = getFilteredOrdersForExport().map(order => {
             const { profit, profitRatio } = calculateDerivedFields(order);
-            const { notes, customerContact, ...restOfOrder } = order;
+            const { notes, customerContact, items, ...restOfOrder } = order;
             return {
                 ...restOfOrder,
+                'Items': order.items.map(item => item.name).join(', '),
+                'Total Quantity': order.items.reduce((sum, item) => sum + item.quantity, 0),
+                'Tracking ID': order.trackingId || '',
                 profit: profit,
                 profitRatio: `${profitRatio.toFixed(2)}%`,
-                items: order.items.map(item => `${item.name} (x${item.quantity})`).join(', '),
             };
         });
 

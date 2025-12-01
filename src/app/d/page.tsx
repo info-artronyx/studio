@@ -7,12 +7,13 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
+import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import DropshipperDataTable from '@/components/dashboard/dropshipper-data-table';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 type DropshipperDashboardPageProps = {
@@ -137,6 +138,17 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                             </CarouselContent>
                         </Carousel>
                     </div>
+
+                    {reseller?.notice && (
+                        <Alert variant="destructive" className="mt-4">
+                            <Megaphone className="h-4 w-4" />
+                            <AlertTitle>Notice Board</AlertTitle>
+                            <AlertDescription>
+                                {reseller.notice}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
 
                     {chartData.length > 0 && (
                         <Card>

@@ -293,6 +293,8 @@ export type Reseller = {
   nidNumber: string;
   nidImageUrl: string;
   joinedAt: any;
+  status?: 'active' | 'paused';
+  notice?: string;
 }
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller

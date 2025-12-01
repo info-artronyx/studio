@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,11 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { Eye } from 'lucide-react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
@@ -32,6 +33,8 @@ export default function DropshipPage() {
   });
   const [registrationLink, setRegistrationLink] = useState('');
   const { toast } = useToast();
+  const [editingNotice, setEditingNotice] = useState<{reseller: Reseller, notice: string} | null>(null);
+
 
   useEffect(() => {
       setRegistrationLink(`${window.location.origin}/register`);
@@ -75,6 +78,8 @@ export default function DropshipPage() {
                 nidNumber: nidNumber,
                 nidImageUrl: newReseller.nidImageUrl,
                 joinedAt: new Date(),
+                status: 'active',
+                notice: ''
             });
             
             await batch.commit();
@@ -88,6 +93,21 @@ export default function DropshipPage() {
         } finally {
             setIsInviting(false);
         }
+  };
+
+  const handleStatusChange = async (reseller: Reseller) => {
+    const newStatus = reseller.status === 'active' ? 'paused' : 'active';
+    const resellerRef = doc(db, 'dropshippers', reseller.id);
+    await updateDoc(resellerRef, { status: newStatus });
+    toast({ title: 'Status Updated', description: `${reseller.storeName} is now ${newStatus}.` });
+  };
+
+  const handleSaveNotice = async () => {
+    if (!editingNotice) return;
+    const resellerRef = doc(db, 'dropshippers', editingNotice.reseller.id);
+    await updateDoc(resellerRef, { notice: editingNotice.notice });
+    toast({ title: 'Notice Updated', description: `Notice for ${editingNotice.reseller.storeName} has been saved.` });
+    setEditingNotice(null);
   };
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -184,18 +204,24 @@ export default function DropshipPage() {
                         <TableRow>
                             <TableHead>Store Name</TableHead>
                             <TableHead>NID</TableHead>
+                            <TableHead>Status</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={3} className="text-center">Loading resellers...</TableCell>
+                                <TableCell colSpan={4} className="text-center">Loading resellers...</TableCell>
                             </TableRow>
                         ) : resellers.map((ds) => (
                             <TableRow key={ds.id}>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="whitespace-nowrap">{ds.nidNumber}</TableCell>
+                                <TableCell>
+                                    <Badge variant={ds.status === 'active' ? 'default' : 'secondary'} className={ds.status === 'active' ? 'bg-green-600' : ''}>
+                                        {ds.status || 'active'}
+                                    </Badge>
+                                </TableCell>
                                 <TableCell className="text-right">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
@@ -213,6 +239,14 @@ export default function DropshipPage() {
                                             <DropdownMenuItem onClick={() => copyAppLink(ds)}>
                                                 <Copy className="mr-2 h-4 w-4"/> Copy App Link
                                             </DropdownMenuItem>
+                                             <DropdownMenuSeparator />
+                                            <DropdownMenuItem onClick={() => handleStatusChange(ds)}>
+                                                {ds.status === 'active' ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                                                {ds.status === 'active' ? 'Pause' : 'Activate'}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
+                                                <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
@@ -222,6 +256,31 @@ export default function DropshipPage() {
                 </Table>
             </CardContent>
         </Card>
+        
+        {editingNotice && (
+            <Dialog open={!!editingNotice} onOpenChange={() => setEditingNotice(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Edit Notice for {editingNotice.reseller.storeName}</DialogTitle>
+                        <DialogDescription>
+                            This notice will be displayed prominently on the dropshipper's dashboard.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Textarea
+                            placeholder="Enter notice text here..."
+                            value={editingNotice.notice}
+                            onChange={(e) => setEditingNotice({ ...editingNotice, notice: e.target.value })}
+                            rows={6}
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setEditingNotice(null)}>Cancel</Button>
+                        <Button onClick={handleSaveNotice}>Save Notice</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        )}
 
     </div>
   );

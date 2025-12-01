@@ -153,7 +153,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const ordersWithDerivedFields = useMemo(() => {
         return orders.map(order => {
             const derivedFields = calculateDerivedFields(order);
-            const totalQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
+            const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0);
             return { ...order, ...derivedFields, totalQuantity };
         });
     }, [orders]);
@@ -189,7 +189,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
                 String(order.invoiceId).toLowerCase().includes(lowercasedQuery) ||
-                order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
+                (order.items || []).some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
                 (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
                 (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
@@ -290,7 +290,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             let memo: string;
     
             if (order.type === 'dropship') {
-                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 const resellerPriceTotal = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
                  amountToAdd = resellerPriceTotal;
                 memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
             } else { // Retail order
@@ -659,8 +659,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         
         const allInvoicesHtml = selectedOrders.map(order => {
-            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+            const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
             const totalAfterDiscount = subtotal - totalDiscount;
             const deliveryCost = order.deliveryCost || 0;
             const codCharge = order.codCharge || 0;
@@ -713,7 +713,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${order.items.map((item, index) => `
+                                    ${(order.items || []).map((item, index) => `
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
@@ -782,8 +782,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const ordersToExport = getFilteredOrdersForExport().map(order => {
             const { profit, profitRatio } = calculateDerivedFields(order);
             const { notes, customerContact, ...restOfOrder } = order;
-            const items = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
-            const totalQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
+            const items = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0);
 
             return {
                 ...restOfOrder,
@@ -810,7 +810,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
         const body = ordersToExport.map(order => [
             order.invoiceId,
-            order.items.map(item => item.name).join(', '),
+            (order.items || []).map(item => item.name).join(', '),
             `৳${order.purchasePrice.toLocaleString()}`,
             `৳${order.sellPrice.toLocaleString()}`,
             `৳${order.profit.toLocaleString()}`,
@@ -978,7 +978,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         if (field === 'items') {
-            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const itemsText = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join(', ');
              return (
                 <TooltipProvider>
                     <Tooltip>
@@ -989,7 +989,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </TooltipTrigger>
                         <TooltipContent>
                             <ul className="list-disc pl-4">
-                                {order.items.map((item, index) => (
+                                {(order.items || []).map((item, index) => (
                                     <li key={index}>{item.name} (x${item.quantity})</li>
                                 ))}
                             </ul>
@@ -1216,7 +1216,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Items: ${(viewOrderData.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
             `Name: ${viewOrderData.customerName}`,
             `Contact: ${viewOrderData.customerContact}`,
             `Address: ${viewOrderData.customerAddress}`,
@@ -1232,7 +1232,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p><strong>Items:</strong> {(viewOrderData.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
                         <p><strong>Name:</strong> {viewOrderData.customerName}</p>
                         <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
                         <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Dropshipper } from '@/types';
@@ -17,6 +16,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 export default function DropshipPage() {
   const [dropshippers, setDropshippers] = useState<Dropshipper[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isInviting, setIsInviting] = useState(false);
+  const [newDropshipper, setNewDropshipper] = useState({
+      name: '',
+      email: '',
+      password: '',
+      phone: '',
+      storeName: '',
+      address: '',
+      nidNumber: '',
+      nidImageUrl: '',
+  });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -27,6 +37,57 @@ export default function DropshipPage() {
       });
       return () => unsub();
   }, []);
+
+  const handleInviteUser = async () => {
+        const { name, email, password, phone, storeName, address, nidNumber } = newDropshipper;
+        if (!name || !email || !password || !phone || !storeName || !address || !nidNumber) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
+            return;
+        }
+        setIsInviting(true);
+
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+
+            const batch = writeBatch(db);
+
+            const userDocRef = doc(db, "users", user.uid);
+            batch.set(userDocRef, {
+                name: name,
+                email: email,
+                phone: phone,
+                role: "dropshipper",
+                createdAt: new Date(),
+            });
+
+            const dropshipperDocRef = doc(db, "dropshippers", user.uid);
+            batch.set(dropshipperDocRef, {
+                userId: user.uid,
+                storeName: storeName,
+                address: address,
+                nidNumber: nidNumber,
+                nidImageUrl: newDropshipper.nidImageUrl,
+                joinedAt: new Date(),
+            });
+            
+            await batch.commit();
+            
+            toast({ title: 'User Created', description: `${name} has been successfully added as a dropshipper.` });
+            setNewDropshipper({ name: '', email: '', password: '', phone: '', storeName: '', address: '', nidNumber: '', nidImageUrl: '' });
+
+        } catch (error: any) {
+            console.error("Error creating dropshipper:", error);
+            toast({ variant: 'destructive', title: 'Creation Failed', description: error.message });
+        } finally {
+            setIsInviting(false);
+        }
+  };
+  
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setNewDropshipper(prev => ({ ...prev, [name]: value }));
+  };
 
   const copyAppLink = (dropshipper: Dropshipper) => {
     const link = `${window.location.origin}/dashboard`;
@@ -42,6 +103,29 @@ export default function DropshipPage() {
     <div className="p-4 sm:p-8 pt-6 space-y-6">
         <h2 className="text-3xl font-bold tracking-tight">Dropshipping & Wholesale Hub</h2>
         
+        <Card>
+            <CardHeader>
+                <CardTitle>Register New Dropshipper</CardTitle>
+                <CardDescription>Manually create a new dropshipper account and store.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <Input name="name" placeholder="Full Name" onChange={handleInputChange} value={newDropshipper.name} />
+                    <Input name="email" type="email" placeholder="Email Address" onChange={handleInputChange} value={newDropshipper.email} />
+                    <Input name="password" type="password" placeholder="Set Password" onChange={handleInputChange} value={newDropshipper.password} />
+                    <Input name="phone" placeholder="Phone Number" onChange={handleInputChange} value={newDropshipper.phone} />
+                    <Input name="storeName" placeholder="Store Name" onChange={handleInputChange} value={newDropshipper.storeName} />
+                    <Input name="nidNumber" placeholder="NID Number" onChange={handleInputChange} value={newDropshipper.nidNumber} />
+                </div>
+                <Textarea name="address" placeholder="Full Address" onChange={handleInputChange} value={newDropshipper.address} className="mb-4" />
+                <Input name="nidImageUrl" placeholder="NID Image URL (Optional)" onChange={handleInputChange} value={newDropshipper.nidImageUrl} className="mb-4" />
+                <Button onClick={handleInviteUser} disabled={isInviting}>
+                    {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <PlusCircle className="mr-2 h-4 w-4"/>}
+                    Register Dropshipper
+                </Button>
+            </CardContent>
+        </Card>
+
         <Card>
             <CardHeader>
                 <CardTitle>Manage Dropshippers</CardTitle>

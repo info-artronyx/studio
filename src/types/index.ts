@@ -288,6 +288,7 @@ export type PurchaseReceipt = {
 export type Reseller = {
   id: string;
   userId: string;
+  dropshipperId?: string;
   storeName: string;
   address: string;
   nidNumber: string;

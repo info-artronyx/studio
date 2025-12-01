@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs, updateDoc, orderBy, limit } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -57,7 +57,7 @@ export default function DropshipPage() {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
     });
     
-    const unsubResellers = onSnapshot(collection(db, 'dropshippers'), async (snapshot) => {
+    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers'), orderBy('dropshipperId', 'asc')), async (snapshot) => {
         const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
         
         const usersRef = collection(db, 'users');
@@ -105,6 +105,17 @@ export default function DropshipPage() {
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
 
+            const dropshippersRef = collection(db, "dropshippers");
+            const q = query(dropshippersRef, orderBy("dropshipperId", "desc"), limit(1));
+            const querySnapshot = await getDocs(q);
+            let newDropshipperId = "202110";
+            if (!querySnapshot.empty) {
+                const lastDropshipper = querySnapshot.docs[0].data();
+                if (lastDropshipper.dropshipperId && !isNaN(Number(lastDropshipper.dropshipperId))) {
+                    newDropshipperId = (Number(lastDropshipper.dropshipperId) + 1).toString();
+                }
+            }
+
             const batch = writeBatch(db);
 
             const userDocRef = doc(db, "users", user.uid);
@@ -119,6 +130,7 @@ export default function DropshipPage() {
             const resellerDocRef = doc(db, "dropshippers", user.uid);
             batch.set(resellerDocRef, {
                 userId: user.uid,
+                dropshipperId: newDropshipperId,
                 storeName: storeName,
                 address: address,
                 nidNumber: nidNumber,
@@ -130,7 +142,7 @@ export default function DropshipPage() {
             
             await batch.commit();
             
-            toast({ title: 'User Created', description: `${name} has been successfully added as a dropshipper.` });
+            toast({ title: 'User Created', description: `${name} has been successfully added as a dropshipper with ID ${newDropshipperId}.` });
             setNewReseller({ name: '', email: '', password: '', phone: '', storeName: '', address: '', nidNumber: '', nidImageUrl: '' });
 
         } catch (error: any) {
@@ -392,7 +404,7 @@ export default function DropshipPage() {
                                     />
                                 </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
-                                <TableCell className="font-mono text-xs">{ds.userId}</TableCell>
+                                <TableCell className="font-mono text-xs">{ds.dropshipperId}</TableCell>
                                 <TableCell>
                                     <Badge variant={ds.status === 'active' ? 'default' : 'secondary'} className={ds.status === 'active' ? 'bg-green-600' : ''}>
                                         {ds.status || 'active'}

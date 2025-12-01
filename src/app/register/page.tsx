@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { Loader2, Copy } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -73,6 +73,17 @@ export default function RegisterPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      const dropshippersRef = collection(db, "dropshippers");
+      const q = query(dropshippersRef, orderBy("dropshipperId", "desc"), limit(1));
+      const querySnapshot = await getDocs(q);
+      let newDropshipperId = "202110";
+      if (!querySnapshot.empty) {
+          const lastDropshipper = querySnapshot.docs[0].data();
+          if (lastDropshipper.dropshipperId && !isNaN(Number(lastDropshipper.dropshipperId))) {
+              newDropshipperId = (Number(lastDropshipper.dropshipperId) + 1).toString();
+          }
+      }
+
       const userDocRef = doc(db, "users", user.uid);
       await setDoc(userDocRef, {
         name: name,
@@ -85,6 +96,7 @@ export default function RegisterPage() {
       const dropshipperDocRef = doc(db, "dropshippers", user.uid);
       await setDoc(dropshipperDocRef, {
         userId: user.uid,
+        dropshipperId: newDropshipperId,
         storeName: storeName,
         address: address,
         nidNumber: nidNumber,
@@ -92,7 +104,7 @@ export default function RegisterPage() {
         joinedAt: serverTimestamp(),
       });
       
-      toast({ title: 'Registration Successful', description: 'Your account has been created.' });
+      toast({ title: 'Registration Successful', description: `Your account has been created with ID ${newDropshipperId}.` });
       
       const link = `${window.location.origin}/d`;
       setDashboardLink(link);

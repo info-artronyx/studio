@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye, Edit, Trash2, Package, PackageCheck, PackageX } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
@@ -20,10 +20,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 
-type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>>;
+type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>> & {
+    totalOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+};
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<CombinedReseller[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInviting, setIsInviting] = useState(false);
   const [newReseller, setNewReseller] = useState({
@@ -47,23 +52,33 @@ export default function DropshipPage() {
 
   useEffect(() => {
     setRegistrationLink(`${window.location.origin}/register`);
-    const q = query(collection(db, 'dropshippers'));
 
-    const unsub = onSnapshot(q, async (snapshot) => {
+    const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
+        setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
+    });
+    
+    const unsubResellers = onSnapshot(collection(db, 'dropshippers'), async (snapshot) => {
         const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
         
-        // Fetch user data for each reseller
         const usersRef = collection(db, 'users');
         const usersSnapshot = await getDocs(usersRef);
         const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
         
+        const allOrdersSnapshot = await getDocs(collection(db, 'orders'));
+        const allOrders = allOrdersSnapshot.docs.map(doc => doc.data() as Order);
+
         const combinedResellers = fetchedResellers.map(reseller => {
             const userData = usersMap.get(reseller.userId);
+            const resellerOrders = allOrders.filter(o => o.resellerId === reseller.userId);
+            
             return {
                 ...reseller,
                 name: userData?.name,
                 email: userData?.email,
-                phone: userData?.phone
+                phone: userData?.phone,
+                totalOrders: resellerOrders.length,
+                deliveredOrders: resellerOrders.filter(o => o.deliveryStatus === 'Delivered').length,
+                cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length
             };
         });
 
@@ -71,7 +86,10 @@ export default function DropshipPage() {
         setLoading(false);
     });
 
-    return () => unsub();
+    return () => {
+        unsubOrders();
+        unsubResellers();
+    };
 }, []);
 
 
@@ -319,15 +337,18 @@ export default function DropshipPage() {
                                 />
                             </TableHead>
                             <TableHead>Store Name</TableHead>
-                            <TableHead>NID</TableHead>
+                            <TableHead>Dropshipper ID</TableHead>
                             <TableHead>Status</TableHead>
+                            <TableHead>Total Orders</TableHead>
+                            <TableHead>Delivered</TableHead>
+                            <TableHead>Cancelled</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="text-center">Loading resellers...</TableCell>
+                                <TableCell colSpan={8} className="text-center">Loading resellers...</TableCell>
                             </TableRow>
                         ) : resellers.map((ds) => (
                             <TableRow key={ds.id} data-state={selectedRows.includes(ds.id) && "selected"}>
@@ -339,11 +360,29 @@ export default function DropshipPage() {
                                     />
                                 </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
-                                <TableCell className="whitespace-nowrap">{ds.nidNumber}</TableCell>
+                                <TableCell className="font-mono text-xs">{ds.userId}</TableCell>
                                 <TableCell>
                                     <Badge variant={ds.status === 'active' ? 'default' : 'secondary'} className={ds.status === 'active' ? 'bg-green-600' : ''}>
                                         {ds.status || 'active'}
                                     </Badge>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-1.5">
+                                        <Package className="h-4 w-4 text-muted-foreground" />
+                                        {ds.totalOrders}
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-1.5 text-green-600">
+                                        <PackageCheck className="h-4 w-4" />
+                                        {ds.deliveredOrders}
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-1.5 text-red-600">
+                                        <PackageX className="h-4 w-4" />
+                                        {ds.cancelledOrders}
+                                    </div>
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <DropdownMenu>

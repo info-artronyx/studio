@@ -132,16 +132,18 @@ export default function DropshipperLayout({
         )}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
             <div className="flex items-center gap-4">
-                <h1 className="text-xl font-bold tracking-tighter flex items-center gap-2" style={{fontFamily: 'Handjet, sans-serif'}}>
-                    <ShoppingBag className="h-6 w-6 text-primary"/>
-                    <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
-                </h1>
-                <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-gebola">
-                    by
-                    <span className="text-lg -ml-1">
-                        <span className="text-primary">artronyx.</span>
-                    </span>
-                </p>
+                <div className="flex flex-col">
+                    <h1 className="text-xl font-bold tracking-tighter flex items-center gap-2" style={{fontFamily: 'Handjet, sans-serif'}}>
+                        <ShoppingBag className="h-6 w-6 text-primary"/>
+                        <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
+                    </h1>
+                     <p className="text-xs text-muted-foreground -mt-1.5 ml-8" style={{fontFamily: 'Handjet, sans-serif'}}>
+                        by
+                        <span className="font-gebola text-base ml-1">
+                            <span className="text-primary">artronyx.</span>
+                        </span>
+                    </p>
+                </div>
             </div>
              <div className="ml-auto flex items-center gap-2 sm:gap-4">
                 <ThemeToggle />

@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Dropshipper } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -52,7 +53,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [supplierPayments, setSupplierPayments] = useState<any[]>([]);
-  const [dropshippers, setDropshippers] = useState<Dropshipper[]>([]);
+  const [resellers, setResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [selectedDropshipRows, setSelectedDropshipRows] = useState<string[]>([]);
@@ -84,7 +85,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
         setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
       }),
        onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
-        setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Dropshipper)));
+        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
       }),
     ];
 
@@ -294,7 +295,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 setSelectedRows={setSelectedDropshipRows}
                 expenses={expenses}
                 inventory={inventory}
-                dropshippers={dropshippers}
+                resellers={resellers}
                 orderTypeFilter="dropship"
             />
           </TabsContent>

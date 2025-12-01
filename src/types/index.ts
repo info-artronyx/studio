@@ -54,6 +54,7 @@ export type Order = {
   customerAddress: string;
   customerEmail?: string;
   customerId?: string;
+  resellerId?: string;
   recipientCity?: number;
   recipientZone?: number;
   recipientArea?: number;
@@ -283,7 +284,7 @@ export type PurchaseReceipt = {
     createdAt: string; // ISO String
 };
 
-export type Dropshipper = {
+export type Reseller = {
   id: string;
   userId: string;
   storeName: string;
@@ -292,7 +293,8 @@ export type Dropshipper = {
   nidImageUrl: string;
   joinedAt: any;
 }
-// Deprecated types. Keep for reference, but new logic should use User and Dropshipper
+
+// Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type Store = {};
-export type Reseller = {};
+export type Dropshipper = {};
 export type WholesaleClient = {};

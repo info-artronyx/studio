@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -11,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Dropshipper } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -88,7 +87,7 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
-    dropshippers?: Dropshipper[];
+    dropshippers?: Reseller[];
     orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
     user?: any;
 };
@@ -1251,14 +1250,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {orderTypeFilter === 'dropship' && (
                                  <div className="space-y-1.5">
-                                    <Label>Dropshipper</Label>
+                                    <Label>Reseller</Label>
                                     <Select 
-                                        value={currentRowData?.orderBy || ''} 
-                                        onValueChange={val => handleChange('orderBy', val)}
+                                        value={currentRowData?.resellerId || ''} 
+                                        onValueChange={val => handleChange('resellerId', val)}
                                     >
-                                        <SelectTrigger><SelectValue placeholder="Select Dropshipper"/></SelectTrigger>
+                                        <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
                                         <SelectContent>
-                                            {dropshippers.map(d => <SelectItem key={d.userId} value={d.userId}>{d.storeName}</SelectItem>)}
+                                            {dropshippers.map(d => <SelectItem key={d.id} value={d.id}>{d.storeName}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -1292,7 +1291,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Label>Delivery Cost</Label>
                                 <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
                                 <div className="flex items-center space-x-2 mt-2">
-                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deliveryDeducted} onCheckedChange={checked => handleChange('deliveryDeducted', checked)} />
+                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
                                     <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
                                 </div>
                             </div>

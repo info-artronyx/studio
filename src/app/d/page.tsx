@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, InventoryItem, User } from '@/types';
+import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';

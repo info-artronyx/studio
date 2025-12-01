@@ -114,6 +114,11 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                 </>
             ) : (
                 <>
+                    <div className="mb-4">
+                        <h2 className="text-2xl font-bold tracking-tight">Hello, {user?.name}! 👋</h2>
+                        <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
+                    </div>
+
                     <div className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
                         <Carousel
                             opts={{ align: "start", loop: true }}

@@ -1,5 +1,4 @@
 
-
 'use client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -7,11 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, TrendingUp, PackageCheck, Hourglass, PackageX, Users, DollarSign, BarChart, Upload } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Edit, Save, XCircle, Search, TrendingUp, PackageCheck, Hourglass, PackageX, Users, DollarSign, BarChart, Upload, Loader2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { db, storage } from '@/lib/firebase';
 import { collection, onSnapshot, addDoc, doc, setDoc, deleteDoc, runTransaction } from 'firebase/firestore';
-import type { Reseller, Order, Expense, InventoryItem } from '@/types';
+import type { Dropshipper, Order, Expense, InventoryItem, Store } from '@/types';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   AlertDialog,
@@ -32,26 +31,69 @@ import { cn } from '@/lib/utils';
 import { DataTable } from '@/app/dashboard/data-table';
 import { getDownloadURL, ref, uploadString } from 'firebase/storage';
 import Image from 'next/image';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+
+
+async function registerDropshipper(data: any) {
+  // In a real app, this would be a call to a secure backend endpoint (Cloud Function)
+  // For this demo, we're simulating the function's logic on the client.
+  // This is NOT secure for production.
+  console.log("Simulating Cloud Function call with data:", data);
+
+  // Here you would typically call your Cloud Function
+  // const response = await fetch('YOUR_CLOUD_FUNCTION_URL', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify(data)
+  // });
+  // if (!response.ok) {
+  //   const error = await response.json();
+  //   throw new Error(error.error || 'Registration failed');
+  // }
+  // return response.json();
+
+  // --- SIMULATION ---
+  // We'll just return a success message with dummy data
+  await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network delay
+  return {
+    success: true,
+    message: 'Dropshipper registered (SIMULATED)',
+    data: {
+      uid: `sim_${Date.now()}`,
+      email: `${data.phone}@dropship.artronyx.local`,
+      tempPassword: 'password123',
+      storeId: `sim_${Date.now()}`
+    }
+  }
+}
 
 
 export default function DropWholesalePage() {
-  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [dropshippers, setDropshippers] = useState<Dropshipper[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isEditing, setIsEditing] = useState<Reseller | null>(null);
-  const [newReseller, setNewReseller] = useState<Partial<Omit<Reseller, 'id' | 'createdAt'>>>({
-    storeName: '', contactName: '', contactInfo: '', address: '', balance: 0, metrics: { totalProfit: 0, delivered: 0, cancelled: 0, pending: 0 }
+  const [isEditing, setIsEditing] = useState<Dropshipper | null>(null);
+  const [newDropshipper, setNewDropshipper] = useState({
+      name: '',
+      phone: '',
+      storeName: '',
+      address: '',
+      nidNumber: '',
+      nidImageUrl: '',
+      deliveryArea: '',
+      codPreference: true
   });
+  const [isRegistering, setIsRegistering] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
   const [selectedOrderRows, setSelectedOrderRows] = useState<string[]>([]);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-
+  
   useEffect(() => {
-    const unsubResellers = onSnapshot(collection(db, 'resellers'), (snapshot) => {
-        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+    const unsubDropshippers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+        setDropshippers(snapshot.docs.map(doc => ({ ...doc.data() } as Dropshipper)));
         setLoading(false);
     });
     const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -65,7 +107,7 @@ export default function DropWholesalePage() {
     });
 
     return () => {
-      unsubResellers();
+      unsubDropshippers();
       unsubOrders();
       unsubExpenses();
       unsubInventory();
@@ -93,190 +135,85 @@ export default function DropWholesalePage() {
     return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount };
   }, [currentMonthDropshipOrders]);
 
-    const resellersWithMetrics = useMemo(() => {
-        return resellers.map(reseller => {
-            const resellerOrders = dropshipOrders.filter(o => o.resellerId === reseller.id);
-            const deliveredOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
 
-            const totalProfit = deliveredOrders.reduce((sum, order) => sum + (order.resellerProfit || 0), 0);
-            
-            return {
-                ...reseller,
-                metrics: {
-                    totalProfit,
-                    delivered: deliveredOrders.length,
-                    cancelled: resellerOrders.filter(o => o.deliveryStatus === 'Cancelled' || o.deliveryStatus === 'Returned').length,
-                    pending: resellerOrders.filter(o => o.deliveryStatus === 'Processing' || o.deliveryStatus === 'Sent to Courier').length
-                }
-            };
-        });
-    }, [resellers, dropshipOrders]);
-
-
-  const topResellers = useMemo(() => {
-      const resellerStats: {[key: string]: { name: string, deliveredCount: number, totalRevenue: number, totalProfit: number }} = {};
-      
-      resellers.forEach(r => {
-        resellerStats[r.id] = { name: r.storeName, deliveredCount: 0, totalRevenue: 0, totalProfit: 0 };
-      });
-
-      currentMonthDropshipOrders.forEach(order => {
-          if (order.resellerId && resellerStats[order.resellerId]) {
-              if(order.deliveryStatus === 'Delivered'){
-                resellerStats[order.resellerId].deliveredCount += 1;
-                resellerStats[order.resellerId].totalRevenue += order.sellPrice;
-                resellerStats[order.resellerId].totalProfit += (order.resellerProfit || 0);
-              }
-          }
-      });
-      
-      return Object.values(resellerStats).sort((a,b) => b.totalRevenue - a.totalRevenue).slice(0, 5);
-  }, [currentMonthDropshipOrders, resellers]);
-
-  const filteredResellers = useMemo(() => {
-    let resellersToFilter = resellersWithMetrics;
-    if (!searchQuery) return resellersToFilter;
+  const filteredDropshippers = useMemo(() => {
+    if (!searchQuery) return dropshippers;
     const lowercasedQuery = searchQuery.toLowerCase();
-    return resellersToFilter.filter(reseller =>
-        reseller.storeName.toLowerCase().includes(lowercasedQuery) ||
-        reseller.contactName.toLowerCase().includes(lowercasedQuery) ||
-        reseller.contactInfo.includes(lowercasedQuery)
+    return dropshippers.filter(d =>
+        d.storeName.toLowerCase().includes(lowercasedQuery) ||
+        d.phone.includes(lowercasedQuery)
     );
-  }, [resellersWithMetrics, searchQuery]);
+  }, [dropshippers, searchQuery]);
 
-    const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>, isNew: boolean) => {
-        if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                if (isNew) {
-                    setNewReseller(prev => ({ ...prev, storeLogoFile: reader.result as string }));
-                } else if (isEditing) {
-                    setIsEditing(prev => prev ? { ...prev, storeLogoFile: reader.result as string } : null);
-                }
-            };
-            reader.readAsDataURL(file);
+
+  const handleRegisterDropshipper = async () => {
+      const requiredFields = ['name', 'phone', 'storeName', 'address', 'nidNumber', 'nidImageUrl'];
+      for (const field of requiredFields) {
+          if (!newDropshipper[field as keyof typeof newDropshipper]) {
+              toast({ variant: 'destructive', title: 'Error', description: `Field "${field}" is required.` });
+              return;
+          }
+      }
+      setIsRegistering(true);
+      try {
+        const result = await registerDropshipper(newDropshipper);
+        if (result.success) {
+            toast({ 
+                title: 'Registration Successful (Simulated)', 
+                description: (
+                    <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
+                        <code className="text-white">{JSON.stringify(result.data, null, 2)}</code>
+                    </pre>
+                )
+            });
+            setNewDropshipper({ name: '', phone: '', storeName: '', address: '', nidNumber: '', nidImageUrl: '', deliveryArea: '', codPreference: true });
         }
-    };
-    
-    const uploadLogo = async (fileDataUrl: string, resellerId: string): Promise<string> => {
-        const storageRef = ref(storage, `reseller-logos/${resellerId}`);
-        const snapshot = await uploadString(storageRef, fileDataUrl, 'data_url');
-        return getDownloadURL(snapshot.ref);
-    };
-
-  const handleAddReseller = async () => {
-    if (!newReseller.storeName || !newReseller.contactName || !newReseller.contactInfo) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Store name, contact name, and contact info are required.' });
-        return;
-    }
-    const resellerData: Omit<Reseller, 'id'> = {
-        storeName: newReseller.storeName,
-        contactName: newReseller.contactName,
-        contactInfo: newReseller.contactInfo,
-        address: newReseller.address || '',
-        balance: 0,
-        metrics: { totalProfit: 0, delivered: 0, cancelled: 0, pending: 0 },
-        createdAt: new Date().toISOString(),
-    };
-    
-    const docRef = await addDoc(collection(db, 'resellers'), resellerData);
-    
-    if (newReseller.storeLogoFile) {
-        const logoUrl = await uploadLogo(newReseller.storeLogoFile, docRef.id);
-        await setDoc(docRef, { storeLogoFile: logoUrl }, { merge: true });
-    }
-
-    toast({ title: 'Success', description: 'Reseller added successfully.' });
-    setNewReseller({ storeName: '', contactName: '', contactInfo: '', address: '' });
+      } catch (error: any) {
+          toast({ variant: 'destructive', title: 'Registration Failed', description: error.message });
+      } finally {
+          setIsRegistering(false);
+      }
   };
   
-  const handleUpdateReseller = async () => {
+  const handleUpdateDropshipper = async () => {
     if (!isEditing) return;
-    const { id, ...dataToSave } = isEditing;
-    
-    if (isEditing.storeLogoFile && isEditing.storeLogoFile.startsWith('data:image')) {
-        dataToSave.storeLogoFile = await uploadLogo(isEditing.storeLogoFile, id);
-    }
-
-    await setDoc(doc(db, 'resellers', id), dataToSave);
-    toast({ title: 'Success', description: 'Reseller updated successfully.' });
+    // In a real app, this would call a cloud function to update securely
+    await setDoc(doc(db, 'dropshippers', isEditing.uid), isEditing, { merge: true });
+    toast({ title: 'Success', description: 'Dropshipper updated successfully.' });
     setIsEditing(null);
   };
   
-  const handleRemoveReseller = async (resellerId: string) => {
-    await deleteDoc(doc(db, 'resellers', resellerId));
-    toast({ variant: 'destructive', title: 'Reseller Removed' });
+  const handleRemoveDropshipper = async (uid: string) => {
+    // This should also trigger a cloud function to delete the auth user and associated store data
+    await deleteDoc(doc(db, 'dropshippers', uid));
+    await deleteDoc(doc(db, 'stores', uid));
+    toast({ variant: 'destructive', title: 'Dropshipper Removed' });
   };
 
-  const renderCell = (reseller: Reseller, field: keyof Reseller) => {
-    const isCurrentEditing = isEditing?.id === reseller.id;
-    const value = isCurrentEditing && isEditing ? isEditing[field as keyof Reseller] : reseller[field as keyof Reseller];
+  const renderCell = (dropshipper: Dropshipper, field: keyof Dropshipper) => {
+    const isCurrentEditing = isEditing?.uid === dropshipper.uid;
+    const value = isCurrentEditing && isEditing ? isEditing[field as keyof Dropshipper] : dropshipper[field as keyof Dropshipper];
 
     if (isCurrentEditing) {
-        if(field === 'storeLogoFile') {
-            return (
-                <div className="flex flex-col items-center gap-2">
-                    {isEditing.storeLogoFile && <Image src={isEditing.storeLogoFile} alt="logo" width={40} height={40} className="rounded-md" />}
-                    <Button size="sm" variant="outline" onClick={() => logoInputRef.current?.click()}>
-                        <Upload className="mr-2 h-4 w-4" /> Change
-                    </Button>
-                    <input ref={logoInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleLogoChange(e, false)} />
-                </div>
-            )
-        }
-        if (field === 'balance') {
-             return <Input type="number" value={value as number} onChange={(e) => setIsEditing({...isEditing, [field]: parseFloat(e.target.value) || 0})} className="h-8" />;
-        }
         return <Input value={value as string || ''} onChange={(e) => setIsEditing({...isEditing, [field]: e.target.value})} className="h-8" />;
     }
     
-    if (field === 'balance' || field === 'metrics') {
-       if (field === 'balance') return `BDT ${Number(value).toLocaleString()}`;
-       if (field === 'metrics' && typeof value === 'object' && value !== null) {
-          const { totalProfit, delivered, cancelled, pending } = value;
-          return (
-            <div className="flex flex-col text-xs">
-              <span>Profit: <strong>৳{totalProfit.toLocaleString()}</strong></span>
-              <span>Delivered: <strong>{delivered}</strong></span>
-              <span>Pending: <strong>{pending}</strong></span>
-               <span>Cancelled: <strong>{cancelled}</strong></span>
-            </div>
-          );
-       }
-    }
-    
-    if(field === 'storeLogoFile' && value) {
-        return <Image src={value as string} alt="logo" width={40} height={40} className="rounded-md" />
-    }
-
     return value as string;
   }
 
-  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
-    <div className={cn(!small && "p-4")}>
+  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number }) => (
+    <div className="p-6">
         <div className="flex items-center justify-between pb-1">
-            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-xs" : "text-sm")}>{title}</h3>
-            <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
+            <h3 className="font-medium tracking-tight text-muted-foreground text-base">{title}</h3>
+            <Icon className="h-4 w-4 text-muted-foreground text-primary" />
         </div>
-        <div className={cn("font-bold", small ? "text-lg" : "text-2xl")}>
+        <div className="text-3xl font-bold">
             {isCurrency ? `৳${value.toLocaleString()}` : value}
         </div>
         {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
     </div>
   );
   
-  const TopResellerCard = ({ name, deliveredCount, totalRevenue, totalProfit }: { name: string; deliveredCount: number; totalRevenue: number; totalProfit: number; }) => (
-    <div className="p-4 border rounded-lg h-full bg-background/50">
-        <h3 className="text-base font-semibold text-primary mb-2 text-center">{name}</h3>
-        <div className="space-y-3">
-             <StatCard title="Delivered" value={deliveredCount} icon={PackageCheck} isCurrency={false} small />
-             <StatCard title="Revenue" value={totalRevenue} icon={TrendingUp} small />
-             <StatCard title="Profit" value={totalProfit} icon={DollarSign} small />
-        </div>
-    </div>
-  );
-
 
   return (
     <div className="p-4 sm:p-8 pt-6 space-y-6">
@@ -288,21 +225,19 @@ export default function DropWholesalePage() {
           <TabsTrigger value="wholesale">Wholesale</TabsTrigger>
         </TabsList>
         <TabsContent value="dropshipping" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card className="rounded-xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
-                <Carousel
-                    opts={{ align: "start", loop: true }}
-                    plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-                    className="w-full"
-                >
-                    <CarouselContent>
-                        <CarouselItem><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
-                        <CarouselItem><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
-                        <CarouselItem><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
-                    </CarouselContent>
-                </Carousel>
-              </Card>
+          <div className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+            <Carousel
+                opts={{ align: "start", loop: true }}
+                plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
+                className="w-full"
+            >
+                <CarouselContent className="md:-ml-2">
+                    <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
+                    <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                    <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
+                    <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                </CarouselContent>
+            </Carousel>
           </div>
           
             <DataTable
@@ -311,43 +246,46 @@ export default function DropWholesalePage() {
                 setSelectedRows={setSelectedOrderRows}
                 expenses={expenses}
                 inventory={inventory}
-                resellers={resellers}
                 orderTypeFilter="dropship"
             />
           
           <Card>
             <CardHeader>
-              <CardTitle>Add New Reseller</CardTitle>
-              <CardDescription>Enter the details for a new dropshipping partner.</CardDescription>
+              <CardTitle>Register New Dropshipper</CardTitle>
+              <CardDescription>Register a new partner via an automated system.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Input placeholder="Store Name*" value={newReseller.storeName || ''} onChange={e => setNewReseller({ ...newReseller, storeName: e.target.value })} />
-                    <Input placeholder="Contact Person Name*" value={newReseller.contactName || ''} onChange={e => setNewReseller({ ...newReseller, contactName: e.target.value })} />
-                    <Input placeholder="Contact Info (Phone/Email)*" value={newReseller.contactInfo || ''} onChange={e => setNewReseller({ ...newReseller, contactInfo: e.target.value })} />
-                    <Textarea placeholder="Address" className="sm:col-span-2" value={newReseller.address || ''} onChange={e => setNewReseller({ ...newReseller, address: e.target.value })} rows={2}/>
-                    <div className="sm:col-span-2">
-                        <label className="text-sm font-medium">Store Logo</label>
-                        <Input type="file" accept="image/*" className="mt-2" onChange={(e) => handleLogoChange(e, true)} />
+                    <Input placeholder="Full Name*" value={newDropshipper.name} onChange={e => setNewDropshipper({ ...newDropshipper, name: e.target.value })} />
+                    <Input placeholder="Phone (01...)*" value={newDropshipper.phone} onChange={e => setNewDropshipper({ ...newDropshipper, phone: e.target.value })} />
+                    <Input placeholder="Store Name*" value={newDropshipper.storeName} onChange={e => setNewDropshipper({ ...newDropshipper, storeName: e.target.value })} />
+                    <Input placeholder="NID Number*" value={newDropshipper.nidNumber} onChange={e => setNewDropshipper({ ...newDropshipper, nidNumber: e.target.value })} />
+                    <Textarea placeholder="Full Address*" className="sm:col-span-2" value={newDropshipper.address} onChange={e => setNewDropshipper({ ...newDropshipper, address: e.target.value })} rows={2}/>
+                    <Input placeholder="NID Image URL*" className="sm:col-span-2" value={newDropshipper.nidImageUrl} onChange={e => setNewDropshipper({ ...newDropshipper, nidImageUrl: e.target.value })} />
+                    <Input placeholder="Delivery Area" value={newDropshipper.deliveryArea} onChange={e => setNewDropshipper({ ...newDropshipper, deliveryArea: e.target.value })} />
+                     <div className="flex items-center space-x-2">
+                        <Switch id="cod-preference" checked={newDropshipper.codPreference} onCheckedChange={(checked) => setNewDropshipper({...newDropshipper, codPreference: checked})} />
+                        <Label htmlFor="cod-preference">COD Preference Enabled</Label>
                     </div>
                 </div>
-                <Button onClick={handleAddReseller} className="w-full sm:w-auto">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add Reseller
+                <Button onClick={handleRegisterDropshipper} disabled={isRegistering} className="w-full sm:w-auto">
+                    {isRegistering ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                     {isRegistering ? 'Registering...' : 'Register Dropshipper'}
                 </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Manage Resellers</CardTitle>
-              <CardDescription>View, edit, or remove existing resellers.</CardDescription>
+              <CardTitle>Manage Dropshippers</CardTitle>
+              <CardDescription>View, edit, or remove existing dropshippers.</CardDescription>
             </CardHeader>
             <CardContent>
                <div className="mb-4">
                     <div className="relative w-full sm:max-w-xs">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
-                            placeholder="Search resellers..."
+                            placeholder="Search by store name or phone..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="pl-8"
@@ -358,28 +296,24 @@ export default function DropWholesalePage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Logo</TableHead>
                                 <TableHead>Store Name</TableHead>
-                                <TableHead>Contact Person</TableHead>
-                                <TableHead>Contact Info</TableHead>
-                                <TableHead>Metrics</TableHead>
-                                <TableHead>Balance</TableHead>
+                                <TableHead>Phone</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>UID</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredResellers.map((reseller) => (
-                                <TableRow key={reseller.id}>
-                                    <TableCell>{renderCell(reseller, 'storeLogoFile')}</TableCell>
-                                    <TableCell className="font-medium">{renderCell(reseller, 'storeName')}</TableCell>
-                                    <TableCell>{renderCell(reseller, 'contactName')}</TableCell>
-                                    <TableCell>{renderCell(reseller, 'contactInfo')}</TableCell>
-                                    <TableCell>{renderCell(reseller, 'metrics')}</TableCell>
-                                    <TableCell>{renderCell(reseller, 'balance')}</TableCell>
+                            {filteredDropshippers.map((d) => (
+                                <TableRow key={d.uid}>
+                                    <TableCell className="font-medium">{renderCell(d, 'storeName')}</TableCell>
+                                    <TableCell>{renderCell(d, 'phone')}</TableCell>
+                                    <TableCell>{renderCell(d, 'status')}</TableCell>
+                                    <TableCell className="font-mono text-xs">{d.uid}</TableCell>
                                     <TableCell className="text-right">
-                                        {isEditing?.id === reseller.id ? (
+                                        {isEditing?.uid === d.uid ? (
                                             <div className="flex items-center gap-1 justify-end">
-                                                <Button variant="ghost" size="icon" onClick={handleUpdateReseller}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={handleUpdateDropshipper}><Save className="h-4 w-4 text-green-600" /></Button>
                                                 <Button variant="ghost" size="icon" onClick={() => setIsEditing(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
                                             </div>
                                         ) : (
@@ -392,7 +326,7 @@ export default function DropWholesalePage() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => setIsEditing(reseller)}>
+                                                    <DropdownMenuItem onClick={() => setIsEditing(d)}>
                                                         <Edit className="mr-2 h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
                                                     <AlertDialogTrigger asChild>
@@ -406,13 +340,13 @@ export default function DropWholesalePage() {
                                                 <AlertDialogHeader>
                                                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                     <AlertDialogDescription>
-                                                        This will permanently remove the reseller. This action cannot be undone.
+                                                        This will permanently remove the dropshipper and their associated data. This action cannot be undone.
                                                     </AlertDialogDescription>
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleRemoveReseller(reseller.id)} className="bg-destructive hover:bg-destructive/90">
-                                                        Yes, remove reseller
+                                                    <AlertDialogAction onClick={() => handleRemoveDropshipper(d.uid)} className="bg-destructive hover:bg-destructive/90">
+                                                        Yes, remove dropshipper
                                                     </AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
@@ -444,5 +378,3 @@ export default function DropWholesalePage() {
     </div>
   );
 }
-
-    

@@ -4,7 +4,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
-import type { Order, Reseller } from '@/types';
+import type { Order, Store } from '@/types';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
 import { Separator } from '../ui/separator';
@@ -18,19 +18,19 @@ type InvoiceDialogProps = {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
     order: Order | null;
-    resellers?: Reseller[];
+    stores?: Store[];
 };
 
-export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
+export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, stores = [] }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
-    const reseller = useMemo(() => {
-        if (!initialOrder?.resellerId) return null;
-        return resellers.find(r => r.id === initialOrder.resellerId);
-    }, [initialOrder, resellers]);
+    const store = useMemo(() => {
+        if (!initialOrder?.storeId) return null;
+        return stores.find(s => s.id === initialOrder.storeId);
+    }, [initialOrder, stores]);
 
     useEffect(() => {
         if (initialOrder) {
@@ -170,16 +170,16 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    {reseller ? (
+                                                                    {store ? (
                                                                         <>
                                                                             <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
-                                                                                {reseller.storeName}
+                                                                                {store.storeName}
                                                                             </div>
                                                                             <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                               {reseller.address}
+                                                                               {store.address}
                                                                             </p>
                                                                             <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                                {reseller.contactInfo}
+                                                                                {store.phone}
                                                                             </p>
                                                                         </>
                                                                     ) : (

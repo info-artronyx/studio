@@ -38,11 +38,11 @@ export type Order = {
   items: OrderItem[];
   invoiceId: number | string;
   type?: OrderType;
-  resellerId?: string; // Link to Reseller collection
+  storeId?: string; // Link to the new stores collection for dropshippers
   purchasePrice: number;
   sellPrice: number; // This is total customer sale price
   deliveryCost: number;
-  deductDeliveryCost?: boolean;
+  deliveryDeducted?: boolean;
   advancePayment?: number;
   deliveryStatus: DeliveryStatus;
   supplierName: string;
@@ -60,8 +60,10 @@ export type Order = {
   recipientAreaName?: string;
   distributedAdCost?: number;
   codCharge: number;
-  profit: number; // Artronyx's profit
-  resellerProfit?: number; // Reseller's profit for dropship orders
+  orderProfit: number; // sellTotal - purchaseTotal
+  artronyxProfit?: number; // For dropship orders
+  resellerProfit?: number; // Kept for potential backward compatibility, but logic moving to store-based profit
+  profit: number; // Generic profit, will be superseded by more specific fields
   profitRatio: number;
   otherExpenses?: number;
   notes?: string;
@@ -71,7 +73,10 @@ export type Order = {
   whatsAppStatus?: WhatsAppStatus;
   applyCodCharge?: boolean;
   fraudCheck?: FraudCheckResult;
+  isReturn?: boolean;
+  returnCharge?: number;
 };
+
 
 export type PreOrderStatus = 'new' | 'imported' | 'cancelled' | 'converted' | 'pending' | 'confirmed';
 
@@ -109,6 +114,8 @@ export type Expense = {
   reference?: string;
   notes?: string;
   proofImageUrl?: string;
+  isCOGS?: boolean;
+  isSupplierPayment?: boolean;
 };
 
 export type AdCampaign = {
@@ -126,12 +133,14 @@ export type CashTransaction = {
   id:string;
   date: string;
   amount: number;
-  type: 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense';
+  type: 'inflow' | 'outflow' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense';
   memo: string;
   supplierId?: string;
   orderId?: string;
   expenseId?: string;
   purchaseReceiptId?: string;
+  source?: string;
+  referenceId?: string;
 };
 
 export type InventoryItem = {
@@ -146,7 +155,7 @@ export type InventoryItem = {
   websiteUrl?: string;
 };
 
-export type UserRole = 'Admin' | 'Staff' | 'Viewer';
+export type UserRole = 'Admin' | 'Staff' | 'Viewer' | 'dropshipper';
 
 export type User = {
     id: string;
@@ -272,6 +281,38 @@ export type PurchaseReceipt = {
     createdAt: string; // ISO String
 };
 
+export type Store = {
+    id: string; // Same as owner's UID
+    ownerId: string;
+    storeName: string;
+    phone: string;
+    address: string;
+    nidNumber: string;
+    nidImageUrl: string;
+    deliveryArea?: string;
+    codPreference: boolean;
+    createdAt: string; // ISO string
+    role: 'dropshipper';
+    plan: 'free' | 'paid';
+    status: 'active' | 'pending_verification' | 'suspended';
+    balance: number;
+    metrics: {
+        totalOrders: number;
+        totalSales: number;
+        totalProfit: number;
+    };
+};
+
+export type Dropshipper = {
+    uid: string;
+    storeId: string;
+    storeName: string;
+    phone: string;
+    status: 'active' | 'pending_verification' | 'suspended';
+    createdAt: string; // ISO string
+};
+
+// Deprecated, use Store or Dropshipper instead
 export type Reseller = {
     id: string;
     storeName: string;
@@ -291,6 +332,7 @@ export type Reseller = {
     createdAt: string; // ISO String
 };
 
+
 export type WholesaleClient = {
     id: string;
     companyName: string;
@@ -301,5 +343,3 @@ export type WholesaleClient = {
     balance: number;
     createdAt: string; // ISO String
 };
-
-    

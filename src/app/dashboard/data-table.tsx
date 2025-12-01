@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Store } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -47,7 +47,7 @@ const RETAIL_RETURN_CHARGE = 20;
 const RESELLER_RETURN_PENALTY = 200;
 
 
-const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
+const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; artronyxProfit: number; orderProfit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
@@ -57,29 +57,33 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
-    let orderProfit = 0;
-    let resellerProfit = 0;
+    let orderProfit = sellTotal - purchaseTotal;
+    let artronyxProfit = 0;
     
     const status = order.deliveryStatus;
 
     if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
         orderProfit = 0;
-        resellerProfit = 0;
+        artronyxProfit = 0;
     } else {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            resellerProfit = sellTotal - resellerPriceTotal;
-            orderProfit = resellerPriceTotal - purchaseTotal;
+            artronyxProfit = resellerPriceTotal 
+                 - purchaseTotal
+                 - codCharge
+                 - (order.deliveryDeducted ? (order.deliveryCost || 0) : 0);
+            
+            // Reseller profit is now calculated separately and stored on their balance, not on the order.
         } else { // Retail
-            orderProfit = sellTotal - purchaseTotal;
+            artronyxProfit = orderProfit; // For retail, Artronyx profit is the order profit.
         }
     }
     
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
-        ? (orderProfit / sellTotal) * 100 
+        ? (artronyxProfit / sellTotal) * 100 
         : 0;
     
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, orderProfit: orderProfit, artronyxProfit, profitRatio, codCharge };
 };
 
 
@@ -102,11 +106,11 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
-    resellers?: Reseller[];
+    stores?: Store[];
     orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, stores = [], orderTypeFilter }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -795,13 +799,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const ordersToExport = getFilteredOrdersForExport();
         const doc = new jsPDF();
         const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
-        const body = ordersToExport.map(order => [
-            order.invoiceId,
-            order.items.map(item => item.name).join(', '),
-            `৳${order.purchasePrice.toLocaleString()}`,
-            `৳${order.sellPrice.toLocaleString()}`,
-            `৳${order.profit.toLocaleString()}`,
-        ]);
+        const body = ordersToExport.map(order => {
+            const { profit } = calculateDerivedFields(order);
+            return [
+                order.invoiceId,
+                order.items.map(item => item.name).join(', '),
+                `৳${order.purchasePrice.toLocaleString()}`,
+                `৳${order.sellPrice.toLocaleString()}`,
+                `৳${profit.toLocaleString()}`,
+            ]
+        });
 
         (doc as any).autoTable({
             head: [pdfHeaders],
@@ -877,7 +884,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "artronyxProfit"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer Name', icon: User },
@@ -887,7 +894,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
+        { key: 'artronyxProfit', label: 'Profit', icon: DollarSign },
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
@@ -1007,9 +1014,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const color = order.whatsAppStatus === 'Sent' ? 'text-green-600' : order.whatsAppStatus === 'Failed' ? 'text-destructive' : 'text-muted-foreground';
             return <span className={cn('text-xs', color)}>{order.whatsAppStatus}</span>
         }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'profit'].includes(field as string)) {
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'artronyxProfit'].includes(field as string)) {
             const value = order[field as keyof Order] || 0;
-            const isNegative = field === 'profit' && Number(value) < 0;
+            const isNegative = field === 'artronyxProfit' && Number(value) < 0;
 
             const currencyPrefix = '৳';
             
@@ -1263,14 +1270,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {orderTypeFilter === 'dropship' && (
                                  <div className="space-y-1.5">
-                                    <Label>Reseller</Label>
+                                    <Label>Dropship Store</Label>
                                     <Select 
-                                        value={currentRowData?.resellerId || ''} 
-                                        onValueChange={val => handleChange('resellerId', val)}
+                                        value={currentRowData?.storeId || ''} 
+                                        onValueChange={val => handleChange('storeId', val)}
                                     >
-                                        <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
+                                        <SelectTrigger><SelectValue placeholder="Select Store"/></SelectTrigger>
                                         <SelectContent>
-                                            {resellers.map(r => <SelectItem key={r.id} value={r.id}>{r.storeName}</SelectItem>)}
+                                            {stores.map(s => <SelectItem key={s.id} value={s.id}>{s.storeName}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -1304,7 +1311,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Label>Delivery Cost</Label>
                                 <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
                                 <div className="flex items-center space-x-2 mt-2">
-                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                    <Checkbox id="deduct-delivery" checked={currentRowData?.deliveryDeducted} onCheckedChange={checked => handleChange('deliveryDeducted', checked)} />
                                     <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
                                 </div>
                             </div>
@@ -1604,7 +1611,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             </Card>
             {renderEditDialog()}
             {renderViewOrderDialog()}
-            {invoiceOrder && <InvoiceDialog order={invoiceOrder} resellers={resellers} isOpen={!!invoiceOrder} onOpenChange={(open) => {
+            {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
             />}

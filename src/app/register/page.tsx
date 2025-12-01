@@ -1,4 +1,3 @@
-
 'use client';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -33,6 +32,7 @@ export default function RegisterPage() {
     name: '',
     email: '',
     password: '',
+    confirmPassword: '',
     phone: '',
     storeName: '',
     address: '',
@@ -53,9 +53,18 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { name, email, password, phone, storeName, address, nidNumber } = formData;
+    const { name, email, password, confirmPassword, phone, storeName, address, nidNumber } = formData;
+
     if (!name || !email || !password || !phone || !storeName || !address || !nidNumber) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Passwords do not match.' });
+      return;
+    }
+     if (password.length < 6) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Password must be at least 6 characters long.' });
       return;
     }
     setIsLoading(true);
@@ -91,7 +100,13 @@ export default function RegisterPage() {
 
     } catch (error: any) {
       console.error("Registration Error:", error);
-      toast({ variant: 'destructive', title: 'Registration Failed', description: error.message });
+      let description = "An unknown error occurred.";
+      if (error.code === 'auth/email-already-in-use') {
+        description = "This email address is already in use by another account.";
+      } else if (error.message) {
+        description = error.message;
+      }
+      toast({ variant: 'destructive', title: 'Registration Failed', description: description });
     } finally {
       setIsLoading(false);
     }
@@ -121,6 +136,10 @@ export default function RegisterPage() {
                   <Input id="password" name="password" type="password" required onChange={handleInputChange} />
                 </div>
                 <div className="space-y-2">
+                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Input id="confirmPassword" name="confirmPassword" type="password" required onChange={handleInputChange} />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
                   <Input id="phone" name="phone" required onChange={handleInputChange} />
                 </div>
@@ -128,10 +147,10 @@ export default function RegisterPage() {
                   <Label htmlFor="storeName">Store Name</Label>
                   <Input id="storeName" name="storeName" required onChange={handleInputChange} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="nidNumber">NID Number</Label>
-                  <Input id="nidNumber" name="nidNumber" required onChange={handleInputChange} />
-                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="nidNumber">NID Number</Label>
+                <Input id="nidNumber" name="nidNumber" required onChange={handleInputChange} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="address">Full Address</Label>

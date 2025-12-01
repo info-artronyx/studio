@@ -57,7 +57,8 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
     const ordersWithDerivedFields = useMemo(() => {
         return orders.map(order => {
             const derivedFields = calculateDropshipFields(order);
-            return { ...order, ...derivedFields };
+            const totalQuantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
+            return { ...order, ...derivedFields, totalQuantity };
         });
     }, [orders]);
 
@@ -267,14 +268,23 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
     
     const tableHeaders = [
         { key: 'invoiceId', label: 'Invoice', icon: Hash },
+        { key: 'items', label: 'Items', icon: Package },
+        { key: 'totalQuantity', label: 'Qty', icon: Package },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },
+        { key: 'trackingId', label: 'Tracking ID', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
     ];
     
-     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
+     const renderCell = (order: Order & { resellerProfit?: number, totalQuantity?: number }, field: string) => {
         switch (field) {
+            case 'items':
+                return order.items.map(item => item.name).join(', ');
+            case 'totalQuantity':
+                 return order.totalQuantity;
+            case 'trackingId':
+                return order.trackingId || 'N/A';
             case 'sellPrice':
             case 'resellerProfit':
                 return `৳${(order[field as keyof typeof order] || 0).toLocaleString()}`;

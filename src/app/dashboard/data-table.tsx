@@ -383,6 +383,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
+            if (user?.role === 'dropshipper') {
+                finalData.resellerId = user.id;
+            }
             originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
         
@@ -1285,6 +1288,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                               <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                             </Button>
                                         </div>
+                                         <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না।</p>
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Advance Trx ID</Label>
@@ -1467,11 +1471,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button onClick={handleAddNew} className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
                             </Button>
-                             <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
+                            {isAdminView && <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
                                 <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
-                            </Button>
+                            </Button>}
                         </div>
-                        <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                        {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
                                     Export <ChevronDown className="ml-2 h-4 w-4" />
@@ -1496,7 +1500,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                 </div>
                             </PopoverContent>
-                        </Popover>
+                        </Popover>}
                     </div>
                     <div className="space-y-4 mb-4">
                         <div className="flex flex-col sm:flex-row gap-2">
@@ -1561,7 +1565,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
                         </div>
                     </div>
-                    <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
+                    {isAdminView && <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
                          {selectedRows.length > 0 && (
                              <>
                                 <AlertDialog>
@@ -1608,7 +1612,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </AlertDialog>
                              </>
                          )}
-                    </div>
+                    </div>}
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
                             <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
@@ -1673,18 +1677,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
+                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
                                                         {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                         Check Fraud Record
-                                                    </DropdownMenuItem>
+                                                    </DropdownMenuItem>}
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
+                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>}
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                    <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
+                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                                                    </DropdownMenuItem>}
+                                                    {isAdminView && <>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                                                    </>}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -1725,4 +1731,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

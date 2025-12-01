@@ -1,12 +1,12 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/dashboard/header';
-import type { Order, UserRole, User } from '@/types';
-import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, getAuth } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DropshipperLayout({
@@ -19,7 +19,8 @@ export default function DropshipperLayout({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+    const authInstance = getAuth();
+    const unsubscribeAuth = onAuthStateChanged(authInstance, async (firebaseUser) => {
         if (firebaseUser) {
             const userDocRef = doc(db, "users", firebaseUser.uid);
             const userDocSnap = await getDoc(userDocRef);
@@ -30,7 +31,7 @@ export default function DropshipperLayout({
                 userData = { 
                     id: userDocSnap.id, 
                     email: firebaseUser.email || '', 
-                    name: firebaseUser.displayName || 'Unnamed User',
+                    name: userDocSnap.data().name || firebaseUser.displayName || 'Unnamed User',
                     ...userDocSnap.data() 
                 } as User;
             } else {
@@ -38,7 +39,7 @@ export default function DropshipperLayout({
                      id: firebaseUser.uid, 
                      email: firebaseUser.email || '', 
                      name: firebaseUser.displayName || 'Unnamed User', 
-                     role: 'Viewer',
+                     role: 'Viewer', // Default role if not found
                 };
             }
             
@@ -82,11 +83,13 @@ export default function DropshipperLayout({
   }
   
   if (!user) {
-    return null; // The redirect is handled in the effect
+    return null; // The redirect is handled in the effect, this prevents rendering children without a user
   }
   
+  // Pass the user object to all children of this layout
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
+        // The `as` casting is to satisfy TypeScript, assuming the child components can accept a `user` prop.
         return React.cloneElement(child, { user } as { user: User });
     }
     return child;

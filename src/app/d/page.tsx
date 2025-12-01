@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
+import type { Order, InventoryItem, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,7 +13,7 @@ const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod =>
 });
 
 type DropshipperDashboardPageProps = {
-  user: User | null;
+  user: User | null; // This prop will be passed from the layout
 };
 
 export default function DropshipperDashboardPage({ user }: DropshipperDashboardPageProps) {
@@ -23,13 +23,24 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
   useEffect(() => {
-    if (!user) return;
+    // Only fetch data if the user object is available
+    if (!user || !user.id) {
+        setLoading(false);
+        return;
+    };
+
+    setLoading(true);
 
     // For dropshippers, we filter orders by their user ID matching the resellerId
     const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
+    
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
-      setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
+      const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+      setOrders(fetchedOrders);
       setLoading(false);
+    }, (error) => {
+        console.error("Error fetching orders:", error);
+        setLoading(false);
     });
 
     const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
@@ -40,7 +51,7 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
       unsubOrders();
       unsubInventory();
     };
-  }, [user]);
+  }, [user]); // Re-run effect if the user object changes
 
   const { monthlyOrders } = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
@@ -51,6 +62,15 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   if(loading) {
     return (
         <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
+            <header className="flex flex-col items-center justify-center py-6">
+                <h1 className="text-4xl font-bold tracking-tighter">DROPTROИYX</h1>
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    by 
+                    <span className="font-gebola text-lg">
+                        <span className="text-primary">a.</span>
+                    </span>
+                </p>
+            </header>
             <Skeleton className="h-24 w-full mb-4" />
             <Skeleton className="h-96 w-full" />
         </div>

@@ -240,7 +240,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         let inventoryNeedsUpdate = false;
         
         if (newStatus === 'Returned' && oldStatus !== 'Returned') {
-             newOrder.items.forEach(item => {
+             (newOrder.items || []).forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity + item.quantity;
@@ -251,7 +251,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             });
         } 
         else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
-             newOrder.items.forEach(item => {
+             (newOrder.items || []).forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
@@ -261,7 +261,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
             });
         } else if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
-            newOrder.items.forEach(item => {
+            (newOrder.items || []).forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
@@ -1291,7 +1291,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-5">
-                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true}/>
                                                 </div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} disabled className="h-8 bg-muted" /></div>
@@ -1326,7 +1326,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Advance Trx ID</Label>
-                                        <Input value={(currentRowData as any)?.transactionId || ''} onChange={(e) => handleChange('transactionId' as any, e.target.value)} />
+                                        <Input value={(currentRowData as any)?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} />
                                     </div>
                                 </div>
                                 <div>

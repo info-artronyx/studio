@@ -41,8 +41,6 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-
   
   useEffect(() => {
     if (!user?.id) {
@@ -72,7 +70,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
       unsubOrders();
       unsubInventory();
     };
-  }, [user, inventory.length, orders.length]);
+  }, [user]);
 
   const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
@@ -200,7 +198,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                                 orders={orders}
                                 selectedRows={selectedRows}
                                 setSelectedRows={setSelectedRows}
-                                expenses={expenses}
+                                expenses={[]}
                                 inventory={inventory}
                                 orderTypeFilter="dropship"
                                 user={user}

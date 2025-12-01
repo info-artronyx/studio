@@ -1,7 +1,6 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller, Task } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 
 
-const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
+const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
   loading: () => <Skeleton className="h-96 w-full" />,
   ssr: false
 });
@@ -106,7 +105,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
         return expenseDate >= monthStart && expenseDate <= today;
     });
 
-    const dataByDay: { [key: string]: { date: string, sales: number, profit: number } } = {};
+    const dataByDay: { [key: string]: { date: string, sales: number, profit: number, expenses: number } } = {};
 
     for (let i = 0; i < today.getDate(); i++) {
         const day = new Date(monthStart);
@@ -197,7 +196,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
        <Tabs defaultValue="main" className="space-y-4">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="main">Main Dashboard</TabsTrigger>
-            <TabsTrigger value="dropship">Dropship Dashboard</TabsTrigger>
+            <TabsTrigger value="dropship">Dropshop</TabsTrigger>
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
@@ -255,6 +254,9 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                                   setSelectedRows={setSelectedRows}
                                   expenses={expenses}
                                   inventory={inventory}
+                                  resellers={resellers}
+                                  user={user}
+                                  orderTypeFilter="retail"
                                 />
                               </TabsContent>
                               <TabsContent value="inventory">
@@ -297,6 +299,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 inventory={inventory}
                 resellers={resellers}
                 orderTypeFilter="dropship"
+                user={user}
             />
           </TabsContent>
         </Tabs>

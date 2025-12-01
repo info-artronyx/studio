@@ -145,7 +145,7 @@ export default function DropshipperLayout({
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
             <div className="flex items-center gap-2">
                 <ShoppingBag className="h-6 w-6 text-primary"/>
-                <h1 className="text-2xl font-bold tracking-tighter" style={{fontFamily: 'Handjet, sans-serif'}}>
+                <h1 className="text-2xl font-bold" style={{fontFamily: 'Handjet, sans-serif'}}>
                     <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
                 </h1>
             </div>

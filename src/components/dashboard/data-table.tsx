@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -161,10 +162,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
-        // If it's a dropshipper user, filter by their ID
-        if (user && user.role === 'dropshipper') {
-             filtered = filtered.filter(order => order.resellerId === user.id);
-        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
+        if (user?.role === 'dropshipper') {
+            filtered = filtered.filter(order => order.resellerId === user.id);
+        } else if (orderTypeFilter) {
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {
@@ -1265,7 +1265,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                        <DialogTitle>{!currentRowData?.id || currentRowData.id === 'new_order' ? 'Add New Order' : 'Edit Order'}</DialogTitle>
                         <DialogDescription>
                             Invoice ID: {currentRowData?.invoiceId}
                             {currentReseller && ` | Reseller: ${currentReseller.storeName}`}
@@ -1287,20 +1287,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 <Separator />
                                 <div>
-                                    <Label className="mb-2 block">Order Items</Label>
+                                    <Label className="mb-2 block font-medium">Order Items</Label>
                                     <div className="space-y-2">
-                                        {currentRowData?.items?.map((item) => (
+                                        {currentRowData?.items?.map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-5">
+                                                <div className="col-span-12 sm:col-span-7">
+                                                    <Label className="text-xs text-muted-foreground">Product Name</Label>
                                                     <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} />
                                                 </div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} disabled className="h-8 bg-muted" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
+                                                <div className="col-span-6 sm:col-span-2">
+                                                    <Label className="text-xs text-muted-foreground">Qty</Label>
+                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10" />
+                                                </div>
+                                                <div className="col-span-6 sm:col-span-2">
+                                                    <Label className="text-xs text-muted-foreground">Sell Price</Label>
+                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10" />
+                                                </div>
+                                                <div className="col-span-12 sm:col-span-1 flex justify-end items-end">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}>
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
                                             </div>
                                         ))}
-                                        <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                        <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Another Item</Button>
                                     </div>
                                 </div>
                                 <Separator />
@@ -1319,9 +1329,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Label>Advance Payment</Label>
                                         <div className="flex gap-2">
                                             <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                            <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
-                                              <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
-                                            </Button>
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                         <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                                          <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Open bKash payment link to pay advance</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
                                         </div>
                                          <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। এডভান্স পেমেন্ট লিংক এ রেফারেন্স হিসেবে এই অর্ডার এর Invoice ID টি দিন। </p>
                                     </div>
@@ -1362,7 +1381,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     {customProductFlags[item.id] || (isDropshipperView && !inventory.some(p => p.name === item.name)) ? (
                                                         <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                     ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={isDropshipperView}/>
                                                     )}
                                                     {!isDropshipperView && <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>

@@ -11,12 +11,8 @@ import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
+import DropshipperDataTable from '@/components/dashboard/dropshipper-data-table';
 
-
-const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
-  loading: () => <Skeleton className="h-96 w-full" />,
-  ssr: false
-});
 
 type DropshipperDashboardPageProps = {
   user: User | null; // This prop will be passed from the layout
@@ -41,7 +37,6 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   const [orders, setOrders] = useState<Order[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
   useEffect(() => {
     if (!user?.id) {
@@ -173,13 +168,9 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                     )}
 
 
-                    <DataTable
+                   <DropshipperDataTable
                         orders={orders}
-                        selectedRows={selectedRows}
-                        setSelectedRows={setSelectedRows}
-                        expenses={[]}
                         inventory={inventory}
-                        orderTypeFilter="dropship"
                         user={user}
                     />
                 </>

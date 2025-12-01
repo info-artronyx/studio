@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -103,7 +101,7 @@ type DataTableProps = {
     user?: AppUser | null;
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+export default function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -162,10 +160,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
-        // If it's a dropshipper user, filter by their ID
-        if (user && user.role === 'dropshipper') {
-             filtered = filtered.filter(order => order.resellerId === user.id);
-        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
+        if (orderTypeFilter) { 
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {
@@ -885,19 +880,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const isAdminView = user?.role !== 'dropshipper';
-
-    const dropshipperHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
-        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'customerContact', label: 'Contact', icon: Phone },
-        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
-        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
-        { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
-        { key: 'deliveryStatus', label: 'Status', icon: Activity },
-    ];
-    
     const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
@@ -914,7 +896,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
 
-    const tableHeaders = isAdminView ? adminHeaders : dropshipperHeaders;
+    const tableHeaders = adminHeaders;
     
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) {
@@ -941,11 +923,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
-        if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
-            return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
-        }
-
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
             const reseller = resellers.find(r => r.userId === order.resellerId);
@@ -1248,8 +1225,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!editingRowId || !currentRowData) return null;
         const currentReseller = resellers.find(r => r.userId === currentRowData.resellerId);
     
-        const isDropshipperView = user?.role === 'dropshipper';
-    
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1261,214 +1236,140 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                        {isDropshipperView ? (
-                           <div className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><Label>Customer Name</Label><Input value={currentRowData.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                                    <div><Label>Customer Contact</Label><Input value={currentRowData.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                                </div>
-                                <div className="md:col-span-2 relative">
-                                    <Label>Customer Address</Label>
-                                    <Input value={currentRowData.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
-                                    <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
-                                        {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
-                                    </Button>
-                                </div>
-                                <Separator />
-                                <div>
-                                    <Label className="mb-2 block">Order Items</Label>
-                                    <div className="space-y-2">
-                                        {currentRowData.items?.map((item) => (
-                                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-5">
-                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
-                                                </div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><Label>Customer Name</Label><Input value={currentRowData.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                            <div><Label>Customer Contact</Label><Input value={currentRowData.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                            <div className="md:col-span-2 relative">
+                                <Label>Customer Address</Label>
+                                <Input value={currentRowData.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
+                                <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
+                                    {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
+                                </Button>
+                            </div>
+                            <div><Label>Customer Email</Label><Input type="email" value={currentRowData.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
+                            <div><Label>Order Date</Label><Input type="date" value={currentRowData.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                        </div>
+
+                        <Separator />
+                        <div>
+                            <Label className="mb-2 block">Order Items</Label>
+                            <div className="space-y-2">
+                                {currentRowData.items?.map((item, index) => (
+                                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                        <div className="col-span-12 sm:col-span-4">
+                                            {customProductFlags[item.id] ? (
+                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                            ) : (
+                                                <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                            )}
+                                            <div className="flex items-center space-x-2 mt-2">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
                                             </div>
-                                        ))}
-                                        <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                                    </div>
-                                </div>
-                                <Separator />
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                     <div className="space-y-1.5">
-                                        <Label>Delivery Charge</Label>
-                                        <Select value={String(currentRowData.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="70">Inside Chittagong (70 Tk)</SelectItem>
-                                                <SelectItem value="130">Outside Chittagong (130 Tk)</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Advance Payment</Label>
-                                        <div className="flex gap-2">
-                                            <Input type="number" value={currentRowData.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
-                                              <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
-                                            </Button>
                                         </div>
-                                         <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না।</p>
+                                        <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
+                                        <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        
+                                        {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
+
+                                        <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Advance Trx ID</Label>
-                                        <Input value={(currentRowData as any).transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} />
-                                    </div>
-                                </div>
-                                <div>
-                                    <Label>Notes</Label>
-                                    <Textarea placeholder="e.g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
+                                ))}
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                    <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
                                 </div>
                             </div>
-                        ) : (
-                            <>
-                                { /* Admin Full Form */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><Label>Customer Name</Label><Input value={currentRowData.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                                    <div><Label>Customer Contact</Label><Input value={currentRowData.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                                    <div className="md:col-span-2 relative">
-                                        <Label>Customer Address</Label>
-                                        <Input value={currentRowData.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
-                                        <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
-                                            {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
-                                        </Button>
-                                    </div>
-                                    <div><Label>Customer Email</Label><Input type="email" value={currentRowData.customerEmail || ''} onChange={(e) => handleChange('customerEmail', e.target.value)} /></div>
-                                    <div><Label>Order Date</Label><Input type="date" value={currentRowData.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                        </div>
+                        <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {orderTypeFilter === 'dropship' && (
+                                <div className="space-y-1.5">
+                                    <Label>Reseller</Label>
+                                    <Select value={currentRowData.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
+                                        <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
+                                        <SelectContent>
+                                            {resellers.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
+                            )}
+                            <div className="space-y-1.5">
+                                <Label>Supplier</Label>
+                                <Select value={currentRowData.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                    <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                                    <SelectContent>
+                                        {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                           
+                            <div className="space-y-1.5">
+                                <Label>Order Source</Label>
+                                <Select value={currentRowData.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="WooCommerce">WooCommerce</SelectItem>
+                                        <SelectItem value="Direct">Direct</SelectItem>
+                                        <SelectItem value="Excel">Excel</SelectItem>
+                                        <SelectItem value="Facebook">Facebook</SelectItem>
+                                        <SelectItem value="Instagram">Instagram</SelectItem>
+                                        <SelectItem value="Website">Website</SelectItem>
+                                        <SelectItem value="Store">Store</SelectItem>
+                                        <SelectItem value="Other">Other</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Delivery Cost</Label>
+                                <Input type="number" value={currentRowData.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
+                                <div className="flex items-center space-x-2 mt-2">
+                                    <Checkbox id="deduct-delivery" checked={currentRowData.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
+                                    <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Advance Payment</Label>
+                                <Input type="number" value={currentRowData.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                            </div>
+                        </div>
 
-                                <Separator />
-                                <div>
-                                    <Label className="mb-2 block">Order Items</Label>
-                                    <div className="space-y-2">
-                                        {currentRowData.items?.map((item, index) => (
-                                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-4">
-                                                    {customProductFlags[item.id] ? (
-                                                        <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
-                                                    ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
-                                                    )}
-                                                    <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
-                                                    </div>
-                                                </div>
-                                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
-                                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                
-                                                {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
-
-                                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
-                                            </div>
-                                        ))}
-                                        <div className="flex flex-col sm:flex-row gap-2">
-                                            <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                                            <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <Separator />
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {orderTypeFilter === 'dropship' && !isDropshipperView && (
-                                        <div className="space-y-1.5">
-                                            <Label>Reseller</Label>
-                                            <Select value={currentRowData.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
-                                                <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
-                                                <SelectContent>
-                                                    {resellers.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                    {!isDropshipperView && (
-                                         <div className="space-y-1.5">
-                                            <Label>Supplier</Label>
-                                            <Select value={currentRowData.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
-                                                <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
-                                                <SelectContent>
-                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                   
-                                    <div className="space-y-1.5">
-                                        <Label>Order Source</Label>
-                                        <Select value={currentRowData.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="WooCommerce">WooCommerce</SelectItem>
-                                                <SelectItem value="Direct">Direct</SelectItem>
-                                                <SelectItem value="Excel">Excel</SelectItem>
-                                                <SelectItem value="Facebook">Facebook</SelectItem>
-                                                <SelectItem value="Instagram">Instagram</SelectItem>
-                                                <SelectItem value="Website">Website</SelectItem>
-                                                <SelectItem value="Store">Store</SelectItem>
-                                                <SelectItem value="Other">Other</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Delivery Cost</Label>
-                                        <Input type="number" value={currentRowData.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} />
-                                        <div className="flex items-center space-x-2 mt-2">
-                                            <Checkbox id="deduct-delivery" checked={currentRowData.deductDeliveryCost} onCheckedChange={checked => handleChange('deductDeliveryCost', checked)} />
-                                            <label htmlFor="deduct-delivery" className="text-xs font-medium leading-none">Deduct From Profit</label>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Advance Payment</Label>
-                                        <Input type="number" value={currentRowData.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-                                    {!isDropshipperView && (
-                                        <div>
-                                            <Label>Status</Label>
-                                            <Select value={currentRowData.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                                <SelectTrigger className={cn(getStatusInfo(currentRowData.deliveryStatus as DeliveryStatus).color)}>
-                                                <SelectValue placeholder="Select Status" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                <SelectItem value="Unapproved">Unapproved</SelectItem>
-                                                <SelectItem value="Processing">Processing</SelectItem>
-                                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                                <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                                <SelectItem value="Delivered">Delivered</SelectItem>
-                                                <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                                <SelectItem value="Returned">Returned</SelectItem>
-                                                <SelectItem value="Failed">Failed</SelectItem>
-                                                <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                    <div>
-                                        <Label>Notes</Label>
-                                        <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
-                                    </div>
-                                </div>
-                                {!isDropshipperView && (
-                                    <div className="flex items-center space-x-2">
-                                        <Checkbox id="cod-charge" checked={currentRowData.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
-                                        <label
-                                            htmlFor="cod-charge"
-                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                        >
-                                            Apply 1% COD Charge
-                                        </label>
-                                    </div>
-                                )}
-                            </>
-                        )}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
+                            <div>
+                                <Label>Status</Label>
+                                <Select value={currentRowData.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                    <SelectTrigger className={cn(getStatusInfo(currentRowData.deliveryStatus as DeliveryStatus).color)}>
+                                    <SelectValue placeholder="Select Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                    <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                    <SelectItem value="Processing">Processing</SelectItem>
+                                    <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                    <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
+                                    <SelectItem value="Delivered">Delivered</SelectItem>
+                                    <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                    <SelectItem value="Returned">Returned</SelectItem>
+                                    <SelectItem value="Failed">Failed</SelectItem>
+                                    <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label>Notes</Label>
+                                <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
+                            </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="cod-charge" checked={currentRowData.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
+                            <label
+                                htmlFor="cod-charge"
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            >
+                                Apply 1% COD Charge
+                            </label>
+                        </div>
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
@@ -1495,11 +1396,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button onClick={handleAddNew} className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
                             </Button>
-                            {isAdminView && <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
+                            <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
                                 <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
-                            </Button>}
+                            </Button>
                         </div>
-                        {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
+                        <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
                                     Export <ChevronDown className="ml-2 h-4 w-4" />
@@ -1524,7 +1425,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                 </div>
                             </PopoverContent>
-                        </Popover>}
+                        </Popover>
                     </div>
                     <div className="space-y-4 mb-4">
                         <div className="flex flex-col sm:flex-row gap-2">
@@ -1589,7 +1490,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
                         </div>
                     </div>
-                    {isAdminView && <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
                          {selectedRows.length > 0 && (
                              <>
                                 <AlertDialog>
@@ -1636,7 +1537,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </AlertDialog>
                              </>
                          )}
-                    </div>}
+                    </div>
                     <div className="relative max-h-[65vh] overflow-auto">
                         <Table>
                             <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
@@ -1681,7 +1582,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             const cellContent = renderCell(order as Order, h.key as any);
                                             return (
                                                 <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
-                                                    {h.key === 'invoiceId' && isAdminView ? 
+                                                    {h.key === 'invoiceId' ? 
                                                         <span className={cn('px-2 py-1 text-xs font-medium rounded-full', statusInfo.color)}>
                                                             {cellContent}
                                                         </span>
@@ -1701,20 +1602,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
+                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
                                                         {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                         Check Fraud Record
-                                                    </DropdownMenuItem>}
+                                                    </DropdownMenuItem>
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>}
+                                                    <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
+                                                    <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
-                                                    </DropdownMenuItem>}
-                                                    {isAdminView && <>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                                                    </>}
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>

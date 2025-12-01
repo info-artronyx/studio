@@ -1316,7 +1316,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div>
                                     <Label className="mb-2 block">Order Items</Label>
                                     <div className="space-y-2">
-                                        {currentRowData?.items?.map((item) => (
+                                        {currentRowData?.items?.map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-4">
                                                     {customProductFlags[item.id] ? (
@@ -1347,7 +1347,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {orderTypeFilter === 'dropship' && (
+                                    {orderTypeFilter === 'dropship' && !isDropshipperView && (
                                         <div className="space-y-1.5">
                                             <Label>Reseller</Label>
                                             <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
@@ -1358,15 +1358,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </Select>
                                         </div>
                                     )}
-                                    <div className="space-y-1.5">
-                                        <Label>Supplier</Label>
-                                        <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
-                                            <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
-                                            <SelectContent>
-                                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                    {!isDropshipperView && (
+                                         <div className="space-y-1.5">
+                                            <Label>Supplier</Label>
+                                            <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                                <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                                                <SelectContent>
+                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
+                                   
                                     <div className="space-y-1.5">
                                         <Label>Order Source</Label>
                                         <Select value={currentRowData?.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
@@ -1398,39 +1401,43 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-                                    <div>
-                                        <Label>Status</Label>
-                                        <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                            <SelectTrigger className={cn(getStatusInfo(currentRowData?.deliveryStatus as DeliveryStatus).color)}>
-                                            <SelectValue placeholder="Select Status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                            <SelectItem value="Unapproved">Unapproved</SelectItem>
-                                            <SelectItem value="Processing">Processing</SelectItem>
-                                            <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                            <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                            <SelectItem value="Delivered">Delivered</SelectItem>
-                                            <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                            <SelectItem value="Returned">Returned</SelectItem>
-                                            <SelectItem value="Failed">Failed</SelectItem>
-                                            <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
+                                    {!isDropshipperView && (
+                                        <div>
+                                            <Label>Status</Label>
+                                            <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                                <SelectTrigger className={cn(getStatusInfo(currentRowData?.deliveryStatus as DeliveryStatus).color)}>
+                                                <SelectValue placeholder="Select Status" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                                <SelectItem value="Processing">Processing</SelectItem>
+                                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                                <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
+                                                <SelectItem value="Delivered">Delivered</SelectItem>
+                                                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                                <SelectItem value="Returned">Returned</SelectItem>
+                                                <SelectItem value="Failed">Failed</SelectItem>
+                                                <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
                                     <div>
                                         <Label>Notes</Label>
                                         <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                                     </div>
                                 </div>
-                                <div className="flex items-center space-x-2">
-                                    <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
-                                    <label
-                                        htmlFor="cod-charge"
-                                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                    >
-                                        Apply 1% COD Charge
-                                    </label>
-                                </div>
+                                {!isDropshipperView && (
+                                    <div className="flex items-center space-x-2">
+                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
+                                        <label
+                                            htmlFor="cod-charge"
+                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                        >
+                                            Apply 1% COD Charge
+                                        </label>
+                                    </div>
+                                )}
                             </>
                         )}
                     </div>

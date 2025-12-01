@@ -98,7 +98,7 @@ export default function DropshipperLayout({
   }, [router, impersonatedId]);
   
 
-  if (loading || !user) {
+  if (loading) {
     return (
         <div className="flex items-center justify-center min-h-screen bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -127,14 +127,14 @@ export default function DropshipperLayout({
     <div className="flex min-h-screen w-full flex-col bg-background">
          {impersonatedId && originalUser?.role === 'admin' && (
             <div className="bg-yellow-400 text-yellow-900 text-center p-2 text-sm font-semibold">
-                You are viewing as {user.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
+                You are viewing as {user?.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
             </div>
         )}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
             <div className="flex items-center gap-4">
-                <h1 className="text-2xl font-bold tracking-tighter flex items-center gap-2 font-body">
+                <h1 className="text-xl font-bold tracking-tighter flex items-center gap-2" style={{fontFamily: 'Handjet, sans-serif'}}>
                     <ShoppingBag className="h-6 w-6 text-primary"/>
-                    DROPTROИYX
+                    <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
                 </h1>
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-gebola">
                     by

@@ -54,6 +54,13 @@ export default function DashboardLayout({
             if (!userData.avatarUrl) {
                 userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
             }
+            
+            // Redirect dropshippers away from the main dashboard
+            if (userData.role === 'dropshipper') {
+                router.replace('/d');
+                return; // Stop further processing for this user
+            }
+
 
             setUser(userData);
         } else {
@@ -88,7 +95,7 @@ export default function DashboardLayout({
   
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings };
 
-  if (loading) {
+  if (loading || !user) {
     return (
         <div className="flex items-center justify-center min-h-screen bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -104,24 +111,12 @@ export default function DashboardLayout({
     );
   }
   
-  if (!user) {
-    return null; // The redirect is handled in the effect
-  }
-  
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
         return React.cloneElement(child, { user } as { user: User });
     }
     return child;
   });
-  
-   if (user.role === 'dropshipper') {
-    return (
-        <main className="flex-1 p-4 sm:px-6 sm:py-0">
-             {childrenWithProps}
-        </main>
-    );
-  }
 
   return (
     <TooltipProvider>

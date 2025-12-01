@@ -947,7 +947,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const reseller = resellers.find(r => r.userId === order.resellerId);
+            const reseller = resellers?.find(r => r.userId === order.resellerId);
             if (!reseller) return <span className="text-xs text-muted-foreground">{order.resellerId.slice(0,6)}...</span>;
             
             return (
@@ -1246,7 +1246,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const renderEditDialog = () => {
         if (!editingRowId) return null;
-        const currentReseller = resellers.find(r => r.userId === currentRowData?.resellerId);
+        const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
         
@@ -1262,7 +1262,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                         {isDropshipperView ? (
-                            <>
+                           <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                                     <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
@@ -1316,14 +1316,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Advance Trx ID</Label>
-                                        <Input value={currentRowData?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} />
+                                        <Input value={(currentRowData as any)?.transactionId || ''} onChange={(e) => handleChange('transactionId' as any, e.target.value)} />
                                     </div>
                                 </div>
                                 <div>
                                     <Label>Notes</Label>
                                     <Textarea placeholder="e.g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                                 </div>
-                            </>
+                            </div>
                         ) : (
                             <>
                                 { /* Admin Full Form */}
@@ -1382,7 +1382,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
                                                 <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
                                                 <SelectContent>
-                                                    {resellers.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
+                                                    {resellers?.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -1755,4 +1755,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

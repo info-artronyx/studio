@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Save, XCircle, Edit, Search, Calendar as CalendarIcon, Package, Hash, User, TrendingUp, Activity, Truck, DollarSign, BadgePercent, Sparkles, Loader2, X, ExternalLink } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Save, XCircle, Edit, Search, Calendar as CalendarIcon, Package, Hash, User, TrendingUp, Activity, Truck, DollarSign, BadgePercent, Sparkles, Loader2, X, ExternalLink, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
 import type { Order, InventoryItem, OrderItem, User as AppUser, DeliveryStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
@@ -246,6 +246,9 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
             case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', icon: Hourglass };
             case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', icon: PackageX };
             case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', icon: RotateCcw };
+            case 'Confirmed': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', icon: PackageCheck };
+            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', icon: ShieldQuestion };
+            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', icon: Send };
             default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', icon: Package };
         }
     };
@@ -304,14 +307,26 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                 <Label className="mb-2 block">Order Items</Label>
                                 <div className="space-y-2">
                                     {currentRowData.items?.map((item) => (
-                                        <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                            <div className="col-span-12 sm:col-span-5">
+                                        <div key={item.id} className="flex flex-wrap items-end gap-2">
+                                            <div className="flex-grow min-w-[150px]">
+                                                <Label className="text-xs">Product</Label>
                                                 <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                             </div>
-                                            <div className="col-span-6 sm:col-span-2"><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                            <div className="col-span-6 sm:col-span-2"><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" /></div>
-                                            <div className="col-span-6 sm:col-span-2"><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
-                                            <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
+                                            <div className="w-16">
+                                                <Label className="text-xs">Qty</Label>
+                                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9 text-center" />
+                                            </div>
+                                            <div className="flex-grow">
+                                                <Label className="text-xs">Drop Price</Label>
+                                                <Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-9" />
+                                            </div>
+                                            <div className="flex-grow">
+                                                <Label className="text-xs">Sell Price</Label>
+                                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                            </div>
+                                            <div>
+                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                            </div>
                                         </div>
                                     ))}
                                     <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>

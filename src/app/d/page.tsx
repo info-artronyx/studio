@@ -6,7 +6,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX, AlertTriangle, PieChart as PieChartIcon } from 'lucide-react';
+import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX, AlertTriangle, PieChart as PieChartIcon, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
@@ -110,10 +110,13 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   return (
     <div className="flex min-h-screen w-full flex-col">
         <header className="flex flex-col items-center justify-center py-6">
-            <h1 className="text-4xl font-bold tracking-tighter">DROPTROИYX</h1>
-             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+            <h1 className="text-4xl font-bold tracking-tighter flex items-center gap-2">
+              <ShoppingBag className="h-8 w-8 text-primary"/>
+              DROPTROИYX
+            </h1>
+             <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-gebola">
                 by
-                <span className="font-gebola text-lg -ml-1">
+                <span className="text-lg -ml-1">
                     <span className="text-primary">artronyx.</span>
                 </span>
             </p>

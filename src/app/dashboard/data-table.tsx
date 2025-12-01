@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -886,7 +884,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const isAdminView = user?.role !== 'dropshipper';
 
-    const dropshipperHeaders: { key: string; label: string, icon?: React.ElementType }[] = [
+    const dropshipperHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'customerContact', label: 'Contact', icon: Phone },

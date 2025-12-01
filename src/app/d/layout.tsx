@@ -89,7 +89,8 @@ export default function DropshipperLayout({
   
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        return React.cloneElement(child, { user } as { user: User });
+        // Pass user to child components
+        return React.cloneElement(child, { user: user } as { user: User });
     }
     return child;
   });

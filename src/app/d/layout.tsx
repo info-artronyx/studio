@@ -8,6 +8,20 @@ import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ShoppingBag } from 'lucide-react';
+import { ThemeToggle } from '@/components/dashboard/theme-toggle';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { signOut } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 export default function DropshipperLayout({
   children,
@@ -17,10 +31,23 @@ export default function DropshipperLayout({
   const router = useRouter();
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
+  const { toast } = useToast();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [originalUser, setOriginalUser] = useState<User | null>(null);
+
+   const handleLogout = async () => {
+    try {
+        await signOut(auth);
+        toast({ title: "Logged Out", description: "You have been successfully logged out." });
+        router.push('/');
+    } catch (error) {
+        console.error("Logout Error:", error);
+        toast({ variant: 'destructive', title: "Logout Failed", description: "An error occurred while logging out." });
+    }
+  };
+
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -89,7 +116,6 @@ export default function DropshipperLayout({
   
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        // Pass user to child components
         return React.cloneElement(child, { user: user } as { user: User });
     }
     return child;
@@ -104,7 +130,40 @@ export default function DropshipperLayout({
                 You are viewing as {user.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
             </div>
         )}
-        <Header orders={[]} navItems={[]} settingsNav={null} user={headerUser} />
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
+            <div className="flex items-center gap-4">
+                <h1 className="text-2xl font-bold tracking-tighter flex items-center gap-2 font-body">
+                    <ShoppingBag className="h-6 w-6 text-primary"/>
+                    DROPTROИYX
+                </h1>
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5 font-gebola">
+                    by
+                    <span className="text-lg -ml-1">
+                        <span className="text-primary">artronyx.</span>
+                    </span>
+                </p>
+            </div>
+             <div className="ml-auto flex items-center gap-2 sm:gap-4">
+                <ThemeToggle />
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="overflow-hidden rounded-full border-2 border-primary hover:shadow-[0_0_15px_hsl(var(--primary)/0.8)] transition-shadow">
+                        <Avatar>
+                        <AvatarImage src={headerUser?.avatarUrl} alt={headerUser?.name} />
+                        <AvatarFallback>{headerUser?.name ? headerUser.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+                        </Avatar>
+                    </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg">
+                    <DropdownMenuLabel>{headerUser?.name || 'My Account'}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout}>
+                        Logout
+                    </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+        </header>
         <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {childrenWithProps}
         </main>

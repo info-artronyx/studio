@@ -1261,9 +1261,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         const isDropshipperView = user?.role === 'dropshipper';
         
+        const singleItem = currentRowData?.items?.[0] ?? { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0 };
+        const handleSingleItemChange = (field: keyof OrderItem, value: any) => {
+            handleItemChange(singleItem.id, field, value);
+        };
+
+
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>{!currentRowData?.id || currentRowData.id === 'new_order' ? 'Add New Order' : 'Edit Order'}</DialogTitle>
                         <DialogDescription>
@@ -1278,7 +1284,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                                     <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
                                 </div>
-                                <div className="md:col-span-2 relative">
+                                <div className="relative">
                                     <Label>Customer Address</Label>
                                     <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
                                     <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
@@ -1287,30 +1293,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 <Separator />
                                 <div>
-                                    <Label className="mb-2 block font-medium">Order Items</Label>
-                                    <div className="space-y-2">
-                                        {currentRowData?.items?.map((item, index) => (
-                                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-7">
-                                                    <Label className="text-xs text-muted-foreground">Product Name</Label>
-                                                    <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} />
-                                                </div>
-                                                <div className="col-span-6 sm:col-span-2">
-                                                    <Label className="text-xs text-muted-foreground">Qty</Label>
-                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10" />
-                                                </div>
-                                                <div className="col-span-6 sm:col-span-2">
-                                                    <Label className="text-xs text-muted-foreground">Sell Price</Label>
-                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10" />
-                                                </div>
-                                                <div className="col-span-12 sm:col-span-1 flex justify-end items-end">
-                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}>
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                        <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Another Item</Button>
+                                    <Label className="mb-2 block font-medium">Order Item</Label>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+                                        <div className="sm:col-span-3">
+                                            <Label className="text-xs text-muted-foreground">Product Name</Label>
+                                            <Input placeholder="Product Name" value={singleItem.name} onChange={e => handleSingleItemChange('name', e.target.value)} />
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs text-muted-foreground">Quantity</Label>
+                                            <Input type="number" placeholder="Qty" value={singleItem.quantity} onChange={e => handleSingleItemChange('quantity', e.target.value)} className="h-10" />
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs text-muted-foreground">Sell Price</Label>
+                                            <Input type="number" placeholder="Sell Price" value={singleItem.price} onChange={e => handleSingleItemChange('price', e.target.value)} className="h-10" />
+                                        </div>
                                     </div>
                                 </div>
                                 <Separator />
@@ -1343,10 +1339,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </TooltipProvider>
                                         </div>
                                          <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। এডভান্স পেমেন্ট লিংক এ রেফারেন্স হিসেবে এই অর্ডার এর Invoice ID টি দিন। </p>
-                                    </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Advance Trx ID</Label>
-                                        <Input value={(currentRowData as any)?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} />
                                     </div>
                                 </div>
                                 <div>

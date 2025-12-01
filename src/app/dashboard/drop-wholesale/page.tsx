@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
@@ -78,8 +77,9 @@ export default function DropshipPage() {
                 createdAt: new Date(),
             });
 
-            const resellerDocRef = doc(db, "dropshippers", user.uid);
+            const resellerDocRef = doc(collection(db, "dropshippers"));
             batch.set(resellerDocRef, {
+                id: resellerDocRef.id, // self-reference for easier access
                 userId: user.uid,
                 storeName: storeName,
                 address: address,
@@ -189,7 +189,7 @@ export default function DropshipPage() {
                 <CardTitle>Manage Dropshippers</CardTitle>
                 <CardDescription>View and manage all registered dropshippers.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="relative overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -205,8 +205,8 @@ export default function DropshipPage() {
                             </TableRow>
                         ) : resellers.map((ds) => (
                             <TableRow key={ds.id}>
-                                <TableCell className="font-medium">{ds.storeName}</TableCell>
-                                <TableCell>{ds.nidNumber}</TableCell>
+                                <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
+                                <TableCell className="whitespace-nowrap">{ds.nidNumber}</TableCell>
                                 <TableCell className="text-right">
                                     <Button variant="outline" size="sm" onClick={() => copyAppLink(ds)}>
                                         <Copy className="mr-2 h-4 w-4"/> Copy App Link

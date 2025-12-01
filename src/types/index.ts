@@ -1,4 +1,3 @@
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -296,5 +295,4 @@ export type Reseller = {
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type Store = {};
-export type Dropshipper = {};
 export type WholesaleClient = {};

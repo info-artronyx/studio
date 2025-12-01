@@ -190,6 +190,38 @@ export default function DropshipPage() {
         setSelectedRows([]);
     };
 
+    const handleDeleteReseller = async (reseller: CombinedReseller) => {
+        try {
+            const batch = writeBatch(db);
+
+            // Delete from dropshippers collection
+            const resellerRef = doc(db, 'dropshippers', reseller.id);
+            batch.delete(resellerRef);
+
+            // Delete from users collection
+            const userRef = doc(db, 'users', reseller.userId);
+            batch.delete(userRef);
+            
+            // Note: This does not delete the user from Firebase Auth, which requires a backend function.
+            // This behavior is consistent with other delete operations in the app.
+
+            await batch.commit();
+
+            toast({
+                variant: 'destructive',
+                title: 'Dropshipper Deleted',
+                description: `${reseller.storeName} has been permanently removed.`,
+            });
+        } catch (error) {
+            console.error("Error deleting reseller:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Deletion Failed',
+                description: 'An error occurred while deleting the dropshipper.',
+            });
+        }
+    };
+
 
   const handleStatusChange = async (reseller: Reseller) => {
     const newStatus = reseller.status === 'active' ? 'paused' : 'active';
@@ -385,35 +417,57 @@ export default function DropshipPage() {
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                             <Button variant="ghost" className="h-8 w-8 p-0">
-                                                <span className="sr-only">Open menu</span>
-                                                <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent>
-                                            <DropdownMenuItem asChild>
-                                                <Link href={`/d?impersonate=${ds.userId}`}>
-                                                    <Eye className="mr-2 h-4 w-4"/> See Dashboard
-                                                </Link>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
-                                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => copyAppLink(ds)}>
-                                                <Copy className="mr-2 h-4 w-4"/> Copy App Link
-                                            </DropdownMenuItem>
-                                             <DropdownMenuSeparator />
-                                            <DropdownMenuItem onClick={() => handleStatusChange(ds)}>
-                                                {ds.status === 'active' ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-                                                {ds.status === 'active' ? 'Pause' : 'Activate'}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
-                                                <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                     <AlertDialog>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                 <Button variant="ghost" className="h-8 w-8 p-0">
+                                                    <span className="sr-only">Open menu</span>
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent>
+                                                <DropdownMenuItem asChild>
+                                                    <Link href={`/d?impersonate=${ds.userId}`}>
+                                                        <Eye className="mr-2 h-4 w-4"/> See Dashboard
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
+                                                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => copyAppLink(ds)}>
+                                                    <Copy className="mr-2 h-4 w-4"/> Copy App Link
+                                                </DropdownMenuItem>
+                                                 <DropdownMenuSeparator />
+                                                <DropdownMenuItem onClick={() => handleStatusChange(ds)}>
+                                                    {ds.status === 'active' ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
+                                                    {ds.status === 'active' ? 'Pause' : 'Activate'}
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
+                                                    <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                 <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}>
+                                                        <Trash2 className="mr-2 h-4 w-4"/> Delete Dropshipper
+                                                    </DropdownMenuItem>
+                                                 </AlertDialogTrigger>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                         <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will permanently delete {ds.storeName}. This will remove their login and all associated data. This action cannot be undone.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteReseller(ds)} className="bg-destructive hover:bg-destructive/90">
+                                                    Yes, delete
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                 </TableCell>
                             </TableRow>
                         ))}

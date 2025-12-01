@@ -213,7 +213,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
-                  <MonthlySummary orders={monthlyOrders} expenses={expenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
+                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <DashboardCashFlow transactions={cashTransactions} />
                          <Card className="md:col-span-2">
@@ -255,7 +255,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                         <div className="space-y-4">
                              <Tabs defaultValue="orders">
                               <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-4 md:w-full">
-                                <TabsTrigger value="orders">Orders (This Month)</TabsTrigger>
+                                <TabsTrigger value="orders">Orders</TabsTrigger>
                                 <TabsTrigger value="inventory">Inventory</TabsTrigger>
                                 <TabsTrigger value="expenses">Expenses</TabsTrigger>
                                 <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>

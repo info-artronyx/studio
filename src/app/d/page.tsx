@@ -4,8 +4,12 @@ import type { Order, InventoryItem, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import MonthlySummary from '@/components/dashboard/monthly-summary';
 import dynamic from 'next/dynamic';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
+import Autoplay from 'embla-carousel-autoplay';
 
 const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
   loading: () => <Skeleton className="h-96 w-full" />,
@@ -15,6 +19,20 @@ const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod =>
 type DropshipperDashboardPageProps = {
   user: User | null; // This prop will be passed from the layout
 };
+
+const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
+    <div className={cn(!small && "p-6")}>
+        <div className="flex items-center justify-between pb-1">
+            <h3 className={cn("font-medium tracking-tight text-muted-foreground", small ? "text-sm" : "text-base")}>{title}</h3>
+            <Icon className={cn("h-4 w-4 text-muted-foreground text-primary")} />
+        </div>
+        <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
+            {isCurrency ? `৳${value.toLocaleString()}` : value}
+        </div>
+        {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
+    </div>
+  );
+
 
 export default function DropshipperDashboardPage({ user }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -51,20 +69,36 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
     };
   }, [user]);
 
-  const { monthlyOrders } = useMemo(() => {
+  const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
-    const monthlyOrders = orders.filter(order => new Date(order.date) >= monthStart);
-    return { monthlyOrders };
+    const currentMonthOrders = orders.filter(order => new Date(order.date) >= monthStart);
+
+    const totalOrders = currentMonthOrders.length;
+    const deliveredOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Delivered');
+    const totalValue = deliveredOrders.reduce((sum, o) => sum + o.sellPrice, 0);
+    const deliveredCount = deliveredOrders.length;
+    const pendingCount = currentMonthOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed'].includes(o.deliveryStatus)).length;
+    const cancelledCount = currentMonthOrders.filter(o => ['Cancelled', 'Returned', 'Failed'].includes(o.deliveryStatus)).length;
+    
+    const totalResellerProfit = deliveredOrders.reduce((sum, order) => {
+      const items = order.items || [];
+      const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+      const resellerPriceTotal = items.reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+      return sum + (sellTotal - resellerPriceTotal);
+    }, 0);
+
+    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, totalResellerProfit };
   }, [orders]);
+
 
   return (
     <div className="flex min-h-screen w-full flex-col">
         <header className="flex flex-col items-center justify-center py-6">
             <h1 className="text-4xl font-bold tracking-tighter">DROPTROИYX</h1>
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-                by 
-                <span className="font-gebola text-lg">
-                    <span className="text-primary">a.</span>
+             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                by
+                <span className="font-gebola text-lg -ml-1">
+                    <span className="text-primary">artronyx.</span>
                 </span>
             </p>
         </header>
@@ -77,7 +111,22 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                 </>
             ) : (
                 <>
-                    <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
+                    <div className="rounded-2xl border-border/30 bg-card/10 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm">
+                        <Carousel
+                            opts={{ align: "start", loop: true }}
+                            plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
+                            className="w-full"
+                        >
+                            <CarouselContent className="md:-ml-2">
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} /></CarouselItem>
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Sales Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} /></CarouselItem>
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
+                                <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                            </CarouselContent>
+                        </Carousel>
+                    </div>
+
                     <DataTable
                         orders={orders}
                         selectedRows={selectedRows}

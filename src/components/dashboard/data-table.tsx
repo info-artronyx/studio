@@ -101,7 +101,7 @@ type DataTableProps = {
     user?: AppUser | null;
 };
 
-export default function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -880,48 +880,6 @@ export default function DataTable({ orders, selectedRows, setSelectedRows, expen
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
-        { key: 'customerName', label: 'Customer Name', icon: User },
-        { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
-        { key: 'resellerInfo', label: 'Reseller', icon: User },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'supplierName', label: 'Supplier', icon: Factory },
-        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
-        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
-        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
-    ];
-
-    const tableHeaders = adminHeaders;
-    
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setCheckingFraudId(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setCheckingFraudId(null);
-        }
-    };
-    
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
@@ -1654,3 +1612,5 @@ export default function DataTable({ orders, selectedRows, setSelectedRows, expen
         </TooltipProvider>
     );
 }
+
+export { DataTable };

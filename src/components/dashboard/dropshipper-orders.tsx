@@ -153,7 +153,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
   
    const tableHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
         { key: 'invoiceId', label: 'Invoice', icon: Hash },
-        { key: 'customerName', label: 'Name', icon: UserIcon },
+        { key: 'name', label: 'Name', icon: UserIcon },
         { key: 'items', label: 'Items', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },
@@ -162,10 +162,16 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
     ];
     
     const renderCell = (order: Order, field: string) => {
+        if (field === 'name') {
+            return order.customerName;
+        }
         if (field === 'items') {
             return (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ');
         }
         if (field === 'resellerProfit') {
+            if (order.deliveryStatus !== 'Delivered') {
+                return <span className="text-xs text-muted-foreground">N/A</span>;
+            }
              const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
              const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
              return `৳${(sellTotal - resellerPriceTotal).toLocaleString()}`;

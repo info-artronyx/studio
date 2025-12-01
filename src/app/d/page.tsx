@@ -1,6 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, InventoryItem, User } from '@/types';
+import type { Order, InventoryItem, User, Reseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,7 +16,8 @@ import DropshipperDataTable from '@/components/dashboard/dropshipper-data-table'
 
 
 type DropshipperDashboardPageProps = {
-  user: User | null; // This prop will be passed from the layout
+  user: User | null;
+  reseller: Reseller | null;
 };
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, small = false, note }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean, note?: string }) => (
@@ -33,7 +35,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, small =
   );
 
 
-export default function DropshipperDashboardPage({ user }: DropshipperDashboardPageProps) {
+export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,7 +117,7 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
             ) : (
                 <>
                     <div className="mb-4">
-                        <h2 className="text-2xl font-bold tracking-tight">Hello, {user?.name}! 👋</h2>
+                        <h2 className="text-2xl font-bold tracking-tight">Hello, {user?.name}! 👋 <span className="text-muted-foreground font-normal">from {reseller?.storeName}</span></h2>
                         <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
                     </div>
 

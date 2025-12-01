@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import type { User } from '@/types';
+import type { User, Reseller } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -34,6 +34,7 @@ export default function DropshipperLayout({
   const { toast } = useToast();
 
   const [user, setUser] = useState<User | null>(null);
+  const [reseller, setReseller] = useState<Reseller | null>(null);
   const [loading, setLoading] = useState(true);
   const [originalUser, setOriginalUser] = useState<User | null>(null);
 
@@ -62,35 +63,40 @@ export default function DropshipperLayout({
                      router.push('/'); // Or a "not authorized" page
                      return;
                 }
+                
+                let targetUserId = firebaseUser.uid;
 
                 if (impersonatedId && loggedInUser.role === 'admin') {
                     setOriginalUser(loggedInUser);
-                    const dropshipperDocRef = doc(db, "users", impersonatedId);
-                    const dropshipperDocSnap = await getDoc(dropshipperDocRef);
-                    if (dropshipperDocSnap.exists() && dropshipperDocSnap.data().role === 'dropshipper') {
-                        const dropshipperUser = { id: dropshipperDocSnap.id, ...dropshipperDocSnap.data() } as User;
-                         if (!dropshipperUser.avatarUrl) {
-                             dropshipperUser.avatarUrl = `https://avatar.vercel.sh/${dropshipperUser.email || dropshipperUser.id}.png`;
-                        }
-                        setUser(dropshipperUser);
-                    } else {
-                        toast({ variant: 'destructive', title: 'Impersonation Failed', description: 'The selected user is not a valid dropshipper.'});
-                        router.push('/dashboard/drop-wholesale');
-                    }
-                } else if (loggedInUser.role === 'dropshipper') {
-                    if (impersonatedId) {
-                        router.push('/d'); // Dropshippers cannot impersonate
-                        return;
-                    }
-                    if (!loggedInUser.avatarUrl) {
-                        loggedInUser.avatarUrl = `https://avatar.vercel.sh/${loggedInUser.email || firebaseUser.uid}.png`;
-                    }
-                    setUser(loggedInUser);
-                } else {
-                    // Non-dropshipper and not an admin trying to impersonate
-                    toast({ variant: 'destructive', title: 'Access Denied', description: 'You do not have permission to view this page.'});
+                    targetUserId = impersonatedId;
+                } else if (loggedInUser.role !== 'dropshipper') {
+                     toast({ variant: 'destructive', title: 'Access Denied', description: 'You do not have permission to view this page.'});
                     router.push('/dashboard');
+                    return;
+                } else if (impersonatedId) {
+                    router.push('/d');
+                    return;
                 }
+                
+                const dropshipperUserRef = doc(db, 'users', targetUserId);
+                const dropshipperUserSnap = await getDoc(dropshipperUserRef);
+
+                const dropshipperDataRef = doc(db, 'dropshippers', targetUserId);
+                const dropshipperDataSnap = await getDoc(dropshipperDataRef);
+
+                if (dropshipperUserSnap.exists() && dropshipperDataSnap.exists()) {
+                    const dropshipperUser = { id: dropshipperUserSnap.id, ...dropshipperUserSnap.data() } as User;
+                    const dropshipperData = { id: dropshipperDataSnap.id, ...dropshipperDataSnap.data() } as Reseller;
+                     if (!dropshipperUser.avatarUrl) {
+                         dropshipperUser.avatarUrl = `https://avatar.vercel.sh/${dropshipperUser.email || dropshipperUser.id}.png`;
+                    }
+                    setUser(dropshipperUser);
+                    setReseller(dropshipperData);
+                } else {
+                     toast({ variant: 'destructive', title: 'Error', description: 'Could not find dropshipper data.'});
+                     router.push(loggedInUser.role === 'admin' ? '/dashboard/drop-wholesale' : '/');
+                }
+
             } else {
                  router.push('/');
             }
@@ -122,8 +128,7 @@ export default function DropshipperLayout({
   
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        // Ensure that the child component can accept the 'user' prop
-        return React.cloneElement(child as React.ReactElement<{ user: User }>, { user: user! });
+        return React.cloneElement(child as React.ReactElement<{ user: User, reseller: Reseller }>, { user: user!, reseller: reseller! });
     }
     return child;
   });
@@ -176,4 +181,3 @@ export default function DropshipperLayout({
     </div>
   );
 }
-

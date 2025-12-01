@@ -318,7 +318,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                             </div>
                                             <div className="flex-grow">
                                                 <Label className="text-xs">Drop Price</Label>
-                                                <Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-9" />
+                                                <Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} disabled className="h-9 bg-muted" />
                                             </div>
                                             <div className="flex-grow">
                                                 <Label className="text-xs">Sell Price</Label>

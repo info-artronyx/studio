@@ -10,12 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye, Edit, Trash2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
@@ -34,6 +37,10 @@ export default function DropshipPage() {
   const [registrationLink, setRegistrationLink] = useState('');
   const { toast } = useToast();
   const [editingNotice, setEditingNotice] = useState<{reseller: Reseller, notice: string} | null>(null);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [isEditingProfile, setIsEditingProfile] = useState<Reseller | null>(null);
+  const [isBulkNoticeOpen, setIsBulkNoticeOpen] = useState(false);
+  const [bulkNoticeText, setBulkNoticeText] = useState('');
 
 
   useEffect(() => {
@@ -94,6 +101,63 @@ export default function DropshipPage() {
             setIsInviting(false);
         }
   };
+  
+    const handleProfileUpdate = async () => {
+        if (!isEditingProfile) return;
+        const { id, ...data } = isEditingProfile;
+
+        const batch = writeBatch(db);
+
+        const resellerRef = doc(db, 'dropshippers', id);
+        const userRef = doc(db, 'users', data.userId);
+
+        batch.update(resellerRef, {
+            storeName: data.storeName,
+            address: data.address,
+            nidNumber: data.nidNumber,
+        });
+
+        // Assuming you might want to update user-specific details too
+        // For simplicity, let's assume phone and name are on the user object
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+             const userData = userSnap.data() as User;
+             const userUpdate: Partial<User> = {};
+             // In a real app you'd get these from the edit form
+             // For now we'll assume they might be edited on the reseller object for simplicity
+             // A better approach would be a dedicated form for user details
+             batch.update(userRef, userUpdate);
+        }
+
+        await batch.commit();
+        toast({ title: 'Success', description: 'Dropshipper profile updated.' });
+        setIsEditingProfile(null);
+    };
+
+    const handleBulkStatusChange = async (newStatus: 'active' | 'paused') => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const resellerRef = doc(db, 'dropshippers', id);
+            batch.update(resellerRef, { status: newStatus });
+        });
+        await batch.commit();
+        toast({ title: 'Bulk Update Successful', description: `${selectedRows.length} dropshippers set to ${newStatus}.` });
+        setSelectedRows([]);
+    };
+
+    const handleBulkNoticeSave = async () => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const resellerRef = doc(db, 'dropshippers', id);
+            batch.update(resellerRef, { notice: bulkNoticeText });
+        });
+        await batch.commit();
+        toast({ title: 'Bulk Notice Sent', description: `Notice updated for ${selectedRows.length} dropshippers.` });
+        setBulkNoticeText('');
+        setIsBulkNoticeOpen(false);
+        setSelectedRows([]);
+    };
+
 
   const handleStatusChange = async (reseller: Reseller) => {
     const newStatus = reseller.status === 'active' ? 'paused' : 'active';
@@ -150,6 +214,20 @@ export default function DropshipPage() {
     }
   }
 
+    const isAllSelected = resellers.length > 0 && selectedRows.length === resellers.length;
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            setSelectedRows(resellers.map(r => r.id));
+        } else {
+            setSelectedRows([]);
+        }
+    };
+
+    const handleRowSelect = (id: string, checked: boolean) => {
+        setSelectedRows(prev => checked ? [...prev, id] : prev.filter(rowId => rowId !== id));
+    };
+
 
   return (
     <div className="p-4 sm:p-8 pt-6 space-y-6">
@@ -199,9 +277,33 @@ export default function DropshipPage() {
                 <CardDescription>View and manage all registered dropshippers.</CardDescription>
             </CardHeader>
             <CardContent className="relative overflow-x-auto">
+                 {selectedRows.length > 0 && (
+                    <div className="mb-4 p-2 bg-muted rounded-lg flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium">{selectedRows.length} selected</p>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm">Bulk Actions</Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem onSelect={() => handleBulkStatusChange('active')}>Set Status to Active</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleBulkStatusChange('paused')}>Set Status to Paused</DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => setIsBulkNoticeOpen(true)}>Set Bulk Notice</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])}>Clear selection</Button>
+                    </div>
+                )}
                 <Table>
                     <TableHeader>
                         <TableRow>
+                            <TableHead className="w-[40px]">
+                                <Checkbox
+                                    checked={isAllSelected}
+                                    onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                                    aria-label="Select all"
+                                />
+                            </TableHead>
                             <TableHead>Store Name</TableHead>
                             <TableHead>NID</TableHead>
                             <TableHead>Status</TableHead>
@@ -211,10 +313,17 @@ export default function DropshipPage() {
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={4} className="text-center">Loading resellers...</TableCell>
+                                <TableCell colSpan={5} className="text-center">Loading resellers...</TableCell>
                             </TableRow>
                         ) : resellers.map((ds) => (
-                            <TableRow key={ds.id}>
+                            <TableRow key={ds.id} data-state={selectedRows.includes(ds.id) && "selected"}>
+                                <TableCell>
+                                     <Checkbox
+                                        checked={selectedRows.includes(ds.id)}
+                                        onCheckedChange={(checked) => handleRowSelect(ds.id, Boolean(checked))}
+                                        aria-label="Select row"
+                                    />
+                                </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="whitespace-nowrap">{ds.nidNumber}</TableCell>
                                 <TableCell>
@@ -235,6 +344,9 @@ export default function DropshipPage() {
                                                 <Link href={`/d?impersonate=${ds.userId}`}>
                                                     <Eye className="mr-2 h-4 w-4"/> See Dashboard
                                                 </Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
+                                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
                                             </DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => copyAppLink(ds)}>
                                                 <Copy className="mr-2 h-4 w-4"/> Copy App Link
@@ -281,6 +393,58 @@ export default function DropshipPage() {
                 </DialogContent>
             </Dialog>
         )}
+        
+        {isEditingProfile && (
+             <Dialog open={!!isEditingProfile} onOpenChange={() => setIsEditingProfile(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Edit Profile for {isEditingProfile.storeName}</DialogTitle>
+                    </DialogHeader>
+                     <div className="py-4 space-y-4">
+                         <div className="space-y-2">
+                             <Label htmlFor="edit-storeName">Store Name</Label>
+                             <Input id="edit-storeName" value={isEditingProfile.storeName} onChange={e => setIsEditingProfile({...isEditingProfile, storeName: e.target.value})} />
+                         </div>
+                          <div className="space-y-2">
+                             <Label htmlFor="edit-nid">NID Number</Label>
+                             <Input id="edit-nid" value={isEditingProfile.nidNumber} onChange={e => setIsEditingProfile({...isEditingProfile, nidNumber: e.target.value})} />
+                         </div>
+                         <div className="space-y-2">
+                             <Label htmlFor="edit-address">Address</Label>
+                             <Textarea id="edit-address" value={isEditingProfile.address} onChange={e => setIsEditingProfile({...isEditingProfile, address: e.target.value})} />
+                         </div>
+                     </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={() => setIsEditingProfile(null)}>Cancel</Button>
+                        <Button onClick={handleProfileUpdate}>Save Changes</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        )}
+        
+        <Dialog open={isBulkNoticeOpen} onOpenChange={setIsBulkNoticeOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Set Bulk Notice</DialogTitle>
+                    <DialogDescription>
+                        This notice will be applied to all {selectedRows.length} selected dropshippers.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <Textarea
+                        placeholder="Enter notice text here..."
+                        value={bulkNoticeText}
+                        onChange={(e) => setBulkNoticeText(e.target.value)}
+                        rows={6}
+                    />
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={() => setIsBulkNoticeOpen(false)}>Cancel</Button>
+                    <Button onClick={handleBulkNoticeSave}>Apply to All</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
 
     </div>
   );

@@ -6,10 +6,12 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX, AlertTriangle } from 'lucide-react';
+import { DollarSign, PackageCheck, Hourglass, TrendingUp, PackageX, AlertTriangle, PieChart as PieChartIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
+
 
 const DataTable = dynamic(() => import('@/app/dashboard/data-table').then(mod => mod.DataTable), {
   loading: () => <Skeleton className="h-96 w-full" />,
@@ -95,6 +97,14 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
 
     return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, totalResellerProfit, returnPenalty, returnedCount };
   }, [orders]);
+  
+  const chartData = [
+    { name: 'Delivered', value: dropshipSummary.deliveredCount },
+    { name: 'Pending', value: dropshipSummary.pendingCount },
+    { name: 'Cancelled', value: dropshipSummary.cancelledCount },
+  ].filter(item => item.value > 0);
+
+  const COLORS = ['#16a34a', '#f59e0b', '#ef4444'];
 
 
   return (
@@ -133,6 +143,43 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                             </CarouselContent>
                         </Carousel>
                     </div>
+
+                    {chartData.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <PieChartIcon className="h-5 w-5 text-primary" />
+                                    This Month's Order Status
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div style={{ width: '100%', height: 300 }}>
+                                     <ResponsiveContainer>
+                                        <PieChart>
+                                            <Pie
+                                                data={chartData}
+                                                cx="50%"
+                                                cy="50%"
+                                                labelLine={false}
+                                                outerRadius={100}
+                                                innerRadius={60}
+                                                fill="#8884d8"
+                                                dataKey="value"
+                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                            >
+                                                {chartData.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip formatter={(value) => `${value} orders`} />
+                                            <Legend />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
 
                     <DataTable
                         orders={orders}

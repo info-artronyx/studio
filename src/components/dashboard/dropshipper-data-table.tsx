@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Save, XCircle, Edit, Search, Calendar as CalendarIcon, Package, Hash, User, TrendingUp, Activity, Truck, DollarSign, BadgePercent, Sparkles, Loader2, X, ExternalLink, PackageCheck, Hourglass, PackageX, RotateCcw } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Save, XCircle, Edit, Search, Calendar as CalendarIcon, Package, Hash, User, TrendingUp, Activity, Truck, DollarSign, BadgePercent, Sparkles, Loader2, X, ExternalLink, PackageCheck, Hourglass, PackageX, RotateCcw, ShieldQuestion, Send } from 'lucide-react';
 import type { Order, InventoryItem, OrderItem, User as AppUser, DeliveryStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
@@ -348,7 +348,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                     <Label>Advance Payment</Label>
                                     <div className="flex gap-2">
                                         <Input type="number" value={currentRowData.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                        <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                        <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
                                           <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                         </Button>
                                     </div>

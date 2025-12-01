@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -35,12 +36,28 @@ export default function LoginPage() {
       try {
           const persistenceType = rememberMe ? browserLocalPersistence : browserSessionPersistence;
           await setPersistence(auth, persistenceType);
-          await signInWithEmailAndPassword(auth, email, password);
+          const userCredential = await signInWithEmailAndPassword(auth, email, password);
+          
+          const user = userCredential.user;
+          const userDocRef = doc(db, "users", user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+
+          let userRole = 'Viewer'; // Default role
+          if (userDocSnap.exists()) {
+              userRole = userDocSnap.data()?.role || 'Viewer';
+          }
+          
           toast({
               title: "Login Successful",
               description: "Welcome back!",
           });
-          router.push('/dashboard');
+
+          if (userRole === 'dropshipper') {
+              router.push('/d');
+          } else {
+              router.push('/dashboard');
+          }
+
       } catch (error: any) {
           console.error("Login Error:", error);
           toast({

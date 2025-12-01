@@ -33,9 +33,23 @@ export default function DropshipPage() {
 
   useEffect(() => {
       setRegistrationLink(`${window.location.origin}/register`);
-      const q = query(collection(db, 'dropshippers'));
-      const unsub = onSnapshot(q, (snapshot) => {
-          setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+      const q = query(collection(db, 'users'), where('role', '==', 'dropshipper'));
+      const unsub = onSnapshot(q, async (snapshot) => {
+          const userDocs = snapshot.docs;
+          const resellerIds = userDocs.map(doc => doc.id);
+          
+          if (resellerIds.length === 0) {
+              setResellers([]);
+              setLoading(false);
+              return;
+          }
+
+          const resellerQuery = query(collection(db, 'dropshippers'), where('userId', 'in', resellerIds));
+          const resellerSnapshot = await getDocs(resellerQuery);
+          
+          const fetchedResellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+          
+          setResellers(fetchedResellers);
           setLoading(false);
       });
       return () => unsub();
@@ -92,21 +106,39 @@ export default function DropshipPage() {
     setNewReseller(prev => ({ ...prev, [name]: value }));
   };
 
-  const copyAppLink = (reseller: Reseller) => {
+  const copyAppLink = async (reseller: Reseller) => {
     const link = `${window.location.origin}/d`;
-    navigator.clipboard.writeText(link);
-    toast({
-        title: 'Link Copied!',
-        description: `Dashboard link for ${reseller.storeName} has been copied.`,
-    });
+    try {
+        await navigator.clipboard.writeText(link);
+        toast({
+            title: 'Link Copied!',
+            description: `Dashboard link for ${reseller.storeName} has been copied.`,
+        });
+    } catch (err) {
+        console.error('Failed to copy: ', err);
+        toast({
+            variant: 'destructive',
+            title: 'Copy Failed',
+            description: 'Could not copy the link to the clipboard.',
+        });
+    }
   }
 
-  const copyRegistrationLink = () => {
-    navigator.clipboard.writeText(registrationLink);
-    toast({
-        title: 'Link Copied!',
-        description: 'Registration link has been copied to your clipboard.',
-    });
+  const copyRegistrationLink = async () => {
+    try {
+        await navigator.clipboard.writeText(registrationLink);
+        toast({
+            title: 'Link Copied!',
+            description: 'Registration link has been copied to your clipboard.',
+        });
+    } catch (err) {
+        console.error('Failed to copy: ', err);
+        toast({
+            variant: 'destructive',
+            title: 'Copy Failed',
+            description: 'Could not copy the registration link.',
+        });
+    }
   }
 
 

@@ -162,9 +162,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
-        if (user?.role === 'dropshipper') {
-            filtered = filtered.filter(order => order.resellerId === user.id);
-        } else if (orderTypeFilter) {
+        // If it's a dropshipper user, filter by their ID
+        if (user && user.role === 'dropshipper') {
+             filtered = filtered.filter(order => order.resellerId === user.id);
+        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {
@@ -1261,15 +1262,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         const isDropshipperView = user?.role === 'dropshipper';
         
-        const singleItem = currentRowData?.items?.[0] ?? { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0 };
-        const handleSingleItemChange = (field: keyof OrderItem, value: any) => {
-            handleItemChange(singleItem.id, field, value);
-        };
-
-
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>{!currentRowData?.id || currentRowData.id === 'new_order' ? 'Add New Order' : 'Edit Order'}</DialogTitle>
                         <DialogDescription>
@@ -1293,20 +1288,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 <Separator />
                                 <div>
-                                    <Label className="mb-2 block font-medium">Order Item</Label>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
-                                        <div className="sm:col-span-3">
-                                            <Label className="text-xs text-muted-foreground">Product Name</Label>
-                                            <Input placeholder="Product Name" value={singleItem.name} onChange={e => handleSingleItemChange('name', e.target.value)} />
-                                        </div>
-                                        <div>
-                                            <Label className="text-xs text-muted-foreground">Quantity</Label>
-                                            <Input type="number" placeholder="Qty" value={singleItem.quantity} onChange={e => handleSingleItemChange('quantity', e.target.value)} className="h-10" />
-                                        </div>
-                                        <div>
-                                            <Label className="text-xs text-muted-foreground">Sell Price</Label>
-                                            <Input type="number" placeholder="Sell Price" value={singleItem.price} onChange={e => handleSingleItemChange('price', e.target.value)} className="h-10" />
-                                        </div>
+                                    <Label className="mb-2 block">Order Items</Label>
+                                    <div className="space-y-2">
+                                        {currentRowData?.items?.map((item, index) => (
+                                            <div key={item.id} className="grid grid-cols-12 items-end gap-2">
+                                                <div className="col-span-12 sm:col-span-6">
+                                                    <Label className="text-xs">Product Name</Label>
+                                                    <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                </div>
+                                                <div className="col-span-4 sm:col-span-2">
+                                                    <Label className="text-xs">Qty</Label>
+                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
+                                                </div>
+                                                <div className="col-span-5 sm:col-span-3">
+                                                    <Label className="text-xs">Sell Price</Label>
+                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                                </div>
+                                                <div className="col-span-3 sm:col-span-1">
+                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
                                     </div>
                                 </div>
                                 <Separator />

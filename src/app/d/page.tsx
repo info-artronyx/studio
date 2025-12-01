@@ -36,6 +36,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 
 export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
@@ -58,8 +59,13 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
         setLoading(false);
     });
 
+     const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+      setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
+    });
+
     return () => {
       unsubOrders();
+      unsubInventory();
     };
   }, [user]);
 
@@ -184,7 +190,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                         selectedRows={selectedRows}
                         setSelectedRows={setSelectedRows}
                         expenses={[]}
-                        inventory={[]}
+                        inventory={inventory}
                         orderTypeFilter="dropship"
                         user={user}
                     />

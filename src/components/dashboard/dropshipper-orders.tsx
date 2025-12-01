@@ -94,6 +94,11 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
   }
 
   const handleCreateOrder = async () => {
+    if (!user || !user.id) {
+        toast({ variant: 'destructive', title: 'Error', description: 'User session not found. Please refresh and try again.' });
+        setIsSubmitting(false);
+        return;
+    }
     if (!newOrder.customerName || !newOrder.customerContact || !newOrder.customerAddress || newOrder.items.some(i => !i.name || !i.price || !i.quantity)) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required customer and product details.' });
       return;
@@ -132,7 +137,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
           deliveryStatus: 'Unapproved' as const,
           orderSource: 'Direct' as const,
           type: 'dropship' as const,
-          resellerId: user?.id,
+          resellerId: user.id,
           sellPrice: sellPrice,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),

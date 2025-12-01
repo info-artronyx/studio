@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
+import { parseAddress } from '@/ai/flows/address-parser-flow';
 
 const calculateDropshipFields = (order: Partial<Order>): { resellerProfit: number; sellPrice: number } => {
     const items = order.items || [];
@@ -47,6 +48,11 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
         to: new Date(),
     });
     const [isParsingAddress, setIsParsingAddress] = useState(false);
+
+    const dropshipInventory = useMemo(() => {
+        if (!inventory) return [];
+        return inventory;
+    }, [inventory]);
 
     const ordersWithDerivedFields = useMemo(() => {
         return orders.map(order => {
@@ -135,11 +141,19 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
         if (!currentRowData?.customerAddress) return;
         setIsParsingAddress(true);
         try {
-             const { parseAddress, formatPhoneNumber } = await import('@/ai/flows/address-parser-flow').then(m => ({...m, formatPhoneNumber: (p:string)=>p})); // Mock formatPhoneNumber
             const result = await parseAddress({ text: currentRowData.customerAddress });
             const updatedData: Partial<Order> = { ...currentRowData };
             if(result.customerName) updatedData.customerName = result.customerName;
-            if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
+            if(result.customerContact) {
+                 let cleaned = result.customerContact.replace(/\D/g, '');
+                if (cleaned.startsWith('880')) {
+                    cleaned = cleaned.substring(2);
+                }
+                if (!cleaned.startsWith('0')) {
+                    cleaned = '0' + cleaned;
+                }
+                updatedData.customerContact = cleaned.substring(0, 11);
+            }
             if (result.address) updatedData.customerAddress = result.address;
             
             setCurrentRowData(updatedData);
@@ -308,7 +322,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
                                         <div key={item.id} className="flex flex-wrap items-end gap-2">
                                             <div className="flex-grow min-w-[150px]">
                                                 <Label className="text-xs">Product</Label>
-                                                <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                <ProductSearchCombobox inventory={dropshipInventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                             </div>
                                             <div className="w-16">
                                                 <Label className="text-xs">Qty</Label>

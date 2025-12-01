@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -42,7 +42,7 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p>Loading scanner...</p>,
 });
 
-const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; profit: number; profitRatio: number; codCharge: number; } => {
+const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
@@ -52,19 +52,29 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
-    let orderProfit = sellTotal - purchaseTotal;
+    let orderProfit = 0;
+    let resellerProfit = 0;
     
     const status = order.deliveryStatus;
 
     if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
         orderProfit = 0;
+        resellerProfit = 0;
+    } else {
+        if (order.type === 'dropship') {
+            const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            resellerProfit = sellTotal - resellerPriceTotal;
+            orderProfit = resellerPriceTotal - purchaseTotal;
+        } else { // Retail
+            orderProfit = sellTotal - purchaseTotal;
+        }
     }
     
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
         ? (orderProfit / sellTotal) * 100 
         : 0;
     
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, profitRatio, codCharge };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
 };
 
 
@@ -87,12 +97,12 @@ type DataTableProps = {
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
     inventory: InventoryItem[];
-    dropshippers?: Reseller[];
+    resellers?: Reseller[];
     orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: any;
+    user?: AppUser | null;
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, dropshippers = [], orderTypeFilter, user }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -151,7 +161,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
-        if (orderTypeFilter) {
+        // If it's a dropshipper user, filter by their ID
+        if (user && user.role === 'dropshipper') {
+             filtered = filtered.filter(order => order.resellerId === user.id);
+        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {
@@ -183,7 +196,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [ordersWithDerivedFields, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter]);
+    }, [ordersWithDerivedFields, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user]);
 
 
     const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
@@ -556,11 +569,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             applyCodCharge: true,
             notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
             type: orderTypeFilter || 'retail',
-            orderBy: user.id, // Set the orderBy field to the current user's ID
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
         };
         
+        if (orderTypeFilter === 'dropship' && user?.role === 'admin') {
+            // For admin creating dropship order, no default resellerId
+        } else if (user?.role === 'dropshipper') {
+             newOrderData.resellerId = user.id;
+        }
+
         const derivedFields = calculateDerivedFields(newOrderData);
         
         setCurrentRowData({ ...newOrderData, ...derivedFields });
@@ -864,7 +880,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return `${solidColor} text-white ${hoverColor}`;
     };
 
-    const tableHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const isAdminView = user?.role !== 'dropshipper';
+
+    const dropshipperHeaders: { key: string; label: string, icon?: React.ElementType }[] = [
+        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'customerContact', label: 'Contact', icon: Phone },
+        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
+        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
+        { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
+        { key: 'deliveryStatus', label: 'Status', icon: Activity },
+    ];
+    
+    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer Name', icon: User },
@@ -878,6 +907,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
+
+    const tableHeaders = isAdminView ? adminHeaders : dropshipperHeaders;
     
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) {
@@ -903,7 +934,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
     
-    const renderCell = (order: Order, field: (typeof tableHeaders)[number]['key']) => {
+    const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
+        if (field === 'priceToReseller') {
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+            return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
+        }
         
         if (field === 'items') {
             const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -1257,7 +1292,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     >
                                         <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
                                         <SelectContent>
-                                            {dropshippers.map(d => <SelectItem key={d.id} value={d.id}>{d.storeName}</SelectItem>)}
+                                            {resellers.map(r => <SelectItem key={r.id} value={r.id}>{r.storeName}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -1547,7 +1582,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             const cellContent = renderCell(order, h.key as any);
                                             return (
                                                 <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
-                                                    {h.key === 'invoiceId' ? 
+                                                    {h.key === 'invoiceId' && isAdminView ? 
                                                         <span className={cn('px-2 py-1 text-xs font-medium rounded-full', statusInfo.color)}>
                                                             {cellContent}
                                                         </span>
@@ -1591,7 +1626,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             </Card>
             {renderEditDialog()}
             {renderViewOrderDialog()}
-            {invoiceOrder && <InvoiceDialog order={invoiceOrder} isOpen={!!invoiceOrder} onOpenChange={(open) => {
+            {invoiceOrder && <InvoiceDialog order={invoiceOrder} resellers={resellers} isOpen={!!invoiceOrder} onOpenChange={(open) => {
                 if(!open) setInvoiceOrder(null);
             }} 
             />}

@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller } from '@/types';
@@ -26,7 +25,8 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   useEffect(() => {
     if (!user) return;
 
-    const ordersQuery = query(collection(db, 'orders'), where('orderBy', '==', user.id));
+    // For dropshippers, we filter orders by their user ID matching the resellerId
+    const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
       setLoading(false);
@@ -59,6 +59,16 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
 
   return (
     <div className="flex min-h-screen w-full flex-col">
+        <header className="flex flex-col items-center justify-center py-6">
+            <h1 className="text-4xl font-bold tracking-tighter">DROPTROИYX</h1>
+            <p className="text-xs text-muted-foreground flex items-center gap-1">
+                by 
+                <span className="font-gebola text-lg">
+                    <span className="text-primary">a.</span>
+                </span>
+            </p>
+        </header>
+
         <main className="flex flex-1 flex-col gap-4 py-4">
             <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
             <DataTable
@@ -68,6 +78,7 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
                 expenses={[]}
                 inventory={inventory}
                 orderTypeFilter="dropship"
+                user={user}
             />
         </main>
     </div>

@@ -1,3 +1,5 @@
+
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -895,11 +897,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
     ];
     
-    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer Name', icon: User },
         { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
+        { key: 'resellerInfo', label: 'Reseller', icon: User },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
         { key: 'supplierName', label: 'Supplier', icon: Factory },
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
@@ -941,6 +944,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
+
+        if (field === 'resellerInfo') {
+            if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
+            const reseller = resellers.find(r => r.userId === order.resellerId);
+            if (!reseller) return <span className="text-xs text-muted-foreground">{order.resellerId.slice(0,6)}...</span>;
+            
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <div className="font-medium truncate max-w-[100px]">
+                                {`${reseller.storeName.substring(0,6)}... (${reseller.userId.slice(-6)})`}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{reseller.storeName}</p>
+                            <p className="text-muted-foreground">{reseller.userId}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
+        }
         
         if (field === 'items') {
             const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
@@ -955,7 +980,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <TooltipContent>
                             <ul className="list-disc pl-4">
                                 {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x{item.quantity})</li>
+                                    <li key={index}>{item.name} (x${item.quantity})</li>
                                 ))}
                             </ul>
                         </TooltipContent>
@@ -1221,6 +1246,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const renderEditDialog = () => {
         if (!editingRowId) return null;
+        const currentReseller = resellers.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
         
@@ -1231,10 +1257,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
                             Invoice ID: {currentRowData?.invoiceId}
+                            {currentReseller && ` | Reseller: ${currentReseller.storeName}`}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                        {/* Simplified Form for Dropshipper */}
                         {isDropshipperView ? (
                             <>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1356,7 +1382,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
                                                 <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
                                                 <SelectContent>
-                                                    {resellers.map(r => <SelectItem key={r.id} value={r.id}>{r.storeName}</SelectItem>)}
+                                                    {resellers.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -1729,3 +1755,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

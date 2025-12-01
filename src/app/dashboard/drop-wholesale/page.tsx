@@ -20,8 +20,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 
+type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>>;
+
 export default function DropshipPage() {
-  const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [resellers, setResellers] = useState<CombinedReseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInviting, setIsInviting] = useState(false);
   const [newReseller, setNewReseller] = useState({
@@ -38,21 +40,40 @@ export default function DropshipPage() {
   const { toast } = useToast();
   const [editingNotice, setEditingNotice] = useState<{reseller: Reseller, notice: string} | null>(null);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [isEditingProfile, setIsEditingProfile] = useState<Reseller | null>(null);
+  const [isEditingProfile, setIsEditingProfile] = useState<CombinedReseller | null>(null);
   const [isBulkNoticeOpen, setIsBulkNoticeOpen] = useState(false);
   const [bulkNoticeText, setBulkNoticeText] = useState('');
 
 
   useEffect(() => {
-      setRegistrationLink(`${window.location.origin}/register`);
-      const q = query(collection(db, 'dropshippers'));
-      const unsub = onSnapshot(q, async (snapshot) => {
-          const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-          setResellers(fetchedResellers);
-          setLoading(false);
-      });
-      return () => unsub();
-  }, []);
+    setRegistrationLink(`${window.location.origin}/register`);
+    const q = query(collection(db, 'dropshippers'));
+
+    const unsub = onSnapshot(q, async (snapshot) => {
+        const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+        
+        // Fetch user data for each reseller
+        const usersRef = collection(db, 'users');
+        const usersSnapshot = await getDocs(usersRef);
+        const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
+        
+        const combinedResellers = fetchedResellers.map(reseller => {
+            const userData = usersMap.get(reseller.userId);
+            return {
+                ...reseller,
+                name: userData?.name,
+                email: userData?.email,
+                phone: userData?.phone
+            };
+        });
+
+        setResellers(combinedResellers);
+        setLoading(false);
+    });
+
+    return () => unsub();
+}, []);
+
 
   const handleInviteUser = async () => {
         const { name, email, password, phone, storeName, address, nidNumber } = newReseller;
@@ -104,30 +125,23 @@ export default function DropshipPage() {
   
     const handleProfileUpdate = async () => {
         if (!isEditingProfile) return;
-        const { id, ...data } = isEditingProfile;
+        
+        const { id, userId, name, phone, email, ...resellerData } = isEditingProfile;
 
         const batch = writeBatch(db);
 
         const resellerRef = doc(db, 'dropshippers', id);
-        const userRef = doc(db, 'users', data.userId);
-
         batch.update(resellerRef, {
-            storeName: data.storeName,
-            address: data.address,
-            nidNumber: data.nidNumber,
+            storeName: resellerData.storeName,
+            address: resellerData.address,
+            nidNumber: resellerData.nidNumber,
         });
 
-        // Assuming you might want to update user-specific details too
-        // For simplicity, let's assume phone and name are on the user object
-        const userSnap = await getDoc(userRef);
-        if (userSnap.exists()) {
-             const userData = userSnap.data() as User;
-             const userUpdate: Partial<User> = {};
-             // In a real app you'd get these from the edit form
-             // For now we'll assume they might be edited on the reseller object for simplicity
-             // A better approach would be a dedicated form for user details
-             batch.update(userRef, userUpdate);
-        }
+        const userRef = doc(db, 'users', userId);
+        batch.update(userRef, {
+            name: name,
+            phone: phone,
+        });
 
         await batch.commit();
         toast({ title: 'Success', description: 'Dropshipper profile updated.' });
@@ -400,7 +414,22 @@ export default function DropshipPage() {
                     <DialogHeader>
                         <DialogTitle>Edit Profile for {isEditingProfile.storeName}</DialogTitle>
                     </DialogHeader>
-                     <div className="py-4 space-y-4">
+                     <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto pr-4">
+                         <h4 className="text-sm font-medium text-muted-foreground">User Details</h4>
+                         <div className="space-y-2">
+                             <Label htmlFor="edit-name">Full Name</Label>
+                             <Input id="edit-name" value={isEditingProfile.name || ''} onChange={e => setIsEditingProfile({...isEditingProfile, name: e.target.value})} />
+                         </div>
+                         <div className="space-y-2">
+                             <Label htmlFor="edit-phone">Phone</Label>
+                             <Input id="edit-phone" value={isEditingProfile.phone || ''} onChange={e => setIsEditingProfile({...isEditingProfile, phone: e.target.value})} />
+                         </div>
+                          <div className="space-y-2">
+                             <Label htmlFor="edit-email">Email</Label>
+                             <Input id="edit-email" value={isEditingProfile.email || ''} disabled />
+                         </div>
+
+                        <h4 className="text-sm font-medium text-muted-foreground pt-4 border-t">Store Details</h4>
                          <div className="space-y-2">
                              <Label htmlFor="edit-storeName">Store Name</Label>
                              <Input id="edit-storeName" value={isEditingProfile.storeName} onChange={e => setIsEditingProfile({...isEditingProfile, storeName: e.target.value})} />

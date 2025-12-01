@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer, Search, FileDown } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Printer, Search, FileDown, Briefcase, X, Settings } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -16,11 +16,12 @@ import 'jspdf-autotable';
 import BarcodePrintDialog from './barcode-print-dialog';
 import { Label } from '../ui/label';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit, where } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, getDocs, query, orderBy, limit, where, updateDoc } from 'firebase/firestore';
 import { Checkbox } from '../ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import jsbarcode from 'jsbarcode';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 
 type InventorySectionProps = {
@@ -29,14 +30,14 @@ type InventorySectionProps = {
 };
 
 export default function InventorySection({ inventory, setInventory }: InventorySectionProps) {
-  const [newProduct, setNewProduct] = useState({ name: '', sku: '', barcode: '', quantity: '', purchasePrice: '', sellPrice: '', imageUrl: '', websiteUrl: '' });
+  const [newProduct, setNewProduct] = useState({ name: '', sku: '', barcode: '', quantity: '', purchasePrice: '', sellPrice: '', imageUrl: '', websiteUrl: '', priceToReseller: '' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<InventoryItem> | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [productToPrint, setProductToPrint] = useState<InventoryItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock'>('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock' | 'dropship'>('all');
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   const filteredInventory = useMemo(() => {
@@ -46,6 +47,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         filtered = filtered.filter(item => item.quantity > 0);
     } else if (stockFilter === 'outOfStock') {
         filtered = filtered.filter(item => item.quantity <= 0);
+    } else if (stockFilter === 'dropship') {
+        filtered = filtered.filter(item => item.isDropship);
     }
 
     if (searchQuery) {
@@ -81,6 +84,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     const quantity = parseInt(newProduct.quantity, 10);
     const purchasePrice = parseFloat(newProduct.purchasePrice);
     const sellPrice = parseFloat(newProduct.sellPrice);
+    const priceToReseller = parseFloat(newProduct.priceToReseller);
 
     if (!newProduct.name || !newProduct.sku || isNaN(quantity) || isNaN(purchasePrice) || isNaN(sellPrice)) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields with valid data.' });
@@ -95,13 +99,15 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         quantity,
         purchasePrice,
         sellPrice,
+        priceToReseller: isNaN(priceToReseller) ? undefined : priceToReseller,
+        isDropship: false,
         imageUrl: newProduct.imageUrl || 'https://placehold.co/400x400.png',
         websiteUrl: newProduct.websiteUrl,
     };
     
     await addDoc(collection(db, "inventory"), newProductData);
 
-    setNewProduct({ name: '', sku: '', barcode: '', quantity: '', purchasePrice: '', sellPrice: '', imageUrl: '', websiteUrl: '' });
+    setNewProduct({ name: '', sku: '', barcode: '', quantity: '', purchasePrice: '', sellPrice: '', imageUrl: '', websiteUrl: '', priceToReseller: '' });
     toast({ title: 'Success', description: 'Product added to inventory.' });
   };
   
@@ -119,6 +125,17 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       setSelectedRows([]);
       toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} products have been removed.` });
   };
+  
+  const handleBulkMarkDropship = async (isDropship: boolean) => {
+      const batch = writeBatch(db);
+      selectedRows.forEach(id => {
+          const docRef = doc(db, "inventory", id);
+          batch.update(docRef, { isDropship });
+      });
+      await batch.commit();
+      setSelectedRows([]);
+      toast({ title: "Update Successful", description: `${selectedRows.length} products have been ${isDropship ? 'marked' : 'unmarked'} as drop products.` });
+  }
 
   const handleEdit = (item: InventoryItem) => {
     setEditingRowId(item.id);
@@ -158,23 +175,16 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             const worksheet = workbook.Sheets[sheetName];
             const json: any[] = XLSX.utils.sheet_to_json(worksheet);
 
-            let lastSkuNumber = 0;
-            const q = query(collection(db, "inventory"), orderBy("sku", "desc"), limit(1));
-            const querySnapshot = await getDocs(q);
-            if (!querySnapshot.empty) {
-                const lastSku = querySnapshot.docs[0].data().sku;
-                lastSkuNumber = parseInt(lastSku.replace('ART', ''), 10) || 0;
-            }
-
             const inventoryCollection = collection(db, "inventory");
             const batch = writeBatch(db);
 
-            for (const [index, row] of json.entries()) {
+            for (const row of json) {
                 const sku = row['SKU']?.toString().trim();
                 if (!sku) continue; 
 
                 const sellPrice = parseFloat(row['Sale Price']) || parseFloat(row['Regular price']) || 0;
                 const purchasePrice = parseFloat(row['Purchase Price']) || parseFloat(row['Cost Price']) || 0;
+                const priceToReseller = parseFloat(row['Reseller Price']) || parseFloat(row['Drop Price']) || undefined;
                 
                 const productData: Partial<InventoryItem> = {
                     name: row['Name'] || row['Product Name'] || '',
@@ -182,6 +192,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     quantity: parseInt(row['Stock'] || row['Quantity'], 10) || 0,
                     purchasePrice: purchasePrice,
                     sellPrice: sellPrice,
+                    priceToReseller: priceToReseller,
+                    isDropship: row['Is Dropship'] === 'TRUE' || row['Is Dropship'] === true,
                     imageUrl: row['Images']?.split(',')[0].trim() || 'https://placehold.co/400x400.png',
                     barcode: row['Barcode']?.toString().trim() || sku,
                     websiteUrl: row['Website URL'] || '',
@@ -192,11 +204,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     const existingDocs = await getDocs(existingProductQuery);
 
                     if (existingDocs.empty) {
-                        // Add new product
                         const docRef = doc(inventoryCollection);
                         batch.set(docRef, productData);
                     } else {
-                        // Update existing product
                         const docRef = existingDocs.docs[0].ref;
                         batch.update(docRef, productData);
                     }
@@ -336,13 +346,18 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     const value = isEditing && currentRowData ? currentRowData[field] : item[field];
 
     if (isEditing) {
-        if (field === 'quantity') return <Input type="number" value={value as number} onChange={(e) => handleChange('quantity', parseInt(e.target.value, 10) || 0)} className="h-8" />;
-        if (field === 'purchasePrice' || field === 'sellPrice') return <Input type="number" value={value as number} onChange={(e) => handleChange(field, parseFloat(e.target.value) || 0)} className="h-8" />;
+        if (['quantity', 'purchasePrice', 'sellPrice', 'priceToReseller'].includes(field)) {
+            return <Input type="number" value={value as number || ''} onChange={(e) => handleChange(field, parseFloat(e.target.value))} className="h-8" />;
+        }
+        if (field === 'isDropship') {
+             return <Checkbox checked={!!value} onCheckedChange={(checked) => handleChange(field, checked)} />;
+        }
         if (['name', 'sku', 'barcode', 'imageUrl', 'websiteUrl'].includes(field)) return <Input value={value as string} onChange={(e) => handleChange(field as keyof InventoryItem, e.target.value)} className="h-8" />;
     }
     
+    if (field === 'isDropship') return <Checkbox checked={!!value} onCheckedChange={(checked) => updateDoc(doc(db, 'inventory', item.id), { isDropship: checked })} />;
     if (field === 'imageUrl') return <Image src={value as string || 'https://placehold.co/400x400.png'} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="product image"/>;
-    if (field === 'purchasePrice' || field === 'sellPrice') return `BDT ${Number(value).toLocaleString()}`;
+    if (['purchasePrice', 'sellPrice', 'priceToReseller'].includes(field)) return value ? `BDT ${Number(value).toLocaleString()}` : <span className="text-muted-foreground">N/A</span>;
     if (field === 'barcode') return <div className="flex items-center gap-2"><Barcode className="h-4 w-4 text-muted-foreground" /><span>{value}</span></div>
     if (field === 'websiteUrl') return value ? <a href={value as string} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline"><Link2 className="inline h-4 w-4" /></a> : null;
     return value;
@@ -388,11 +403,15 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     <Label htmlFor="sellPrice">Sell Price (BDT)</Label>
                     <Input id="sellPrice" type="number" placeholder="e.g., 1000" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} />
                 </div>
-                 <div className="space-y-2">
+                <div className="space-y-2">
+                    <Label htmlFor="priceToReseller">Price to Reseller (BDT)</Label>
+                    <Input id="priceToReseller" type="number" placeholder="e.g., 800" value={newProduct.priceToReseller} onChange={e => setNewProduct({...newProduct, priceToReseller: e.target.value})} />
+                </div>
+                <div className="space-y-2">
                     <Label htmlFor="imageUrl">Image URL</Label>
                     <Input id="imageUrl" placeholder="https://example.com/image.png" value={newProduct.imageUrl} onChange={e => setNewProduct({...newProduct, imageUrl: e.target.value})} />
                 </div>
-                <div className="lg:col-span-2 space-y-2">
+                <div className="lg:col-span-3 space-y-2">
                     <Label htmlFor="websiteUrl">Website URL</Label>
                     <Input id="websiteUrl" placeholder="https://artronyx.com/product/..." value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} />
                 </div>
@@ -417,39 +436,46 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
                     <Button variant={stockFilter === 'inStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('inStock')} className="h-8 flex-shrink-0">In Stock</Button>
                     <Button variant={stockFilter === 'outOfStock' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('outOfStock')} className="h-8 flex-shrink-0">Out of Stock</Button>
+                    <Button variant={stockFilter === 'dropship' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('dropship')} className="h-8 flex-shrink-0">Drop Products</Button>
                 </div>
             </div>
 
-            {selectedRows.length > 0 && (
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleExportPriceListPdf}>
-                        <FileDown className="mr-2 h-4 w-4" />
-                        Export Price List ({selectedRows.length})
-                    </Button>
-                    <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm">
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete ({selectedRows.length})
-                            </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete {selectedRows.length} product(s).
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">
-                                    Yes, delete
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                </div>
-            )}
+             <div className="flex items-center gap-2">
+                 {selectedRows.length > 0 && (
+                    <>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm">
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Actions ({selectedRows.length})
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                 <DropdownMenuItem onSelect={() => handleBulkMarkDropship(true)}>Mark as Drop Product</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleBulkMarkDropship(false)}>Unmark as Drop Product</DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={handleExportPriceListPdf}>Export Quotation</DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                 <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:text-destructive">Delete Selected</DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>This action will permanently delete {selectedRows.length} product(s).</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive hover:bg-destructive/90">Yes, delete</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </>
+                 )}
+            </div>
         </div>
         <div className="relative max-h-[65vh] overflow-auto">
           <Table>
@@ -464,11 +490,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 </TableHead>
                 <TableHead className="w-[60px]">Image</TableHead>
                 <TableHead>Product Name</TableHead>
+                <TableHead>Dropship?</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead>Barcode</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
                 <TableHead className="text-right">Purchase Price</TableHead>
                 <TableHead className="text-right">Sell Price</TableHead>
+                <TableHead className="text-right">Reseller Price</TableHead>
                 <TableHead className="w-[100px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -484,11 +512,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                     </TableCell>
                   <TableCell>{renderCell(item, 'imageUrl')}</TableCell>
                   <TableCell className="font-medium">{renderCell(item, 'name')}</TableCell>
+                  <TableCell>{renderCell(item, 'isDropship')}</TableCell>
                   <TableCell>{renderCell(item, 'sku')}</TableCell>
                   <TableCell>{renderCell(item, 'barcode')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'quantity')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'purchasePrice')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'sellPrice')}</TableCell>
+                  <TableCell className="text-right">{renderCell(item, 'priceToReseller')}</TableCell>
                   <TableCell className="text-right">
                      {editingRowId === item.id ? (
                         <div className="flex items-center gap-1 justify-end">

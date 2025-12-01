@@ -152,6 +152,8 @@ export type InventoryItem = {
   quantity: number;
   purchasePrice: number;
   sellPrice: number;
+  priceToReseller?: number;
+  isDropship?: boolean;
   imageUrl?: string;
   websiteUrl?: string;
 };

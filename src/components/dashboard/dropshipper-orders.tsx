@@ -42,7 +42,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
     customerName: '',
     customerContact: '',
     customerAddress: '',
-    items: [{ name: '', quantity: 1, price: undefined }],
+    items: [{ name: '', quantity: 1, price: 0 }],
     deliveryCost: 130,
     advancePayment: 200,
     notes: '',
@@ -62,7 +62,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
     const updatedItems = [...newOrder.items];
     const numericFields = ['quantity', 'price'];
     if (numericFields.includes(field)) {
-      updatedItems[index] = { ...updatedItems[index], [field]: Number(value) || undefined };
+      updatedItems[index] = { ...updatedItems[index], [field]: Number(value) || 0 };
     } else {
       updatedItems[index] = { ...updatedItems[index], [field]: value };
     }
@@ -72,7 +72,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
   const handleAddItem = () => {
     setNewOrder(prev => ({
       ...prev,
-      items: [...prev.items, { name: '', quantity: 1, price: undefined }]
+      items: [...prev.items, { name: '', quantity: 1, price: 0 }]
     }));
   };
 
@@ -86,7 +86,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
         customerName: '',
         customerContact: '',
         customerAddress: '',
-        items: [{ name: '', quantity: 1, price: undefined }],
+        items: [{ name: '', quantity: 1, price: 0 }],
         deliveryCost: 130,
         advancePayment: 200,
         notes: '',
@@ -269,7 +269,7 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
                                 </div>
                                 <div className="col-span-5 sm:col-span-3">
                                     <Label className="text-xs">Sell Price (Unit)*</Label>
-                                    <Input type="number" placeholder="1200" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} className="h-9" />
+                                    <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(index, 'price', e.target.value)} className="h-9" />
                                 </div>
                                 <div className="col-span-3 sm:col-span-1">
                                      <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="h-9 w-9" disabled={newOrder.items.length <= 1}><X className="h-4 w-4" /></Button>

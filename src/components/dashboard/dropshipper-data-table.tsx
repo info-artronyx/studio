@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -125,7 +124,7 @@ export default function DropshipperDataTable({ orders, inventory, user }: Dropsh
         let updatedData = { ...currentRowData, [field]: value };
         
         const numericFields = ['deliveryCost', 'advancePayment'];
-        if (numericFields.includes(field)) {
+        if (numericFields.includes(field as string)) {
              const parsedValue = parseFloat(value);
               updatedData[field as 'deliveryCost' | 'advancePayment'] = isNaN(parsedValue) ? 0 : parsedValue;
         }

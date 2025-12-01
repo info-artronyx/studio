@@ -15,10 +15,11 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredInventory = useMemo(() => {
-    if (!searchQuery) return inventory;
+    const dropshipProducts = inventory.filter(item => item.isDropship);
+    if (!searchQuery) return dropshipProducts;
 
     const lowercasedQuery = searchQuery.toLowerCase();
-    return inventory.filter(item =>
+    return dropshipProducts.filter(item =>
         item.name.toLowerCase().includes(lowercasedQuery) ||
         (item.sku && item.sku.toLowerCase().includes(lowercasedQuery))
     );

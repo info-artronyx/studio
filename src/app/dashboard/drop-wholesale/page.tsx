@@ -57,9 +57,31 @@ export default function DropshipPage() {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
     });
     
-    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers'), orderBy('dropshipperId', 'asc')), async (snapshot) => {
+    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers'), orderBy('userId', 'asc')), async (snapshot) => {
         const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
         
+        // --- One-time migration for existing dropshippers ---
+        const resellersWithoutId = fetchedResellers.filter(r => !r.dropshipperId);
+        if (resellersWithoutId.length > 0) {
+            const allResellersWithId = fetchedResellers.filter(r => r.dropshipperId && !isNaN(Number(r.dropshipperId)));
+            let maxId = 202109; // Start before the initial value
+            if (allResellersWithId.length > 0) {
+                 maxId = Math.max(...allResellersWithId.map(r => Number(r.dropshipperId)));
+            }
+           
+            const batch = writeBatch(db);
+            resellersWithoutId.forEach((reseller) => {
+                maxId++;
+                const resellerRef = doc(db, 'dropshippers', reseller.id);
+                batch.update(resellerRef, { dropshipperId: String(maxId) });
+            });
+            await batch.commit();
+            console.log(`Migrated ${resellersWithoutId.length} dropshippers with new IDs.`);
+            // Data will be refetched by the listener, so no need to update state manually
+            return;
+        }
+        // --- End of one-time migration ---
+
         const usersRef = collection(db, 'users');
         const usersSnapshot = await getDocs(usersRef);
         const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));

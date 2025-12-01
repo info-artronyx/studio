@@ -118,7 +118,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
             ) : (
                 <>
                     <div className="mb-4">
-                        <h2 className="text-2xl font-bold tracking-tight">Hello, {user?.name}! 👋 <span className="text-muted-foreground font-normal">from {reseller?.storeName}</span></h2>
+                        <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard! 👋</h2>
                         <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
                     </div>
 

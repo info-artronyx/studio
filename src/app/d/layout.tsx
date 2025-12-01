@@ -163,6 +163,10 @@ export default function DropshipperLayout({
                     <DropdownMenuContent align="end" className="bg-background/80 backdrop-blur-lg">
                     <DropdownMenuLabel>{headerUser?.name || 'My Account'}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                        {headerUser?.email}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
                         Logout
                     </DropdownMenuItem>

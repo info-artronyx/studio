@@ -1,11 +1,11 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, 'useEffect', useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/dashboard/header';
 import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
-import { onAuthStateChanged, getAuth } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -15,58 +15,63 @@ export default function DropshipperLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const impersonatedId = searchParams.get('impersonate');
+
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [originalUser, setOriginalUser] = useState<User | null>(null);
 
   useEffect(() => {
-    const authInstance = getAuth();
-    const unsubscribeAuth = onAuthStateChanged(authInstance, async (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
             const userDocRef = doc(db, "users", firebaseUser.uid);
             const userDocSnap = await getDoc(userDocRef);
-            
-            let userData: User;
 
             if (userDocSnap.exists()) {
-                userData = { 
-                    id: userDocSnap.id, 
-                    email: firebaseUser.email || '', 
-                    name: userDocSnap.data().name || firebaseUser.displayName || 'Unnamed User',
-                    ...userDocSnap.data() 
-                } as User;
-            } else {
-                 userData = { 
-                     id: firebaseUser.uid, 
-                     email: firebaseUser.email || '', 
-                     name: firebaseUser.displayName || 'Unnamed User', 
-                     role: 'Viewer', // Default role if not found
-                };
-            }
-            
-            if (!userData.avatarUrl) {
-                userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
-            }
-            
-            if (userData.role !== 'dropshipper') {
-                router.push('/dashboard');
-                return;
-            }
+                const adminUser = { id: userDocSnap.id, ...userDocSnap.data() } as User;
+                setOriginalUser(adminUser);
 
-            setUser(userData);
+                if (impersonatedId && adminUser.role === 'admin') {
+                    // Admin is impersonating a dropshipper
+                    const dropshipperDocRef = doc(db, "users", impersonatedId);
+                    const dropshipperDocSnap = await getDoc(dropshipperDocRef);
+                    if (dropshipperDocSnap.exists()) {
+                        const dropshipperUser = { id: dropshipperDocSnap.id, ...dropshipperDocSnap.data() } as User;
+                        if (!dropshipperUser.avatarUrl) {
+                             dropshipperUser.avatarUrl = `https://avatar.vercel.sh/${dropshipperUser.email || dropshipperUser.id}.png`;
+                        }
+                        setUser(dropshipperUser);
+                    } else {
+                        // Dropshipper not found, redirect admin
+                        router.push('/dashboard/drop-wholesale');
+                    }
+                } else if (adminUser.role === 'dropshipper') {
+                    // Normal dropshipper login
+                    if (!adminUser.avatarUrl) {
+                        adminUser.avatarUrl = `https://avatar.vercel.sh/${adminUser.email || firebaseUser.uid}.png`;
+                    }
+                    setUser(adminUser);
+                } else {
+                    // Admin trying to access /d without impersonating
+                    router.push('/dashboard');
+                }
+            } else {
+                // User document doesn't exist, redirect to login
+                 router.push('/');
+            }
         } else {
-            setUser(null);
+            // No firebase user, redirect to login
             router.push('/');
         }
         setLoading(false);
     });
 
-    return () => {
-        unsubscribeAuth();
-    };
-  }, [router]);
+    return () => unsubscribeAuth();
+  }, [router, impersonatedId]);
   
 
-  if (loading) {
+  if (loading || !user) {
     return (
         <div className="flex items-center justify-center min-h-screen bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -82,22 +87,23 @@ export default function DropshipperLayout({
     );
   }
   
-  if (!user) {
-    return null; // The redirect is handled in the effect, this prevents rendering children without a user
-  }
-  
-  // Pass the user object to all children of this layout
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-        // The `as` casting is to satisfy TypeScript, assuming the child components can accept a `user` prop.
         return React.cloneElement(child, { user } as { user: User });
     }
     return child;
   });
+  
+  const headerUser = impersonatedId && originalUser ? originalUser : user;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-        <Header orders={[]} navItems={[]} settingsNav={null} user={user} />
+         {impersonatedId && originalUser?.role === 'admin' && (
+            <div className="bg-yellow-400 text-yellow-900 text-center p-2 text-sm font-semibold">
+                You are viewing as {user.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
+            </div>
+        )}
+        <Header orders={[]} navItems={[]} settingsNav={null} user={headerUser} />
         <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {childrenWithProps}
         </main>

@@ -10,8 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Eye } from 'lucide-react';
+import Link from 'next/link';
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<Reseller[]>([]);
@@ -32,22 +35,9 @@ export default function DropshipPage() {
 
   useEffect(() => {
       setRegistrationLink(`${window.location.origin}/register`);
-      const q = query(collection(db, 'users'), where('role', '==', 'dropshipper'));
+      const q = query(collection(db, 'dropshippers'));
       const unsub = onSnapshot(q, async (snapshot) => {
-          const userDocs = snapshot.docs;
-          const resellerIds = userDocs.map(doc => doc.id);
-          
-          if (resellerIds.length === 0) {
-              setResellers([]);
-              setLoading(false);
-              return;
-          }
-
-          const resellerQuery = query(collection(db, 'dropshippers'), where('userId', 'in', resellerIds));
-          const resellerSnapshot = await getDocs(resellerQuery);
-          
-          const fetchedResellers = resellerSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-          
+          const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
           setResellers(fetchedResellers);
           setLoading(false);
       });
@@ -77,9 +67,8 @@ export default function DropshipPage() {
                 createdAt: new Date(),
             });
 
-            const resellerDocRef = doc(collection(db, "dropshippers"));
+            const resellerDocRef = doc(db, "dropshippers", user.uid);
             batch.set(resellerDocRef, {
-                id: resellerDocRef.id, // self-reference for easier access
                 userId: user.uid,
                 storeName: storeName,
                 address: address,
@@ -208,9 +197,24 @@ export default function DropshipPage() {
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="whitespace-nowrap">{ds.nidNumber}</TableCell>
                                 <TableCell className="text-right">
-                                    <Button variant="outline" size="sm" onClick={() => copyAppLink(ds)}>
-                                        <Copy className="mr-2 h-4 w-4"/> Copy App Link
-                                    </Button>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                             <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Open menu</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/d?impersonate=${ds.userId}`}>
+                                                    <Eye className="mr-2 h-4 w-4"/> See Dashboard
+                                                </Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => copyAppLink(ds)}>
+                                                <Copy className="mr-2 h-4 w-4"/> Copy App Link
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
                                 </TableCell>
                             </TableRow>
                         ))}

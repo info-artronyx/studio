@@ -23,15 +23,13 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   
   useEffect(() => {
-    // Only fetch data if the user object is available
-    if (!user || !user.id) {
+    if (!user?.id) {
         setLoading(false);
         return;
-    };
+    }
 
     setLoading(true);
 
-    // For dropshippers, we filter orders by their user ID matching the resellerId
     const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
@@ -51,31 +49,13 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
       unsubOrders();
       unsubInventory();
     };
-  }, [user]); // Re-run effect if the user object changes
+  }, [user]);
 
   const { monthlyOrders } = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
     const monthlyOrders = orders.filter(order => new Date(order.date) >= monthStart);
     return { monthlyOrders };
   }, [orders]);
-
-  if(loading) {
-    return (
-        <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
-            <header className="flex flex-col items-center justify-center py-6">
-                <h1 className="text-4xl font-bold tracking-tighter">DROPTROИYX</h1>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    by 
-                    <span className="font-gebola text-lg">
-                        <span className="text-primary">a.</span>
-                    </span>
-                </p>
-            </header>
-            <Skeleton className="h-24 w-full mb-4" />
-            <Skeleton className="h-96 w-full" />
-        </div>
-    )
-  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -90,16 +70,25 @@ export default function DropshipperDashboardPage({ user }: DropshipperDashboardP
         </header>
 
         <main className="flex flex-1 flex-col gap-4 py-4">
-            <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
-            <DataTable
-                orders={orders}
-                selectedRows={selectedRows}
-                setSelectedRows={setSelectedRows}
-                expenses={[]}
-                inventory={inventory}
-                orderTypeFilter="dropship"
-                user={user}
-            />
+            {loading ? (
+                <>
+                    <Skeleton className="h-24 w-full mb-4" />
+                    <Skeleton className="h-96 w-full" />
+                </>
+            ) : (
+                <>
+                    <MonthlySummary orders={monthlyOrders} expenses={[]} inventory={[]} suppliers={[]} tasks={[]} />
+                    <DataTable
+                        orders={orders}
+                        selectedRows={selectedRows}
+                        setSelectedRows={setSelectedRows}
+                        expenses={[]}
+                        inventory={inventory}
+                        orderTypeFilter="dropship"
+                        user={user}
+                    />
+                </>
+            )}
         </main>
     </div>
   );

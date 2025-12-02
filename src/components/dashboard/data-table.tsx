@@ -385,6 +385,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             finalData.id = orderRef.id;
             if (user?.role === 'dropshipper') {
                 finalData.resellerId = user.id;
+                finalData.type = 'dropship';
             }
             originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
@@ -1268,6 +1269,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
+        const editableStatuses = ['Unapproved', 'Processing', 'Confirmed'];
+        const isOrderLocked = isDropshipperView && currentRowData?.deliveryStatus && !editableStatuses.includes(currentRowData.deliveryStatus);
+
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -1283,13 +1287,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         {isDropshipperView ? (
                            <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><Label>Customer Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                                    <div><Label>Customer Contact*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                                    <div><Label>Customer Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} disabled={isOrderLocked} /></div>
+                                    <div><Label>Customer Contact*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} disabled={isOrderLocked} /></div>
                                 </div>
                                 <div className="relative">
                                     <Label>Customer Address*</Label>
-                                    <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
-                                    <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
+                                    <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} disabled={isOrderLocked} />
+                                    <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress || isOrderLocked}>
                                         {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
                                     </Button>
                                 </div>
@@ -1302,40 +1306,40 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <div className="col-span-12 sm:col-span-6">
                                                     <Label className="text-xs">Product Name*</Label>
                                                      {customProductFlags[item.id] ? (
-                                                        <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                        <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" disabled={isOrderLocked}/>
                                                      ) : (
-                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true} />
+                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true} disabled={isOrderLocked} />
                                                      )}
                                                      <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))} disabled={isOrderLocked}/>
                                                         <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">Add custom product</label>
                                                     </div>
                                                 </div>
                                                 <div className="col-span-4 sm:col-span-2">
                                                     <Label className="text-xs">Qty*</Label>
-                                                    <Input type="number" placeholder="1" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
+                                                    <Input type="number" placeholder="1" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" disabled={isOrderLocked}/>
                                                 </div>
                                                 <div className="col-span-5 sm:col-span-3">
                                                     <Label className="text-xs">Sell Price (Unit)*</Label>
-                                                    <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                                    <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" disabled={isOrderLocked}/>
                                                 </div>
-                                                <div className="col-span-3 sm:col-span-3">
+                                                 <div className="col-span-3 sm:col-span-3">
                                                     <Label className="text-xs">Drop Price</Label>
                                                     <Input type="number" value={item.priceToReseller || ''} className="h-9 bg-muted" readOnly disabled/>
                                                 </div>
                                                 <div className="col-span-3 sm:col-span-1">
-                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1 || isOrderLocked}><X className="h-4 w-4" /></Button>
                                                 </div>
                                             </div>
                                         ))}
-                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()} disabled={isOrderLocked}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
                                     </div>
                                 </div>
                                 <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                      <div className="space-y-1.5">
                                         <Label>Delivery Charge*</Label>
-                                        <Select value={String(currentRowData?.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))}>
+                                        <Select value={String(currentRowData?.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))} disabled={isOrderLocked}>
                                             <SelectTrigger><SelectValue /></SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="70">Inside Chittagong (70 Tk)</SelectItem>
@@ -1346,11 +1350,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div className="space-y-1.5">
                                         <Label>Advance Payment*</Label>
                                         <div className="flex gap-2">
-                                            <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                                            <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} disabled={isOrderLocked}/>
                                             <TooltipProvider>
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
-                                                         <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                                         <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} disabled={isOrderLocked}>
                                                           <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                                         </Button>
                                                     </TooltipTrigger>
@@ -1799,6 +1803,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

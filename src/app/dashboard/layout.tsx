@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart, ShoppingCart, ShoppingBag } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart, ShoppingCart, ShoppingBag, Package } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
@@ -103,7 +103,7 @@ export default function DashboardLayout({
                     <span className="text-primary">a.</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Skeleton className="h-4 w-4 rounded-full animate-pulse" />
+                    <Package className="h-5 w-5 text-primary animate-pulse" />
                     <p className="text-muted-foreground">Authenticating...</p>
                 </div>
             </div>

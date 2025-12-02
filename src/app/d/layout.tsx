@@ -8,7 +8,7 @@ import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Package } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,
@@ -120,7 +120,7 @@ export default function DropshipperLayout({
                     <span className="text-primary">a.</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Skeleton className="h-4 w-4 rounded-full animate-pulse" />
+                    <Package className="h-5 w-5 text-primary animate-pulse" />
                     <p className="text-muted-foreground">Authenticating...</p>
                 </div>
             </div>
@@ -193,4 +193,3 @@ export default function DropshipperLayout({
     </TooltipProvider>
   );
 }
-

@@ -22,13 +22,18 @@ import { ProductSearchCombobox } from './product-search-combobox';
 
 type DropshipperOrdersProps = {
   user: User | null;
-  orders: Order[];
+  initialOrders: Order[];
 };
 
-export default function DropshipperOrders({ user, orders }: DropshipperOrdersProps) {
+export default function DropshipperOrders({ user, initialOrders }: DropshipperOrdersProps) {
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
   
   const [newOrder, setNewOrder] = useState<{
     customerName: string;
@@ -52,7 +57,7 @@ export default function DropshipperOrders({ user, orders }: DropshipperOrdersPro
     const updatedItems = [...newOrder.items];
     const numericFields = ['quantity', 'price'];
     if (numericFields.includes(field)) {
-      updatedItems[index] = { ...updatedItems[index], [field]: Number(value) || 0 };
+      updatedItems[index] = { ...updatedItems[index], [field]: Number(value) || undefined };
     } else {
       updatedItems[index] = { ...updatedItems[index], [field]: value };
     }
@@ -257,7 +262,7 @@ export default function DropshipperOrders({ user, orders }: DropshipperOrdersPro
                                 </div>
                                 <div className="col-span-4 sm:col-span-2">
                                     <Label className="text-xs">Qty*</Label>
-                                    <Input type="number" placeholder="1" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className="h-9" />
+                                    <Input type="number" placeholder="1" value={item.quantity || ''} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className="h-9" />
                                 </div>
                                 <div className="col-span-5 sm:col-span-3">
                                     <Label className="text-xs">Sell Price (Unit)*</Label>

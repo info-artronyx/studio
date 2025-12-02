@@ -174,7 +174,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                         </CardContent>
                     </Card>
                 ) : (
-                    <DropshipperOrders user={user} orders={orders} />
+                    user && <DropshipperOrders user={user} initialOrders={orders} />
                 )}
             </>
         </main>

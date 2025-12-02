@@ -276,17 +276,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-        
-        existingCashTransactions.forEach(doc => {
-            batch.delete(doc.ref);
-        });
-
-        const isCashInflowStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-        const isReturnStatus = order.deliveryStatus === 'Returned';
-        
-        if (isCashInflowStatus) {
+    
+        if (!existingCashTransactions.empty) {
+            existingCashTransactions.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+        }
+    
+        if (isCashStatus) {
             let amountToAdd: number;
             let memo: string;
     
@@ -308,20 +308,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
-        } else if (isReturnStatus && order.isReturn) {
-            const returnProfit = (order.returnCharge || 0) - (order.deliveryCost || 0);
-            if (returnProfit > 0) {
-                const returnMemo = `Return Penalty from Invoice ID: ${order.invoiceId}`;
-                const returnTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: returnProfit,
-                    type: 'reserve',
-                    memo: returnMemo,
-                    orderId: order.id,
-                };
-                const cashRef = doc(collection(db, 'cashTransactions'));
-                batch.set(cashRef, returnTransactionData);
-            }
         }
     };
     
@@ -457,10 +443,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'advancePayment', 'returnCharge'];
+        const numericFields = ['deliveryCost', 'advancePayment'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'advancePayment' | 'returnCharge'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'advancePayment'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -529,7 +515,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     name: product.name,
                     price: product.sellPrice,
                     purchasePrice: product.purchasePrice,
-                    priceToReseller: product.priceToReseller || product.purchasePrice
+                    priceToReseller: product.priceToReseller || product.purchasePrice,
                 };
             }
             return item;
@@ -548,7 +534,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             quantity: 1,
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
-            priceToReseller: product ? (product.priceToReseller || product.purchasePrice) : 0,
+            priceToReseller: 0,
             discount: 0
         };
         
@@ -1018,26 +1004,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            
-            const trackingCode = order.trackingCode || (order.trackingUrl ? order.trackingUrl.split('/').pop() : null);
-            const displayedId = order.trackingId || 'N/A';
-            const url = order.trackingUrl || (trackingCode ? `https://steadfast.com.bd/track/${trackingCode}` : '#');
-        
+            const statusInfo = getStatusInfo(order.deliveryStatus);
             const content = (
                 <div className="flex items-center gap-1">
-                    {url !== '#' && <Link2 className="h-4 w-4" />}
-                    <span>{displayedId}</span>
+                    {order.trackingUrl && <Link2 className="h-4 w-4" />}
+                    <span>{order.trackingId || order.courier}</span>
                 </div>
             );
-        
-            if (url !== '#') {
+            
+            const cellClasses = cn('px-2 py-1 text-xs font-medium rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap', statusInfo.color);
+
+            if (order.trackingUrl) {
                 return (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cellClasses}>
                         {content}
                     </a>
                 )
             }
-            return <span className="text-xs text-muted-foreground">{content}</span>;
+            return <span className={cellClasses}>{content}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1299,13 +1283,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div className="space-y-2">
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-5">
+                                                <div className="col-span-12 sm:col-span-6">
                                                     <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" readOnly/></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
+                                                <div className="col-span-12 sm:col-span-6 flex items-center gap-2">
+                                                    <div className="w-[60px]"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
+                                                    <div className="flex-1"><Label htmlFor={`dropprice-${item.id}`} className="sr-only">Drop Price</Label><Input id={`dropprice-${item.id}`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
+                                                    <div className="flex-1"><Label htmlFor={`sellprice-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sellprice-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="shrink-0 h-8 w-8" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                </div>
                                             </div>
                                         ))}
                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
@@ -1327,7 +1313,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Label>Advance Payment</Label>
                                         <div className="flex gap-2">
                                             <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
                                               <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                             </Button>
                                         </div>
@@ -1445,14 +1431,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div className="space-y-1.5">
                                         <Label>Advance Payment</Label>
                                         <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                    </div>
-                                     <div className="space-y-1.5">
-                                        <Label>Return Charge</Label>
-                                        <Input type="number" value={currentRowData?.returnCharge || 200} onChange={(e) => handleChange('returnCharge', e.target.value)} />
-                                         <div className="flex items-center space-x-2 mt-2">
-                                            <Checkbox id="is-return" checked={currentRowData?.isReturn} onCheckedChange={checked => handleChange('isReturn', checked)} />
-                                            <label htmlFor="is-return" className="text-xs font-medium leading-none">Is Return Order?</label>
-                                        </div>
                                     </div>
                                 </div>
 

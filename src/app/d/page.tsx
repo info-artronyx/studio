@@ -11,7 +11,6 @@ import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carouse
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import DropshipperOrders from '@/components/dashboard/dropshipper-orders';
 
 
 type DropshipperDashboardPageProps = {
@@ -164,17 +163,6 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                             </div>
                         </CardContent>
                     </Card>
-                )}
-                
-                {loadingOrders ? (
-                     <Card>
-                        <CardContent className="p-8 text-center">
-                            <Skeleton className="h-8 w-1/2 mx-auto mb-4" />
-                            <Skeleton className="h-48 w-full" />
-                        </CardContent>
-                    </Card>
-                ) : (
-                    user && <DropshipperOrders user={user} initialOrders={orders} />
                 )}
             </>
         </main>

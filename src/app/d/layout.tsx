@@ -36,7 +36,6 @@ export default function DropshipperLayout({
   const { toast } = useToast();
 
   const [user, setUser] = useState<User | null>(null);
-  const [reseller, setReseller] = useState<Reseller | null>(null);
   const [loading, setLoading] = useState(true);
   const [originalUser, setOriginalUser] = useState<User | null>(null);
 
@@ -67,37 +66,31 @@ export default function DropshipperLayout({
                 }
                 
                 let targetUserId = firebaseUser.uid;
+                let userForHeader = loggedInUser;
 
                 if (impersonatedId && loggedInUser.role === 'admin') {
                     setOriginalUser(loggedInUser);
                     targetUserId = impersonatedId;
+                    
+                    const dropshipperUserSnap = await getDoc(doc(db, 'users', targetUserId));
+                    if (dropshipperUserSnap.exists()) {
+                         userForHeader = { id: dropshipperUserSnap.id, ...dropshipperUserSnap.data() } as User;
+                    }
+
                 } else if (loggedInUser.role !== 'dropshipper') {
                      toast({ variant: 'destructive', title: 'Access Denied', description: 'You do not have permission to view this page.'});
                     router.push('/dashboard');
                     return;
                 } else if (impersonatedId) {
+                    // A dropshipper cannot impersonate, clear the param.
                     router.push('/d');
                     return;
                 }
                 
-                const dropshipperUserRef = doc(db, 'users', targetUserId);
-                const dropshipperUserSnap = await getDoc(dropshipperUserRef);
-
-                const dropshipperDataRef = doc(db, 'dropshippers', targetUserId);
-                const dropshipperDataSnap = await getDoc(dropshipperDataRef);
-
-                if (dropshipperUserSnap.exists() && dropshipperDataSnap.exists()) {
-                    const dropshipperUser = { id: dropshipperUserSnap.id, ...dropshipperUserSnap.data() } as User;
-                    const dropshipperData = { id: dropshipperDataSnap.id, ...dropshipperDataSnap.data() } as Reseller;
-                     if (!dropshipperUser.avatarUrl) {
-                         dropshipperUser.avatarUrl = `https://avatar.vercel.sh/${dropshipperUser.email || dropshipperUser.id}.png`;
-                    }
-                    setUser(dropshipperUser);
-                    setReseller(dropshipperData);
-                } else {
-                     toast({ variant: 'destructive', title: 'Error', description: 'Could not find dropshipper data.'});
-                     router.push(loggedInUser.role === 'admin' ? '/dashboard/drop-wholesale' : '/');
+                if (!userForHeader.avatarUrl) {
+                    userForHeader.avatarUrl = `https://avatar.vercel.sh/${userForHeader.email || userForHeader.id}.png`;
                 }
+                setUser(userForHeader);
 
             } else {
                  router.push('/');
@@ -127,13 +120,6 @@ export default function DropshipperLayout({
         </div>
     );
   }
-  
-  const childrenWithProps = React.Children.map(children, child => {
-    if (React.isValidElement(child)) {
-        return React.cloneElement(child as React.ReactElement<{ user: User, reseller: Reseller }>, { user: user!, reseller: reseller! });
-    }
-    return child;
-  });
   
   const headerUser = impersonatedId && originalUser ? originalUser : user;
 
@@ -182,7 +168,7 @@ export default function DropshipperLayout({
               </div>
           </header>
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
-              {childrenWithProps}
+              {children}
           </main>
           <footer className="text-center p-4 text-xs text-muted-foreground border-t">
               <p className="font-gebola text-base ml-1">

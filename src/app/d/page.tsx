@@ -1,8 +1,10 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, doc, updateDoc } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, onSnapshot, query, where, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { useSearchParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins } from 'lucide-react';
@@ -13,11 +15,6 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recha
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
 
-
-type DropshipperDashboardPageProps = {
-  user: User | null;
-  reseller: Reseller | null;
-};
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
     <Card className={cn("p-6 rounded-2xl h-full backdrop-blur-xl bg-card/60 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg", className)}>
@@ -35,25 +32,54 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
     </Card>
 );
 
-export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
+export default function DropshipperDashboardPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [reseller, setReseller] = useState<Reseller | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const searchParams = useSearchParams();
+  const impersonatedId = searchParams.get('impersonate');
+
 
   useEffect(() => {
-    if (!user?.id || !reseller?.id) {
-        setLoadingOrders(true);
-        return;
-    };
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (!firebaseUser) {
+            setLoading(false);
+            return;
+        }
+
+        const targetUserId = impersonatedId || firebaseUser.uid;
+
+        const userDocRef = doc(db, 'users', targetUserId);
+        const resellerDocRef = doc(db, 'dropshippers', targetUserId);
+
+        const userDocSnap = await getDoc(userDocRef);
+        const resellerDocSnap = await getDoc(resellerDocRef);
+
+        if (userDocSnap.exists() && resellerDocSnap.exists()) {
+            setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+            setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
+        }
+        // Don't set loading false here, let the data listeners do it.
+    });
+     return () => unsubscribeAuth();
+  }, [impersonatedId]);
+
+
+  useEffect(() => {
+    if (!user?.id || !reseller?.id) return;
+    
+    setLoading(true);
 
     const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      setLoadingOrders(false);
+      setLoading(false);
     }, (error) => {
         console.error("Error fetching orders:", error);
-        setLoadingOrders(false);
+        setLoading(false);
     });
     
     const withdrawalsQuery = query(collection(db, 'dropshipperWithdrawals'), where('resellerId', '==', reseller.id));
@@ -120,7 +146,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
   const FINANCE_COLORS = ['#3b82f6', '#8b5cf6'];
 
 
-  if (loadingOrders || !user || !reseller) {
+  if (loading || !user || !reseller) {
      return (
         <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
             <Skeleton className="h-10 w-3/4 mb-2" />
@@ -144,7 +170,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
     <div className="flex min-h-screen w-full flex-col">
         <main className="flex flex-1 flex-col gap-4 py-4">
              <div className="mb-4">
-                 <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard! 👋</h2>
+                 <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
                 <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
             </div>
 
@@ -251,7 +277,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
 
 
             <div className="mt-8">
-              {loadingOrders ? (
+              {loading ? (
                 <div className="space-y-4">
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-32 w-full" />
@@ -264,5 +290,3 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
     </div>
   );
 }
-
-    

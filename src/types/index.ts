@@ -47,6 +47,7 @@ export type Order = {
   deliveryCost: number;
   deliveryDeducted?: boolean;
   advancePayment?: number;
+  transactionId?: string; // New field for advance payment transaction ID
   deliveryStatus: DeliveryStatus;
   supplierName: string;
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel' | 'Facebook' | 'Instagram' | 'Website' | 'Store';

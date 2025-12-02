@@ -1,10 +1,9 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
+import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
 import { useSearchParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -38,6 +37,7 @@ export default function DropshipperDashboardPage() {
   const [reseller, setReseller] = useState<Reseller | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
@@ -88,9 +88,16 @@ export default function DropshipperDashboardPage() {
         setWithdrawals(fetchedWithdrawals);
     });
 
+    const inventoryQuery = query(collection(db, 'inventory'), where('isDropship', '==', true));
+    const unsubInventory = onSnapshot(inventoryQuery, (snapshot) => {
+      const fetchedInventory = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
+      setInventory(fetchedInventory);
+    });
+
     return () => {
         unsubOrders();
         unsubWithdrawals();
+        unsubInventory();
     };
   }, [user?.id, reseller?.id]);
 
@@ -181,13 +188,13 @@ export default function DropshipperDashboardPage() {
                     className="w-full"
                 >
                     <CarouselContent className="-ml-4">
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-green-600 text-white" /></CarouselItem>
-                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-purple-600 text-white" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-blue-600 text-white" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-600 text-white" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-600 text-white" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-600 text-white" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-amber-600 text-white" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-green-600/90" /></CarouselItem>
+                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-purple-600/90" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-blue-600/90" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-600/90" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-600/90" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-600/90" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-amber-600/90" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </div>
@@ -283,7 +290,7 @@ export default function DropshipperDashboardPage() {
                   <Skeleton className="h-32 w-full" />
                 </div>
               ) : (
-                user && <DropshipperOrderTable orders={orders} user={user} />
+                user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} />
               )}
             </div>
         </main>

@@ -4,21 +4,19 @@ import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
-import { useSearchParams } from 'next/navigation';
+import { collection, onSnapshot, query, where, doc, getDoc, orderBy, limit } from 'firebase/firestore';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins, Banknote, History } from 'lucide-react';
+import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins, Banknote, History, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
+import { Button } from '@/components/ui/button';
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
     <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
@@ -39,13 +37,12 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 function DropshipperDashboardPageContent() {
   const [user, setUser] = useState<User | null>(null);
   const [reseller, setReseller] = useState<Reseller | null>(null);
-  const [resellers, setResellers] = useState<Reseller[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
+  const router = useRouter();
 
 
   useEffect(() => {
@@ -75,13 +72,8 @@ function DropshipperDashboardPageContent() {
         }
     });
 
-     const unsubResellers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
-        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
-    });
-
      return () => {
         unsubscribeAuth();
-        unsubResellers();
     };
   }, [impersonatedId]);
 
@@ -91,7 +83,7 @@ function DropshipperDashboardPageContent() {
     
     setLoading(true);
 
-    const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
+    const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id), orderBy('date', 'desc'));
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
@@ -106,16 +98,9 @@ function DropshipperDashboardPageContent() {
         setWithdrawals(fetchedWithdrawals);
     });
 
-    const inventoryQuery = query(collection(db, 'inventory'), where('isDropship', '==', true));
-    const unsubInventory = onSnapshot(inventoryQuery, (snapshot) => {
-      const fetchedInventory = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem));
-      setInventory(fetchedInventory);
-    });
-
     return () => {
         unsubOrders();
         unsubWithdrawals();
-        unsubInventory();
     };
   }, [user?.id]);
 
@@ -174,13 +159,9 @@ function DropshipperDashboardPageContent() {
     { name: 'Returned', value: dropshipSummary.returnedCount },
   ].filter(item => item.value > 0);
 
-  const financialChartData = [
-      { name: `This Month's Profit`, value: dropshipSummary.monthlyResellerProfit },
-      { name: 'Balance', value: dropshipSummary.currentBalance },
-  ].filter(item => item.value > 0);
-
   const COLORS = ['#16a34a', '#f59e0b', '#ef4444', '#facc15'];
-  const FINANCE_COLORS = ['#3b82f6', '#8b5cf6'];
+
+  const recentOrders = orders.slice(0, 5);
 
 
   if (loading || !user || !reseller) {
@@ -292,61 +273,34 @@ function DropshipperDashboardPageContent() {
                         </CardContent>
                     </Card>
                 )}
-                {financialChartData.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <DollarSign className="h-5 w-5 text-primary" />
-                                Financial Overview
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div style={{ width: '100%', height: 300 }}>
-                                <ResponsiveContainer>
-                                    <PieChart>
-                                        <defs>
-                                            <linearGradient id="finance-gradient-1" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={FINANCE_COLORS[0]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={FINANCE_COLORS[0]} stopOpacity={0.7} />
-                                            </linearGradient>
-                                            <linearGradient id="finance-gradient-2" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={FINANCE_COLORS[1]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={FINANCE_COLORS[1]} stopOpacity={0.7} />
-                                            </linearGradient>
-                                        </defs>
-                                        <Pie
-                                            data={financialChartData}
-                                            cx="50%"
-                                            cy="50%"
-                                            labelLine={false}
-                                            outerRadius={100}
-                                            innerRadius={60}
-                                            fill="#8884d8"
-                                            dataKey="value"
-                                            label={({ name, value }) => `${name}`}
-                                        >
-                                            {financialChartData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={`url(#finance-gradient-${(index % FINANCE_COLORS.length) + 1})`} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip formatter={(value) => `৳${Number(value).toLocaleString()}`} />
-                                        <Legend />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
-            </div>
-             <div className="mt-6">
-                {loading ? (
-                    <div className="space-y-4">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-32 w-full" />
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Recent Orders</CardTitle>
+                        <CardDescription>
+                        You have placed {orders.length} orders in total.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {recentOrders.map((order) => (
+                                <div key={order.id} className="flex items-center">
+                                    <div className="ml-4 space-y-1">
+                                        <p className="text-sm font-medium leading-none">Order #{order.invoiceId} - {order.customerName}</p>
+                                        <p className="text-sm text-muted-foreground">{order.items.map(i => i.name).join(', ')}</p>
+                                    </div>
+                                    <div className="ml-auto font-medium">৳{order.sellPrice.toLocaleString()}</div>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                    <div className="p-6 pt-0">
+                         <Button asChild className="w-full">
+                            <Link href="/d/orders">
+                                View All Orders <ChevronRight className="ml-2 h-4 w-4" />
+                            </Link>
+                        </Button>
                     </div>
-                ) : (
-                    user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
-                )}
+                </Card>
             </div>
         </main>
     </div>
@@ -360,5 +314,3 @@ export default function DropshipperDashboardPage() {
     </Suspense>
   );
 }
-
-    

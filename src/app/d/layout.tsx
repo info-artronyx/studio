@@ -2,13 +2,13 @@
 'use client';
 import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import type { User, Reseller } from '@/types';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut } from 'lucide-react';
+import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,
@@ -28,10 +28,10 @@ import { cn } from '@/lib/utils';
 
 function HeaderContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
   const { toast } = useToast();
-  const pathname = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -132,6 +132,7 @@ function HeaderContent() {
     { href: '/d/products', label: 'Products', icon: Box },
     { href: '/d/payouts', label: 'Payouts', icon: HandCoins },
     { href: '/d/track', label: 'Track Order', icon: Truck },
+    { href: 'https://wa.me/8801615923340', label: 'Support', icon: Phone, isExternal: true },
   ];
 
   return (
@@ -164,10 +165,12 @@ function HeaderContent() {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                target={item.isExternal ? '_blank' : undefined}
+                                rel={item.isExternal ? 'noopener noreferrer' : undefined}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={cn("flex items-center gap-4 px-2.5", {
-                                    "text-muted-foreground hover:text-foreground": router.pathname !== item.href,
-                                    "text-foreground font-semibold": router.pathname === item.href
+                                    "text-muted-foreground hover:text-foreground": pathname !== item.href,
+                                    "text-foreground font-semibold": pathname === item.href
                                 })}
                             >
                                 <item.icon className="h-5 w-5" />
@@ -197,9 +200,11 @@ function HeaderContent() {
                     <Link
                         key={item.href}
                         href={item.href}
+                        target={item.isExternal ? '_blank' : undefined}
+                        rel={item.isExternal ? 'noopener noreferrer' : undefined}
                         className={cn("text-sm font-medium transition-colors hover:text-primary", {
-                            "text-muted-foreground": router.pathname !== item.href,
-                            "text-primary": router.pathname === item.href
+                            "text-muted-foreground": pathname !== item.href,
+                            "text-primary": pathname === item.href
                         })}
                     >
                       {item.label}
@@ -269,5 +274,3 @@ export default function DropshipperLayout({
     </TooltipProvider>
   );
 }
-
-    

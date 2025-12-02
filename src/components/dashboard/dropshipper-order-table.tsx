@@ -1,8 +1,11 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Order, User, DeliveryStatus, InventoryItem, Reseller } from '@/types';
 import { DataTable } from '@/components/dashboard/data-table';
+import { Button } from '../ui/button';
+import { PlusCircle } from 'lucide-react';
 
 type DropshipperOrderTableProps = {
   orders: Order[];
@@ -13,8 +16,9 @@ type DropshipperOrderTableProps = {
 
 export default function DropshipperOrderTable({ orders, user, inventory, resellers }: DropshipperOrderTableProps) {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+
   return (
-    <DataTable 
+      <DataTable 
         orders={orders}
         selectedRows={selectedRows}
         setSelectedRows={setSelectedRows}
@@ -22,8 +26,6 @@ export default function DropshipperOrderTable({ orders, user, inventory, reselle
         inventory={inventory}
         resellers={resellers}
         user={user}
-    />
+      />
   );
 }
-
-    

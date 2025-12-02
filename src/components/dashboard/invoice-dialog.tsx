@@ -4,7 +4,7 @@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
-import type { Order, Store } from '@/types';
+import type { Order, Reseller } from '@/types';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
 import { Separator } from '../ui/separator';
@@ -18,19 +18,19 @@ type InvoiceDialogProps = {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
     order: Order | null;
-    stores?: Store[];
+    resellers?: Reseller[];
 };
 
-export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, stores = [] }: InvoiceDialogProps) {
+export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
     const [order, setOrder] = useState<Order | null>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
 
-    const store = useMemo(() => {
-        if (!initialOrder?.storeId) return null;
-        return stores.find(s => s.id === initialOrder.storeId);
-    }, [initialOrder, stores]);
+    const reseller = useMemo(() => {
+        if (!initialOrder?.resellerId) return null;
+        return resellers.find(r => r.userId === initialOrder.resellerId);
+    }, [initialOrder, resellers]);
 
     useEffect(() => {
         if (initialOrder) {
@@ -139,8 +139,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     
     if (!order) return null;
 
-    const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+    const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
     const totalAfterDiscount = subtotal - totalDiscount;
     const deliveryCost = order.deliveryCost || 0;
     const codCharge = order.codCharge || 0;
@@ -170,17 +170,18 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         <tr>
                                                             <td style={{ verticalAlign: 'top' }}>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    {store ? (
+                                                                    {reseller ? (
                                                                         <>
                                                                             <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
-                                                                                {store.storeName}
+                                                                                {reseller.storeName}
                                                                             </div>
                                                                             <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                               {store.address}
+                                                                               {reseller.address}
                                                                             </p>
-                                                                            <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                                {store.phone}
-                                                                            </p>
+                                                                            {/* You might want to add phone to reseller object */}
+                                                                            {/* <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
+                                                                                {reseller.phone}
+                                                                            </p> */}
                                                                         </>
                                                                     ) : (
                                                                         <>
@@ -252,7 +253,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
-                                                        {order.items.map((item, index) => (
+                                                        {(order.items || []).map((item, index) => (
                                                             <TableRow key={item.id} className="border-b border-gray-200">
                                                                 <TableCell className="p-2 align-top text-center text-xs">{index + 1}</TableCell>
                                                                 <TableCell className="p-2 align-top whitespace-normal break-words text-xs">{item.name}</TableCell>

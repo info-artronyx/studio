@@ -170,6 +170,7 @@ export type User = {
     role: UserRole;
     avatarUrl?: string;
     createdAt?: any;
+    phone?: string;
 };
 
 export type Supplier = {
@@ -309,8 +310,8 @@ export type Reseller = {
   joinedAt: any;
   status?: 'active' | 'paused';
   notice?: string;
+  phone?: string;
 }
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
-export type Store = {};
 export type WholesaleClient = {};

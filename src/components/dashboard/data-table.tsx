@@ -392,7 +392,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await updateCashFlowForStatusChange(finalData as Order, batch);
         
         for (const item of finalData.items || []) {
-            if (customProductFlags[item.id]) {
+            if (customProductFlags[item.id] || (user?.role === 'dropshipper' && !inventory.some(p => p.name === item.name))) {
                  const newProductRef = doc(collection(db, 'inventory'));
                  const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
@@ -402,6 +402,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     purchasePrice: item.purchasePrice,
                     sellPrice: item.price,
                     imageUrl: 'https://placehold.co/400x400.png',
+                    isDropship: user?.role === 'dropshipper', // Auto-mark as dropship if created by one
                 };
                 batch.set(newProductRef, newProductData);
             } else {
@@ -1276,11 +1277,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         {isDropshipperView ? (
                            <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                                    <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                                    <div><Label>Customer Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                                    <div><Label>Customer Contact*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
                                 </div>
                                 <div className="relative">
-                                    <Label>Customer Address</Label>
+                                    <Label>Customer Address*</Label>
                                     <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
                                     <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
                                         {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
@@ -1288,21 +1289,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 <Separator />
                                 <div>
-                                    <Label className="mb-2 block">Order Items</Label>
+                                    <Label className="mb-2 block font-medium text-sm text-muted-foreground">Order Items</Label>
                                     <div className="space-y-2">
-                                        {currentRowData?.items?.map((item, index) => (
+                                        {(currentRowData?.items || []).map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 items-end gap-2">
                                                 <div className="col-span-12 sm:col-span-6">
-                                                    <Label className="text-xs">Product Name</Label>
-                                                    <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                    <Label className="text-xs">Product Name*</Label>
+                                                    <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                 </div>
                                                 <div className="col-span-4 sm:col-span-2">
-                                                    <Label className="text-xs">Qty</Label>
-                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
+                                                    <Label className="text-xs">Qty*</Label>
+                                                    <Input type="number" placeholder="1" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
                                                 </div>
                                                 <div className="col-span-5 sm:col-span-3">
-                                                    <Label className="text-xs">Sell Price</Label>
-                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                                    <Label className="text-xs">Sell Price (Unit)*</Label>
+                                                    <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
                                                 </div>
                                                 <div className="col-span-3 sm:col-span-1">
                                                      <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -1315,7 +1316,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                      <div className="space-y-1.5">
-                                        <Label>Delivery Charge</Label>
+                                        <Label>Delivery Charge*</Label>
                                         <Select value={String(currentRowData?.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))}>
                                             <SelectTrigger><SelectValue /></SelectTrigger>
                                             <SelectContent>
@@ -1325,7 +1326,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         </Select>
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label>Advance Payment</Label>
+                                        <Label>Advance Payment*</Label>
                                         <div className="flex gap-2">
                                             <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                                             <TooltipProvider>
@@ -1370,13 +1371,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div>
                                     <Label className="mb-2 block">Order Items</Label>
                                     <div className="space-y-2">
-                                        {currentRowData?.items?.map((item, index) => (
+                                        {(currentRowData?.items || []).map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-4">
-                                                    {customProductFlags[item.id] || (isDropshipperView && !inventory.some(p => p.name === item.name)) ? (
-                                                        <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                    {customProductFlags[item.id] ? (
+                                                        <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                     ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={isDropshipperView}/>
+                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                     )}
                                                     {!isDropshipperView && <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>

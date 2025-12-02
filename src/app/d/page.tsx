@@ -20,18 +20,18 @@ type DropshipperDashboardPageProps = {
   reseller: Reseller | null;
 };
 
-const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string }) => (
-    <Card className="p-6 rounded-2xl h-full backdrop-blur-xl bg-card/60">
+const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
+    <Card className={cn("p-6 rounded-2xl h-full backdrop-blur-xl bg-card/60 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg", className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            <Icon className="h-4 w-4 text-muted-foreground" />
+            <Icon className="h-4 w-4 text-white/80" />
         </CardHeader>
         <CardContent className="p-0">
             <div className="text-2xl font-bold">
                 {isCurrency ? `৳${value.toLocaleString()}` : value}
             </div>
-            {count !== undefined && <p className="text-xs text-muted-foreground">{count} orders</p>}
-            {note && <p className="text-xs text-muted-foreground mt-1">{note}</p>}
+            {count !== undefined && <p className="text-xs text-white/70">{count} orders</p>}
+            {note && <p className="text-xs text-white/70 mt-1">{note}</p>}
         </CardContent>
     </Card>
 );
@@ -110,12 +110,12 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                     className="w-full"
                 >
                     <CarouselContent className="-ml-4">
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} className="bg-green-500/20 border border-green-500/30 text-white shadow-green-500/20" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-blue-500/20 border border-blue-500/30 text-white shadow-blue-500/20" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-500/20 border border-teal-500/30 text-white shadow-teal-500/20" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-500/20 border border-cyan-500/30 text-white shadow-cyan-500/20" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-500/20 border border-rose-500/30 text-white shadow-rose-500/20" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-amber-500/20 border border-amber-500/30 text-white shadow-amber-500/20" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </div>

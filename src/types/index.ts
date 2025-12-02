@@ -244,6 +244,7 @@ export type DropshipperWithdrawal = {
     date: string; // ISO String
     amount: number;
     notes?: string;
+    transactionId?: string;
 };
 
 

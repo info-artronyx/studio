@@ -7,7 +7,7 @@ import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/fire
 import { useSearchParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins } from 'lucide-react';
+import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins, Banknote, History } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
@@ -16,6 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
@@ -155,7 +156,7 @@ function DropshipperDashboardPageContent() {
     
     const monthlyProfitWithPenalty = monthlyResellerProfit - returnPenalty;
 
-    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty, returnedCount, currentBalance, totalWithdrawn };
+    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty, returnedCount, currentBalance, totalEarnings, totalWithdrawn };
   }, [orders, withdrawals]);
   
   const statusChartData = [
@@ -198,14 +199,15 @@ function DropshipperDashboardPageContent() {
     <div className="flex min-h-screen w-full flex-col">
        <main className="flex flex-1 flex-col gap-4 py-4">
              <div className="mb-4">
-                 <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
+                <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
                 <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
             </div>
              <Tabs defaultValue="dashboard" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
                 <TabsTrigger value="orders">My Orders</TabsTrigger>
                 <TabsTrigger value="products">Products</TabsTrigger>
+                 <TabsTrigger value="payouts">Payouts</TabsTrigger>
               </TabsList>
               <TabsContent value="dashboard" className="space-y-4">
                 <div>
@@ -354,6 +356,42 @@ function DropshipperDashboardPageContent() {
                     <DropshipperInventoryTable inventory={inventory} />
                 )}
                </TabsContent>
+                <TabsContent value="payouts">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Payout History</CardTitle>
+                            <CardDescription>A record of all payments you have received.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                <StatCard title="Total Earnings" value={dropshipSummary.totalEarnings} icon={TrendingUp} isCurrency={true} className="bg-gradient-to-br from-emerald-500 to-emerald-700" />
+                                <StatCard title="Total Withdrawn" value={dropshipSummary.totalWithdrawn} icon={Banknote} isCurrency={true} className="bg-gradient-to-br from-rose-500 to-rose-700" />
+                                <StatCard title="Current Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-violet-500 to-violet-700" />
+                            </div>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Amount</TableHead>
+                                        <TableHead>Transaction ID</TableHead>
+                                        <TableHead>Notes</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {withdrawals.map(w => (
+                                        <TableRow key={w.id}>
+                                            <TableCell>{new Date(w.date).toLocaleDateString()}</TableCell>
+                                            <TableCell className="font-semibold">BDT {w.amount.toLocaleString()}</TableCell>
+                                            <TableCell className="font-mono text-xs">{w.transactionId || 'N/A'}</TableCell>
+                                            <TableCell>{w.notes}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                             {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No payout history found.</p>}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
             </Tabs>
         </main>
     </div>

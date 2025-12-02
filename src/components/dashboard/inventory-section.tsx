@@ -358,7 +358,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     if (field === 'isDropship') return <Checkbox checked={!!value} onCheckedChange={(checked) => updateDoc(doc(db, 'inventory', item.id), { isDropship: checked })} />;
     if (field === 'imageUrl') return <Image src={value as string || 'https://placehold.co/400x400.png'} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="product image"/>;
     if (['purchasePrice', 'sellPrice', 'priceToReseller'].includes(field)) return value ? `BDT ${Number(value).toLocaleString()}` : <span className="text-muted-foreground">N/A</span>;
-    if (field === 'barcode') return <div className="flex items-center gap-2"><Barcode className="h-4 w-4 text-muted-foreground" /><span>{value}</span></div>
+    if (field === 'barcode') return <div className="flex items-center gap-2"><Barcode className="h-4 w-4 text-muted-foreground" /><span>{value}</span></div>;
     if (field === 'websiteUrl') return value ? <a href={value as string} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline"><Link2 className="inline h-4 w-4" /></a> : null;
     return value;
   };
@@ -493,6 +493,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <TableHead>Dropship?</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead>Barcode</TableHead>
+                <TableHead>Website</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
                 <TableHead className="text-right">Purchase Price</TableHead>
                 <TableHead className="text-right">Sell Price</TableHead>
@@ -515,6 +516,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                   <TableCell>{renderCell(item, 'isDropship')}</TableCell>
                   <TableCell>{renderCell(item, 'sku')}</TableCell>
                   <TableCell>{renderCell(item, 'barcode')}</TableCell>
+                  <TableCell>{renderCell(item, 'websiteUrl')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'quantity')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'purchasePrice')}</TableCell>
                   <TableCell className="text-right">{renderCell(item, 'sellPrice')}</TableCell>

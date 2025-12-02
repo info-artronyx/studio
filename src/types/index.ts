@@ -159,6 +159,7 @@ export type InventoryItem = {
   isDropship?: boolean;
   imageUrl?: string;
   websiteUrl?: string;
+  notes?: string; // Product description
 };
 
 export type UserRole = 'owner' | 'dropshipper' | 'admin' | 'Staff' | 'Viewer';

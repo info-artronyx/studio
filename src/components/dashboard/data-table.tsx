@@ -1522,7 +1522,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">Cancel</Button>
                         </DialogClose>
-                        <Button type="button" onClick={() => handleSave()}>Save changes</Button>
+                        <Button type="button" onClick={() => handleSave()} disabled={isOrderLocked}>
+                            {isOrderLocked ? "Order Locked" : "Save Changes"}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -1803,6 +1805,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

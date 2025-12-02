@@ -24,9 +24,10 @@ type ProductSearchComboboxProps = {
     onSelect: (product: InventoryItem) => void;
     value: string;
     isDropshipOnly?: boolean;
+    disabled?: boolean;
 }
 
-export function ProductSearchCombobox({ inventory, onSelect, value, isDropshipOnly = false }: ProductSearchComboboxProps) {
+export function ProductSearchCombobox({ inventory, onSelect, value, isDropshipOnly = false, disabled = false }: ProductSearchComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
   const handleSelect = (currentValue: string) => {
@@ -51,6 +52,7 @@ export function ProductSearchCombobox({ inventory, onSelect, value, isDropshipOn
           role="combobox"
           aria-expanded={open}
           className="w-full justify-between h-9 font-normal"
+          disabled={disabled}
         >
           <span className="block truncate">
           {value

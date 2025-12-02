@@ -58,7 +58,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
         setLoading(false);
     });
 
-    const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+    const unsubInventory = onSnapshot(query(collection(db, 'inventory'), where('isDropship', '==', true)), (snapshot) => {
         setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
     });
 

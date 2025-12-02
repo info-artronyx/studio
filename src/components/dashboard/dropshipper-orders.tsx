@@ -268,7 +268,7 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
                             <div key={index} className="grid grid-cols-12 items-end gap-2">
                                 <div className="col-span-12 sm:col-span-6">
                                     <Label className="text-xs">Product Name*</Label>
-                                    <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(index, 'name', e.target.value)} className="h-9" />
+                                    <Input placeholder="e.g., Smart Watch T500" value={item.name || ''} onChange={e => handleItemChange(index, 'name', e.target.value)} className="h-9" />
                                 </div>
                                 <div className="col-span-4 sm:col-span-2">
                                     <Label className="text-xs">Qty*</Label>

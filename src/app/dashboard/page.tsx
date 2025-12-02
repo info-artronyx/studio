@@ -179,7 +179,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full backdrop-blur-xl bg-card/60 transition-all duration-300 hover:-translate-y-1", className)}>
+    <Card className={cn("p-6 rounded-2xl h-full backdrop-blur-sm bg-card/60 transition-all duration-300 hover:-translate-y-1", className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className={cn("font-medium text-white/90", small ? "text-sm" : "text-base")}>{title}</CardTitle>
             <Icon className={cn("h-4 w-4 text-white/80")} />
@@ -287,19 +287,19 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 >
                     <CarouselContent className="md:-ml-2 p-1">
                          <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-blue-500/20 border-blue-500/30 shadow-blue-500/20" />
+                            <StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-blue-500/20 border border-blue-500/30" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-500/20 border-teal-500/30 shadow-teal-500/20" />
+                            <StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-500/20 border border-teal-500/30" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-500/20 border-cyan-500/30 shadow-cyan-500/20" />
+                            <StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-500/20 border border-cyan-500/30" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-500/20 border-rose-500/30 shadow-rose-500/20" />
+                            <StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-500/20 border border-rose-500/30" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-green-500/20 border-green-500/30 shadow-green-500/20" />
+                            <StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-green-500/20 border border-green-500/30" />
                         </CarouselItem>
                     </CarouselContent>
                 </Carousel>

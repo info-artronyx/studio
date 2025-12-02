@@ -901,6 +901,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'items', label: 'Items', icon: Package },
         { key: 'totalQuantity', label: 'Qty', icon: Package },
         { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'priceToReseller', label: 'Drop Price', icon: DollarSign },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },
         { key: 'trackingId', label: 'Tracking ID', icon: Truck },
@@ -950,6 +951,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const renderCell = (order: Order & { resellerProfit?: number, totalQuantity?: number }, field: string) => {
+        if (field === 'priceToReseller') {
+            const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+            return `৳${totalResellerPrice.toLocaleString()}`;
+        }
         if (field === 'resellerProfit') {
              return `৳${(order.resellerProfit || 0).toLocaleString()}`;
         }
@@ -1313,6 +1318,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <div className="col-span-5 sm:col-span-3">
                                                     <Label className="text-xs">Sell Price (Unit)*</Label>
                                                     <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                                </div>
+                                                <div className="col-span-3 sm:col-span-3">
+                                                    <Label className="text-xs">Drop Price</Label>
+                                                    <Input type="number" value={item.priceToReseller || ''} className="h-9 bg-muted" readOnly disabled/>
                                                 </div>
                                                 <div className="col-span-3 sm:col-span-1">
                                                      <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -1790,5 +1799,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 

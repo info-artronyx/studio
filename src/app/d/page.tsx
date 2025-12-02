@@ -18,7 +18,7 @@ import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-tabl
 
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg text-white", className)}>
+    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
             <Icon className="h-4 w-4 text-white/80" />
@@ -136,8 +136,10 @@ export default function DropshipperDashboardPage() {
 
     const totalWithdrawn = withdrawals.reduce((sum, w) => sum + w.amount, 0);
     const currentBalance = totalEarnings - totalWithdrawn;
+    
+    const monthlyProfitWithPenalty = monthlyResellerProfit - returnPenalty;
 
-    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit, returnPenalty, returnedCount, currentBalance, totalWithdrawn };
+    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty, returnedCount, currentBalance, totalWithdrawn };
   }, [orders, withdrawals]);
   
   const statusChartData = [
@@ -328,4 +330,5 @@ export default function DropshipperDashboardPage() {
     </div>
   );
 }
+
 

@@ -317,6 +317,7 @@ export default function DropshipPage() {
             amount: withdrawalAmount,
             date: new Date().toISOString(),
             notes: withdrawalNotes,
+            transactionId: '' // Added this field to satisfy the type
         };
 
         await addDoc(collection(db, 'dropshipperWithdrawals'), withdrawalData);
@@ -402,6 +403,7 @@ export default function DropshipPage() {
                             </TableHead>
                             <TableHead>Store Name</TableHead>
                             <TableHead>Dropshipper ID</TableHead>
+                            <TableHead>Total Orders</TableHead>
                             <TableHead>Total Earnings</TableHead>
                             <TableHead>Current Balance</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
@@ -423,6 +425,7 @@ export default function DropshipPage() {
                                 </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="font-mono text-xs">{ds.dropshipperId}</TableCell>
+                                <TableCell>{ds.totalOrders}</TableCell>
                                 <TableCell className="font-semibold">BDT {ds.totalEarnings.toLocaleString()}</TableCell>
                                 <TableCell className="font-bold text-primary">BDT {ds.currentBalance.toLocaleString()}</TableCell>
                                 <TableCell className="text-right">

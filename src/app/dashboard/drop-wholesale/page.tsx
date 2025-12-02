@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal } from '@/types';
@@ -166,7 +165,6 @@ export default function DropshipPage() {
                 nidNumber: nidNumber,
                 nidImageUrl: newReseller.nidImageUrl,
                 joinedAt: new Date(),
-                status: 'active',
                 notice: ''
             });
             
@@ -208,17 +206,6 @@ export default function DropshipPage() {
         setIsEditingProfile(null);
     };
 
-    const handleBulkStatusChange = async (newStatus: 'active' | 'paused') => {
-        const batch = writeBatch(db);
-        selectedRows.forEach(id => {
-            const resellerRef = doc(db, 'dropshippers', id);
-            batch.update(resellerRef, { status: newStatus });
-        });
-        await batch.commit();
-        toast({ title: 'Bulk Update Successful', description: `${selectedRows.length} dropshippers set to ${newStatus}.` });
-        setSelectedRows([]);
-    };
-
     const handleBulkNoticeSave = async () => {
         const batch = writeBatch(db);
         selectedRows.forEach(id => {
@@ -255,14 +242,6 @@ export default function DropshipPage() {
             });
         }
     };
-
-
-  const handleStatusChange = async (reseller: Reseller) => {
-    const newStatus = reseller.status === 'active' ? 'paused' : 'active';
-    const resellerRef = doc(db, 'dropshippers', reseller.id);
-    await updateDoc(resellerRef, { status: newStatus });
-    toast({ title: 'Status Updated', description: `${reseller.storeName} is now ${newStatus}.` });
-  };
 
   const handleSaveNotice = async () => {
     if (!editingNotice) return;
@@ -405,9 +384,6 @@ export default function DropshipPage() {
                                 <Button variant="outline" size="sm">Bulk Actions</Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                                <DropdownMenuItem onSelect={() => handleBulkStatusChange('active')}>Set Status to Active</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleBulkStatusChange('paused')}>Set Status to Paused</DropdownMenuItem>
-                                <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={() => setIsBulkNoticeOpen(true)}>Set Bulk Notice</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -426,7 +402,6 @@ export default function DropshipPage() {
                             </TableHead>
                             <TableHead>Store Name</TableHead>
                             <TableHead>Dropshipper ID</TableHead>
-                            <TableHead>Status</TableHead>
                             <TableHead>Total Earnings</TableHead>
                             <TableHead>Current Balance</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
@@ -435,7 +410,7 @@ export default function DropshipPage() {
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={8} className="text-center">Loading resellers...</TableCell>
+                                <TableCell colSpan={7} className="text-center">Loading resellers...</TableCell>
                             </TableRow>
                         ) : resellers.map((ds) => (
                             <TableRow key={ds.id} data-state={selectedRows.includes(ds.id) && "selected"}>
@@ -448,11 +423,6 @@ export default function DropshipPage() {
                                 </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="font-mono text-xs">{ds.dropshipperId}</TableCell>
-                                <TableCell>
-                                    <Badge variant={ds.status === 'active' ? 'default' : 'secondary'} className={ds.status === 'active' ? 'bg-green-600' : ''}>
-                                        {ds.status || 'active'}
-                                    </Badge>
-                                </TableCell>
                                 <TableCell className="font-semibold">BDT {ds.totalEarnings.toLocaleString()}</TableCell>
                                 <TableCell className="font-bold text-primary">BDT {ds.currentBalance.toLocaleString()}</TableCell>
                                 <TableCell className="text-right">
@@ -480,10 +450,6 @@ export default function DropshipPage() {
                                                     <Copy className="mr-2 h-4 w-4"/> Copy App Link
                                                 </DropdownMenuItem>
                                                  <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => handleStatusChange(ds)}>
-                                                    {ds.status === 'active' ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
-                                                    {ds.status === 'active' ? 'Pause' : 'Activate'}
-                                                </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
                                                     <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
                                                 </DropdownMenuItem>

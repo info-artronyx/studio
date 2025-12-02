@@ -309,7 +309,6 @@ export type Reseller = {
   nidNumber: string;
   nidImageUrl: string;
   joinedAt: any;
-  status?: 'active' | 'paused';
   notice?: string;
   phone?: string;
 }

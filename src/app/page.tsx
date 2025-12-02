@@ -61,11 +61,15 @@ export default function LoginPage() {
       } catch (error: any) {
           console.error("Login Error:", error);
           let description = "An unknown error occurred. Please try again.";
-          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-            description = "Incorrect email or password. Please try again.";
+          // Handle specific auth errors for better user feedback
+          if (error.code === 'auth/invalid-credential') {
+            description = "The email or password you entered is incorrect. Please try again.";
+          } else if (error.code === 'auth/too-many-requests') {
+            description = "Too many login attempts. Please try again later.";
           } else if (error.message) {
             description = error.message;
           }
+          
           toast({
               variant: "destructive",
               title: "Login Failed",

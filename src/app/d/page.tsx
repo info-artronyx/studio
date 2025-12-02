@@ -66,7 +66,6 @@ export default function DropshipperDashboardPage() {
              setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
         }
         
-        // Fetch all resellers to pass to the table
         const unsubResellers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
             setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
         });
@@ -189,7 +188,7 @@ export default function DropshipperDashboardPage() {
         <main className="flex flex-1 flex-col gap-4 py-4">
              <div className="mb-4">
                  <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
-                <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
+                <p className="text-muted-foreground">Here's the business snapshot for {reseller?.storeName}. Keep up the great work! ✨</p>
             </div>
 
             <div>

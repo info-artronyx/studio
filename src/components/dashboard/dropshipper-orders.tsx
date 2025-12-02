@@ -18,13 +18,15 @@ import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { getStatusInfo } from '@/lib/status-helper';
 import { cn } from '@/lib/utils';
+import { ProductSearchCombobox } from './product-search-combobox';
 
 type DropshipperOrdersProps = {
   user: User | null;
   initialOrders: Order[];
+  inventory: InventoryItem[];
 };
 
-export default function DropshipperOrders({ user, initialOrders }: DropshipperOrdersProps) {
+export default function DropshipperOrders({ user, initialOrders, inventory }: DropshipperOrdersProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -304,11 +306,11 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                          <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
-                                          <ExternalLink className="mr-2 h-4 w-4" /> Pay
+                                          <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                         </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
-                                        <p>Open bKash payment link to pay advance.</p>
+                                        <p>Open bKash payment link to pay advance</p>
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>

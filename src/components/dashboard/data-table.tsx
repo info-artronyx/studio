@@ -392,7 +392,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await updateCashFlowForStatusChange(finalData as Order, batch);
         
         for (const item of finalData.items || []) {
-            if (customProductFlags[item.id] || (user?.role === 'dropshipper' && !inventory.some(p => p.name === item.name))) {
+            const isCustom = customProductFlags[item.id] || (user?.role === 'dropshipper' && !inventory.some(p => p.name === item.name));
+            if (isCustom) {
                  const newProductRef = doc(collection(db, 'inventory'));
                  const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
@@ -402,7 +403,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     purchasePrice: item.purchasePrice,
                     sellPrice: item.price,
                     imageUrl: 'https://placehold.co/400x400.png',
-                    isDropship: user?.role === 'dropshipper', // Auto-mark as dropship if created by one
+                    isDropship: user?.role === 'dropshipper',
                 };
                 batch.set(newProductRef, newProductData);
             } else {
@@ -1295,7 +1296,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <div key={item.id} className="grid grid-cols-12 items-end gap-2">
                                                 <div className="col-span-12 sm:col-span-6">
                                                     <Label className="text-xs">Product Name*</Label>
-                                                    <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                     <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                 </div>
                                                 <div className="col-span-4 sm:col-span-2">
                                                     <Label className="text-xs">Qty*</Label>
@@ -1377,7 +1378,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     {customProductFlags[item.id] ? (
                                                         <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                     ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={currentRowData?.type === 'dropship'} />
                                                     )}
                                                     {!isDropshipperView && <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
@@ -1781,3 +1782,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

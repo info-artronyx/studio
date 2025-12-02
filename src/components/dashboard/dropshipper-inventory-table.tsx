@@ -23,11 +23,19 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
       const lowercasedQuery = searchQuery.toLowerCase();
       filtered = filtered.filter(item =>
         item.name.toLowerCase().includes(lowercasedQuery) ||
-        item.sku.toLowerCase().includes(lowercasedQuery)
+        (item.sku && item.sku.toLowerCase().includes(lowercasedQuery))
       );
     }
     return filtered;
   }, [inventory, searchQuery]);
+
+  const handleViewClick = (item: InventoryItem) => {
+    if (item.websiteUrl) {
+      window.open(item.websiteUrl, '_blank');
+    } else {
+      setSelectedProduct(item);
+    }
+  };
 
   return (
     <>
@@ -81,7 +89,7 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => setSelectedProduct(item)}>
+                        <Button variant="outline" size="sm" onClick={() => handleViewClick(item)}>
                             <View className="mr-2 h-4 w-4" /> View
                         </Button>
                     </TableCell>

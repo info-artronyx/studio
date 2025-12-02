@@ -38,21 +38,22 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
   useEffect(() => {
-    if (!user?.id || !reseller?.id) return;
-
-    setLoading(true);
+    if (!user?.id || !reseller?.id) {
+        setLoadingOrders(true);
+        return;
+    };
 
     const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      setLoading(false);
+      setLoadingOrders(false);
     }, (error) => {
         console.error("Error fetching orders:", error);
-        setLoading(false);
+        setLoadingOrders(false);
     });
     
     const withdrawalsQuery = query(collection(db, 'dropshipperWithdrawals'), where('resellerId', '==', reseller.id));
@@ -65,7 +66,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
         unsubOrders();
         unsubWithdrawals();
     };
-  }, [user, reseller]);
+  }, [user?.id, reseller?.id]);
 
   const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
@@ -119,7 +120,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
   const FINANCE_COLORS = ['#3b82f6', '#8b5cf6'];
 
 
-  if (loading) {
+  if (loadingOrders || !user || !reseller) {
      return (
         <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
             <Skeleton className="h-10 w-3/4 mb-2" />
@@ -250,7 +251,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
 
 
             <div className="mt-8">
-              {loading ? (
+              {loadingOrders ? (
                 <div className="space-y-4">
                   <Skeleton className="h-16 w-full" />
                   <Skeleton className="h-32 w-full" />

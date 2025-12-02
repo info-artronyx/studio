@@ -528,7 +528,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     ...item,
                     name: product.name,
                     price: product.sellPrice,
-                    purchasePrice: product.purchasePrice
+                    purchasePrice: product.purchasePrice,
+                    priceToReseller: product.priceToReseller || product.purchasePrice
                 };
             }
             return item;
@@ -547,7 +548,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             quantity: 1,
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
-            priceToReseller: 0,
+            priceToReseller: product ? (product.priceToReseller || product.purchasePrice) : 0,
             discount: 0
         };
         
@@ -1017,20 +1018,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const statusInfo = getStatusInfo(order.deliveryStatus);
             
+            const trackingCode = order.trackingCode || (order.trackingUrl ? order.trackingUrl.split('/').pop() : null);
             const displayedId = order.trackingId || 'N/A';
+            const url = order.trackingUrl || (trackingCode ? `https://steadfast.com.bd/track/${trackingCode}` : '#');
         
             const content = (
                 <div className="flex items-center gap-1">
-                    {order.trackingUrl && <Link2 className="h-4 w-4" />}
+                    {url !== '#' && <Link2 className="h-4 w-4" />}
                     <span>{displayedId}</span>
                 </div>
             );
         
-            if (order.trackingUrl) {
+            if (url !== '#') {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
                         {content}
                     </a>
                 )
@@ -1298,10 +1300,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-5">
-                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" /></div>
+                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" readOnly/></div>
                                                 <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
                                                 <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
                                             </div>
@@ -1780,5 +1782,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
 

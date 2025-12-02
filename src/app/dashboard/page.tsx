@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller, Task } from '@/types';
@@ -177,17 +178,19 @@ export default function DashboardPage({ user }: DashboardPageProps) {
     )
   }
 
-  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean, className?: string }) => (
-    <div className={cn("p-6 rounded-2xl h-full", className)}>
-        <div className="flex items-center justify-between pb-1">
-            <h3 className={cn("font-medium tracking-tight text-white/80", small ? "text-sm" : "text-base")}>{title}</h3>
-            <Icon className={cn("h-4 w-4 text-white/80")} />
-        </div>
-        <div className={cn("font-bold text-white", small ? "text-2xl" : "text-3xl")}>
-            {isCurrency ? `৳${value.toLocaleString()}` : value}
-        </div>
-        {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
-    </div>
+  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean }) => (
+    <Card className={cn("p-6 rounded-2xl h-full backdrop-blur-xl bg-card/60")}>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+            <CardTitle className={cn("font-medium", small ? "text-sm" : "text-base")}>{title}</CardTitle>
+            <Icon className={cn("h-4 w-4 text-muted-foreground")} />
+        </CardHeader>
+        <CardContent className="p-0">
+            <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
+                {isCurrency ? `৳${value.toLocaleString()}` : value}
+            </div>
+            {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
+        </CardContent>
+    </Card>
   );
   
 
@@ -282,12 +285,12 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                     plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
                     className="w-full"
                 >
-                    <CarouselContent className="md:-ml-2">
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-gradient-to-br from-blue-500 to-indigo-600" /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-green-500 to-emerald-600" /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-amber-500 to-orange-600" /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-pink-600" /></CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-gradient-to-br from-purple-500 to-violet-600" /></CarouselItem>
+                    <CarouselContent className="md:-ml-2 p-1">
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} /></CarouselItem>
+                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2"><StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
               </div>

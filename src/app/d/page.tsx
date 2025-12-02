@@ -36,37 +36,24 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 
 export default function DropshipperDashboardPage({ user, reseller }: DropshipperDashboardPageProps) {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   
   useEffect(() => {
-    if (!user?.id) {
-        setLoading(false);
-        return;
-    }
+    if (!user?.id) return;
 
-    setLoading(true);
-
+    setLoadingOrders(true);
     const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      setLoading(false);
+      setLoadingOrders(false);
     }, (error) => {
         console.error("Error fetching orders:", error);
-        setLoading(false);
+        setLoadingOrders(false);
     });
 
-    const unsubInventory = onSnapshot(query(collection(db, 'inventory'), where('isDropship', '==', true)), (snapshot) => {
-        setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
-    });
-
-
-    return () => {
-      unsubOrders();
-      unsubInventory();
-    };
+    return () => unsubOrders();
   }, [user]);
 
   const dropshipSummary = useMemo(() => {
@@ -109,94 +96,87 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
   return (
     <div className="flex min-h-screen w-full flex-col">
         <main className="flex flex-1 flex-col gap-4 py-4">
-            {loading ? (
-                <>
-                    <Skeleton className="h-24 w-full mb-4" />
-                    <Skeleton className="h-96 w-full" />
-                </>
-            ) : (
-                <>
-                    <div className="mb-4">
-                         <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard! 👋</h2>
-                        <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
-                    </div>
+            <>
+                <div className="mb-4">
+                     <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard! 👋</h2>
+                    <p className="text-muted-foreground">Here's your business snapshot for this month.</p>
+                </div>
 
-                    <div>
-                        <Carousel
-                            opts={{ align: "start", loop: true }}
-                            plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-                            className="w-full"
-                        >
-                            <CarouselContent className="-ml-4">
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-indigo-600" /></CarouselItem>
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-green-500 to-emerald-600" /></CarouselItem>
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-sky-600" /></CarouselItem>
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-amber-500 to-orange-600" /></CarouselItem>
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-pink-600" /></CarouselItem>
-                                <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-red-500 to-red-700" /></CarouselItem>
-                            </CarouselContent>
-                        </Carousel>
-                    </div>
+                <div>
+                    <Carousel
+                        opts={{ align: "start", loop: true }}
+                        plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
+                        className="w-full"
+                    >
+                        <CarouselContent className="-ml-4">
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.totalResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-indigo-600" /></CarouselItem>
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-green-500 to-emerald-600" /></CarouselItem>
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-sky-600" /></CarouselItem>
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-amber-500 to-orange-600" /></CarouselItem>
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-pink-600" /></CarouselItem>
+                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-red-500 to-red-700" /></CarouselItem>
+                        </CarouselContent>
+                    </Carousel>
+                </div>
 
-                    {reseller?.notice && (
-                        <Alert variant="destructive" className="mt-4">
-                            <Megaphone className="h-4 w-4" />
-                            <AlertTitle>Notice Board</AlertTitle>
-                            <AlertDescription>
-                                {reseller.notice}
-                            </AlertDescription>
-                        </Alert>
-                    )}
+                {reseller?.notice && (
+                    <Alert variant="destructive" className="mt-4">
+                        <Megaphone className="h-4 w-4" />
+                        <AlertTitle>Notice Board</AlertTitle>
+                        <AlertDescription>
+                            {reseller.notice}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
 
-                    {chartData.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <PieChartIcon className="h-5 w-5 text-primary" />
-                                    This Month's Order Status
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div style={{ width: '100%', height: 300 }}>
-                                     <ResponsiveContainer>
-                                        <PieChart>
-                                            <Pie
-                                                data={chartData}
-                                                cx="50%"
-                                                cy="50%"
-                                                labelLine={false}
-                                                outerRadius={100}
-                                                innerRadius={60}
-                                                fill="#8884d8"
-                                                dataKey="value"
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                            >
-                                                {chartData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip formatter={(value) => `${value} orders`} />
-                                            <Legend />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                    
-                    {user && reseller ? (
-                        <DropshipperOrders user={user} orders={orders} />
-                    ) : (
-                        <Card>
-                            <CardContent className="p-8 text-center">
-                                <Skeleton className="h-8 w-1/2 mx-auto mb-4" />
-                                <Skeleton className="h-48 w-full" />
-                            </CardContent>
-                        </Card>
-                    )}
-                </>
-            )}
+                {chartData.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <PieChartIcon className="h-5 w-5 text-primary" />
+                                This Month's Order Status
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div style={{ width: '100%', height: 300 }}>
+                                 <ResponsiveContainer>
+                                    <PieChart>
+                                        <Pie
+                                            data={chartData}
+                                            cx="50%"
+                                            cy="50%"
+                                            labelLine={false}
+                                            outerRadius={100}
+                                            innerRadius={60}
+                                            fill="#8884d8"
+                                            dataKey="value"
+                                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                        >
+                                            {chartData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip formatter={(value) => `${value} orders`} />
+                                        <Legend />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+                
+                {loadingOrders ? (
+                     <Card>
+                        <CardContent className="p-8 text-center">
+                            <Skeleton className="h-8 w-1/2 mx-auto mb-4" />
+                            <Skeleton className="h-48 w-full" />
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <DropshipperOrders user={user} orders={orders} />
+                )}
+            </>
         </main>
     </div>
   );

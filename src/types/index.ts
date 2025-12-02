@@ -1,3 +1,4 @@
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -236,6 +237,7 @@ export type PartnerWithdrawal = {
 export type Task = {
     id: string;
     name: string;
+    userId?: string;
     date: string;
     time: string;
     priority: 'Low' | 'Medium' | 'High';
@@ -301,3 +303,5 @@ export type Reseller = {
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type Store = {};
 export type WholesaleClient = {};
+
+    

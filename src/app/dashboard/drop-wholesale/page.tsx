@@ -55,6 +55,7 @@ export default function DropshipPage() {
   const [withdrawalReseller, setWithdrawalReseller] = useState<CombinedReseller | null>(null);
   const [withdrawalAmount, setWithdrawalAmount] = useState<number | ''>('');
   const [withdrawalNotes, setWithdrawalNotes] = useState('');
+  const [transactionId, setTransactionId] = useState('');
   
 
   useEffect(() => {
@@ -317,7 +318,7 @@ export default function DropshipPage() {
             amount: withdrawalAmount,
             date: new Date().toISOString(),
             notes: withdrawalNotes,
-            transactionId: '' // Added this field to satisfy the type
+            transactionId: transactionId,
         };
 
         await addDoc(collection(db, 'dropshipperWithdrawals'), withdrawalData);
@@ -326,6 +327,7 @@ export default function DropshipPage() {
         setWithdrawalReseller(null);
         setWithdrawalAmount('');
         setWithdrawalNotes('');
+        setTransactionId('');
     };
 
 
@@ -607,6 +609,15 @@ export default function DropshipPage() {
                             onChange={(e) => setWithdrawalNotes(e.target.value)}
                         />
                     </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="transaction-id">Transaction ID (Optional)</Label>
+                        <Input
+                            id="transaction-id"
+                            placeholder="e.g., TrxID12345"
+                            value={transactionId}
+                            onChange={(e) => setTransactionId(e.target.value)}
+                        />
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button variant="secondary" onClick={() => setWithdrawalReseller(null)}>Cancel</Button>
@@ -618,3 +629,5 @@ export default function DropshipPage() {
     </div>
   );
 }
+
+    

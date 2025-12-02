@@ -237,7 +237,6 @@ export type PartnerWithdrawal = {
 export type Task = {
     id: string;
     name: string;
-    userId?: string;
     date: string;
     time: string;
     priority: 'Low' | 'Medium' | 'High';

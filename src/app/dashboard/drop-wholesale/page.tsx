@@ -49,16 +49,7 @@ export default function DropshipPage() {
   const [isEditingProfile, setIsEditingProfile] = useState<CombinedReseller | null>(null);
   const [isBulkNoticeOpen, setIsBulkNoticeOpen] = useState(false);
   const [bulkNoticeText, setBulkNoticeText] = useState('');
-  const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
-  const [taskTargetReseller, setTaskTargetReseller] = useState<CombinedReseller | null>(null);
-  const [newTaskData, setNewTaskData] = useState<Partial<Omit<Task, 'id' | 'createdAt'>>>({
-    name: '',
-    date: new Date().toISOString().split('T')[0],
-    notes: '',
-    priority: 'Medium',
-    status: 'Pending',
-  });
-
+  
 
   useEffect(() => {
     setRegistrationLink(`${window.location.origin}/register`);
@@ -123,32 +114,6 @@ export default function DropshipPage() {
         unsubResellers();
     };
 }, []);
-
-    const handleAddTask = async () => {
-        if (!newTaskData.name || !newTaskData.date || !taskTargetReseller) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Task name and date are required.' });
-            return;
-        }
-        const taskData: Omit<Task, 'id'> = {
-            name: newTaskData.name,
-            userId: taskTargetReseller.userId,
-            date: newTaskData.date,
-            time: newTaskData.time || '',
-            priority: newTaskData.priority || 'Medium',
-            notes: newTaskData.notes || '',
-            status: 'Pending',
-            createdAt: new Date().toISOString(),
-        };
-        await addDoc(collection(db, 'tasks'), taskData);
-        toast({ title: 'Task Added', description: `Task assigned to ${taskTargetReseller.storeName}.` });
-        setIsAddTaskOpen(false);
-        setNewTaskData({ name: '', date: new Date().toISOString().split('T')[0], notes: '', priority: 'Medium', status: 'Pending' });
-    };
-
-    const handleOpenAddTask = (reseller: CombinedReseller) => {
-        setTaskTargetReseller(reseller);
-        setIsAddTaskOpen(true);
-    };
 
 
   const handleInviteUser = async () => {
@@ -504,9 +469,6 @@ export default function DropshipPage() {
                                                 <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
                                                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleOpenAddTask(ds)}>
-                                                    <ListTodo className="mr-2 h-4 w-4" /> Add Task
-                                                </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => copyAppLink(ds)}>
                                                     <Copy className="mr-2 h-4 w-4"/> Copy App Link
                                                 </DropdownMenuItem>
@@ -574,23 +536,6 @@ export default function DropshipPage() {
             </Dialog>
         )}
 
-        <Dialog open={isAddTaskOpen} onOpenChange={setIsAddTaskOpen}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Add Task for {taskTargetReseller?.storeName}</DialogTitle>
-                    <DialogDescription>Assign a new task to this dropshipper.</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <Input placeholder="Task Name*" value={newTaskData.name} onChange={e => setNewTaskData({...newTaskData, name: e.target.value})} />
-                    <Input type="date" value={newTaskData.date} onChange={e => setNewTaskData({...newTaskData, date: e.target.value})} />
-                    <Textarea placeholder="Notes (optional)" value={newTaskData.notes} onChange={e => setNewTaskData({...newTaskData, notes: e.target.value})} />
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsAddTaskOpen(false)}>Cancel</Button>
-                    <Button onClick={handleAddTask}>Add Task</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
         
         {isEditingProfile && (
              <Dialog open={!!isEditingProfile} onOpenChange={() => setIsEditingProfile(null)}>

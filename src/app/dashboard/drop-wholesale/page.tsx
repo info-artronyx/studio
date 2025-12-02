@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, InventoryItem, User, Reseller, Task } from '@/types';
+import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs, updateDoc, orderBy, limit } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye, Edit, Trash2, Package, PackageCheck, PackageX, ListTodo } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Play, Pause, Eye, Edit, Trash2, Package, PackageCheck, PackageX, ListTodo, HandCoins } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
@@ -25,11 +25,15 @@ type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'
     totalOrders: number;
     deliveredOrders: number;
     cancelledOrders: number;
+    totalEarnings: number;
+    totalWithdrawn: number;
+    currentBalance: number;
 };
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<CombinedReseller[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInviting, setIsInviting] = useState(false);
   const [newReseller, setNewReseller] = useState({
@@ -49,6 +53,9 @@ export default function DropshipPage() {
   const [isEditingProfile, setIsEditingProfile] = useState<CombinedReseller | null>(null);
   const [isBulkNoticeOpen, setIsBulkNoticeOpen] = useState(false);
   const [bulkNoticeText, setBulkNoticeText] = useState('');
+  const [withdrawalReseller, setWithdrawalReseller] = useState<CombinedReseller | null>(null);
+  const [withdrawalAmount, setWithdrawalAmount] = useState<number | ''>('');
+  const [withdrawalNotes, setWithdrawalNotes] = useState('');
   
 
   useEffect(() => {
@@ -58,31 +65,13 @@ export default function DropshipPage() {
         setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
     });
     
+    const unsubWithdrawals = onSnapshot(collection(db, 'dropshipperWithdrawals'), (snapshot) => {
+        setWithdrawals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DropshipperWithdrawal)));
+    });
+
     const unsubResellers = onSnapshot(query(collection(db, 'dropshippers'), orderBy('userId', 'asc')), async (snapshot) => {
         const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
         
-        // --- One-time migration for existing dropshippers ---
-        const resellersWithoutId = fetchedResellers.filter(r => !r.dropshipperId);
-        if (resellersWithoutId.length > 0) {
-            const allResellersWithId = fetchedResellers.filter(r => r.dropshipperId && !isNaN(Number(r.dropshipperId)));
-            let maxId = 202109; // Start before the initial value
-            if (allResellersWithId.length > 0) {
-                 maxId = Math.max(...allResellersWithId.map(r => Number(r.dropshipperId)));
-            }
-           
-            const batch = writeBatch(db);
-            resellersWithoutId.forEach((reseller) => {
-                maxId++;
-                const resellerRef = doc(db, 'dropshippers', reseller.id);
-                batch.update(resellerRef, { dropshipperId: String(maxId) });
-            });
-            await batch.commit();
-            console.log(`Migrated ${resellersWithoutId.length} dropshippers with new IDs.`);
-            // Data will be refetched by the listener, so no need to update state manually
-            return;
-        }
-        // --- End of one-time migration ---
-
         const usersRef = collection(db, 'users');
         const usersSnapshot = await getDocs(usersRef);
         const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
@@ -90,18 +79,35 @@ export default function DropshipPage() {
         const allOrdersSnapshot = await getDocs(collection(db, 'orders'));
         const allOrders = allOrdersSnapshot.docs.map(doc => doc.data() as Order);
 
-        const combinedResellers = fetchedResellers.map(reseller => {
+        const allWithdrawalsSnapshot = await getDocs(collection(db, 'dropshipperWithdrawals'));
+        const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as DropshipperWithdrawal);
+
+        const combinedResellers: CombinedReseller[] = fetchedResellers.map(reseller => {
             const userData = usersMap.get(reseller.userId);
             const resellerOrders = allOrders.filter(o => o.resellerId === reseller.userId);
-            
+            const deliveredResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
+
+            const totalEarnings = deliveredResellerOrders.reduce((sum, order) => {
+              const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
+              const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+              return sum + (sellTotal - resellerPriceTotal);
+            }, 0);
+
+            const totalWithdrawn = allWithdrawals
+                .filter(w => w.resellerId === reseller.id)
+                .reduce((sum, w) => sum + w.amount, 0);
+
             return {
                 ...reseller,
                 name: userData?.name,
                 email: userData?.email,
                 phone: userData?.phone,
                 totalOrders: resellerOrders.length,
-                deliveredOrders: resellerOrders.filter(o => o.deliveryStatus === 'Delivered').length,
-                cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length
+                deliveredOrders: deliveredResellerOrders.length,
+                cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length,
+                totalEarnings,
+                totalWithdrawn,
+                currentBalance: totalEarnings - totalWithdrawn,
             };
         });
 
@@ -112,6 +118,7 @@ export default function DropshipPage() {
     return () => {
         unsubOrders();
         unsubResellers();
+        unsubWithdrawals();
     };
 }, []);
 
@@ -228,18 +235,10 @@ export default function DropshipPage() {
     const handleDeleteReseller = async (reseller: CombinedReseller) => {
         try {
             const batch = writeBatch(db);
-
-            // Delete from dropshippers collection
             const resellerRef = doc(db, 'dropshippers', reseller.id);
             batch.delete(resellerRef);
-
-            // Delete from users collection
             const userRef = doc(db, 'users', reseller.userId);
             batch.delete(userRef);
-            
-            // Note: This does not delete the user from Firebase Auth, which requires a backend function.
-            // This behavior is consistent with other delete operations in the app.
-
             await batch.commit();
 
             toast({
@@ -326,6 +325,28 @@ export default function DropshipPage() {
     const handleRowSelect = (id: string, checked: boolean) => {
         setSelectedRows(prev => checked ? [...prev, id] : prev.filter(rowId => rowId !== id));
     };
+    
+    const handleRecordWithdrawal = async () => {
+        if (!withdrawalReseller || !withdrawalAmount || withdrawalAmount <= 0) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select a reseller and enter a valid amount.' });
+            return;
+        }
+
+        const withdrawalData: Omit<DropshipperWithdrawal, 'id'> = {
+            resellerId: withdrawalReseller.id,
+            resellerName: withdrawalReseller.storeName,
+            amount: withdrawalAmount,
+            date: new Date().toISOString(),
+            notes: withdrawalNotes,
+        };
+
+        await addDoc(collection(db, 'dropshipperWithdrawals'), withdrawalData);
+        
+        toast({ title: 'Withdrawal Recorded', description: `BDT ${withdrawalAmount} paid out to ${withdrawalReseller.storeName}.` });
+        setWithdrawalReseller(null);
+        setWithdrawalAmount('');
+        setWithdrawalNotes('');
+    };
 
 
   return (
@@ -406,9 +427,8 @@ export default function DropshipPage() {
                             <TableHead>Store Name</TableHead>
                             <TableHead>Dropshipper ID</TableHead>
                             <TableHead>Status</TableHead>
-                            <TableHead>Total Orders</TableHead>
-                            <TableHead>Delivered</TableHead>
-                            <TableHead>Cancelled</TableHead>
+                            <TableHead>Total Earnings</TableHead>
+                            <TableHead>Current Balance</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -433,24 +453,8 @@ export default function DropshipPage() {
                                         {ds.status || 'active'}
                                     </Badge>
                                 </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-1.5">
-                                        <Package className="h-4 w-4 text-muted-foreground" />
-                                        {ds.totalOrders}
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-1.5 text-green-600">
-                                        <PackageCheck className="h-4 w-4" />
-                                        {ds.deliveredOrders}
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-1.5 text-red-600">
-                                        <PackageX className="h-4 w-4" />
-                                        {ds.cancelledOrders}
-                                    </div>
-                                </TableCell>
+                                <TableCell className="font-semibold">BDT {ds.totalEarnings.toLocaleString()}</TableCell>
+                                <TableCell className="font-bold text-primary">BDT {ds.currentBalance.toLocaleString()}</TableCell>
                                 <TableCell className="text-right">
                                      <AlertDialog>
                                         <DropdownMenu>
@@ -468,6 +472,9 @@ export default function DropshipPage() {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
                                                     <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                                </DropdownMenuItem>
+                                                 <DropdownMenuItem onClick={() => setWithdrawalReseller(ds)}>
+                                                    <HandCoins className="mr-2 h-4 w-4" /> Record Withdrawal
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => copyAppLink(ds)}>
                                                     <Copy className="mr-2 h-4 w-4"/> Copy App Link
@@ -602,10 +609,43 @@ export default function DropshipPage() {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-
+        
+        <Dialog open={!!withdrawalReseller} onOpenChange={() => setWithdrawalReseller(null)}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Record Withdrawal for {withdrawalReseller?.storeName}</DialogTitle>
+                    <DialogDescription>
+                        Current Balance: BDT {withdrawalReseller?.currentBalance.toLocaleString()}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4 space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="withdrawal-amount">Amount Paid</Label>
+                        <Input
+                            id="withdrawal-amount"
+                            type="number"
+                            placeholder="e.g., 5000"
+                            value={withdrawalAmount}
+                            onChange={(e) => setWithdrawalAmount(Number(e.target.value))}
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="withdrawal-notes">Notes (Optional)</Label>
+                        <Textarea
+                            id="withdrawal-notes"
+                            placeholder="e.g., Paid via bKash"
+                            value={withdrawalNotes}
+                            onChange={(e) => setWithdrawalNotes(e.target.value)}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="secondary" onClick={() => setWithdrawalReseller(null)}>Cancel</Button>
+                    <Button onClick={handleRecordWithdrawal}>Record Payment</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
 
     </div>
   );
 }
-
-    

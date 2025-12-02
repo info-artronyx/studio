@@ -1,4 +1,5 @@
 
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -234,6 +235,16 @@ export type PartnerWithdrawal = {
     notes?: string;
 };
 
+export type DropshipperWithdrawal = {
+    id: string;
+    resellerId: string;
+    resellerName: string;
+    date: string; // ISO String
+    amount: number;
+    notes?: string;
+};
+
+
 export type Task = {
     id: string;
     name: string;
@@ -302,5 +313,3 @@ export type Reseller = {
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type Store = {};
 export type WholesaleClient = {};
-
-    

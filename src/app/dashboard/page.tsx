@@ -179,13 +179,13 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   }
 
   const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1", className)}>
+    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className={cn("font-medium text-white/90", small ? "text-sm" : "text-base")}>{title}</CardTitle>
+            <CardTitle className={cn("font-medium", small ? "text-sm" : "text-base")}>{title}</CardTitle>
             <Icon className={cn("h-4 w-4 text-white/80")} />
         </CardHeader>
         <CardContent className="p-0">
-            <div className={cn("font-bold text-white", small ? "text-2xl" : "text-3xl")}>
+            <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
                 {isCurrency ? `৳${value.toLocaleString()}` : value}
             </div>
             {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
@@ -287,19 +287,19 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                 >
                     <CarouselContent className="md:-ml-2 p-1">
                          <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-blue-600 text-white" />
+                            <StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-gradient-to-br from-blue-500 to-blue-700" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-600 text-white" />
+                            <StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-600 text-white" />
+                            <StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-600 text-white" />
+                            <StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" />
                         </CarouselItem>
                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-green-600 text-white" />
+                            <StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-gradient-to-br from-green-500 to-green-700" />
                         </CarouselItem>
                     </CarouselContent>
                 </Carousel>

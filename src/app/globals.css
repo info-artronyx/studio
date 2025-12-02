@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -11,79 +12,79 @@
 
 @layer base {
   :root {
-    --background: 240 10% 97%; /* Light Gray */
-    --foreground: 240 6% 10%; /* Near black */
+    --background: 222 84% 4.9%; /* Deep Space Black */
+    --foreground: 210 40% 98%; /* White */
 
-    --card: 255 100% 100% / 0.6; /* White glass */
-    --card-foreground: 240 6% 10%;
+    --card: 222 84% 6% / 0.6; /* Dark glass */
+    --card-foreground: 210 40% 98%;
 
-    --popover: 240 5% 100%;
-    --popover-foreground: 240 6% 10%;
+    --popover: 222 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 0 84% 60%; /* Vibrant Red */
-    --primary-foreground: 0 0% 98%;
+    --primary: 348 83% 47%; /* Vibrant Red */
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 240 4% 46%; /* Gray for secondary text/elements */
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 240 5% 90%;
-    --muted-foreground: 240 4% 45%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
 
-    --accent: 0 84% 60% / 0.1;
-    --accent-foreground: 0 84% 60%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 240 6% 85%;
-    --input: 240 6% 85%;
-    --ring: 0 84% 60%; /* Red for focus rings */
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 348 83% 47%; /* Red for focus rings */
 
     --radius: 0.75rem;
 
     /* Charts */
-    --chart-1: 0 84% 60%; /* Red for Sales */
-    --chart-2: 145 63% 42%; /* Green for Profit */
+    --chart-1: 220 80% 60%; /* Vibrant Blue */
+    --chart-2: 160 80% 45%; /* Vibrant Green */
     --chart-3: 340 82% 52%; /* Pink/Red */
-    --chart-4: 20 80% 55%; /* Orange/Red */
-    --chart-5: 0 60% 45%; /* Deep Red */
+    --chart-4: 40 90% 55%; /* Vibrant Orange */
+    --chart-5: 280 80% 60%; /* Vibrant Purple */
   }
 
   .dark {
-    --background: 0 0% 4%; /* Deep Space Black */
-    --foreground: 0 0% 98%; /* White */
+    --background: 222 84% 4.9%; /* Deep Space Black */
+    --foreground: 210 40% 98%; /* White */
 
-    --card: 0 0% 10% / 0.6; /* Dark glass */
-    --card-foreground: 0 0% 98%;
+    --card: 222 84% 6% / 0.6; /* Dark glass */
+    --card-foreground: 210 40% 98%;
 
-    --popover: 0 0% 4%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 222 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 0 84% 60%; /* Vibrant Red */
-    --primary-foreground: 0 0% 98%;
+    --primary: 348 83% 47%; /* Vibrant Red */
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 0 0% 63%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 63%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
 
-    --accent: 0 84% 60% / 0.1;
-    --accent-foreground: 0 84% 60%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 72.2% 50.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
-    --ring: 0 84% 60%; /* Red */
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 348 83% 47%; /* Red */
 
     /* Charts */
-    --chart-1: 0 84% 60%; /* Red for Sales */
-    --chart-2: 145 63% 42%; /* Green for Profit */
+    --chart-1: 220 80% 60%; /* Vibrant Blue */
+    --chart-2: 160 80% 45%; /* Vibrant Green */
     --chart-3: 340 82% 52%; /* Pink/Red */
-    --chart-4: 20 80% 55%; /* Orange/Red */
-    --chart-5: 0 60% 45%; /* Deep Red */
+    --chart-4: 40 90% 55%; /* Vibrant Orange */
+    --chart-5: 280 80% 60%; /* Vibrant Purple */
   }
 }
 

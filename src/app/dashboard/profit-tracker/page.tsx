@@ -545,4 +545,3 @@ export default function ProfitTrackerPage() {
         </div>
     );
 }
-

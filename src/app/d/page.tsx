@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
@@ -17,7 +18,7 @@ import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-tabl
 
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg", className)}>
+    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-lg text-white", className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-sm font-medium">{title}</CardTitle>
             <Icon className="h-4 w-4 text-white/80" />
@@ -190,13 +191,13 @@ export default function DropshipperDashboardPage() {
                     className="w-full"
                 >
                     <CarouselContent className="-ml-4">
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-green-600" /></CarouselItem>
-                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-purple-600" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-blue-600" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-600" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-600" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-rose-600" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-amber-600" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" /></CarouselItem>
+                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </div>
@@ -224,6 +225,24 @@ export default function DropshipperDashboardPage() {
                             <div style={{ width: '100%', height: 300 }}>
                                  <ResponsiveContainer>
                                     <PieChart>
+                                        <defs>
+                                          <linearGradient id="chart-gradient-1" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[0]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[0]} stopOpacity={0.7} />
+                                          </linearGradient>
+                                           <linearGradient id="chart-gradient-2" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[1]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[1]} stopOpacity={0.7} />
+                                          </linearGradient>
+                                           <linearGradient id="chart-gradient-3" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[2]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[2]} stopOpacity={0.7} />
+                                          </linearGradient>
+                                           <linearGradient id="chart-gradient-4" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[3]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[3]} stopOpacity={0.7} />
+                                          </linearGradient>
+                                        </defs>
                                         <Pie
                                             data={statusChartData}
                                             cx="50%"
@@ -236,7 +255,7 @@ export default function DropshipperDashboardPage() {
                                             label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                                         >
                                             {statusChartData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                <Cell key={`cell-${index}`} fill={`url(#chart-gradient-${(index % COLORS.length) + 1})`} />
                                             ))}
                                         </Pie>
                                         <Tooltip formatter={(value) => `${value} orders`} />
@@ -259,6 +278,16 @@ export default function DropshipperDashboardPage() {
                             <div style={{ width: '100%', height: 300 }}>
                                  <ResponsiveContainer>
                                     <PieChart>
+                                         <defs>
+                                            <linearGradient id="finance-gradient-1" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor={FINANCE_COLORS[0]} stopOpacity={1} />
+                                                <stop offset="100%" stopColor={FINANCE_COLORS[0]} stopOpacity={0.7} />
+                                            </linearGradient>
+                                            <linearGradient id="finance-gradient-2" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor={FINANCE_COLORS[1]} stopOpacity={1} />
+                                                <stop offset="100%" stopColor={FINANCE_COLORS[1]} stopOpacity={0.7} />
+                                            </linearGradient>
+                                        </defs>
                                         <Pie
                                             data={financialChartData}
                                             cx="50%"
@@ -271,7 +300,7 @@ export default function DropshipperDashboardPage() {
                                             label={({ name, value }) => `${name}`}
                                         >
                                             {financialChartData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={FINANCE_COLORS[index % FINANCE_COLORS.length]} />
+                                                <Cell key={`cell-${index}`} fill={`url(#finance-gradient-${(index % FINANCE_COLORS.length) + 1})`} />
                                             ))}
                                         </Pie>
                                         <Tooltip formatter={(value) => `৳${Number(value).toLocaleString()}`} />

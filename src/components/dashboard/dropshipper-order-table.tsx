@@ -22,7 +22,8 @@ export default function DropshipperOrderTable({ orders, user, inventory, reselle
         inventory={inventory}
         resellers={resellers}
         user={user}
-        orderTypeFilter="dropship"
     />
   );
 }
+
+    

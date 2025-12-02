@@ -210,151 +210,144 @@ function DropshipperDashboardPageContent() {
                 <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
                 <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
             </div>
-             <Tabs defaultValue="dashboard" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-1">
-                <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-              </TabsList>
-              <TabsContent value="dashboard" className="space-y-4">
-                <div>
-                    <Carousel
-                        opts={{ align: "start", loop: true }}
-                        plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-                        className="w-full"
-                    >
-                        <CarouselContent className="-ml-4">
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" /></CarouselItem>
-                            <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
-                        </CarouselContent>
-                    </Carousel>
-                </div>
+             <div>
+                <Carousel
+                    opts={{ align: "start", loop: true }}
+                    plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
+                    className="w-full"
+                >
+                    <CarouselContent className="-ml-4">
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" /></CarouselItem>
+                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
+                    </CarouselContent>
+                </Carousel>
+            </div>
 
-                {reseller?.notice && (
-                    <Alert variant="destructive" className="mt-4">
-                        <Megaphone className="h-4 w-4" />
-                        <AlertTitle>Notice Board</AlertTitle>
-                        <AlertDescription>
-                            {reseller.notice}
-                        </AlertDescription>
-                    </Alert>
+            {reseller?.notice && (
+                <Alert variant="destructive" className="mt-4">
+                    <Megaphone className="h-4 w-4" />
+                    <AlertTitle>Notice Board</AlertTitle>
+                    <AlertDescription>
+                        {reseller.notice}
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                {statusChartData.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <PieChartIcon className="h-5 w-5 text-primary" />
+                                This Month's Order Status
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div style={{ width: '100%', height: 300 }}>
+                                <ResponsiveContainer>
+                                    <PieChart>
+                                        <defs>
+                                        <linearGradient id="chart-gradient-1" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[0]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[0]} stopOpacity={0.7} />
+                                        </linearGradient>
+                                        <linearGradient id="chart-gradient-2" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[1]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[1]} stopOpacity={0.7} />
+                                        </linearGradient>
+                                        <linearGradient id="chart-gradient-3" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[2]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[2]} stopOpacity={0.7} />
+                                        </linearGradient>
+                                        <linearGradient id="chart-gradient-4" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor={COLORS[3]} stopOpacity={1} />
+                                            <stop offset="100%" stopColor={COLORS[3]} stopOpacity={0.7} />
+                                        </linearGradient>
+                                        </defs>
+                                        <Pie
+                                            data={statusChartData}
+                                            cx="50%"
+                                            cy="50%"
+                                            labelLine={false}
+                                            outerRadius={100}
+                                            innerRadius={60}
+                                            fill="#8884d8"
+                                            dataKey="value"
+                                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                        >
+                                            {statusChartData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={`url(#chart-gradient-${(index % COLORS.length) + 1})`} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip formatter={(value) => `${value} orders`} />
+                                        <Legend />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </CardContent>
+                    </Card>
                 )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                    {statusChartData.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <PieChartIcon className="h-5 w-5 text-primary" />
-                                    This Month's Order Status
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div style={{ width: '100%', height: 300 }}>
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <defs>
-                                            <linearGradient id="chart-gradient-1" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={COLORS[0]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={COLORS[0]} stopOpacity={0.7} />
+                {financialChartData.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <DollarSign className="h-5 w-5 text-primary" />
+                                Financial Overview
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div style={{ width: '100%', height: 300 }}>
+                                <ResponsiveContainer>
+                                    <PieChart>
+                                        <defs>
+                                            <linearGradient id="finance-gradient-1" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor={FINANCE_COLORS[0]} stopOpacity={1} />
+                                                <stop offset="100%" stopColor={FINANCE_COLORS[0]} stopOpacity={0.7} />
                                             </linearGradient>
-                                            <linearGradient id="chart-gradient-2" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={COLORS[1]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={COLORS[1]} stopOpacity={0.7} />
+                                            <linearGradient id="finance-gradient-2" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%" stopColor={FINANCE_COLORS[1]} stopOpacity={1} />
+                                                <stop offset="100%" stopColor={FINANCE_COLORS[1]} stopOpacity={0.7} />
                                             </linearGradient>
-                                            <linearGradient id="chart-gradient-3" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={COLORS[2]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={COLORS[2]} stopOpacity={0.7} />
-                                            </linearGradient>
-                                            <linearGradient id="chart-gradient-4" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="0%" stopColor={COLORS[3]} stopOpacity={1} />
-                                                <stop offset="100%" stopColor={COLORS[3]} stopOpacity={0.7} />
-                                            </linearGradient>
-                                            </defs>
-                                            <Pie
-                                                data={statusChartData}
-                                                cx="50%"
-                                                cy="50%"
-                                                labelLine={false}
-                                                outerRadius={100}
-                                                innerRadius={60}
-                                                fill="#8884d8"
-                                                dataKey="value"
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                            >
-                                                {statusChartData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={`url(#chart-gradient-${(index % COLORS.length) + 1})`} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip formatter={(value) => `${value} orders`} />
-                                            <Legend />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                    {financialChartData.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <DollarSign className="h-5 w-5 text-primary" />
-                                    Financial Overview
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div style={{ width: '100%', height: 300 }}>
-                                    <ResponsiveContainer>
-                                        <PieChart>
-                                            <defs>
-                                                <linearGradient id="finance-gradient-1" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="0%" stopColor={FINANCE_COLORS[0]} stopOpacity={1} />
-                                                    <stop offset="100%" stopColor={FINANCE_COLORS[0]} stopOpacity={0.7} />
-                                                </linearGradient>
-                                                <linearGradient id="finance-gradient-2" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="0%" stopColor={FINANCE_COLORS[1]} stopOpacity={1} />
-                                                    <stop offset="100%" stopColor={FINANCE_COLORS[1]} stopOpacity={0.7} />
-                                                </linearGradient>
-                                            </defs>
-                                            <Pie
-                                                data={financialChartData}
-                                                cx="50%"
-                                                cy="50%"
-                                                labelLine={false}
-                                                outerRadius={100}
-                                                innerRadius={60}
-                                                fill="#8884d8"
-                                                dataKey="value"
-                                                label={({ name, value }) => `${name}`}
-                                            >
-                                                {financialChartData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={`url(#finance-gradient-${(index % FINANCE_COLORS.length) + 1})`} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip formatter={(value) => `৳${Number(value).toLocaleString()}`} />
-                                            <Legend />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
-                 <div className="mt-6">
-                    {loading ? (
-                        <div className="space-y-4">
-                        <Skeleton className="h-16 w-full" />
-                        <Skeleton className="h-32 w-full" />
-                        </div>
-                    ) : (
-                        user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
-                    )}
-                </div>
-              </TabsContent>
-            </Tabs>
+                                        </defs>
+                                        <Pie
+                                            data={financialChartData}
+                                            cx="50%"
+                                            cy="50%"
+                                            labelLine={false}
+                                            outerRadius={100}
+                                            innerRadius={60}
+                                            fill="#8884d8"
+                                            dataKey="value"
+                                            label={({ name, value }) => `${name}`}
+                                        >
+                                            {financialChartData.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={`url(#finance-gradient-${(index % FINANCE_COLORS.length) + 1})`} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip formatter={(value) => `৳${Number(value).toLocaleString()}`} />
+                                        <Legend />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+            </div>
+             <div className="mt-6">
+                {loading ? (
+                    <div className="space-y-4">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-32 w-full" />
+                    </div>
+                ) : (
+                    user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
+                )}
+            </div>
         </main>
     </div>
   );
@@ -367,3 +360,5 @@ export default function DropshipperDashboardPage() {
     </Suspense>
   );
 }
+
+    

@@ -8,7 +8,7 @@ import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBag, Package, MessageSquare } from 'lucide-react';
+import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,
@@ -23,16 +23,20 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 function HeaderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
   const { toast } = useToast();
+  const pathname = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [originalUser, setOriginalUser] = useState<User | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
    const handleLogout = async () => {
     try {
@@ -122,6 +126,14 @@ function HeaderContent() {
 
   const headerUser = impersonatedId && originalUser ? originalUser : user;
   
+  const navItems = [
+    { href: '/d', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/d/orders', label: 'My Orders', icon: ShoppingBag },
+    { href: '/d/products', label: 'Products', icon: Box },
+    { href: '/d/payouts', label: 'Payouts', icon: HandCoins },
+    { href: '/d/track', label: 'Track Order', icon: Truck },
+  ];
+
   return (
        <>
           {impersonatedId && originalUser?.role === 'admin' && (
@@ -130,13 +142,71 @@ function HeaderContent() {
               </div>
           )}
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:px-6">
-              <div className="flex items-center gap-2">
-                  <ShoppingBag className="h-6 w-6 text-primary"/>
-                  <h1 className="text-2xl font-bold" style={{fontFamily: 'Handjet, sans-serif'}}>
-                      <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
-                  </h1>
+              <div className="flex items-center gap-4">
+                  <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+                    <SheetTrigger asChild>
+                      <Button size="icon" variant="outline" className="sm:hidden">
+                        <Menu className="h-5 w-5" />
+                        <span className="sr-only">Toggle Menu</span>
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="left" className="sm:max-w-xs">
+                       <nav className="grid gap-6 text-lg font-medium">
+                         <Link
+                            href="/d"
+                            className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                          >
+                            <ShoppingBag className="h-5 w-5 transition-all group-hover:scale-110" />
+                            <span className="sr-only">Droptronyx</span>
+                          </Link>
+                          {navItems.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className={cn("flex items-center gap-4 px-2.5", {
+                                    "text-muted-foreground hover:text-foreground": router.pathname !== item.href,
+                                    "text-foreground font-semibold": router.pathname === item.href
+                                })}
+                            >
+                                <item.icon className="h-5 w-5" />
+                                {item.label}
+                            </Link>
+                          ))}
+                          <Link
+                            href="#"
+                            onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }}
+                            className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
+                          >
+                            <LogOut className="h-5 w-5" />
+                            Logout
+                          </Link>
+                       </nav>
+                    </SheetContent>
+                  </Sheet>
+                  <Link href="/d" className="flex items-center gap-2">
+                    <ShoppingBag className="h-6 w-6 text-primary"/>
+                    <h1 className="text-2xl font-bold" style={{fontFamily: 'Handjet, sans-serif'}}>
+                        <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
+                    </h1>
+                   </Link>
               </div>
-              <div className="ml-auto flex items-center gap-2 sm:gap-4">
+              <div className="hidden sm:flex items-center gap-4">
+                 {navItems.map((item) => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn("text-sm font-medium transition-colors hover:text-primary", {
+                            "text-muted-foreground": router.pathname !== item.href,
+                            "text-primary": router.pathname === item.href
+                        })}
+                    >
+                      {item.label}
+                    </Link>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 sm:gap-4">
                   <ThemeToggle />
                   <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -199,3 +269,5 @@ export default function DropshipperLayout({
     </TooltipProvider>
   );
 }
+
+    

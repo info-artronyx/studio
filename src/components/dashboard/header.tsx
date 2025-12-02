@@ -58,7 +58,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
   return (
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-        {user?.role !== 'dropshipper' && (
+        
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button size="icon" variant="outline" className="sm:hidden bg-transparent">
@@ -96,7 +96,7 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
               </nav>
             </SheetContent>
           </Sheet>
-        )}
+        
 
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
            <ThemeToggle />
@@ -127,3 +127,5 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
     </>
   );
 }
+
+    

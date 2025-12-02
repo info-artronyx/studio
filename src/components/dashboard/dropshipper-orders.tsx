@@ -23,10 +23,9 @@ import { ProductSearchCombobox } from './product-search-combobox';
 type DropshipperOrdersProps = {
   user: User | null;
   initialOrders: Order[];
-  inventory: InventoryItem[];
 };
 
-export default function DropshipperOrders({ user, initialOrders, inventory }: DropshipperOrdersProps) {
+export default function DropshipperOrders({ user, initialOrders }: DropshipperOrdersProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,6 +95,7 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
   }
 
   const handleCreateOrder = async () => {
+    setIsSubmitting(true);
     if (!user || !user.id) {
         toast({ variant: 'destructive', title: 'Error', description: 'User session not found. Please refresh and try again.' });
         setIsSubmitting(false);
@@ -103,9 +103,9 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
     }
     if (!newOrder.customerName || !newOrder.customerContact || !newOrder.customerAddress || newOrder.items.some(i => !i.name || !i.price || !i.quantity)) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required customer and product details.' });
+      setIsSubmitting(false);
       return;
     }
-    setIsSubmitting(true);
 
     try {
         const ordersRef = collection(db, "orders");
@@ -164,7 +164,6 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
         { key: 'items', label: 'Items', icon: Package },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },
-        { key: 'trackingId', label: 'Tracking ID', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
     ];
     
@@ -185,9 +184,6 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
         }
         if(field === 'sellPrice') {
              return `৳${(order.sellPrice || 0).toLocaleString()}`;
-        }
-        if(field === 'trackingId') {
-            return order.trackingId || <span className="text-xs text-muted-foreground">N/A</span>
         }
         if (field === 'deliveryStatus') {
             const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
@@ -268,7 +264,7 @@ export default function DropshipperOrders({ user, initialOrders, inventory }: Dr
                             <div key={index} className="grid grid-cols-12 items-end gap-2">
                                 <div className="col-span-12 sm:col-span-6">
                                     <Label className="text-xs">Product Name*</Label>
-                                    <Input placeholder="e.g., Smart Watch T500" value={item.name || ''} onChange={e => handleItemChange(index, 'name', e.target.value)} className="h-9" />
+                                     <Input placeholder="e.g., Smart Watch T500" value={item.name || ''} onChange={e => handleItemChange(index, 'name', e.target.value)} className="h-9" />
                                 </div>
                                 <div className="col-span-4 sm:col-span-2">
                                     <Label className="text-xs">Qty*</Label>

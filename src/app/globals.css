@@ -12,42 +12,33 @@
 
 @layer base {
   :root {
-    --background: 222 84% 4.9%; /* Deep Space Black */
-    --foreground: 210 40% 98%; /* White */
-
-    --card: 222 84% 6% / 0.6; /* Dark glass */
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 348 83% 47%; /* Vibrant Red */
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 63% 31%;
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 348 83% 47%;
+    --primary-foreground: 355 100% 97%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 348 83% 47%; /* Red for focus rings */
-
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 348 83% 47%;
     --radius: 0.75rem;
 
     /* Charts */
-    --chart-1: 220 80% 60%; /* Vibrant Blue */
-    --chart-2: 160 80% 45%; /* Vibrant Green */
-    --chart-3: 340 82% 52%; /* Pink/Red */
-    --chart-4: 40 90% 55%; /* Vibrant Orange */
-    --chart-5: 280 80% 60%; /* Vibrant Purple */
+    --chart-1: 220 80% 60%;
+    --chart-2: 160 80% 45%;
+    --chart-3: 340 82% 52%;
+    --chart-4: 40 90% 55%;
+    --chart-5: 280 80% 60%;
   }
 
   .dark {

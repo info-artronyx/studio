@@ -8,7 +8,7 @@ import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBag, Package } from 'lucide-react';
+import { ShoppingBag, Package, MessageSquare } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,

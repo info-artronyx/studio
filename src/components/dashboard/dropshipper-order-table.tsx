@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Package, Hash, TrendingUp, DollarSign, Activity, Truck, User as UserIcon, View, Copy } from 'lucide-react';
+import { MoreHorizontal, Package, Hash, TrendingUp, DollarSign, Activity, Truck, User as UserIcon, View, Copy, Link as LinkIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -36,8 +36,8 @@ export default function DropshipperOrderTable({ orders, user }: DropshipperOrder
 
   const ordersWithDerivedFields = useMemo(() => {
     return orders.map(order => {
-      const sellTotal = (order.items || []).reduce((sum, item) => sum + ((item.price || 0) * item.quantity), 0);
-      const resellerPriceTotal = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+      const sellTotal = (order.items || []).reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)), 0);
+      const resellerPriceTotal = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
       const resellerProfit = order.deliveryStatus === 'Delivered' ? sellTotal - resellerPriceTotal : 0;
       
       return { ...order, resellerProfit };
@@ -147,6 +147,11 @@ export default function DropshipperOrderTable({ orders, user }: DropshipperOrder
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                           <DropdownMenuItem onSelect={() => setViewOrderData(order)}><View className="mr-2 h-4 w-4" />View Details</DropdownMenuItem>
+                           {order.trackingUrl && (
+                                <DropdownMenuItem onSelect={() => window.open(order.trackingUrl, '_blank')}>
+                                    <LinkIcon className="mr-2 h-4 w-4" />Track Order
+                                </DropdownMenuItem>
+                            )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

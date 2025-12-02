@@ -275,28 +275,32 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return inventoryNeedsUpdate;
     };
     
-    const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
-        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
+    const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
+        const isNewStatusCash = ['Delivered', 'Walk-in Customer'].includes(newOrder.deliveryStatus);
+        const isOldStatusCash = ['Delivered', 'Walk-in Customer'].includes(oldOrder.deliveryStatus);
+        
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
         const existingCashTransactions = await getDocs(cashQuery);
-    
+        
+        // Delete all existing transactions for this order to handle any case
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
-        if (isCashStatus) {
+        // If it's a cash-generating status, add the transaction
+        if (isNewStatusCash) {
             let amountToAdd: number;
             let memo: string;
     
-            if (order.type === 'dropship') {
-                 const resellerPriceTotal = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            if (newOrder.type === 'dropship') {
+                 const resellerPriceTotal = (newOrder.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
                  amountToAdd = resellerPriceTotal;
-                memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
+                memo = `Payment from Dropship Order ID: ${newOrder.invoiceId}`;
             } else { // Retail order
-                 amountToAdd = order.sellPrice;
-                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
+                 amountToAdd = newOrder.sellPrice;
+                 memo = `Revenue from Invoice ID: ${newOrder.invoiceId}`;
             }
     
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
@@ -304,10 +308,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 amount: amountToAdd,
                 type: 'reserve',
                 memo: memo,
-                orderId: order.id,
+                orderId: newOrder.id,
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
+        }
+        // If it changed from Delivered to Returned, add the penalty to cash flow
+        else if (newOrder.deliveryStatus === 'Returned' && isOldStatusCash) {
+            const penalty = newOrder.returnCharge || 200;
+            const deliveryCost = newOrder.deliveryCost || 0;
+            const penaltyRevenue = penalty - deliveryCost;
+
+            if (penaltyRevenue > 0) {
+                 const penaltyTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: penaltyRevenue,
+                    type: 'reserve', // It's revenue for the business
+                    memo: `Return Penalty from Order ID: ${newOrder.invoiceId}`,
+                    orderId: newOrder.id,
+                };
+                const penaltyRef = doc(collection(db, 'cashTransactions'));
+                batch.set(penaltyRef, penaltyTransactionData);
+            }
         }
     };
     
@@ -380,6 +402,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 finalData.whatsAppStatus = 'Pending';
             }
             await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
+            await updateCashFlowForStatusChange(originalOrder, finalData as Order, batch);
         } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
@@ -389,8 +412,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             }
             originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
-        
-        await updateCashFlowForStatusChange(finalData as Order, batch);
         
         for (const item of finalData.items || []) {
             const isCustom = customProductFlags[item.id] || (user?.role === 'dropshipper' && !inventory.some(p => p.name === item.name));
@@ -446,10 +467,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'advancePayment'];
+        const numericFields = ['deliveryCost', 'advancePayment', 'returnCharge'];
         if (numericFields.includes(field as string)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'advancePayment'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'advancePayment' | 'returnCharge'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -639,7 +660,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
                     await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
-                    await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
+                    await updateCashFlowForStatusChange(order, updatedOrderForStatus as Order, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }
@@ -1275,7 +1296,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>{!currentRowData?.id || currentRowData.id === 'new_order' ? 'Add New Order' : 'Edit Order'}</DialogTitle>
                         <DialogDescription>
@@ -1474,6 +1495,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div className="space-y-1.5">
                                         <Label>Advance Payment</Label>
                                         <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label>Return Charge</Label>
+                                        <Input type="number" value={currentRowData?.returnCharge || 200} onChange={(e) => handleChange('returnCharge', e.target.value)} />
+                                         <div className="flex items-center space-x-2 mt-2">
+                                            <Checkbox id="isReturn" checked={currentRowData?.isReturn} onCheckedChange={checked => handleChange('isReturn', checked)} />
+                                            <label htmlFor="isReturn" className="text-xs font-medium leading-none">Is Return Order</label>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -1805,6 +1834,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

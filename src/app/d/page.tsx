@@ -121,11 +121,13 @@ function DropshipperDashboardPageContent() {
   const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
     const currentMonthOrders = orders.filter(order => new Date(order.date) >= monthStart);
+    
     const allDeliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered');
+    const allReturnedOrders = orders.filter(o => o.deliveryStatus === 'Returned');
 
     const totalOrders = currentMonthOrders.length;
     const deliveredOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Delivered');
-    const returnedOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Returned');
+    const returnedOrdersThisMonth = currentMonthOrders.filter(o => o.deliveryStatus === 'Returned');
     
     const totalValue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0);
     const deliveredCount = deliveredOrders.length;
@@ -139,24 +141,29 @@ function DropshipperDashboardPageContent() {
       return sum + (sellTotal - resellerPriceTotal);
     }, 0);
     
-    const returnPenalty = returnedOrders.reduce((totalPenalty, order) => {
+    const monthlyReturnPenalty = returnedOrdersThisMonth.reduce((totalPenalty, order) => {
         const penalty = order.returnCharge ?? 200;
         return totalPenalty + penalty;
     }, 0);
-    const returnedCount = returnedOrders.length;
-
+    const returnedCount = returnedOrdersThisMonth.length;
+    
     const totalEarnings = allDeliveredOrders.reduce((sum, order) => {
         const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
         const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
         return sum + (sellTotal - resellerPriceTotal);
     }, 0);
+    
+    const totalPenalties = allReturnedOrders.reduce((totalPenalty, order) => {
+        const penalty = order.returnCharge ?? 200;
+        return totalPenalty + penalty;
+    }, 0);
 
     const totalWithdrawn = withdrawals.reduce((sum, w) => sum + w.amount, 0);
-    const currentBalance = totalEarnings - totalWithdrawn;
+    const currentBalance = totalEarnings - totalPenalties - totalWithdrawn;
     
-    const monthlyProfitWithPenalty = monthlyResellerProfit - returnPenalty;
+    const monthlyProfitWithPenalty = monthlyResellerProfit - monthlyReturnPenalty;
 
-    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty, returnedCount, currentBalance, totalEarnings, totalWithdrawn };
+    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty: monthlyReturnPenalty, returnedCount, currentBalance, totalEarnings, totalWithdrawn };
   }, [orders, withdrawals]);
   
   const statusChartData = [

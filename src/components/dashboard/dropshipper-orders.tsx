@@ -22,11 +22,10 @@ import { ProductSearchCombobox } from './product-search-combobox';
 
 type DropshipperOrdersProps = {
   user: User | null;
-  initialOrders: Order[];
+  orders: Order[];
 };
 
-export default function DropshipperOrders({ user, initialOrders }: DropshipperOrdersProps) {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+export default function DropshipperOrders({ user, orders }: DropshipperOrdersProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -48,16 +47,6 @@ export default function DropshipperOrders({ user, initialOrders }: DropshipperOr
     advancePayment: 200,
     notes: '',
   });
-
-  useEffect(() => {
-    if (!user?.id) return;
-    const q = query(collection(db, 'orders'), where('resellerId', '==', user.id), orderBy('invoiceId', 'desc'));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
-      setOrders(fetchedOrders);
-    });
-    return () => unsubscribe();
-  }, [user]);
 
   const handleItemChange = (index: number, field: keyof OrderItem, value: string | number) => {
     const updatedItems = [...newOrder.items];

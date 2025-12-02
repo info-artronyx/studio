@@ -73,6 +73,22 @@ export default function DropshipperOrderTable({ orders, user }: DropshipperOrder
             </span>
         );
     }
+    if (field === 'trackingId') {
+      if (!order.trackingId) return 'N/A';
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="p-1 h-auto"
+          onClick={() => {
+            navigator.clipboard.writeText(order.trackingId || '');
+            toast({ title: 'Copied!', description: 'Tracking ID copied to clipboard.' });
+          }}
+        >
+          {order.trackingId} <Copy className="ml-2 h-3 w-3" />
+        </Button>
+      );
+    }
     return String(order[field as keyof Order] || '');
   };
 

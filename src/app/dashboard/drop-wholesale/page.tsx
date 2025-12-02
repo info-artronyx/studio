@@ -69,9 +69,36 @@ export default function DropshipPage() {
         setWithdrawals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DropshipperWithdrawal)));
     });
 
-    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers'), orderBy('userId', 'asc')), async (snapshot) => {
+    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers')), async (snapshot) => {
         const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
         
+        let maxId = 202109;
+        fetchedResellers.forEach(r => {
+            if (r.dropshipperId && !isNaN(Number(r.dropshipperId))) {
+                maxId = Math.max(maxId, Number(r.dropshipperId));
+            }
+        });
+
+        const migrationBatch = writeBatch(db);
+        let hasMigrations = false;
+
+        fetchedResellers.forEach(r => {
+            if (!r.dropshipperId) {
+                maxId++;
+                const newId = maxId.toString();
+                const resellerRef = doc(db, 'dropshippers', r.id);
+                migrationBatch.update(resellerRef, { dropshipperId: newId });
+                r.dropshipperId = newId; 
+                hasMigrations = true;
+            }
+        });
+        
+        if (hasMigrations) {
+            await migrationBatch.commit();
+            toast({ title: "Migration Complete", description: "Missing Dropshipper IDs have been generated." });
+        }
+
+
         const usersRef = collection(db, 'users');
         const usersSnapshot = await getDocs(usersRef);
         const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
@@ -111,7 +138,7 @@ export default function DropshipPage() {
             };
         });
 
-        setResellers(combinedResellers);
+        setResellers(combinedResellers.sort((a,b) => (b.dropshipperId || '0').localeCompare(a.dropshipperId || '0')));
         setLoading(false);
     });
 
@@ -120,7 +147,7 @@ export default function DropshipPage() {
         unsubResellers();
         unsubWithdrawals();
     };
-}, []);
+}, [toast]);
 
 
   const handleInviteUser = async () => {

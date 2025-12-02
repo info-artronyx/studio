@@ -193,7 +193,7 @@ export default function DropshipperDashboardPage() {
        <main className="flex flex-1 flex-col gap-4 py-4">
              <div className="mb-4">
                  <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
-                <p className="text-muted-foreground">Here's the business snapshot for {reseller?.storeName}. Keep up the great work! ✨</p>
+                <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
             </div>
              <Tabs defaultValue="dashboard" className="space-y-4">
               <TabsList className="grid w-full grid-cols-3">

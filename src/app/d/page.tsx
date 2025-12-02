@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
@@ -113,7 +112,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
 
   const financialChartData = [
       { name: `This Month's Profit`, value: dropshipSummary.monthlyResellerProfit },
-      { name: 'Total Due Balance', value: dropshipSummary.currentBalance },
+      { name: 'Balance', value: dropshipSummary.currentBalance },
   ].filter(item => item.value > 0);
 
   const COLORS = ['#16a34a', '#f59e0b', '#ef4444', '#facc15'];
@@ -156,7 +155,7 @@ export default function DropshipperDashboardPage({ user, reseller }: Dropshipper
                 >
                     <CarouselContent className="-ml-4">
                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-green-500/20 border border-green-500/30 text-white shadow-green-500/20" /></CarouselItem>
-                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Due Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-purple-500/20 border border-purple-500/30 text-white shadow-purple-500/20" /></CarouselItem>
+                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-purple-500/20 border border-purple-500/30 text-white shadow-purple-500/20" /></CarouselItem>
                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-blue-500/20 border border-blue-500/30 text-white shadow-blue-500/20" /></CarouselItem>
                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-teal-500/20 border border-teal-500/30 text-white shadow-teal-500/20" /></CarouselItem>
                         <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-cyan-500/20 border border-cyan-500/30 text-white shadow-cyan-500/20" /></CarouselItem>

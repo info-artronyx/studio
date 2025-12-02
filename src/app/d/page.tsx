@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
@@ -36,6 +35,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
 export default function DropshipperDashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [reseller, setReseller] = useState<Reseller | null>(null);
+  const [resellers, setResellers] = useState<Reseller[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -65,13 +65,20 @@ export default function DropshipperDashboardPage() {
         if (resellerDocSnap.exists()) {
              setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
         }
+        
+        // Fetch all resellers to pass to the table
+        const unsubResellers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+            setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+        });
+        
+        return () => unsubResellers();
     });
      return () => unsubscribeAuth();
   }, [impersonatedId]);
 
 
   useEffect(() => {
-    if (!user?.id || !reseller?.id) return;
+    if (!user?.id) return;
     
     setLoading(true);
 
@@ -85,8 +92,7 @@ export default function DropshipperDashboardPage() {
         setLoading(false);
     });
     
-    const withdrawalsQuery = query(collection(db, 'dropshipperWithdrawals'), where('resellerId', '==', reseller.id));
-    const unsubWithdrawals = onSnapshot(withdrawalsQuery, (snapshot) => {
+    const unsubWithdrawals = onSnapshot(query(collection(db, 'dropshipperWithdrawals'), where('resellerId', '==', user.id)), (snapshot) => {
         const fetchedWithdrawals = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DropshipperWithdrawal));
         setWithdrawals(fetchedWithdrawals);
     });
@@ -102,7 +108,7 @@ export default function DropshipperDashboardPage() {
         unsubWithdrawals();
         unsubInventory();
     };
-  }, [user?.id, reseller?.id]);
+  }, [user?.id]);
 
   const dropshipSummary = useMemo(() => {
     const monthStart = new Date(new Date().setDate(1));
@@ -323,12 +329,10 @@ export default function DropshipperDashboardPage() {
                   <Skeleton className="h-32 w-full" />
                 </div>
               ) : (
-                user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} />
+                user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
               )}
             </div>
         </main>
     </div>
   );
 }
-
-

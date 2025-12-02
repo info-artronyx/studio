@@ -59,6 +59,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         const consignment = data.consignment;
         return { 
             trackingId: consignment.consignment_id,
+            trackingCode: consignment.tracking_code,
             trackingUrl: `https://steadfast.com.bd/track/${consignment.tracking_code}`
         };
     } else {
@@ -132,6 +133,7 @@ export async function POST(req: NextRequest) {
           deliveryStatus: 'Sent to Courier',
           courier: courier,
           trackingId: courierResponse.trackingId,
+          trackingCode: courierResponse.trackingCode, // Make sure to save the tracking code
           trackingUrl: courierResponse.trackingUrl,
           whatsAppStatus: 'Pending',
         };

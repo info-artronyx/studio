@@ -155,17 +155,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const ordersWithDerivedFields = useMemo(() => {
         return orders.map(order => {
             const derivedFields = calculateDerivedFields(order);
-            const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0);
-            return { ...order, ...derivedFields, totalQuantity };
+            return { ...order, ...derivedFields };
         });
     }, [orders]);
 
     const filteredOrders = useMemo(() => {
         let filtered = ordersWithDerivedFields;
         
+        // If it's a dropshipper user, filter by their ID
         if (user && user.role === 'dropshipper') {
              filtered = filtered.filter(order => order.resellerId === user.id);
-        } else if (orderTypeFilter) {
+        } else if (orderTypeFilter) { // Otherwise, apply the tab's filter
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');
             } else {
@@ -190,7 +190,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const lowercasedQuery = searchQuery.toLowerCase();
             filtered = filtered.filter(order =>
                 String(order.invoiceId).toLowerCase().includes(lowercasedQuery) ||
-                (order.items || []).some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
+                order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
                 (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
                 (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
@@ -241,7 +241,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         let inventoryNeedsUpdate = false;
         
         if (newStatus === 'Returned' && oldStatus !== 'Returned') {
-             (newOrder.items || []).forEach(item => {
+             newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity + item.quantity;
@@ -252,7 +252,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             });
         } 
         else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
-             (newOrder.items || []).forEach(item => {
+             newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
@@ -262,7 +262,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 }
             });
         } else if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
-            (newOrder.items || []).forEach(item => {
+            newOrder.items.forEach(item => {
                 const inventoryItem = inventory.find(inv => inv.name === item.name);
                 if (inventoryItem) {
                     const newQuantity = inventoryItem.quantity - item.quantity;
@@ -275,32 +275,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return inventoryNeedsUpdate;
     };
     
-    const updateCashFlowForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
-        const isNewStatusCash = ['Delivered', 'Walk-in Customer'].includes(newOrder.deliveryStatus);
-        const isOldStatusCash = ['Delivered', 'Walk-in Customer'].includes(oldOrder.deliveryStatus);
-        
-        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", newOrder.id));
+    const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-        
-        // Delete all existing transactions for this order to handle any case
+    
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
-        // If it's a cash-generating status, add the transaction
-        if (isNewStatusCash) {
+        if (isCashStatus) {
             let amountToAdd: number;
             let memo: string;
     
-            if (newOrder.type === 'dropship') {
-                 const resellerPriceTotal = (newOrder.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            if (order.type === 'dropship') {
+                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
                  amountToAdd = resellerPriceTotal;
-                memo = `Payment from Dropship Order ID: ${newOrder.invoiceId}`;
+                memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
             } else { // Retail order
-                 amountToAdd = newOrder.sellPrice;
-                 memo = `Revenue from Invoice ID: ${newOrder.invoiceId}`;
+                 amountToAdd = order.sellPrice;
+                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
             }
     
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
@@ -308,28 +304,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 amount: amountToAdd,
                 type: 'reserve',
                 memo: memo,
-                orderId: newOrder.id,
+                orderId: order.id,
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
-        }
-        // If it changed from Delivered to Returned, add the penalty to cash flow
-        else if (newOrder.deliveryStatus === 'Returned' && isOldStatusCash) {
-            const penalty = newOrder.returnCharge || 200;
-            const deliveryCost = newOrder.deliveryCost || 0;
-            const penaltyRevenue = penalty - deliveryCost;
-
-            if (penaltyRevenue > 0) {
-                 const penaltyTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: penaltyRevenue,
-                    type: 'reserve', // It's revenue for the business
-                    memo: `Return Penalty from Order ID: ${newOrder.invoiceId}`,
-                    orderId: newOrder.id,
-                };
-                const penaltyRef = doc(collection(db, 'cashTransactions'));
-                batch.set(penaltyRef, penaltyTransactionData);
-            }
         }
     };
     
@@ -402,20 +380,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 finalData.whatsAppStatus = 'Pending';
             }
             await updateInventoryForStatusChange(originalOrder, finalData as Order, batch);
-            await updateCashFlowForStatusChange(originalOrder, finalData as Order, batch);
         } else { 
             const orderRef = doc(collection(db, 'orders'));
             finalData.id = orderRef.id;
             if (user?.role === 'dropshipper') {
                 finalData.resellerId = user.id;
-                finalData.type = 'dropship';
             }
             originalOrder = { ...finalData, deliveryStatus: 'Processing', id: 'new_order_placeholder' } as Order;
         }
         
+        await updateCashFlowForStatusChange(finalData as Order, batch);
+        
         for (const item of finalData.items || []) {
-            const isCustom = customProductFlags[item.id] || (user?.role === 'dropshipper' && !inventory.some(p => p.name === item.name));
-            if (isCustom) {
+            if (customProductFlags[item.id]) {
                  const newProductRef = doc(collection(db, 'inventory'));
                  const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
@@ -425,7 +402,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     purchasePrice: item.purchasePrice,
                     sellPrice: item.price,
                     imageUrl: 'https://placehold.co/400x400.png',
-                    isDropship: user?.role === 'dropshipper',
                 };
                 batch.set(newProductRef, newProductData);
             } else {
@@ -463,14 +439,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ title: "Success", description: "Order saved successfully." });
     };
 
-    const handleChange = (field: keyof Order | 'transactionId', value: any) => {
+    const handleChange = (field: keyof Order, value: any) => {
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'advancePayment', 'returnCharge'];
-        if (numericFields.includes(field as string)) {
+        const numericFields = ['deliveryCost', 'advancePayment'];
+        if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'advancePayment' | 'returnCharge'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'advancePayment'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -538,8 +514,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     ...item,
                     name: product.name,
                     price: product.sellPrice,
-                    purchasePrice: product.purchasePrice,
-                    priceToReseller: product.priceToReseller || product.purchasePrice,
+                    purchasePrice: product.purchasePrice
                 };
             }
             return item;
@@ -558,7 +533,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             quantity: 1,
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
-            priceToReseller: product ? (product.priceToReseller || product.purchasePrice) : 0,
+            priceToReseller: 0,
             discount: 0
         };
         
@@ -600,13 +575,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             type: orderTypeFilter || 'retail',
         };
         
-        if (orderTypeFilter === 'dropship' || user?.role === 'dropshipper') {
-            newOrderData.type = 'dropship';
+        if (orderTypeFilter === 'dropship') {
             newOrderData.deliveryCost = 130;
             newOrderData.advancePayment = 200;
              if (user?.role === 'dropshipper') {
                 newOrderData.resellerId = user.id;
-                newOrderData.deliveryStatus = 'Unapproved';
             }
         }
 
@@ -660,7 +633,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
                     await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
-                    await updateCashFlowForStatusChange(order, updatedOrderForStatus as Order, batch);
+                    await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                  } else if (typeof order[bulkEditField] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }
@@ -685,8 +658,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         
         const allInvoicesHtml = selectedOrders.map(order => {
-            const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
+            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
             const totalAfterDiscount = subtotal - totalDiscount;
             const deliveryCost = order.deliveryCost || 0;
             const codCharge = order.codCharge || 0;
@@ -739,7 +712,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${(order.items || []).map((item, index) => `
+                                    ${order.items.map((item, index) => `
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
@@ -807,14 +780,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleExportExcel = () => {
         const ordersToExport = getFilteredOrdersForExport().map(order => {
             const { profit, profitRatio } = calculateDerivedFields(order);
-            const { notes, customerContact, ...restOfOrder } = order;
-            const items = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join(', ');
-            const totalQuantity = (order.items || []).reduce((sum, item) => sum + item.quantity, 0);
-
+            const { notes, customerContact, items, ...restOfOrder } = order;
             return {
                 ...restOfOrder,
-                'Items': items,
-                'Total Quantity': totalQuantity,
+                'Items': order.items.map(item => item.name).join(', '),
+                'Total Quantity': order.items.reduce((sum, item) => sum + item.quantity, 0),
                 'Tracking ID': order.trackingId || '',
                 profit: profit,
                 profitRatio: `${profitRatio.toFixed(2)}%`,
@@ -836,7 +806,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const pdfHeaders = ['Invoice ID', 'Product Name', 'Purchase Price', 'Sell Price', 'Profit'];
         const body = ordersToExport.map(order => [
             order.invoiceId,
-            (order.items || []).map(item => item.name).join(', '),
+            order.items.map(item => item.name).join(', '),
             `৳${order.purchasePrice.toLocaleString()}`,
             `৳${order.sellPrice.toLocaleString()}`,
             `৳${order.profit.toLocaleString()}`,
@@ -919,14 +889,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const isAdminView = user?.role !== 'dropshipper';
 
     const dropshipperHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
-        { key: 'invoiceId', label: 'Invoice', icon: Hash },
-        { key: 'items', label: 'Items', icon: Package },
-        { key: 'totalQuantity', label: 'Qty', icon: Package },
+        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'priceToReseller', label: 'Drop Price', icon: DollarSign },
+        { key: 'customerContact', label: 'Contact', icon: Phone },
+        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'resellerProfit', label: 'Your Profit', icon: DollarSign },
-        { key: 'trackingId', label: 'Tracking ID', icon: Truck },
+        { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
+        { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
     ];
     
@@ -972,20 +941,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
     
-    const renderCell = (order: Order & { resellerProfit?: number, totalQuantity?: number }, field: string) => {
+    const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
-            return `৳${totalResellerPrice.toLocaleString()}`;
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+            return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
-        if (field === 'resellerProfit') {
-             return `৳${(order.resellerProfit || 0).toLocaleString()}`;
-        }
-        if (field === 'totalQuantity') {
-            return order.totalQuantity;
-        }
-        if (field === 'trackingId') {
-            return order.trackingId || 'N/A';
-        }
+
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
             const reseller = resellers?.find(r => r.userId === order.resellerId);
@@ -1009,7 +970,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         if (field === 'items') {
-            const itemsText = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
              return (
                 <TooltipProvider>
                     <Tooltip>
@@ -1020,7 +981,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </TooltipTrigger>
                         <TooltipContent>
                             <ul className="list-disc pl-4">
-                                {(order.items || []).map((item, index) => (
+                                {order.items.map((item, index) => (
                                     <li key={index}>{item.name} (x${item.quantity})</li>
                                 ))}
                             </ul>
@@ -1042,24 +1003,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const statusInfo = getStatusInfo(order.deliveryStatus);
+            
+            const displayedId = order.trackingId || 'N/A';
+        
             const content = (
                 <div className="flex items-center gap-1">
                     {order.trackingUrl && <Link2 className="h-4 w-4" />}
-                    <span>{order.trackingId || order.courier}</span>
+                    <span>{displayedId}</span>
                 </div>
             );
-            
-            const cellClasses = cn('px-2 py-1 text-xs font-medium rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap', statusInfo.color);
-
+        
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cellClasses}>
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
                         {content}
                     </a>
                 )
             }
-            return <span className={cellClasses}>{content}</span>;
+            return <span className="text-xs text-muted-foreground">{content}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1247,7 +1208,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            `Items: ${(viewOrderData.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
             `Name: ${viewOrderData.customerName}`,
             `Contact: ${viewOrderData.customerContact}`,
             `Address: ${viewOrderData.customerAddress}`,
@@ -1263,7 +1224,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p><strong>Items:</strong> {(viewOrderData.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
                         <p><strong>Name:</strong> {viewOrderData.customerName}</p>
                         <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
                         <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
@@ -1290,15 +1251,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
-        const editableStatuses = ['Unapproved', 'Processing', 'Confirmed'];
-        const isOrderLocked = isDropshipperView && currentRowData?.deliveryStatus && !editableStatuses.includes(currentRowData.deliveryStatus);
-
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>{!currentRowData?.id || currentRowData.id === 'new_order' ? 'Add New Order' : 'Edit Order'}</DialogTitle>
+                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
                             Invoice ID: {currentRowData?.invoiceId}
                             {currentReseller && ` | Reseller: ${currentReseller.storeName}`}
@@ -1308,59 +1266,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         {isDropshipperView ? (
                            <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div><Label>Customer Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} disabled={isOrderLocked} /></div>
-                                    <div><Label>Customer Contact*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} disabled={isOrderLocked} /></div>
+                                    <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                                    <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
                                 </div>
-                                <div className="relative">
-                                    <Label>Customer Address*</Label>
-                                    <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} disabled={isOrderLocked} />
-                                    <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress || isOrderLocked}>
+                                <div className="md:col-span-2 relative">
+                                    <Label>Customer Address</Label>
+                                    <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
+                                    <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
                                         {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
                                     </Button>
                                 </div>
                                 <Separator />
                                 <div>
-                                    <Label className="mb-2 block font-medium text-sm text-muted-foreground">Order Items</Label>
+                                    <Label className="mb-2 block">Order Items</Label>
                                     <div className="space-y-2">
-                                        {(currentRowData?.items || []).map((item, index) => (
-                                            <div key={item.id} className="grid grid-cols-12 items-end gap-2">
-                                                <div className="col-span-12 sm:col-span-6">
-                                                    <Label className="text-xs">Product Name*</Label>
-                                                     {customProductFlags[item.id] ? (
-                                                        <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" disabled={isOrderLocked}/>
-                                                     ) : (
-                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true} disabled={isOrderLocked} />
-                                                     )}
-                                                     <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))} disabled={isOrderLocked}/>
-                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">Add custom product</label>
-                                                    </div>
+                                        {currentRowData?.items?.map((item) => (
+                                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                                <div className="col-span-12 sm:col-span-5">
+                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                 </div>
-                                                <div className="col-span-4 sm:col-span-2">
-                                                    <Label className="text-xs">Qty*</Label>
-                                                    <Input type="number" placeholder="1" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" disabled={isOrderLocked}/>
-                                                </div>
-                                                <div className="col-span-5 sm:col-span-3">
-                                                    <Label className="text-xs">Sell Price (Unit)*</Label>
-                                                    <Input type="number" placeholder="1200" value={item.price ?? ''} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" disabled={isOrderLocked}/>
-                                                </div>
-                                                 <div className="col-span-3 sm:col-span-3">
-                                                    <Label className="text-xs">Drop Price</Label>
-                                                    <Input type="number" value={item.priceToReseller || ''} className="h-9 bg-muted" readOnly disabled/>
-                                                </div>
-                                                <div className="col-span-3 sm:col-span-1">
-                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9 w-9" disabled={(currentRowData?.items?.length || 0) <= 1 || isOrderLocked}><X className="h-4 w-4" /></Button>
-                                                </div>
+                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
+                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" /></div>
+                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
+                                                <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
                                             </div>
                                         ))}
-                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()} disabled={isOrderLocked}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                        <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
                                     </div>
                                 </div>
                                 <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                      <div className="space-y-1.5">
-                                        <Label>Delivery Charge*</Label>
-                                        <Select value={String(currentRowData?.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))} disabled={isOrderLocked}>
+                                        <Label>Delivery Charge</Label>
+                                        <Select value={String(currentRowData?.deliveryCost || 130)} onValueChange={val => handleChange('deliveryCost', Number(val))}>
                                             <SelectTrigger><SelectValue /></SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="70">Inside Chittagong (70 Tk)</SelectItem>
@@ -1369,23 +1307,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         </Select>
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label>Advance Payment*</Label>
+                                        <Label>Advance Payment</Label>
                                         <div className="flex gap-2">
-                                            <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} disabled={isOrderLocked}/>
-                                            <TooltipProvider>
-                                                <Tooltip>
-                                                    <TooltipTrigger asChild>
-                                                         <Button style={{ backgroundColor: 'hsl(var(--chart-2))' }} onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} disabled={isOrderLocked}>
-                                                          <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
-                                                        </Button>
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>Open bKash payment link to pay advance</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            </TooltipProvider>
+                                            <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                              <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
+                                            </Button>
                                         </div>
-                                         <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। এডভান্স পেমেন্ট লিংক এ রেফারেন্স হিসেবে এই অর্ডার এর Invoice ID টি দিন। </p>
+                                         <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না।</p>
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label>Advance Trx ID</Label>
+                                        <Input value={(currentRowData as any)?.transactionId || ''} onChange={(e) => handleChange('transactionId' as any, e.target.value)} />
                                     </div>
                                 </div>
                                 <div>
@@ -1401,7 +1334,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
                                     <div className="md:col-span-2 relative">
                                         <Label>Customer Address</Label>
-                                        <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
+                                        <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} onBlur={handleParseAddress} />
                                         <Button size="icon" variant="ghost" className="absolute right-1 bottom-1 h-8 w-8 rounded-full bg-primary/10 hover:bg-primary/20" onClick={handleParseAddress} disabled={isParsingAddress}>
                                             {isParsingAddress ? <Loader2 className="h-4 w-4 animate-spin"/> : <Sparkles className="h-4 w-4 text-primary" />}
                                         </Button>
@@ -1414,18 +1347,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div>
                                     <Label className="mb-2 block">Order Items</Label>
                                     <div className="space-y-2">
-                                        {(currentRowData?.items || []).map((item, index) => (
+                                        {currentRowData?.items?.map((item, index) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
                                                 <div className="col-span-12 sm:col-span-4">
                                                     {customProductFlags[item.id] ? (
                                                         <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                     ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={currentRowData?.type === 'dropship'} />
+                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                     )}
-                                                    {!isDropshipperView && <div className="flex items-center space-x-2 mt-2">
+                                                    <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
                                                         <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
-                                                    </div>}
+                                                    </div>
                                                 </div>
                                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
                                                 <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
@@ -1496,14 +1429,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Label>Advance Payment</Label>
                                         <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <Label>Return Charge</Label>
-                                        <Input type="number" value={currentRowData?.returnCharge || 200} onChange={(e) => handleChange('returnCharge', e.target.value)} />
-                                         <div className="flex items-center space-x-2 mt-2">
-                                            <Checkbox id="isReturn" checked={currentRowData?.isReturn} onCheckedChange={checked => handleChange('isReturn', checked)} />
-                                            <label htmlFor="isReturn" className="text-xs font-medium leading-none">Is Return Order</label>
-                                        </div>
-                                    </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
@@ -1551,9 +1476,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogClose asChild>
                             <Button type="button" variant="secondary">Cancel</Button>
                         </DialogClose>
-                        <Button type="button" onClick={() => handleSave()} disabled={isOrderLocked}>
-                            {isOrderLocked ? "Order Locked" : "Save Changes"}
-                        </Button>
+                        <Button type="button" onClick={() => handleSave()}>Save changes</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -1647,7 +1570,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </PopoverContent>
                             </Popover>
                         </div>
-                        {isAdminView && <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
+                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
                              <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Filter className="h-5 w-5 mx-2 text-muted-foreground" />
@@ -1666,7 +1589,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Failed'))} size="sm" onClick={() => setStatusFilter('Failed')}><AlertCircle className="h-4 w-4" />Failed</Button>
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
-                        </div>}
+                        </div>
                     </div>
                     {isAdminView && <div className="flex flex-col sm:flex-row items-center gap-2 justify-end flex-wrap mb-4">
                          {selectedRows.length > 0 && (
@@ -1834,10 +1757,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-
-
-
-
-
 

@@ -71,6 +71,7 @@ export type Order = {
   notes?: string;
   courier?: Courier;
   trackingId?: string;
+  trackingCode?: string; // New field for the actual tracking code
   trackingUrl?: string;
   whatsAppStatus?: WhatsAppStatus;
   applyCodCharge?: boolean;

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -34,7 +34,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, c
     </Card>
 );
 
-export default function DropshipperDashboardPage() {
+function DropshipperDashboardPageContent() {
   const [user, setUser] = useState<User | null>(null);
   const [reseller, setReseller] = useState<Reseller | null>(null);
   const [resellers, setResellers] = useState<Reseller[]>([]);
@@ -57,24 +57,30 @@ export default function DropshipperDashboardPage() {
 
         const userDocRef = doc(db, 'users', targetUserId);
         const resellerDocRef = doc(db, 'dropshippers', targetUserId);
-
-        const userDocSnap = await getDoc(userDocRef);
-        const resellerDocSnap = await getDoc(resellerDocRef);
-
-        if (userDocSnap.exists()) {
-            setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
-        }
-        if (resellerDocSnap.exists()) {
-             setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
-        }
         
-        const unsubResellers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
-            setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
-        });
-        
-        return () => unsubResellers();
+        try {
+            const userDocSnap = await getDoc(userDocRef);
+            const resellerDocSnap = await getDoc(resellerDocRef);
+    
+            if (userDocSnap.exists()) {
+                setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+            }
+            if (resellerDocSnap.exists()) {
+                 setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
+            }
+        } catch (error) {
+            console.error("Error fetching user/reseller data:", error);
+        }
     });
-     return () => unsubscribeAuth();
+
+     const unsubResellers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+    });
+
+     return () => {
+        unsubscribeAuth();
+        unsubResellers();
+    };
   }, [impersonatedId]);
 
 
@@ -351,5 +357,13 @@ export default function DropshipperDashboardPage() {
             </Tabs>
         </main>
     </div>
+  );
+}
+
+export default function DropshipperDashboardPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><Package className="h-8 w-8 text-primary animate-pulse" /></div>}>
+      <DropshipperDashboardPageContent />
+    </Suspense>
   );
 }

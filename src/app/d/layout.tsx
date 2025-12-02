@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { User, Reseller } from '@/types';
@@ -24,12 +24,7 @@ import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-
-export default function DropshipperLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function HeaderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
@@ -72,10 +67,15 @@ export default function DropshipperLayout({
                     setOriginalUser(loggedInUser);
                     targetUserId = impersonatedId;
                     
-                    const dropshipperUserSnap = await getDoc(doc(db, 'users', targetUserId));
-                    if (dropshipperUserSnap.exists()) {
-                         userForHeader = { id: dropshipperUserSnap.id, ...dropshipperUserSnap.data() } as User;
+                    try {
+                        const dropshipperUserSnap = await getDoc(doc(db, 'users', targetUserId));
+                        if (dropshipperUserSnap.exists()) {
+                            userForHeader = { id: dropshipperUserSnap.id, ...dropshipperUserSnap.data() } as User;
+                        }
+                    } catch (e) {
+                         router.push('/dashboard');
                     }
+
 
                 } else if (loggedInUser.role !== 'dropshipper') {
                      toast({ variant: 'destructive', title: 'Access Denied', description: 'You do not have permission to view this page.'});
@@ -103,11 +103,10 @@ export default function DropshipperLayout({
 
     return () => unsubscribeAuth();
   }, [router, impersonatedId, toast]);
-  
 
   if (loading) {
-    return (
-        <div className="flex items-center justify-center min-h-screen bg-background">
+      return (
+         <div className="flex items-center justify-center min-h-screen bg-background">
             <div className="flex flex-col items-center gap-4">
                  <div className="font-gebola text-6xl">
                     <span className="text-primary">a.</span>
@@ -118,14 +117,13 @@ export default function DropshipperLayout({
                 </div>
             </div>
         </div>
-    );
+      );
   }
-  
-  const headerUser = impersonatedId && originalUser ? originalUser : user;
 
+  const headerUser = impersonatedId && originalUser ? originalUser : user;
+  
   return (
-    <TooltipProvider>
-      <div className="flex min-h-screen w-full flex-col bg-background">
+       <>
           {impersonatedId && originalUser?.role === 'admin' && (
               <div className="bg-yellow-400 text-yellow-900 text-center p-2 text-sm font-semibold">
                   You are viewing as {user?.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
@@ -167,6 +165,28 @@ export default function DropshipperLayout({
                   </DropdownMenu>
               </div>
           </header>
+        </>
+  )
+
+}
+
+
+export default function DropshipperLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+
+  return (
+    <TooltipProvider>
+      <div className="flex min-h-screen w-full flex-col bg-background">
+          <Suspense fallback={
+              <div className="flex items-center justify-center h-16">
+                  <Package className="h-5 w-5 text-primary animate-pulse" />
+              </div>
+          }>
+              <HeaderContent />
+          </Suspense>
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
               {children}
           </main>

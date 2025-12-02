@@ -1296,7 +1296,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <div key={item.id} className="grid grid-cols-12 items-end gap-2">
                                                 <div className="col-span-12 sm:col-span-6">
                                                     <Label className="text-xs">Product Name*</Label>
-                                                     <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                     {customProductFlags[item.id] ? (
+                                                        <Input placeholder="e.g., Smart Watch T500" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                     ) : (
+                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly={true} />
+                                                     )}
+                                                     <div className="flex items-center space-x-2 mt-2">
+                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">Add custom product</label>
+                                                    </div>
                                                 </div>
                                                 <div className="col-span-4 sm:col-span-2">
                                                     <Label className="text-xs">Qty*</Label>
@@ -1782,4 +1790,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

@@ -60,7 +60,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         return { 
             trackingId: consignment.consignment_id,
             trackingCode: consignment.tracking_code,
-            trackingUrl: `https://steadfast.com.bd/track/${consignment.tracking_code}`
+            trackingUrl: `https://steadfast.com.bd/t/${consignment.tracking_code}`
         };
     } else {
         console.error('Steadfast API Error:', data);

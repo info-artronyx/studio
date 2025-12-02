@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
@@ -210,11 +211,8 @@ function DropshipperDashboardPageContent() {
                 <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
             </div>
              <Tabs defaultValue="dashboard" className="space-y-4">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-1">
                 <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-                <TabsTrigger value="orders">My Orders</TabsTrigger>
-                <TabsTrigger value="products">Products</TabsTrigger>
-                 <TabsTrigger value="payouts">Payouts</TabsTrigger>
               </TabsList>
               <TabsContent value="dashboard" className="space-y-4">
                 <div>
@@ -345,60 +343,17 @@ function DropshipperDashboardPageContent() {
                         </Card>
                     )}
                 </div>
+                 <div className="mt-6">
+                    {loading ? (
+                        <div className="space-y-4">
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        </div>
+                    ) : (
+                        user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
+                    )}
+                </div>
               </TabsContent>
-              <TabsContent value="orders">
-                 {loading ? (
-                    <div className="space-y-4">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-32 w-full" />
-                    </div>
-                ) : (
-                    user && <DropshipperOrderTable orders={orders} user={user} inventory={inventory} resellers={resellers} />
-                )}
-              </TabsContent>
-               <TabsContent value="products">
-                {loading ? (
-                    <Skeleton className="h-96 w-full" />
-                ) : (
-                    <DropshipperInventoryTable inventory={inventory} />
-                )}
-               </TabsContent>
-                <TabsContent value="payouts">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Payout History</CardTitle>
-                            <CardDescription>A record of all payments you have received.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                                <StatCard title="Total Earnings" value={dropshipSummary.totalEarnings} icon={TrendingUp} isCurrency={true} className="bg-gradient-to-br from-emerald-500 to-emerald-700" />
-                                <StatCard title="Total Withdrawn" value={dropshipSummary.totalWithdrawn} icon={Banknote} isCurrency={true} className="bg-gradient-to-br from-rose-500 to-rose-700" />
-                                <StatCard title="Current Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-violet-500 to-violet-700" />
-                            </div>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Date</TableHead>
-                                        <TableHead>Amount</TableHead>
-                                        <TableHead>Transaction ID</TableHead>
-                                        <TableHead>Notes</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {withdrawals.map(w => (
-                                        <TableRow key={w.id}>
-                                            <TableCell>{new Date(w.date).toLocaleDateString()}</TableCell>
-                                            <TableCell className="font-semibold">BDT {w.amount.toLocaleString()}</TableCell>
-                                            <TableCell className="font-mono text-xs">{w.transactionId || 'N/A'}</TableCell>
-                                            <TableCell>{w.notes}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                             {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No payout history found.</p>}
-                        </CardContent>
-                    </Card>
-                </TabsContent>
             </Tabs>
         </main>
     </div>

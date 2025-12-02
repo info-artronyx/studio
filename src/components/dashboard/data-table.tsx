@@ -276,17 +276,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
-        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-    
-        if (!existingCashTransactions.empty) {
-            existingCashTransactions.forEach(doc => {
-                batch.delete(doc.ref);
-            });
-        }
-    
-        if (isCashStatus) {
+        
+        existingCashTransactions.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+
+        const isCashInflowStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const isReturnStatus = order.deliveryStatus === 'Returned';
+        
+        if (isCashInflowStatus) {
             let amountToAdd: number;
             let memo: string;
     
@@ -308,6 +308,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
+        } else if (isReturnStatus && order.isReturn) {
+            const returnProfit = (order.returnCharge || 0) - (order.deliveryCost || 0);
+            if (returnProfit > 0) {
+                const returnMemo = `Return Penalty from Invoice ID: ${order.invoiceId}`;
+                const returnTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: returnProfit,
+                    type: 'reserve',
+                    memo: returnMemo,
+                    orderId: order.id,
+                };
+                const cashRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cashRef, returnTransactionData);
+            }
         }
     };
     
@@ -443,10 +457,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData) return;
         let updatedData = { ...currentRowData, [field]: value };
         
-        const numericFields = ['deliveryCost', 'advancePayment'];
+        const numericFields = ['deliveryCost', 'advancePayment', 'returnCharge'];
         if (numericFields.includes(field)) {
              const parsedValue = parseFloat(value);
-              updatedData[field as 'deliveryCost' | 'advancePayment'] = isNaN(parsedValue) ? 0 : parsedValue;
+              updatedData[field as 'deliveryCost' | 'advancePayment' | 'returnCharge'] = isNaN(parsedValue) ? 0 : parsedValue;
         }
 
         if (field === 'customerContact') {
@@ -1003,6 +1017,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
+            const statusInfo = getStatusInfo(order.deliveryStatus);
             
             const displayedId = order.trackingId || 'N/A';
         
@@ -1429,6 +1444,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Label>Advance Payment</Label>
                                         <Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} />
                                     </div>
+                                     <div className="space-y-1.5">
+                                        <Label>Return Charge</Label>
+                                        <Input type="number" value={currentRowData?.returnCharge || 200} onChange={(e) => handleChange('returnCharge', e.target.value)} />
+                                         <div className="flex items-center space-x-2 mt-2">
+                                            <Checkbox id="is-return" checked={currentRowData?.isReturn} onCheckedChange={checked => handleChange('isReturn', checked)} />
+                                            <label htmlFor="is-return" className="text-xs font-medium leading-none">Is Return Order?</label>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
@@ -1757,4 +1780,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

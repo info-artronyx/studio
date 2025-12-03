@@ -199,17 +199,20 @@ function HeaderContent() {
                     </h1>
                    </Link>
               </div>
-              <div className="hidden sm:flex items-center gap-4">
+              <div className="hidden sm:flex items-center gap-2">
                  {navItems.map((item) => (
                     <Link
                         key={item.href}
                         href={item.href}
                         target={item.isExternal ? '_blank' : undefined}
                         rel={item.isExternal ? 'noopener noreferrer' : undefined}
-                        className={cn("text-sm font-medium transition-colors hover:text-primary", {
-                            "text-muted-foreground": pathname !== item.href,
-                            "text-primary": pathname === item.href
-                        })}
+                        className={cn(
+                            "text-sm font-medium transition-all duration-300 px-3 py-1.5 rounded-md", 
+                            {
+                                "text-muted-foreground hover:bg-accent/50 hover:text-foreground": pathname !== item.href,
+                                "bg-primary/10 text-primary font-semibold shadow-[0_0_10px_hsl(var(--primary)/0.2)]": pathname === item.href
+                            }
+                        )}
                     >
                       {item.label}
                     </Link>

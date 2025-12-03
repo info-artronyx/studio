@@ -1,9 +1,9 @@
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
-import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
+import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where, doc, getDoc, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, doc, getDoc, orderBy } from 'firebase/firestore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import type { Order, User, InventoryItem, Reseller } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, getDoc, doc } from 'firebase/firestore';
@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export const dynamic = 'force-dynamic';
 
-export default function MyOrdersPage() {
+function MyOrdersPageContent() {
     const [user, setUser] = useState<User | null>(null);
     const [orders, setOrders] = useState<Order[]>([]);
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -29,7 +29,6 @@ export default function MyOrdersPage() {
                     setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
                 }
             }
-            setLoading(false);
         });
 
         const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
@@ -80,5 +79,18 @@ export default function MyOrdersPage() {
                 resellers={resellers}
             />
         </div>
+    );
+}
+
+export default function MyOrdersPage() {
+    return (
+        <Suspense fallback={
+            <div className="p-4 sm:p-6 space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-64 w-full" />
+            </div>
+        }>
+            <MyOrdersPageContent />
+        </Suspense>
     );
 }

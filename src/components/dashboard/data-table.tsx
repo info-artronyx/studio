@@ -898,6 +898,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
         { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
     
     const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
@@ -1004,24 +1005,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const statusInfo = getStatusInfo(order.deliveryStatus);
+            
             const content = (
                 <div className="flex items-center gap-1">
                     {order.trackingUrl && <Link2 className="h-4 w-4" />}
                     <span>{order.trackingId || order.courier}</span>
                 </div>
             );
-            
-            const cellClasses = cn('px-2 py-1 text-xs font-medium rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap', statusInfo.color);
 
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cellClasses}>
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                         {content}
                     </a>
                 )
             }
-            return <span className={cellClasses}>{content}</span>;
+            return <span className="text-xs">{content}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1760,4 +1759,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

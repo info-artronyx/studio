@@ -573,10 +573,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             orderSource: 'Direct',
             applyCodCharge: true,
             notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
-            type: orderTypeFilter || 'retail',
+            type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
         };
         
-        if (orderTypeFilter === 'dropship') {
+        if (newOrderData.type === 'dropship') {
             newOrderData.deliveryCost = 130;
             newOrderData.advancePayment = 200;
              if (user?.role === 'dropshipper') {
@@ -1759,5 +1759,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 

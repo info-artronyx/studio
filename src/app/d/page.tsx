@@ -57,8 +57,10 @@ function DropshipperDashboardPageContent() {
             const userDocRef = doc(db, 'users', targetUserId);
             const resellerDocRef = doc(db, 'dropshippers', targetUserId);
             
-            const userDocSnap = await getDoc(userDocRef);
-            const resellerDocSnap = await getDoc(resellerDocRef);
+            const [userDocSnap, resellerDocSnap] = await Promise.all([
+                getDoc(userDocRef),
+                getDoc(resellerDocRef)
+            ]);
     
             if (userDocSnap.exists()) {
                 setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
@@ -89,7 +91,7 @@ function DropshipperDashboardPageContent() {
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders);
-      setLoading(false);
+      setLoading(false); // Set loading to false after orders are fetched
     }, (error) => {
         console.error("Error fetching orders:", error);
         setLoading(false);

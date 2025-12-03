@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, InventoryItem } from '@/types';
@@ -48,34 +47,38 @@ function DropshipperDashboardPageContent() {
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
         if (!firebaseUser) {
-            setLoading(false);
+            router.push('/');
             return;
         }
 
+        setLoading(true);
         const targetUserId = impersonatedId || firebaseUser.uid;
 
-        const userDocRef = doc(db, 'users', targetUserId);
-        const resellerDocRef = doc(db, 'dropshippers', targetUserId);
-        
         try {
+            const userDocRef = doc(db, 'users', targetUserId);
+            const resellerDocRef = doc(db, 'dropshippers', targetUserId);
+            
             const userDocSnap = await getDoc(userDocRef);
             const resellerDocSnap = await getDoc(resellerDocRef);
     
             if (userDocSnap.exists()) {
                 setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+            } else {
+                 router.push('/');
             }
             if (resellerDocSnap.exists()) {
                  setReseller({ id: resellerDocSnap.id, ...resellerDocSnap.data() } as Reseller);
+            } else {
+                router.push('/');
             }
         } catch (error) {
             console.error("Error fetching user/reseller data:", error);
+            router.push('/');
         }
     });
 
-     return () => {
-        unsubscribeAuth();
-    };
-  }, [impersonatedId]);
+     return () => unsubscribeAuth();
+  }, [impersonatedId, router]);
 
 
   useEffect(() => {

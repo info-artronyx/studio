@@ -116,15 +116,15 @@ function DropshipperDashboardPageContent() {
     const allReturnedOrders = orders.filter(o => o.deliveryStatus === 'Returned');
 
     const totalOrders = currentMonthOrders.length;
-    const deliveredOrders = currentMonthOrders.filter(o => o.deliveryStatus === 'Delivered');
+    const deliveredOrdersThisMonth = currentMonthOrders.filter(o => o.deliveryStatus === 'Delivered');
     const returnedOrdersThisMonth = currentMonthOrders.filter(o => o.deliveryStatus === 'Returned');
     
     const totalValue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0);
-    const deliveredCount = deliveredOrders.length;
+    const deliveredCount = deliveredOrdersThisMonth.length;
     const pendingCount = currentMonthOrders.filter(o => ['Unapproved', 'Processing', 'Sent to Courier', 'Confirmed'].includes(o.deliveryStatus)).length;
     const cancelledCount = currentMonthOrders.filter(o => ['Cancelled', 'Failed'].includes(o.deliveryStatus)).length;
     
-    const monthlyResellerProfit = deliveredOrders.reduce((sum, order) => {
+    const monthlyResellerProfit = deliveredOrdersThisMonth.reduce((sum, order) => {
       const items = order.items || [];
       const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
       const resellerPriceTotal = items.reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);

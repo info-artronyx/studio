@@ -1,3 +1,4 @@
+
 {
   "indexes": [
     {
@@ -10,6 +11,10 @@
         },
         {
           "fieldPath": "date",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
           "order": "DESCENDING"
         }
       ]

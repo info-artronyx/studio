@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import type { Order, User, InventoryItem, Reseller } from '@/types';
@@ -52,7 +51,8 @@ export default function MyOrdersPage() {
         setLoading(true);
         const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
         const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
-            setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
+            const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+            setOrders(fetchedOrders.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
             setLoading(false);
         });
 

@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, query, where, doc, getDoc, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -87,10 +87,10 @@ function DropshipperDashboardPageContent() {
     
     setLoading(true);
 
-    const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id), orderBy('date', 'desc'));
+    const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
-      setOrders(fetchedOrders);
+      setOrders(fetchedOrders.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
       setLoading(false); // Set loading to false after orders are fetched
     }, (error) => {
         console.error("Error fetching orders:", error);

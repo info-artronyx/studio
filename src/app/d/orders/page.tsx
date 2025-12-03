@@ -8,6 +8,8 @@ import { useSearchParams } from 'next/navigation';
 import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
 import { Skeleton } from '@/components/ui/skeleton';
 
+export const dynamic = 'force-dynamic';
+
 export default function MyOrdersPage() {
     const [user, setUser] = useState<User | null>(null);
     const [orders, setOrders] = useState<Order[]>([]);

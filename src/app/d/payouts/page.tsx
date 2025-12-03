@@ -13,6 +13,8 @@ import { DollarSign, HandCoins } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { format } from 'date-fns';
 
+export const dynamic = 'force-dynamic';
+
 function PayoutsPageContent() {
     const [user, setUser] = useState<User | null>(null);
     const [orders, setOrders] = useState<Order[]>([]);

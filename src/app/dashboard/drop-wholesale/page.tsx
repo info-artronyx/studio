@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal } from '@/types';
@@ -19,12 +20,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>> & {
     totalOrders: number;
     deliveredOrders: number;
     cancelledOrders: number;
     totalEarnings: number;
+    totalPenalties: number;
     totalWithdrawn: number;
     currentBalance: number;
 };
@@ -104,7 +107,7 @@ export default function DropshipPage() {
         const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
         
         const allOrdersSnapshot = await getDocs(collection(db, 'orders'));
-        const allOrders = allOrdersSnapshot.docs.map(doc => doc.data() as Order);
+        const allOrders = allOrdersSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Order));
 
         const allWithdrawalsSnapshot = await getDocs(collection(db, 'dropshipperWithdrawals'));
         const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as DropshipperWithdrawal);
@@ -113,12 +116,15 @@ export default function DropshipPage() {
             const userData = usersMap.get(reseller.userId);
             const resellerOrders = allOrders.filter(o => o.resellerId === reseller.userId);
             const deliveredResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
+            const returnedResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Returned');
 
             const totalEarnings = deliveredResellerOrders.reduce((sum, order) => {
               const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
               const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
               return sum + (sellTotal - resellerPriceTotal);
             }, 0);
+
+             const totalPenalties = returnedResellerOrders.reduce((sum, order) => sum + (order.returnCharge || 200), 0);
 
             const totalWithdrawn = allWithdrawals
                 .filter(w => w.resellerId === reseller.id)
@@ -133,8 +139,9 @@ export default function DropshipPage() {
                 deliveredOrders: deliveredResellerOrders.length,
                 cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length,
                 totalEarnings,
+                totalPenalties,
                 totalWithdrawn,
-                currentBalance: totalEarnings - totalWithdrawn,
+                currentBalance: totalEarnings - totalPenalties - totalWithdrawn,
             };
         });
 
@@ -456,7 +463,9 @@ export default function DropshipPage() {
                                 <TableCell className="font-mono text-xs">{ds.dropshipperId}</TableCell>
                                 <TableCell>{ds.totalOrders}</TableCell>
                                 <TableCell className="font-semibold">BDT {ds.totalEarnings.toLocaleString()}</TableCell>
-                                <TableCell className="font-bold text-primary">BDT {ds.currentBalance.toLocaleString()}</TableCell>
+                                <TableCell className={cn("font-bold", ds.currentBalance >= 0 ? 'text-primary' : 'text-destructive')}>
+                                    BDT {ds.currentBalance.toLocaleString()}
+                                </TableCell>
                                 <TableCell className="text-right">
                                      <AlertDialog>
                                         <DropdownMenu>
@@ -656,5 +665,7 @@ export default function DropshipPage() {
     </div>
   );
 }
+
+    
 
     

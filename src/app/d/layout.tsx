@@ -23,7 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
 function HeaderContent() {
@@ -152,6 +152,10 @@ function HeaderContent() {
                       </Button>
                     </SheetTrigger>
                     <SheetContent side="left" className="sm:max-w-xs">
+                       <SheetHeader className="sr-only">
+                         <SheetTitle>Menu</SheetTitle>
+                         <SheetDescription>Main navigation for the dropshipper dashboard.</SheetDescription>
+                       </SheetHeader>
                        <nav className="grid gap-6 text-lg font-medium">
                          <Link
                             href="/d"

@@ -51,7 +51,6 @@ function DropshipperDashboardPageContent() {
             return;
         }
 
-        setLoading(true);
         const targetUserId = impersonatedId || firebaseUser.uid;
 
         try {

@@ -195,23 +195,13 @@ function DropshipperDashboardPageContent() {
                 <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
                 <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
             </div>
-             <div>
-                <Carousel
-                    opts={{ align: "start", loop: true }}
-                    plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-                    className="w-full"
-                >
-                    <CarouselContent className="-ml-4">
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Cancelled" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" /></CarouselItem>
-                        <CarouselItem className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"><StatCard title="Return Penalty" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
-                    </CarouselContent>
-                </Carousel>
+             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" />
+                <StatCard title="Available Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" />
+                <StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" />
+                <StatCard title="Return Penalty (This Month)" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" />
             </div>
+
 
             {reseller?.notice && (
                 <Alert variant="destructive" className="mt-4">

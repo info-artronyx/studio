@@ -21,6 +21,7 @@ import Autoplay from "embla-carousel-autoplay";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import TaskManager from '@/components/dashboard/task-manager';
 
 
 const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
@@ -203,10 +204,11 @@ export default function DashboardPage({ user }: DashboardPageProps) {
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
-                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} tasks={tasks} />
+                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <DashboardCashFlow transactions={cashTransactions} />
-                         <Card className="md:col-span-2">
+                        <TaskManager tasks={tasks}/>
+                         <Card className="md:col-span-1">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><LineChart className="h-5 w-5" /> Profit vs Expense</CardTitle>
                                 <CardDescription>This month's daily profit and expense comparison.</CardDescription>

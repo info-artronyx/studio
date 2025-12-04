@@ -1,10 +1,11 @@
 
+
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { Task } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,16 +13,20 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { PlusCircle, Trash2, Calendar, Clock, AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
+import { PlusCircle, Trash2, Calendar, Clock, AlertTriangle, ChevronUp, ChevronDown, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/components/ui/dialog';
+
 
 type TaskManagerProps = {
     tasks: Task[];
 };
 
 export default function TaskManager({ tasks }: TaskManagerProps) {
+    const [isEditing, setIsEditing] = useState<Task | null>(null);
+    const [taskDetails, setTaskDetails] = useState<Task | null>(null);
     const [newTask, setNewTask] = useState<Partial<Omit<Task, 'id' | 'createdAt'>>>({
         name: '',
         date: '',
@@ -31,7 +36,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
         status: 'Pending',
     });
     const { toast } = useToast();
-    
+
     const upcomingTasks = useMemo(() => {
         return tasks
             .filter(t => t.status === 'Pending')
@@ -77,6 +82,14 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
         await deleteDoc(doc(db, 'tasks', taskId));
         toast({ variant: 'destructive', title: 'Task Deleted', description: 'The task has been removed.' });
     };
+    
+     const handleUpdateTask = async () => {
+        if (!isEditing) return;
+        const { id, ...dataToSave } = isEditing;
+        await updateDoc(doc(db, 'tasks', id), dataToSave);
+        toast({ title: 'Success', description: 'Task updated successfully.' });
+        setIsEditing(null);
+    };
 
     const getPriorityClass = (priority: 'Low' | 'Medium' | 'High') => {
         switch(priority) {
@@ -113,7 +126,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <div className="flex-1 grid gap-1">
+            <div className="flex-1 grid gap-1 cursor-pointer" onClick={() => setTaskDetails(task)}>
                 <label htmlFor={`task-${task.id}`} className={cn("font-medium cursor-pointer", task.status === 'Completed' && 'line-through text-muted-foreground')}>
                     {task.name}
                 </label>
@@ -122,7 +135,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
                     {task.time && <div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</div>}
                     <div className="flex items-center gap-1"><PriorityIcon priority={task.priority} /> {task.priority}</div>
                 </div>
-                {task.notes && <p className="text-xs text-muted-foreground">{task.notes}</p>}
+                {task.notes && <p className="text-xs text-muted-foreground truncate">{task.notes}</p>}
             </div>
             <TooltipProvider>
               <Tooltip>
@@ -138,6 +151,36 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
             </TooltipProvider>
         </div>
     );
+    
+     const renderDetailsDialog = () => (
+         <Dialog open={!!taskDetails} onOpenChange={() => setTaskDetails(null)}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{taskDetails?.name}</DialogTitle>
+                     <DialogDescription>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
+                           <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
+                        </div>
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4 space-y-4">
+                    <div className="flex items-center gap-2 text-sm">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <span>{taskDetails?.date ? format(new Date(taskDetails.date), 'PPPP') : 'No date'}</span>
+                    </div>
+                     {taskDetails?.time && <div className="flex items-center gap-2 text-sm">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <span>{taskDetails.time}</span>
+                    </div>}
+                    {taskDetails?.notes && <p className="text-sm bg-muted/50 p-3 rounded-md">{taskDetails.notes}</p>}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => { setTaskDetails(null); setIsEditing(taskDetails); }}>Edit</Button>
+                    <Button onClick={() => setTaskDetails(null)}>Close</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
 
     return (
         <Card className="h-full">
@@ -146,26 +189,6 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
                 <CardDescription>Manage your upcoming and completed tasks.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="space-y-4 p-4 border rounded-lg">
-                    <Input placeholder="Task Name*" value={newTask.name} onChange={e => setNewTask({...newTask, name: e.target.value})} />
-                    <div className="grid grid-cols-2 gap-4">
-                        <Input type="date" value={newTask.date} onChange={e => setNewTask({...newTask, date: e.target.value})} />
-                        <Input type="time" value={newTask.time} onChange={e => setNewTask({...newTask, time: e.target.value})} />
-                    </div>
-                    <Select value={newTask.priority} onValueChange={(val: any) => setNewTask({...newTask, priority: val})}>
-                        <SelectTrigger><SelectValue/></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="High">High Priority</SelectItem>
-                            <SelectItem value="Medium">Medium Priority</SelectItem>
-                            <SelectItem value="Low">Low Priority</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Textarea placeholder="Notes (optional)" value={newTask.notes} onChange={e => setNewTask({...newTask, notes: e.target.value})} rows={2} />
-                    <Button onClick={handleAddTask} className="w-full">
-                        <PlusCircle className="mr-2 h-4 w-4" /> Add Task
-                    </Button>
-                </div>
-
                 <div className="space-y-4">
                     <h4 className="font-medium">Upcoming Tasks</h4>
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
@@ -180,6 +203,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
                     </div>
                 </div>
             </CardContent>
+            {renderDetailsDialog()}
         </Card>
     );
 }

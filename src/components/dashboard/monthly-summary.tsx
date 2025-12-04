@@ -22,10 +22,9 @@ type MonthlySummaryProps = {
     expenses: Expense[];
     inventory: InventoryItem[];
     suppliers: Supplier[];
-    tasks: Task[];
 };
 
-export default function MonthlySummary({ orders, expenses, inventory, suppliers, tasks }: MonthlySummaryProps) {
+export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     
     const summary = useMemo(() => {
@@ -134,19 +133,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             pendingOrdersCount
         };
     }, [orders, expenses, inventory, suppliers]);
-    
-    const upcomingTasks = useMemo(() => {
-        return tasks
-            .filter(t => t.status === 'Pending')
-            .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-            .map(task => ({
-                title: task.name,
-                value: new Date(task.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric'}),
-                icon: ListTodo,
-                isTask: true,
-                task
-            }));
-    }, [tasks]);
 
     return (
         <Card className="border-0 shadow-none bg-transparent">
@@ -158,7 +144,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     </CardDescription>
                 </div>
             </CardHeader>
-             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-5 px-2">
+             <CardContent className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4 px-2">
                 <div className="lg:col-span-1">
                     <CarouselCard
                         items={[
@@ -177,42 +163,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                         ]}
                     />
                 </div>
-                <div className="md:col-span-1 lg:col-span-1">
+                <div className="md:col-span-2 lg:col-span-2">
                      <CarouselCard items={summary.cosBreakdown} />
                 </div>
-                 <div className="md:col-span-1 lg:col-span-1">
-                    <CarouselCard items={upcomingTasks} />
-                </div>
-                 <Card className="rounded-2xl border-border/30 bg-card/10 text-card-foreground p-0 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1 backdrop-blur-sm h-full flex flex-col justify-between">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> B2B / Credit Sales</CardTitle>
-                        <CardDescription>Sales from B2B suppliers.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-full overflow-y-auto">
-                        {summary.b2bSupplierSummary.length > 0 ? (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Supplier</TableHead>
-                                        <TableHead className="text-right">Orders</TableHead>
-                                        <TableHead className="text-right">Amount</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {summary.b2bSupplierSummary.map(s => (
-                                        <TableRow key={s.name}>
-                                            <TableCell className="font-medium">{s.name}</TableCell>
-                                            <TableCell className="text-right">{s.orderCount}</TableCell>
-                                            <TableCell className="text-right">৳{s.totalSell.toLocaleString()}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        ) : (
-                            <p className="text-sm text-muted-foreground text-center py-4">No sales from B2B suppliers this month.</p>
-                        )}
-                    </CardContent>
-                </Card>
             </CardContent>
         </Card>
     );

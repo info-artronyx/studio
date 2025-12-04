@@ -21,7 +21,12 @@ function formatSteadfastPhone(phone: string): string {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
-    const amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+    let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+    // If delivery cost is NOT deducted from profit, it should be collected from the customer.
+    if (!order.deductDeliveryCost) {
+        amountToCollect += (order.deliveryCost || 0);
+    }
 
     const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -117,11 +118,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             successfulOrdersCount,
             totalCOS: cogs + otherExpensesTotal + deductibleDeliveryCosts + codCharges + distributedAdCosts,
             cosBreakdown: [
-                { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart },
-                ...expenseBreakdown,
-                 { title: 'Delivery Costs (Deducted)', value: deductibleDeliveryCosts, icon: Truck },
-                 { title: 'COD Charges (1%)', value: codCharges, icon: DollarSign },
-                 { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone }
+                { title: 'Cost of Goods Sold', value: cogs, icon: ShoppingCart, className: "bg-gradient-to-br from-amber-500 to-amber-700" },
+                ...expenseBreakdown.map(e => ({...e, className: "bg-gradient-to-br from-slate-500 to-slate-700"})),
+                 { title: 'Delivery Costs (Deducted)', value: deductibleDeliveryCosts, icon: Truck, className: "bg-gradient-to-br from-indigo-500 to-indigo-700" },
+                 { title: 'COD Charges (1%)', value: codCharges, icon: DollarSign, className: "bg-gradient-to-br from-rose-500 to-rose-700" },
+                 { title: 'Distributed Ad Costs', value: distributedAdCosts, icon: Megaphone, className: "bg-gradient-to-br from-cyan-500 to-cyan-700" }
             ].filter(item => item.value > 0),
             b2bSupplierSummary,
             pendingAmount,
@@ -143,18 +144,18 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 <div className="lg:col-span-1">
                     <CarouselCard
                         items={[
-                            { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount },
-                            { title: "Pending", value: summary.pendingAmount, icon: Hourglass, count: summary.pendingOrdersCount },
-                            { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount },
-                            { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount }
+                            { title: "Total Sales", value: summary.totalSales, icon: TrendingUp, count: summary.successfulOrdersCount, className: "bg-gradient-to-br from-blue-500 to-blue-700" },
+                            { title: "Pending", value: summary.pendingAmount, icon: Hourglass, count: summary.pendingOrdersCount, className: "bg-gradient-to-br from-yellow-500 to-yellow-700" },
+                            { title: "Online Delivered", value: summary.onlineDeliveredSales, icon: PackageCheck, count: summary.onlineDeliveredOrdersCount, className: "bg-gradient-to-br from-violet-500 to-violet-700" },
+                            { title: "Walk-in Sales", value: summary.walkInSales, icon: UserCheck, count: summary.walkInOrdersCount, className: "bg-gradient-to-br from-pink-500 to-pink-700" }
                         ]}
                     />
                 </div>
                 <div className="lg:col-span-1">
                     <CarouselCard
                         items={[
-                            { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin },
-                            { title: "Net Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin }
+                            { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin, className: "bg-gradient-to-br from-lime-500 to-lime-700" },
+                            { title: "Net Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin, className: "bg-gradient-to-br from-green-500 to-green-700" }
                         ]}
                     />
                 </div>
@@ -207,9 +208,10 @@ type StatCardProps = {
     isCount?: boolean;
     isTask?: boolean;
     task?: Task;
+    className?: string;
 };
 
-const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false, isTask = false }: StatCardProps) => {
+const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, count, isCount = false, isTask = false, className }: StatCardProps) => {
     const isNegative = typeof value === 'number' && value < 0;
     const currencyPrefix = '৳';
 
@@ -217,25 +219,25 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                     <div className="h-full">
+                     <div className={cn("h-full", className)}>
                         <div className="flex items-center justify-between pb-2">
-                            <h3 className="text-sm font-medium tracking-tight text-muted-foreground">{title}</h3>
+                            <h3 className="text-sm font-medium tracking-tight text-white/80">{title}</h3>
                             <div className="flex items-center gap-2">
                                 {percentage !== undefined && (
-                                    <span className={cn("text-xs font-bold", isNegative ? "text-red-500" : "text-green-500")}>
+                                    <span className={cn("text-xs font-bold", isNegative ? "text-red-300" : "text-green-300")}>
                                         {percentage.toFixed(1)}%
                                     </span>
                                 )}
-                                <Icon className={cn("h-4 w-4 text-muted-foreground", isProfit && !isNegative ? "text-green-500" : (isNegative ? "text-red-500" : "text-primary"))} />
+                                <Icon className={cn("h-4 w-4 text-white/70", isProfit && !isNegative ? "text-green-300" : (isNegative ? "text-red-300" : "text-white/80"))} />
                             </div>
                         </div>
                         
-                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-500' : 'text-foreground')}>
+                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-300' : 'text-white')}>
                         {!isCount && !isTask && currencyPrefix}
                         {typeof value === 'number' ? value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : value}
                         </div>
                         
-                        {count !== undefined && <p className="text-xs text-muted-foreground mt-1">{count} orders</p>}
+                        {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
                     </div>
                 </TooltipTrigger>
                  {(!isCount && !isTask) && <TooltipContent>

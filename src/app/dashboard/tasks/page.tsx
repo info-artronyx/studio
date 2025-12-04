@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -127,9 +128,9 @@ export default function TasksPage() {
 
     const getPriorityClass = (priority: 'Low' | 'Medium' | 'High') => {
         switch(priority) {
-            case 'High': return 'border-l-4 border-destructive';
-            case 'Medium': return 'border-l-4 border-yellow-500';
-            case 'Low': return 'border-l-4 border-blue-500';
+            case 'High': return 'border-l-4 border-destructive bg-destructive/5';
+            case 'Medium': return 'border-l-4 border-yellow-500 bg-yellow-500/5';
+            case 'Low': return 'border-l-4 border-blue-500 bg-blue-500/5';
             default: return '';
         }
     };
@@ -224,7 +225,7 @@ export default function TasksPage() {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{taskDetails?.name}</DialogTitle>
-                     <DialogDescription>
+                    <DialogDescription>
                         <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
                            <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
                         </div>

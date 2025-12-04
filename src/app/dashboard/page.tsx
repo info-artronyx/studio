@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller, Task } from '@/types';
@@ -203,12 +204,12 @@ export default function DashboardPage({ user }: DashboardPageProps) {
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div className="lg:col-span-1">
-                           <DashboardCashFlow transactions={cashTransactions} />
+                    <div className="flex flex-col lg:flex-row gap-4">
+                        <div className="w-full lg:w-2/3 lg:order-1">
+                            <TaskManager tasks={tasks} isDashboardWidget={true} />
                         </div>
-                        <div className="lg:col-span-2">
-                             <TaskManager tasks={tasks} isDashboardWidget={true} />
+                        <div className="w-full lg:w-1/3 lg:order-2">
+                           <DashboardCashFlow transactions={cashTransactions} />
                         </div>
                     </div>
                   <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />

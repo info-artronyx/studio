@@ -866,16 +866,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const getStatusInfo = (status: DeliveryStatus) => {
         switch (status) {
-            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck };
-            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass };
-            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', hoverColor: 'hover:bg-red-600/90', solidColor: 'bg-red-600', icon: PackageX };
-            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw };
-            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
-            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
-            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
-            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserCheck };
-            case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle };
-            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
+            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck, rowColor: 'bg-green-500/5' };
+            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck, rowColor: 'bg-green-500/5' };
+            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
+            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
+            case 'Confirmed': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', hoverColor: 'hover:bg-red-600/90', solidColor: 'bg-red-600', icon: PackageX, rowColor: 'bg-red-500/5' };
+            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw, rowColor: 'bg-red-500/5' };
+            case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle, rowColor: 'bg-red-500/5' };
+            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
+            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package, rowColor: '' };
         }
     };
     
@@ -1673,6 +1674,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableRow 
                                         key={order.id} 
                                         data-state={selectedRows.includes(order.id) ? 'selected' : ''}
+                                        className={cn('transition-colors', statusInfo.rowColor)}
                                     >
                                         <TableCell className="px-2">
                                             <Checkbox
@@ -1759,6 +1761,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-
 

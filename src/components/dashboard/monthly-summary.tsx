@@ -155,7 +155,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     <CarouselCard
                         items={[
                             { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin, className: "bg-gradient-to-br from-lime-500 to-lime-700" },
-                            { title: "Net Profit/Loss", value: summary.netProfit, icon: DollarSign, isProfit: true, percentage: summary.netProfitMargin, className: "bg-gradient-to-br from-green-500 to-green-700" }
+                            { 
+                                title: "Net Profit/Loss", 
+                                value: summary.netProfit, 
+                                icon: DollarSign, 
+                                isProfit: true, 
+                                percentage: summary.netProfitMargin, 
+                                className: summary.netProfit >= 0 
+                                    ? "bg-gradient-to-br from-green-500 to-green-700" 
+                                    : "bg-gradient-to-br from-red-500 to-red-700" 
+                            }
                         ]}
                     />
                 </div>

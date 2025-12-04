@@ -239,7 +239,7 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
                             </div>
                         </CardHeader>
                         <CardContent className="p-0">
-                            <div className={cn("text-2xl font-bold", isNegative ? 'text-red-300' : 'text-white')}>
+                             <div className={cn("text-2xl font-bold text-white")} style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.2)'}}>
                                 {!isCount && !isTask && currencyPrefix}
                                 {typeof value === 'number' ? value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : value}
                             </div>

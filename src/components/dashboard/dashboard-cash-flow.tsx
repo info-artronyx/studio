@@ -26,17 +26,17 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
 
 
   return (
-    <Card className="h-full flex flex-col justify-center">
+    <Card className="h-full flex flex-col justify-center bg-gradient-to-br from-teal-400 to-teal-600 text-white rounded-2xl shadow-lg shadow-teal-500/30 border-teal-500/30">
       <CardHeader>
         <div className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-primary" />
-            <CardTitle>Cash on Hand</CardTitle>
+            <Banknote className="h-5 w-5 text-white/80" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }} />
+            <CardTitle className="text-white/90" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.2)'}}>Cash on Hand</CardTitle>
         </div>
-        <CardDescription>Your current available cash balance.</CardDescription>
+        <CardDescription className="text-white/70">Your current available cash balance.</CardDescription>
       </CardHeader>
       <CardContent>
         <div>
-          <p className={cn("text-4xl font-bold tracking-tight", cashBalance >= 0 ? "text-foreground" : "text-destructive")}>
+          <p className={cn("text-4xl font-bold tracking-tight", cashBalance < 0 && "text-red-300")} style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.2)'}}>
             ৳{cashBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>

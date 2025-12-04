@@ -20,9 +20,10 @@ import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, Di
 
 type TaskManagerProps = {
     tasks: Task[];
+    isDashboardWidget?: boolean;
 };
 
-export default function TaskManager({ tasks }: TaskManagerProps) {
+export default function TaskManager({ tasks, isDashboardWidget = false }: TaskManagerProps) {
     const [isEditing, setIsEditing] = useState<Task | null>(null);
     const [taskDetails, setTaskDetails] = useState<Task | null>(null);
     const { toast } = useToast();
@@ -73,43 +74,47 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
 
     const renderTaskItem = (task: Task) => (
          <div key={task.id} className={cn("p-3 rounded-lg flex items-start gap-3 transition-all", getPriorityClass(task.priority))}>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Checkbox 
-                    id={`task-${task.id}`} 
-                    checked={task.status === 'Completed'}
-                    onCheckedChange={() => handleStatusChange(task.id, task.status)}
-                    className="mt-1"
-                  />
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Mark as {task.status === 'Pending' ? 'Completed' : 'Pending'}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            {!isDashboardWidget && (
+                <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                    <Checkbox 
+                        id={`task-${task.id}`} 
+                        checked={task.status === 'Completed'}
+                        onCheckedChange={() => handleStatusChange(task.id, task.status)}
+                        className="mt-1"
+                    />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                    <p>Mark as {task.status === 'Pending' ? 'Completed' : 'Pending'}</p>
+                    </TooltipContent>
+                </Tooltip>
+                </TooltipProvider>
+            )}
             <div className="flex-1 grid gap-1 cursor-pointer" onClick={() => setTaskDetails(task)}>
-                <label htmlFor={`task-${task.id}`} className={cn("font-medium cursor-pointer", task.status === 'Completed' && 'line-through text-muted-foreground')}>
+                <p className={cn("font-medium cursor-pointer", task.status === 'Completed' && 'line-through text-muted-foreground')}>
                     {task.name}
-                </label>
+                </p>
                 <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-4 gap-y-1">
                     <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {format(new Date(task.date), 'PP')}</div>
                     {task.time && <div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</div>}
                     <div className="flex items-center gap-1 font-medium"><PriorityIcon priority={task.priority} /> {task.priority}</div>
                 </div>
             </div>
-            <TooltipProvider>
-              <Tooltip>
-                 <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteTask(task.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive/70 hover:text-destructive" />
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Delete Task</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            {!isDashboardWidget && (
+                 <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteTask(task.id)}>
+                                <Trash2 className="h-4 w-4 text-destructive/70 hover:text-destructive" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                        <p>Delete Task</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            )}
         </div>
     );
     

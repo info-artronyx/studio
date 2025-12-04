@@ -186,9 +186,7 @@ const CarouselCard = ({ items }: { items: StatCardProps[] }) => {
                 <CarouselContent>
                     {items.map((item, index) => (
                         <CarouselItem key={index}>
-                             <div className="p-6">
-                                <StatCard {...item} />
-                            </div>
+                            <StatCard {...item} />
                         </CarouselItem>
                     ))}
                 </CarouselContent>
@@ -219,9 +217,9 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                     <div className={cn("h-full", className)}>
-                        <div className="flex items-center justify-between pb-2">
-                            <h3 className="text-sm font-medium tracking-tight text-white/80">{title}</h3>
+                    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+                            <CardTitle className="text-sm font-medium text-white/80">{title}</CardTitle>
                             <div className="flex items-center gap-2">
                                 {percentage !== undefined && (
                                     <span className={cn("text-xs font-bold", isNegative ? "text-red-300" : "text-green-300")}>
@@ -230,15 +228,15 @@ const StatCard = ({ title, value, icon: Icon, isProfit = false, percentage, coun
                                 )}
                                 <Icon className={cn("h-4 w-4 text-white/70", isProfit && !isNegative ? "text-green-300" : (isNegative ? "text-red-300" : "text-white/80"))} />
                             </div>
-                        </div>
-                        
-                        <div className={cn("text-2xl font-bold", isNegative ? 'text-red-300' : 'text-white')}>
-                        {!isCount && !isTask && currencyPrefix}
-                        {typeof value === 'number' ? value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : value}
-                        </div>
-                        
-                        {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
-                    </div>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <div className={cn("text-2xl font-bold", isNegative ? 'text-red-300' : 'text-white')}>
+                                {!isCount && !isTask && currencyPrefix}
+                                {typeof value === 'number' ? value.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : value}
+                            </div>
+                            {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
+                        </CardContent>
+                    </Card>
                 </TooltipTrigger>
                  {(!isCount && !isTask) && <TooltipContent>
                     <p>৳ {Number(value).toLocaleString('en-IN')}</p>

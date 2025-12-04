@@ -203,13 +203,15 @@ export default function DashboardPage({ user }: DashboardPageProps) {
           </TabsList>
           <TabsContent value="main" className="space-y-4">
               <main className="flex flex-1 flex-col gap-4 py-4">
-                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
-                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <DashboardCashFlow transactions={cashTransactions} />
-                        <div className="md:col-span-2">
-                             <TaskManager tasks={tasks}/>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div className="lg:col-span-1">
+                           <DashboardCashFlow transactions={cashTransactions} />
+                        </div>
+                        <div className="lg:col-span-2">
+                             <TaskManager tasks={tasks} isDashboardWidget={true} />
                         </div>
                     </div>
+                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
                     <FraudReportSection />
                 
                     <div className="grid grid-cols-1 gap-4">

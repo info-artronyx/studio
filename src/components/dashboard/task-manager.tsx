@@ -157,11 +157,9 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{taskDetails?.name}</DialogTitle>
-                     <DialogDescription>
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
-                           <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
-                        </div>
-                    </DialogDescription>
+                     <div className="flex items-center gap-1 text-sm text-muted-foreground pt-1">
+                        <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
+                     </div>
                 </DialogHeader>
                 <div className="py-4 space-y-4">
                     <div className="flex items-center gap-2 text-sm">

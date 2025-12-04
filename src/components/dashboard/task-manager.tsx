@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -27,14 +25,6 @@ type TaskManagerProps = {
 export default function TaskManager({ tasks }: TaskManagerProps) {
     const [isEditing, setIsEditing] = useState<Task | null>(null);
     const [taskDetails, setTaskDetails] = useState<Task | null>(null);
-    const [newTask, setNewTask] = useState<Partial<Omit<Task, 'id' | 'createdAt'>>>({
-        name: '',
-        date: '',
-        time: '',
-        priority: 'Medium',
-        notes: '',
-        status: 'Pending',
-    });
     const { toast } = useToast();
 
     const upcomingTasks = useMemo(() => {
@@ -42,34 +32,6 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
             .filter(t => t.status === 'Pending')
             .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     }, [tasks]);
-
-    const completedTasks = useMemo(() => {
-        return tasks
-            .filter(t => t.status === 'Completed')
-            .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-            .slice(0, 5); // Show last 5 completed
-    }, [tasks]);
-
-    const handleAddTask = async () => {
-        if (!newTask.name || !newTask.date) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Task name and date are required.' });
-            return;
-        }
-
-        const taskData: Omit<Task, 'id'> = {
-            name: newTask.name,
-            date: newTask.date,
-            time: newTask.time || '',
-            priority: newTask.priority || 'Medium',
-            notes: newTask.notes || '',
-            status: 'Pending',
-            createdAt: new Date().toISOString(),
-        };
-
-        await addDoc(collection(db, 'tasks'), taskData);
-        toast({ title: 'Task Added', description: `${newTask.name} has been added to your list.` });
-        setNewTask({ name: '', date: '', time: '', priority: 'Medium', notes: '', status: 'Pending' });
-    };
 
     const handleStatusChange = async (taskId: string, currentStatus: 'Pending' | 'Completed') => {
         const taskRef = doc(db, 'tasks', taskId);
@@ -93,16 +55,16 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
 
     const getPriorityClass = (priority: 'Low' | 'Medium' | 'High') => {
         switch(priority) {
-            case 'High': return 'border-l-4 border-red-500';
-            case 'Medium': return 'border-l-4 border-yellow-500';
-            case 'Low': return 'border-l-4 border-blue-500';
+            case 'High': return 'border-l-4 border-destructive bg-destructive/5';
+            case 'Medium': return 'border-l-4 border-yellow-500 bg-yellow-500/5';
+            case 'Low': return 'border-l-4 border-blue-500 bg-blue-500/5';
             default: return '';
         }
     };
     
     const PriorityIcon = ({ priority }: { priority: 'Low' | 'Medium' | 'High' }) => {
         switch (priority) {
-            case 'High': return <ChevronUp className="h-4 w-4 text-red-500" />;
+            case 'High': return <ChevronUp className="h-4 w-4 text-destructive" />;
             case 'Medium': return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
             case 'Low': return <ChevronDown className="h-4 w-4 text-blue-500" />;
             default: return null;
@@ -110,7 +72,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
     };
 
     const renderTaskItem = (task: Task) => (
-        <div key={task.id} className={cn("p-3 rounded-lg bg-background flex items-start gap-3 transition-all", getPriorityClass(task.priority))}>
+         <div key={task.id} className={cn("p-3 rounded-lg flex items-start gap-3 transition-all", getPriorityClass(task.priority))}>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -133,15 +95,14 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
                 <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-4 gap-y-1">
                     <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {format(new Date(task.date), 'PP')}</div>
                     {task.time && <div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {task.time}</div>}
-                    <div className="flex items-center gap-1"><PriorityIcon priority={task.priority} /> {task.priority}</div>
+                    <div className="flex items-center gap-1 font-medium"><PriorityIcon priority={task.priority} /> {task.priority}</div>
                 </div>
-                {task.notes && <p className="text-xs text-muted-foreground truncate">{task.notes}</p>}
             </div>
             <TooltipProvider>
               <Tooltip>
                  <TooltipTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteTask(task.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Trash2 className="h-4 w-4 text-destructive/70 hover:text-destructive" />
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -157,7 +118,7 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{taskDetails?.name}</DialogTitle>
-                     <div className="flex items-center gap-1 text-sm text-muted-foreground pt-1">
+                     <div className="flex items-center gap-1 text-sm font-medium pt-1">
                         <PriorityIcon priority={taskDetails?.priority as 'Low' | 'Medium' | 'High'} /> {taskDetails?.priority} Priority
                      </div>
                 </DialogHeader>
@@ -183,23 +144,11 @@ export default function TaskManager({ tasks }: TaskManagerProps) {
     return (
         <Card className="h-full">
             <CardHeader>
-                <CardTitle>Monthly Tasks & Reminders</CardTitle>
-                <CardDescription>Manage your upcoming and completed tasks.</CardDescription>
+                <CardTitle>Upcoming Tasks & Reminders</CardTitle>
+                <CardDescription>Your pending tasks, sorted by date.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="space-y-4">
-                    <h4 className="font-medium">Upcoming Tasks</h4>
-                    <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
-                        {upcomingTasks.length > 0 ? upcomingTasks.map(renderTaskItem) : <p className="text-sm text-muted-foreground text-center py-4">No pending tasks. Great job!</p>}
-                    </div>
-                </div>
-
-                <div className="space-y-4">
-                    <h4 className="font-medium">Recently Completed</h4>
-                     <div className="space-y-2">
-                        {completedTasks.length > 0 ? completedTasks.map(renderTaskItem) : <p className="text-sm text-muted-foreground text-center py-4">No tasks completed recently.</p>}
-                    </div>
-                </div>
+            <CardContent className="space-y-2 max-h-[350px] overflow-y-auto pr-3">
+                 {upcomingTasks.length > 0 ? upcomingTasks.map(renderTaskItem) : <p className="text-sm text-muted-foreground text-center py-8">No pending tasks. Great job! ✅</p>}
             </CardContent>
             {renderDetailsDialog()}
         </Card>

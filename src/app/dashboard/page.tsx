@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller, Task } from '@/types';
@@ -207,39 +206,9 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                   <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <DashboardCashFlow transactions={cashTransactions} />
-                        <TaskManager tasks={tasks}/>
-                         <Card className="md:col-span-1">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><LineChart className="h-5 w-5" /> Profit vs Expense</CardTitle>
-                                <CardDescription>This month's daily profit and expense comparison.</CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                 <ChartContainer config={{
-                                    profit: { label: "Profit", color: "hsl(var(--chart-2))" },
-                                    expenses: { label: "Expense", color: "hsl(var(--chart-1))" },
-                                 }} className="w-full h-[250px]">
-                                    <AreaChart data={chartData} margin={{ left: -20, right: 10 }}>
-                                        <defs>
-                                            <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0.1}/>
-                                            </linearGradient>
-                                             <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/>
-                                                <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1}/>
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border)/0.5)"/>
-                                        <XAxis dataKey="date" tick={{ fontSize: 12 }} tickMargin={5} axisLine={false} tickLine={false} />
-                                        <YAxis tickFormatter={(val) => `৳${Number(val)/1000}k`} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                        <Tooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} cursor={{ stroke: 'hsl(var(--chart-2))', strokeWidth: 1, strokeDasharray: '3 3' }}/>
-                                        <Legend />
-                                        <Area type="monotone" dataKey="profit" strokeWidth={3} stroke="hsl(var(--chart-2))" fill="url(#colorProfit)" name="Profit" />
-                                        <Area type="monotone" dataKey="expenses" strokeWidth={3} stroke="hsl(var(--chart-1))" fill="url(#colorExpense)" name="Expense" />
-                                    </AreaChart>
-                                </ChartContainer>
-                            </CardContent>
-                        </Card>
+                        <div className="md:col-span-2">
+                             <TaskManager tasks={tasks}/>
+                        </div>
                     </div>
                     <FraudReportSection />
                 

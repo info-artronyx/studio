@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -13,8 +11,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 import Autoplay from "embla-carousel-autoplay"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 
 type MonthlySummaryProps = {
@@ -25,7 +21,6 @@ type MonthlySummaryProps = {
 };
 
 export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
-    const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     
     const summary = useMemo(() => {
         const monthStart = startOfMonth(new Date());

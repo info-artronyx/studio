@@ -1,3 +1,4 @@
+
 'use client'
 
 import { useState, useMemo, useEffect } from 'react';
@@ -169,7 +170,7 @@ export default function PreOrdersPage() {
     };
 
     const handleConvertToOrder = async (preOrder: PreOrder) => {
-         const ordersRef = collection(db, 'orders');
+        const ordersRef = collection(db, 'orders');
         const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
         const querySnapshot = await getDocs(q);
         let newInvoiceId = 2021;

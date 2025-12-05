@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -556,14 +556,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const handleAddNew = async () => {
         setCustomProductFlags({});
+        
+        const ordersRef = collection(db, 'orders');
+        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+
         let maxId = 0;
-        orders.forEach(order => {
-            const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
-            if (!isNaN(idAsNumber) && idAsNumber > maxId) {
-                maxId = idAsNumber;
+        if (!querySnapshot.empty) {
+            const lastOrder = querySnapshot.docs[0].data();
+            const lastId = Number(String(lastOrder.invoiceId).replace(/[^0-9]/g, ''));
+             if (!isNaN(lastId)) {
+                maxId = lastId;
             }
-        });
+        } else {
+             // Fallback if collection is empty, check all orders in memory
+             orders.forEach(order => {
+                const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
+                if (!isNaN(idAsNumber) && idAsNumber > maxId) {
+                    maxId = idAsNumber;
+                }
+            });
+        }
+        
         const newInvoiceId = maxId > 0 ? maxId + 1 : 2021;
+
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 

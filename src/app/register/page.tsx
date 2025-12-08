@@ -266,7 +266,7 @@ export default function RegisterPage() {
                     </Card>
                 </div>
                 <div>
-                     <Card className="w-full shadow-2xl bg-card/80">
+                     <Card className="w-full shadow-2xl bg-gradient-to-br from-red-500/10 via-background to-yellow-500/10">
                         <CardHeader>
                             <CardTitle className="text-2xl">Create Your Dropshipper Account</CardTitle>
                             <CardDescription>Join our platform to start selling today. It's free to get started!</CardDescription>
@@ -356,4 +356,3 @@ export default function RegisterPage() {
   );
 }
 
-    

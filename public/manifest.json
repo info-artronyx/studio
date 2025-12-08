@@ -1,12 +1,11 @@
-
 {
-  "name": "Artronyx Vision",
-  "short_name": "Artronyx",
-  "description": "Unified Business Dashboard for CRM and POS",
-  "start_url": "/dashboard",
+  "name": "ARTRONYX CRM+POS",
+  "short_name": "ARTRONYX",
+  "description": "Unified Business Dashboard",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#dc2626",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

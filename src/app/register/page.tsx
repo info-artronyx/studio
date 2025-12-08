@@ -11,7 +11,7 @@ import { auth, db, storage } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs, getDoc } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck, Mail } from 'lucide-react';
+import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -62,13 +62,9 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
-  const [dashboardLink, setDashboardLink] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [couponCode, setCouponCode] = useState('');
-  const [isCouponValid, setIsCouponValid] = useState<boolean | null>(null);
-  const [isCheckingCoupon, setIsCheckingCoupon] = useState(false);
-
+  
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -92,26 +88,6 @@ export default function RegisterPage() {
     }
   };
   
-  const checkCoupon = async () => {
-      if (!couponCode) {
-          setIsCouponValid(false);
-          return;
-      }
-      setIsCheckingCoupon(true);
-      try {
-          const couponRef = doc(db, 'coupons', couponCode);
-          const couponSnap = await getDoc(couponRef);
-          if (couponSnap.exists() && couponSnap.data().isActive) {
-              setIsCouponValid(true);
-          } else {
-              setIsCouponValid(false);
-          }
-      } catch (error) {
-          setIsCouponValid(false);
-      } finally {
-          setIsCheckingCoupon(false);
-      }
-  };
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -171,8 +147,8 @@ export default function RegisterPage() {
         nidNumber: nidNumber,
         nidImageURL: nidImageUrl,
         joinedAt: serverTimestamp(),
-        registrationFeePaid: isCouponValid,
-        usedCoupon: isCouponValid ? couponCode : null,
+        registrationFeePaid: false,
+        usedCoupon: null,
         status: 'pending',
       });
       
@@ -279,28 +255,20 @@ export default function RegisterPage() {
                 <div className="animate-fade-in-delay">
                     <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20 mb-8">
                         <CardHeader>
-                            <CardTitle className="text-2xl">Registration Fee</CardTitle>
+                            <CardTitle className="text-2xl">রেজিস্ট্রেশন অপশন</CardTitle>
+                             <CardDescription>আপনার সুবিধামত একটি প্ল্যান বেছে নিন।</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                             <div className="flex items-center justify-between p-4 border rounded-lg">
-                                <div>
-                                    <p className={cn("text-4xl font-bold transition-all", isCouponValid && "line-through text-muted-foreground")}>৳2000</p>
-                                    <p className="text-sm text-muted-foreground">One-time fee</p>
-                                </div>
-                                {isCouponValid && (
-                                    <div className="text-right">
-                                        <p className="text-4xl font-bold text-green-500">FREE</p>
-                                        <p className="text-sm text-green-500/80">Coupon Applied!</p>
-                                    </div>
-                                )}
+                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="p-4 border rounded-lg text-center">
+                                <h3 className="text-lg font-semibold">বার্ষিক ফী</h3>
+                                <p className="text-3xl font-bold my-2">৳2000</p>
+                                <p className="text-xs text-muted-foreground">এক বছরের জন্য</p>
                             </div>
-                            <div className="flex gap-2">
-                                <Input placeholder="Enter Coupon Code" value={couponCode} onChange={e => setCouponCode(e.target.value)} disabled={isCheckingCoupon}/>
-                                <Button onClick={checkCoupon} disabled={isCheckingCoupon}>
-                                    {isCheckingCoupon ? <Loader2 className="h-4 w-4 animate-spin"/> : isCouponValid === null ? 'Apply' : isCouponValid ? <CheckCircle className="h-4 w-4"/> : <XCircle className="h-4 w-4"/> }
-                                </Button>
+                             <div className="p-4 border rounded-lg text-center bg-primary/10 border-primary/50">
+                                <h3 className="text-lg font-semibold">ট্রায়াল পিরিয়ড</h3>
+                                <p className="text-3xl font-bold my-2 text-primary">ফ্রি</p>
+                                <p className="text-xs text-muted-foreground">প্রথম ৩টি অর্ডারের জন্য</p>
                             </div>
-                            <p className="text-sm text-muted-foreground">Have a coupon code? Apply it to get a discount. Use `DROPFORME` for a free registration!</p>
                         </CardContent>
                     </Card>
                      <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20">

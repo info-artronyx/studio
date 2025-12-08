@@ -116,13 +116,14 @@ export default function SupplierPaymentsPage() {
     }, []);
 
     const supplierFinancials = useMemo(() => {
-        const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string, sourceType?: string } } = {};
+        const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
 
+        // Initialize all suppliers
         suppliers.forEach(s => {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // Dues from old order system (applies to all supplier types)
+        // Accumulate dues from the old 'orders' system
         orders.forEach(order => {
             if (order.supplierName && order.deliveryStatus === 'Delivered') {
                 const supplier = suppliers.find(s => s.name === order.supplierName);
@@ -131,29 +132,31 @@ export default function SupplierPaymentsPage() {
                 }
             }
         });
-
-        // Dues & Payments from new purchase receipts (B2B Credit/Debit)
+        
+        // Accumulate dues and payments from the new 'purchaseReceipts' system
         purchaseReceipts.forEach(receipt => {
-            const supplier = suppliers.find(s => s.id === receipt.supplierId);
-            if (supplier && financials[supplier.id] && receipt.status === 'confirmed') {
+            if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                financials[supplier.id].totalDue += receiptTotal;
                 
-                // If it's a B2B Credit/Debit type, it means it's paid on entry.
-                if (supplier.sourceType === 'B2B Credit/Debit') {
-                    financials[supplier.id].totalPaid += receiptTotal;
+                // This purchase adds to the total amount owed (due)
+                financials[receipt.supplierId].totalDue += receiptTotal;
+
+                // For B2B Credit/Debit, it's considered paid upon entry
+                const supplier = suppliers.find(s => s.id === receipt.supplierId);
+                if (supplier?.sourceType === 'B2B Credit/Debit') {
+                    financials[receipt.supplierId].totalPaid += receiptTotal;
                 }
             }
         });
 
-        // Add manual payments from the payments collection
+        // Accumulate all manual payments
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
 
-        // Calculate final balance
+        // Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalDue - financials[id].totalPaid;
         });

@@ -18,9 +18,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Poppins', 'Anek Bangla', 'Inter', 'sans-serif'],
+        sans: ['Poppins', 'Anek Bangla', 'sans-serif'],
         body: ['Poppins', 'Anek Bangla', 'sans-serif'],
-        headline: ['Poppins', 'Anek Bangla', 'sans-serif'],
+        headline: ['Anek Bangla', 'Poppins', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

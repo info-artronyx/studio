@@ -156,10 +156,10 @@ export default function RegisterPage() {
       <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-6xl mx-auto">
             <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-green-500 via-blue-500 to-green-500 text-transparent bg-clip-text font-headline">
+                <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-green-500 via-blue-500 to-green-500 text-transparent bg-clip-text">
                     স্টক ছাড়াই আপনার ব্যবসা শুরু করুন
                 </h1>
-                <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto font-headline">
+                <p className="font-headline mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
                     প্রোডাক্ট, প্যাকেজিং, ডেলিভারি ও অর্ডার ম্যানেজমেন্টের দায়িত্ব আমাদের। আপনি শুধু সেল করুন, আর প্রফিট বুঝে নিন।
                 </p>
             </div>
@@ -168,7 +168,7 @@ export default function RegisterPage() {
                 <div className="space-y-8">
                      <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Rocket className="h-6 w-6 text-green-500" /> How It Works</CardTitle>
+                            <CardTitle className="font-headline flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-green-500" /> How It Works</CardTitle>
                             <CardDescription className="font-headline">Our dropshipping model in 5 simple steps.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -184,14 +184,14 @@ export default function RegisterPage() {
 
                     <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-headline">ড্রপশিপিং নীতিমালা</CardTitle>
+                            <CardTitle className="font-headline text-2xl">ড্রপশিপিং নীতিমালা</CardTitle>
                             <CardDescription className="font-headline">আমাদের সাথে কাজ করার আগে নিয়মাবলী ভালোভাবে পড়ে নিন।</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <Accordion type="single" collapsible className="w-full space-y-3">
                                 <AccordionItem value="item-1" className="border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-green-500/20 data-[state=open]:to-blue-500/10 data-[state=open]:border-l-4 data-[state=open]:border-green-500">
-                                        <p className="font-semibold text-left text-lg font-headline">
+                                        <p className="font-headline font-semibold text-left text-lg">
                                             নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট
                                         </p>
                                     </AccordionTrigger>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
                                 </AccordionItem>
                                  <AccordionItem value="item-2" className="border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-blue-500/20 data-[state=open]:to-green-500/10 data-[state=open]:border-l-4 data-[state=open]:border-blue-500">
-                                        <p className="font-semibold text-left text-lg font-headline">
+                                        <p className="font-headline font-semibold text-left text-lg">
                                             অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি
                                         </p>
                                     </AccordionTrigger>
@@ -244,7 +244,7 @@ export default function RegisterPage() {
                                 </AccordionItem>
                                  <AccordionItem value="item-3" className="border-b-0 border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-red-500/10 data-[state=open]:to-yellow-500/10 data-[state=open]:border-l-4 data-[state=open]:border-red-500">
-                                        <p className="font-semibold text-left text-lg font-headline">
+                                        <p className="font-headline font-semibold text-left text-lg">
                                             মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড
                                         </p>
                                     </AccordionTrigger>
@@ -266,59 +266,59 @@ export default function RegisterPage() {
                     </Card>
                 </div>
                 <div>
-                     <Card className="w-full shadow-2xl bg-gradient-to-br from-red-500/20 via-red-500/5 to-background">
+                     <Card className="w-full shadow-2xl bg-gradient-to-br from-red-500 to-red-700 text-white">
                         <CardHeader>
                             <CardTitle className="text-2xl">Create Your Dropshipper Account</CardTitle>
-                            <CardDescription>Join our platform to start selling today. It's free to get started!</CardDescription>
+                            <CardDescription className="text-red-200">Join our platform to start selling today. It's free to get started!</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleRegister} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                 <Label htmlFor="name">Full Name</Label>
-                                <Input id="name" name="name" required onChange={handleInputChange} />
+                                <Input id="name" name="name" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                                 <div className="space-y-2">
                                 <Label htmlFor="storeName">Store Name</Label>
-                                <Input id="storeName" name="storeName" required onChange={handleInputChange} />
+                                <Input id="storeName" name="storeName" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                                  <div className="space-y-2">
                                 <Label htmlFor="email">Email Address</Label>
-                                <Input id="email" name="email" type="email" required onChange={handleInputChange} />
+                                <Input id="email" name="email" type="email" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                                 <div className="space-y-2">
                                 <Label htmlFor="phone">Phone Number</Label>
-                                <Input id="phone" name="phone" required onChange={handleInputChange} />
+                                <Input id="phone" name="phone" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                                 <div className="space-y-2">
                                 <Label htmlFor="password">Password</Label>
-                                <Input id="password" name="password" type="password" required onChange={handleInputChange} />
+                                <Input id="password" name="password" type="password" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                                 <div className="space-y-2">
                                 <Label htmlFor="confirmPassword">Confirm Password</Label>
-                                <Input id="confirmPassword" name="confirmPassword" type="password" required onChange={handleInputChange} />
+                                <Input id="confirmPassword" name="confirmPassword" type="password" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                                 </div>
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="nidNumber">NID Number</Label>
-                                <Input id="nidNumber" name="nidNumber" required onChange={handleInputChange} />
+                                <Input id="nidNumber" name="nidNumber" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="address">Full Address</Label>
-                                <Textarea id="address" name="address" required onChange={handleInputChange} />
+                                <Textarea id="address" name="address" required onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="nidImageUrl">NID Image URL (Optional)</Label>
-                                <Input id="nidImageUrl" name="nidImageUrl" placeholder="https://example.com/nid.jpg" onChange={handleInputChange} />
+                                <Input id="nidImageUrl" name="nidImageUrl" placeholder="https://example.com/nid.jpg" onChange={handleInputChange} className="bg-white/10 border-white/30 placeholder:text-white/60" />
                             </div>
 
-                            <Button type="submit" className="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:shadow-lg hover:shadow-green-500/40 text-primary-foreground text-base font-semibold" disabled={isLoading}>
+                            <Button type="submit" className="w-full bg-white text-red-600 hover:bg-gray-200 text-base font-semibold" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Store className="mr-2 h-4 w-4" />}
                                 Create My Store
                             </Button>
-                            <div className="mt-4 text-center text-sm">
+                            <div className="mt-4 text-center text-sm text-red-200">
                                 Already have an account?{" "}
-                                <Link href="/" className="underline text-primary hover:text-primary/80">
+                                <Link href="/" className="underline hover:text-white">
                                     Log in
                                 </Link>
                             </div>

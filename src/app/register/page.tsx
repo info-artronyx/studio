@@ -148,8 +148,6 @@ export default function RegisterPage() {
         nidNumber: nidNumber,
         nidImageURL: nidImageUrl,
         joinedAt: serverTimestamp(),
-        registrationFeePaid: false,
-        usedCoupon: null,
         status: 'pending',
       });
       
@@ -353,13 +351,18 @@ export default function RegisterPage() {
             <AlertDialogHeader>
                 <AlertDialogTitle>Registration Submitted!</AlertDialogTitle>
                 <AlertDialogDescription>
-                    Your registration is now under review. We will notify you once your account has been approved. Thank you for joining DROPX!
+                    Your registration is now under review. We will notify you once your account has been approved.
+                    <br/><br/>
+                    <strong className="text-primary">দ্রুত অ্যাপ্রুভালের জন্য এই পেইজের একটি স্ক্রিনশট নিয়ে আমাদের হোয়াটসঅ্যাপে পাঠান।</strong>
                 </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogAction onClick={() => router.push('/')}>
+            <AlertDialogFooter className="sm:justify-start gap-2">
+                 <Button asChild>
+                    <a href="https://wa.me/8801615923340" target="_blank" rel="noopener noreferrer">Send to WhatsApp</a>
+                </Button>
+                <Button variant="secondary" onClick={() => router.push('/')}>
                   Go to Login
-                </AlertDialogAction>
+                </Button>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

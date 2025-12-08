@@ -14,6 +14,8 @@ import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDoc
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck, Mail } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -210,7 +212,7 @@ export default function RegisterPage() {
                 <div className="space-y-8 animate-fade-in">
                     <Card className="bg-card/50 backdrop-blur-sm">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> মডেলটি যেভাবে কাজ করে</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> কিভাবে কাজ করে</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-6">
                            <div className="flex flex-col gap-8">
@@ -218,6 +220,60 @@ export default function RegisterPage() {
                                     <RoadmapStep key={step.title} {...step} isLast={index === roadmapSteps.length - 1} />
                                 ))}
                             </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="bg-card/50 backdrop-blur-sm">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-2xl"><ListChecks className="h-6 w-6 text-primary" /> ড্রপশিপিংয়ের নিয়মাবলী</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Accordion type="single" collapsible className="w-full">
+                                <AccordionItem value="item-1">
+                                    <AccordionTrigger>
+                                        <div className="flex items-center gap-2">
+                                            <FileText className="h-5 w-5 text-primary/80"/>
+                                            <span>অর্ডার প্রক্রিয়া</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        আপনার ড্যাশবোর্ডে লগইন করে কাস্টমারের সঠিক তথ্য দিয়ে অর্ডার প্লেস করতে হবে। আমরা আপনার ব্র্যান্ডিংয়ে অর্ডারটি কাস্টমারের কাছে পৌঁছে দেব।
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-2">
+                                    <AccordionTrigger>
+                                        <div className="flex items-center gap-2">
+                                            <HandCoins className="h-5 w-5 text-primary/80"/>
+                                            <span>পেমেন্ট ও লাভ</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        প্রতিটি সফল ডেলিভারির পর আপনার পণ্যের বিক্রয়মূল্য এবং আমাদের দেওয়া ড্রপ প্রাইসের পার্থক্য আপনার অ্যাকাউন্টে লাভ হিসেবে যোগ হবে। আপনি যেকোনো সময় আপনার লাভ উত্তোলন করতে পারবেন।
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-3">
+                                    <AccordionTrigger>
+                                        <div className="flex items-center gap-2">
+                                            <Truck className="h-5 w-5 text-primary/80"/>
+                                            <span>ডেলিভারি ও রিটার্ন</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        আমরা বাংলাদেশের সেরা কুরিয়ার সার্ভিসের মাধ্যমে পণ্য ডেলিভারি করে থাকি। কোনো কারণে পণ্য রিটার্ন হলে, আপনাকে শুধুমাত্র কুরিয়ার চার্জ বহন করতে হবে।
+                                    </AccordionContent>
+                                </AccordionItem>
+                                <AccordionItem value="item-4">
+                                     <AccordionTrigger>
+                                        <div className="flex items-center gap-2">
+                                            <UserX className="h-5 w-5 text-primary/80"/>
+                                            <span>নিষিদ্ধ কার্যক্রম</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent>
+                                        ভুয়া অর্ডার করা, কাস্টমারের সাথে প্রতারণা করা বা আমাদের প্ল্যাটফর্মের কোনো অপব্যবহার করলে আপনার অ্যাকাউন্ট স্থায়ীভাবে নিষিদ্ধ করা হতে পারে।
+                                    </AccordionContent>
+                                </AccordionItem>
+                            </Accordion>
                         </CardContent>
                     </Card>
                 </div>

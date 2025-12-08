@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import { cn } from '@/lib/utils';
 
 const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementType, title: string, children: React.ReactNode }) => (
     <div className="flex items-start gap-4">
@@ -36,13 +37,13 @@ const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementTyp
 
 
 const InfoGraphicStep = ({ icon: Icon, title, description, step }: { icon: React.ElementType, title: string, description: string, step: number }) => (
-    <div className="flex items-center gap-4">
-        <div className="flex-shrink-0 h-12 w-12 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center">
-            <Icon className="h-6 w-6 text-primary" />
+    <div className="flex items-center gap-6">
+        <div className="flex-shrink-0 h-16 w-16 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center">
+            <Icon className="h-8 w-8 text-primary" />
         </div>
         <div>
-            <p className="font-semibold text-foreground">{step}. {title}</p>
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="font-semibold text-lg text-foreground">{step}. {title}</p>
+            <p className="text-muted-foreground">{description}</p>
         </div>
     </div>
 );
@@ -165,13 +166,13 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 <div className="space-y-8">
-                     <Card>
+                     <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
                             <CardDescription>Our dropshipping model in 5 simple steps.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           <div className="space-y-6 pl-4 border-l-2 border-dashed border-primary/30 relative">
+                           <div className="space-y-8 pl-4 border-l-2 border-dashed border-primary/30 relative">
                                 <InfoGraphicStep step={1} icon={ListChecks} title="List Our Products" description="আমাদের প্রোডাক্ট আপনার অনলাইন স্টোর বা পেইজে লিস্ট করুন।" />
                                 <InfoGraphicStep step={2} icon={UserPlus} title="Get Customer Orders" description="কাস্টমার আপনার কাছে পণ্য অর্ডার করবে এবং পেমেন্ট করবে।" />
                                 <InfoGraphicStep step={3} icon={FileSignature} title="Place Order With Us" description="আপনি আমাদের ড্যাশবোর্ডে কাস্টমারের তথ্য দিয়ে অর্ডার প্লেস করবেন।" />
@@ -181,20 +182,20 @@ export default function RegisterPage() {
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle>ড্রপশিপিং নীতিমালা</CardTitle>
+                            <CardTitle className="text-2xl">ড্রপশিপিং নীতিমালা</CardTitle>
                             <CardDescription>আমাদের সাথে কাজ করার আগে নিয়মাবলী ভালোভাবে পড়ে নিন।</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Accordion type="single" collapsible className="w-full">
-                                <AccordionItem value="item-1">
-                                    <AccordionTrigger>
-                                    <p className="font-semibold text-left">
-                                        নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট সম্পর্কে জানুন।
-                                    </p>
+                             <Accordion type="single" collapsible className="w-full space-y-3">
+                                <AccordionItem value="item-1" className="border-none">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                        <p className="font-semibold text-left text-lg">
+                                            নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট
+                                        </p>
                                     </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-4">
+                                    <AccordionContent className="space-y-6 pt-6 px-2">
                                         <PolicySection icon={FileText} title="নিয়মাবলী">
                                             <p>🔹 প্রথম ৩টি অর্ডার ডেলিভারি হওয়া পর্যন্ত কোনো Join Fee লাগবে না।</p>
                                             <p>🔹 ৩টি সফল অর্ডারের পরে স্বাভাবিক Join Fee প্রযোজ্য হবে।</p>
@@ -212,13 +213,13 @@ export default function RegisterPage() {
                                         </PolicySection>
                                     </AccordionContent>
                                 </AccordionItem>
-                                 <AccordionItem value="item-2">
-                                    <AccordionTrigger>
-                                        <p className="font-semibold text-left">
-                                            অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি।
+                                 <AccordionItem value="item-2" className="border-none">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                        <p className="font-semibold text-left text-lg">
+                                            অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি
                                         </p>
                                     </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-4">
+                                    <AccordionContent className="space-y-6 pt-6 px-2">
                                         <PolicySection icon={ShieldCheck} title="অর্ডার ম্যানেজমেন্ট ব্যবস্থা">
                                             <p>সব অর্ডার যাবে আমাদের POS System-এ, যেখানে থাকবে:</p>
                                             <ul className="list-disc pl-5">
@@ -241,13 +242,13 @@ export default function RegisterPage() {
                                         </PolicySection>
                                     </AccordionContent>
                                 </AccordionItem>
-                                 <AccordionItem value="item-3" className="border-b-0">
-                                    <AccordionTrigger>
-                                        <p className="font-semibold text-left">
-                                            মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড।
+                                 <AccordionItem value="item-3" className="border-b-0 border-none">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                        <p className="font-semibold text-left text-lg">
+                                            মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড
                                         </p>
                                     </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-4">
+                                    <AccordionContent className="space-y-6 pt-6 px-2">
                                          <PolicySection icon={ImageIcon} title="মার্কেটিং ও কনটেন্ট ব্যবহার">
                                             <p>📸 আমাদের প্রোডাক্ট ছবি/ভিডিও ব্যবহার করা যাবে।</p>
                                             <p>🎯 বিজ্ঞাপনের খরচ ড্রপশিপারকে নিজে বহন করতে হবে।</p>
@@ -265,7 +266,7 @@ export default function RegisterPage() {
                     </Card>
                 </div>
                 <div>
-                     <Card className="w-full">
+                     <Card className="w-full shadow-2xl bg-card/80">
                         <CardHeader>
                             <CardTitle className="text-2xl">Create Your Dropshipper Account</CardTitle>
                             <CardDescription>Join our platform to start selling today. It's free to get started!</CardDescription>
@@ -311,7 +312,7 @@ export default function RegisterPage() {
                                 <Input id="nidImageUrl" name="nidImageUrl" placeholder="https://example.com/nid.jpg" onChange={handleInputChange} />
                             </div>
 
-                            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground text-base font-semibold" disabled={isLoading}>
+                            <Button type="submit" className="w-full bg-gradient-to-r from-primary to-amber-500 hover:shadow-lg hover:shadow-primary/40 text-primary-foreground text-base font-semibold" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Store className="mr-2 h-4 w-4" />}
                                 Create My Store
                             </Button>
@@ -354,5 +355,3 @@ export default function RegisterPage() {
     </>
   );
 }
-
-    

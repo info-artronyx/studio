@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils';
 
 const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementType, title: string, children: React.ReactNode }) => (
     <div className="flex items-start gap-4">
-        <Icon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
+        <Icon className="h-5 w-5 text-green-500 mt-1 flex-shrink-0" />
         <div>
             <h4 className="font-semibold font-headline">{title}</h4>
             <div className="text-sm text-muted-foreground mt-1 space-y-2 font-headline">{children}</div>
@@ -38,8 +38,8 @@ const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementTyp
 
 const InfoGraphicStep = ({ icon: Icon, title, description, step }: { icon: React.ElementType, title: string, description: string, step: number }) => (
     <div className="flex items-center gap-6">
-        <div className="flex-shrink-0 h-16 w-16 rounded-full bg-primary/10 border-2 border-primary/30 flex items-center justify-center">
-            <Icon className="h-8 w-8 text-primary" />
+        <div className="flex-shrink-0 h-16 w-16 rounded-full bg-green-500/10 border-2 border-green-500/30 flex items-center justify-center">
+            <Icon className="h-8 w-8 text-green-500" />
         </div>
         <div>
             <p className="font-semibold text-lg text-foreground font-headline">{step}. {title}</p>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
       <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-6xl mx-auto">
             <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-primary via-amber-500 to-primary text-transparent bg-clip-text font-headline">
+                <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-green-500 via-blue-500 to-green-500 text-transparent bg-clip-text font-headline">
                     স্টক ছাড়াই আপনার ব্যবসা শুরু করুন
                 </h1>
                 <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto font-headline">
@@ -168,11 +168,11 @@ export default function RegisterPage() {
                 <div className="space-y-8">
                      <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Rocket className="h-6 w-6 text-green-500" /> How It Works</CardTitle>
                             <CardDescription className="font-headline">Our dropshipping model in 5 simple steps.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                           <div className="space-y-8 pl-4 border-l-2 border-dashed border-primary/30 relative">
+                           <div className="space-y-8 pl-4 border-l-2 border-dashed border-green-500/30 relative">
                                 <InfoGraphicStep step={1} icon={ListChecks} title="List Our Products" description="আমাদের প্রোডাক্ট আপনার অনলাইন স্টোর বা পেইজে লিস্ট করুন।" />
                                 <InfoGraphicStep step={2} icon={UserPlus} title="Get Customer Orders" description="কাস্টমার আপনার কাছে পণ্য অর্ডার করবে এবং পেমেন্ট করবে।" />
                                 <InfoGraphicStep step={3} icon={FileSignature} title="Place Order With Us" description="আপনি আমাদের ড্যাশবোর্ডে কাস্টমারের তথ্য দিয়ে অর্ডার প্লেস করবেন।" />
@@ -190,7 +190,7 @@ export default function RegisterPage() {
                         <CardContent>
                              <Accordion type="single" collapsible className="w-full space-y-3">
                                 <AccordionItem value="item-1" className="border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-green-500/20 data-[state=open]:to-blue-500/10 data-[state=open]:border-l-4 data-[state=open]:border-green-500">
                                         <p className="font-semibold text-left text-lg font-headline">
                                             নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট
                                         </p>
@@ -214,7 +214,7 @@ export default function RegisterPage() {
                                     </AccordionContent>
                                 </AccordionItem>
                                  <AccordionItem value="item-2" className="border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-blue-500/20 data-[state=open]:to-green-500/10 data-[state=open]:border-l-4 data-[state=open]:border-blue-500">
                                         <p className="font-semibold text-left text-lg font-headline">
                                             অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি
                                         </p>
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                                     </AccordionContent>
                                 </AccordionItem>
                                  <AccordionItem value="item-3" className="border-b-0 border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
+                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-red-500/10 data-[state=open]:to-yellow-500/10 data-[state=open]:border-l-4 data-[state=open]:border-red-500">
                                         <p className="font-semibold text-left text-lg font-headline">
                                             মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড
                                         </p>
@@ -312,7 +312,7 @@ export default function RegisterPage() {
                                 <Input id="nidImageUrl" name="nidImageUrl" placeholder="https://example.com/nid.jpg" onChange={handleInputChange} />
                             </div>
 
-                            <Button type="submit" className="w-full bg-gradient-to-r from-primary to-amber-500 hover:shadow-lg hover:shadow-primary/40 text-primary-foreground text-base font-semibold" disabled={isLoading}>
+                            <Button type="submit" className="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:shadow-lg hover:shadow-green-500/40 text-primary-foreground text-base font-semibold" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Store className="mr-2 h-4 w-4" />}
                                 Create My Store
                             </Button>
@@ -355,3 +355,5 @@ export default function RegisterPage() {
     </>
   );
 }
+
+    

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,10 +7,11 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, storage } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
-import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send } from 'lucide-react';
+import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs, getDoc } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog,
@@ -21,29 +22,35 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 
-const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementType, title: string, children: React.ReactNode }) => (
-    <div className="flex items-start gap-4">
-        <Icon className="h-5 w-5 text-green-400 mt-1 flex-shrink-0" />
-        <div>
-            <h4 className="font-semibold font-headline">{title}</h4>
-            <div className="text-sm text-muted-foreground mt-1 space-y-2 font-headline">{children}</div>
+const roadmapSteps = [
+    { icon: UserPlus, title: "Register Account", description: "Fill out the form to create your dropshipper account." },
+    { icon: Package, title: "Receive Product Content", description: "Get access to our high-quality product photos, videos, and descriptions." },
+    { icon: ShoppingCart, title: "Get Customer Orders", description: "Market the products on your platform and receive orders from customers." },
+    { icon: FileText, title: "Submit Order via Dashboard", description: "Place your customer's order through your dedicated dashboard." },
+    { icon: Box, title: "ARTRONYX Packs & Ships", description: "We handle all the inventory, packaging, and branding for you." },
+    { icon: Truck, title: "Product Delivered", description: "Our trusted courier partners deliver the product to your customer's doorstep." },
+    { icon: HandCoins, title: "Receive Your Profit", description: "Once the order is complete, your profit is added to your account for withdrawal." },
+];
+
+const RoadmapStep = ({ icon: Icon, title, description, isLast }: { icon: React.ElementType, title: string, description: string, isLast?: boolean }) => (
+    <div className="relative flex items-start">
+        <div className={cn("flex-shrink-0 h-16 w-16 rounded-full bg-background border-2 border-primary/20 flex items-center justify-center z-10", "animate-step-appear")}>
+            <Icon className="h-8 w-8 text-primary" />
+        </div>
+        {!isLast && <div className="absolute left-8 top-16 h-full border-l-2 border-dashed border-primary/30 animate-line-draw" />}
+        <div className="ml-6">
+            <h3 className="font-semibold text-lg text-foreground">{title}</h3>
+            <p className="text-muted-foreground mt-1">{description}</p>
         </div>
     </div>
 );
 
-
-const InfoGraphicStep = ({ icon: Icon, title, description, step }: { icon: React.ElementType, title: string, description: string, step: number }) => (
-    <div className="flex items-center gap-6">
-        <div className="flex-shrink-0 h-16 w-16 rounded-full bg-green-500/10 border-2 border-green-500/30 flex items-center justify-center">
-            <Icon className="h-8 w-8 text-green-400" />
-        </div>
-        <div>
-            <p className="font-semibold text-lg text-foreground font-headline">{step}. {title}</p>
-            <p className="text-muted-foreground font-headline">{description}</p>
-        </div>
+const IconInput = ({ icon: Icon, id, ...props }: React.ComponentProps<typeof Input> & { icon: React.ElementType }) => (
+    <div className="relative">
+        <Icon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+        <Input id={id} className="pl-10" {...props} />
     </div>
 );
 
@@ -54,6 +61,12 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [dashboardLink, setDashboardLink] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [isCouponValid, setIsCouponValid] = useState<boolean | null>(null);
+  const [isCheckingCoupon, setIsCheckingCoupon] = useState(false);
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -63,23 +76,44 @@ export default function RegisterPage() {
     storeName: '',
     address: '',
     nidNumber: '',
-    nidImageUrl: '',
+    nidImage: null as File | null,
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
-  
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(dashboardLink);
-    toast({ title: "Copied!", description: "Dashboard link copied to clipboard." });
-  };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFormData(prev => ({ ...prev, nidImage: e.target.files![0] }));
+    }
+  };
+  
+  const checkCoupon = async () => {
+      if (!couponCode) {
+          setIsCouponValid(false);
+          return;
+      }
+      setIsCheckingCoupon(true);
+      try {
+          const couponRef = doc(db, 'coupons', couponCode);
+          const couponSnap = await getDoc(couponRef);
+          if (couponSnap.exists() && couponSnap.data().isActive) {
+              setIsCouponValid(true);
+          } else {
+              setIsCouponValid(false);
+          }
+      } catch (error) {
+          setIsCouponValid(false);
+      } finally {
+          setIsCheckingCoupon(false);
+      }
+  };
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { name, email, password, confirmPassword, phone, storeName, address, nidNumber } = formData;
+    const { name, email, password, confirmPassword, phone, storeName, address, nidNumber, nidImage } = formData;
 
     if (!name || !email || !password || !phone || !storeName || !address || !nidNumber) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please fill all required fields.' });
@@ -98,6 +132,13 @@ export default function RegisterPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+
+      let nidImageUrl = '';
+      if (nidImage) {
+          const storageRef = ref(storage, `nid_images/${user.uid}/${nidImage.name}`);
+          const uploadTask = await uploadString(ref(storageRef), await nidImage.arrayBuffer().then(buf => new TextDecoder('utf-8').decode(buf)), 'base64');
+          nidImageUrl = await getDownloadURL(uploadTask.ref);
+      }
 
       const dropshippersRef = collection(db, "dropshippers");
       const q = query(dropshippersRef, orderBy("dropshipperId", "desc"), limit(1));
@@ -126,14 +167,15 @@ export default function RegisterPage() {
         storeName: storeName,
         address: address,
         nidNumber: nidNumber,
-        nidImageUrl: formData.nidImageUrl,
+        nidImageURL: nidImageUrl,
         joinedAt: serverTimestamp(),
+        registrationFeePaid: isCouponValid,
+        usedCoupon: isCouponValid ? couponCode : null,
+        status: 'pending',
       });
       
-      toast({ title: 'Registration Successful', description: `Your account has been created with ID ${newDropshipperId}.` });
+      toast({ title: 'Registration Under Review', description: `Your account has been created with ID ${newDropshipperId} and is now pending approval.` });
       
-      const link = `${window.location.origin}/d`;
-      setDashboardLink(link);
       setShowSuccessDialog(true);
 
     } catch (error: any) {
@@ -152,10 +194,10 @@ export default function RegisterPage() {
 
   return (
     <>
-      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 lg:p-8">
+      <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 lg:p-8 dropship-register-background">
         <div className="w-full max-w-6xl mx-auto">
             <div className="text-center mb-12">
-                <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-green-400 via-blue-500 to-purple-500 text-transparent bg-clip-text">
+                 <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-green-400 via-blue-500 to-purple-500 text-transparent bg-clip-text">
                     স্টক ছাড়াই আপনার ব্যবসা শুরু করুন
                 </h1>
                 <p className="font-headline mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -164,156 +206,108 @@ export default function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-                <div className="space-y-8">
-                     <Card className="bg-card/30">
+                <div className="space-y-8 animate-fade-in">
+                    <Card className="bg-card/50 backdrop-blur-sm">
                         <CardHeader>
-                            <CardTitle className="font-headline flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-green-400" /> How It Works</CardTitle>
-                            <CardDescription className="font-headline">Our dropshipping model in 5 simple steps.</CardDescription>
+                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                           <div className="space-y-8 pl-4 border-l-2 border-dashed border-green-500/30 relative">
-                                <InfoGraphicStep step={1} icon={ListChecks} title="List Our Products" description="আমাদের প্রোডাক্ট আপনার অনলাইন স্টোর বা পেইজে লিস্ট করুন।" />
-                                <InfoGraphicStep step={2} icon={UserPlus} title="Get Customer Orders" description="কাস্টমার আপনার কাছে পণ্য অর্ডার করবে এবং পেমেন্ট করবে।" />
-                                <InfoGraphicStep step={3} icon={FileSignature} title="Place Order With Us" description="আপনি আমাদের ড্যাশবোর্ডে কাস্টমারের তথ্য দিয়ে অর্ডার প্লেস করবেন।" />
-                                <InfoGraphicStep step={4} icon={Send} title="We Ship For You" description="আমরা সরাসরি আপনার কাস্টমারের কাছে পণ্য পৌঁছে দেব।" />
-                                <InfoGraphicStep step={5} icon={BarChart2} title="You Earn Profit!" description="অর্ডার ডেলিভারি শেষে আপনার লাভ বুঝে নিন।" />
+                        <CardContent className="space-y-6">
+                           <div className="flex flex-col gap-8">
+                                {roadmapSteps.map((step, index) => (
+                                    <RoadmapStep key={step.title} {...step} isLast={index === roadmapSteps.length - 1} />
+                                ))}
                             </div>
                         </CardContent>
                     </Card>
-
-                    <Card className="bg-card/30">
+                </div>
+                <div className="animate-fade-in-delay">
+                    <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20 mb-8">
                         <CardHeader>
-                            <CardTitle className="font-headline text-2xl">ড্রপশিপিং নীতিমালা</CardTitle>
-                            <CardDescription className="font-headline">আমাদের সাথে কাজ করার আগে নিয়মাবলী ভালোভাবে পড়ে নিন।</CardDescription>
+                            <CardTitle className="text-2xl">Registration Fee</CardTitle>
                         </CardHeader>
-                        <CardContent>
-                             <Accordion type="single" collapsible className="w-full space-y-3">
-                                <AccordionItem value="item-1" className="border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-green-500/20 data-[state=open]:to-blue-500/10 data-[state=open]:border-l-4 data-[state=open]:border-green-500">
-                                        <p className="font-headline font-semibold text-left text-lg">
-                                            নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট
-                                        </p>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-6 px-2">
-                                        <PolicySection icon={FileText} title="নিয়মাবলী">
-                                            <p>🔹 প্রথম ৩টি অর্ডার ডেলিভারি হওয়া পর্যন্ত কোনো Join Fee লাগবে না।</p>
-                                            <p>🔹 ৩টি সফল অর্ডারের পরে স্বাভাবিক Join Fee প্রযোজ্য হবে।</p>
-                                            <p>🔹 ভুল তথ্য দিয়ে রেজিস্ট্রেশন করলে সদস্যপদ বাতিল হতে পারে।</p>
-                                        </PolicySection>
-                                        <PolicySection icon={BarChart2} title="প্রাইসিং ও বিক্রয় নীতি">
-                                            <p>💰 ড্রপশিপারকে অবশ্যই আমাদের নির্ধারিত মিনিমাম সেলিং প্রাইস (MSRP) ফলো করতে হবে।</p>
-                                            <p>❌ বাজার নষ্ট করার মতো দাম কমানো বা প্রতিযোগিতামূলক আন্ডারকাটিং নিষিদ্ধ।</p>
-                                            <p>🔍 প্রোডাক্ট সম্পর্কিত ভুল/ভ্রান্ত তথ্য ছড়ানো যাবে না।</p>
-                                        </PolicySection>
-                                        <PolicySection icon={Package} title="অর্ডার প্লেসমেন্ট নিয়ম">
-                                            <p>📝 কাস্টমারের পুরো তথ্য পাঠাতে হবে: নাম, ফোন, ঠিকানা, প্রোডাক্ট ভ্যারিয়েন্ট।</p>
-                                            <p>💳 অর্ডারের আগে ফুল পেমেন্ট কনফার্ম থাকতে হবে অথবা মিনিমাম ২০০ টাকা অগ্রীম পেমেন্ট করতে হবে।</p>
-                                            <p>⚠️ ভুল ঠিকানা বা ভুল তথ্য দিলে ডেলিভারি সমস্যার জন্য ড্রপশিপার দায়ী। এবং ২০০ টাকা পেনাল্টিস্বরূপ কেটে নেওয়া হবে।</p>
-                                        </PolicySection>
-                                    </AccordionContent>
-                                </AccordionItem>
-                                 <AccordionItem value="item-2" className="border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-blue-500/20 data-[state=open]:to-green-500/10 data-[state=open]:border-l-4 data-[state=open]:border-blue-500">
-                                        <p className="font-headline font-semibold text-left text-lg">
-                                            অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি
-                                        </p>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-6 px-2">
-                                        <PolicySection icon={ShieldCheck} title="অর্ডার ম্যানেজমেন্ট ব্যবস্থা">
-                                            <p>সব অর্ডার যাবে আমাদের POS System-এ, যেখানে থাকবে:</p>
-                                            <ul className="list-disc pl-5">
-                                                <li>🧾 Branding সহ Invoice Printing</li>
-                                                <li>🧮 নিজের order profile</li>
-                                                <li>📂 order history অটোমেটেডভাবে সংরক্ষণ</li>
-                                            </ul>
-                                        </PolicySection>
-                                        <PolicySection icon={Ship} title="শিপিং ও ডেলিভারি">
-                                            <p>🚚 ডেলিভারি সময় সাধারণত ১–৫ দিন (এলাকা অনুযায়ী)।</p>
-                                            <p>📦 কুরিয়ার চার্জ কাস্টমার/ড্রপশিপারের উপরে নির্ভর করবে।</p>
-                                            <p>⏳ কুরিয়ার দেরির দায় ARTRONYX বহন করবে না।</p>
-                                            <p>🔐 COD শর্ত: কাস্টমার পণ্য না নিলে রিটার্ন চার্জ ড্রপশিপার বহন করবে।</p>
-                                        </PolicySection>
-                                        <PolicySection icon={AlertTriangle} title="রিটার্ন ও রিফান্ড পলিসি">
-                                            <p>♻️ রিটার্ন গ্রহণযোগ্য শুধুমাত্র: ◾ ত্রুটিপূর্ণ প্রোডাক্ট ◾ ভুল প্রোডাক্ট ◾ ড্যামেজ অবস্থায় পাওয়া</p>
-                                            <p className="font-semibold">*উপরোক্ত সবগুলোর ক্ষেত্রে আনবক্সিং ভিডিও প্রযোজ্য হবে।  নাহয় পেনাল্টি হিসেবে ২০০ টাকা কেটে নেওয়া হবে।</p>
-                                            <p>❌ Change of mind এর কারণে রিটার্ন গ্রহণযোগ্য নয়।</p>
-                                            <p>🛑 ফেক প্রুফ বা মিথ্যা দাবি করলে ড্রপশিপারশিপ স্থায়ীভাবে বাতিল হবে।</p>
-                                        </PolicySection>
-                                    </AccordionContent>
-                                </AccordionItem>
-                                 <AccordionItem value="item-3" className="border-b-0 border-none">
-                                    <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-pink-500/10 data-[state=open]:to-green-500/10 data-[state=open]:border-l-4 data-[state=open]:border-pink-500">
-                                        <p className="font-headline font-semibold text-left text-lg">
-                                            মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড
-                                        </p>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="space-y-6 pt-6 px-2">
-                                         <PolicySection icon={ImageIcon} title="মার্কেটিং ও কনটেন্ট ব্যবহার">
-                                            <p>📸 আমাদের প্রোডাক্ট ছবি/ভিডিও ব্যবহার করা যাবে।</p>
-                                            <p>🎯 বিজ্ঞাপনের খরচ ড্রপশিপারকে নিজে বহন করতে হবে।</p>
-                                        </PolicySection>
-                                        <PolicySection icon={UserX} title="ড্রপশিপার ড্যাশবোর্ডে">
-                                            <p>📊 প্রফিট–লস</p>
-                                            <p>📦 মোট অর্ডার</p>
-                                            <p>❌ ক্যান্সেলেশন রিপোর্ট</p>
-                                            <p>🔽 সরাসরি ওয়েবসাইট থেকেই অর্ডার প্লেসের সুবিধা।</p>
-                                        </PolicySection>
-                                    </AccordionContent>
-                                </AccordionItem>
-                            </Accordion>
+                        <CardContent className="space-y-4">
+                             <div className="flex items-center justify-between p-4 border rounded-lg">
+                                <div>
+                                    <p className={cn("text-4xl font-bold transition-all", isCouponValid && "line-through text-muted-foreground")}>৳2000</p>
+                                    <p className="text-sm text-muted-foreground">One-time fee</p>
+                                </div>
+                                {isCouponValid && (
+                                    <div className="text-right">
+                                        <p className="text-4xl font-bold text-green-500">FREE</p>
+                                        <p className="text-sm text-green-500/80">Coupon Applied!</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex gap-2">
+                                <Input placeholder="Enter Coupon Code" value={couponCode} onChange={e => setCouponCode(e.target.value)} disabled={isCheckingCoupon}/>
+                                <Button onClick={checkCoupon} disabled={isCheckingCoupon}>
+                                    {isCheckingCoupon ? <Loader2 className="h-4 w-4 animate-spin"/> : isCouponValid === null ? 'Apply' : isCouponValid ? <CheckCircle className="h-4 w-4"/> : <XCircle className="h-4 w-4"/> }
+                                </Button>
+                            </div>
+                            <p className="text-sm text-muted-foreground">Have a coupon code? Apply it to get a discount. Use `DROPFORME` for a free registration!</p>
                         </CardContent>
                     </Card>
-                </div>
-                <div>
-                     <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-green-500/20">
+                     <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20">
                         <CardHeader>
-                            <CardTitle className="text-2xl font-headline">Create Your Dropshipper Account</CardTitle>
-                            <CardDescription>Join our platform to start selling today. It's free to get started!</CardDescription>
+                            <CardTitle className="text-2xl">Create Your Account</CardTitle>
+                            <CardDescription>Join our platform to start selling today.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleRegister} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                <Label htmlFor="name">Full Name</Label>
-                                <Input id="name" name="name" required onChange={handleInputChange} />
+                                    <Label htmlFor="name">Full Name</Label>
+                                    <IconInput icon={User} id="name" name="name" required onChange={handleInputChange} autoComplete="name"/>
                                 </div>
                                 <div className="space-y-2">
-                                <Label htmlFor="storeName">Store Name</Label>
-                                <Input id="storeName" name="storeName" required onChange={handleInputChange} />
+                                    <Label htmlFor="storeName">Store Name</Label>
+                                    <IconInput icon={Store} id="storeName" name="storeName" required onChange={handleInputChange}/>
                                 </div>
                                  <div className="space-y-2">
-                                <Label htmlFor="email">Email Address</Label>
-                                <Input id="email" name="email" type="email" required onChange={handleInputChange} />
+                                    <Label htmlFor="email">Email Address</Label>
+                                    <IconInput icon={Mail} id="email" name="email" type="email" required onChange={handleInputChange} autoComplete="email"/>
                                 </div>
                                 <div className="space-y-2">
-                                <Label htmlFor="phone">Phone Number</Label>
-                                <Input id="phone" name="phone" required onChange={handleInputChange} />
+                                    <Label htmlFor="phone">Phone Number</Label>
+                                    <IconInput icon={Phone} id="phone" name="phone" required onChange={handleInputChange} autoComplete="tel"/>
                                 </div>
-                                <div className="space-y-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input id="password" name="password" type="password" required onChange={handleInputChange} />
+                                <div className="space-y-2 relative">
+                                    <Label htmlFor="password">Password</Label>
+                                    <IconInput icon={Lock} id="password" name="password" type={showPassword ? 'text' : 'password'} required onChange={handleInputChange} autoComplete="new-password" />
+                                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 bottom-1 h-8 w-8 text-muted-foreground" onClick={() => setShowPassword(p => !p)}>
+                                        {showPassword ? <EyeOff className="h-5 w-5"/> : <Eye className="h-5 w-5"/>}
+                                    </Button>
                                 </div>
-                                <div className="space-y-2">
-                                <Label htmlFor="confirmPassword">Confirm Password</Label>
-                                <Input id="confirmPassword" name="confirmPassword" type="password" required onChange={handleInputChange} />
+                                <div className="space-y-2 relative">
+                                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                                    <IconInput icon={Lock} id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required onChange={handleInputChange} autoComplete="new-password"/>
+                                     <Button type="button" variant="ghost" size="icon" className="absolute right-1 bottom-1 h-8 w-8 text-muted-foreground" onClick={() => setShowConfirmPassword(p => !p)}>
+                                        {showConfirmPassword ? <EyeOff className="h-5 w-5"/> : <Eye className="h-5 w-5"/>}
+                                    </Button>
                                 </div>
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="nidNumber">NID Number</Label>
-                                <Input id="nidNumber" name="nidNumber" required onChange={handleInputChange} />
+                                <IconInput icon={FileSignature} id="nidNumber" name="nidNumber" required onChange={handleInputChange} />
                             </div>
-                             <div className="space-y-2">
+                            <div className="space-y-2">
                                 <Label htmlFor="address">Full Address</Label>
-                                <Textarea id="address" name="address" required onChange={handleInputChange} />
+                                 <div className="relative">
+                                    <MapPin className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+                                    <Textarea id="address" name="address" required onChange={handleInputChange} className="pl-10"/>
+                                </div>
                             </div>
                              <div className="space-y-2">
-                                <Label htmlFor="nidImageUrl">NID Image URL (Optional)</Label>
-                                <Input id="nidImageUrl" name="nidImageUrl" placeholder="https://example.com/nid.jpg" onChange={handleInputChange} />
+                                <Label htmlFor="nidImage">NID Image</Label>
+                                <div className="relative">
+                                    <Camera className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                    <Input id="nidImage" name="nidImage" type="file" required onChange={handleImageChange} className="pl-10 file:text-primary file:font-semibold"/>
+                                </div>
                             </div>
 
-                            <Button type="submit" className="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white hover:from-green-600 hover:to-blue-700 text-base font-semibold" disabled={isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Store className="mr-2 h-4 w-4" />}
-                                Create My Store
+                            <Button type="submit" className="w-full bg-gradient-to-r from-primary to-blue-600 text-white hover:from-primary/90 hover:to-blue-600/90 text-base font-semibold" disabled={isLoading}>
+                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+                                Register
                             </Button>
                             <div className="mt-4 text-center text-sm text-muted-foreground">
                                 Already have an account?{" "}
@@ -325,7 +319,6 @@ export default function RegisterPage() {
                         </CardContent>
                     </Card>
                 </div>
-
             </div>
         </div>
       </main>
@@ -333,20 +326,14 @@ export default function RegisterPage() {
       <AlertDialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle className="font-headline">রেজিস্ট্রেশন সফল হয়েছে!</AlertDialogTitle>
-                <AlertDialogDescription className="font-headline">
-                    আপনার ড্যাশবোর্ড লিংকটি কপি করে সেইভ করে রাখুন, যাতে হারিয়ে না যায়। এই লিংক এ গিয়ে লগ-ইন করুন।
+                <AlertDialogTitle>Registration Submitted!</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Your registration is now under review. We will notify you once your account has been approved. Thank you for joining DROPX!
                 </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="flex w-full items-center space-x-2 my-4">
-                <Input value={dashboardLink} readOnly />
-                <Button type="button" size="icon" onClick={handleCopyLink}>
-                    <Copy className="h-4 w-4" />
-                </Button>
-            </div>
             <AlertDialogFooter>
                 <AlertDialogAction onClick={() => router.push('/')}>
-                  Login
+                  Go to Login
                 </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>

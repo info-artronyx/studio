@@ -2,7 +2,28 @@ rules_version = '2';
  
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public read/write access to all collections for development.
+    
+    // USERS: Can read their own data, Admins can read all.
+    match /users/{userId} {
+      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      allow create; // Allow user creation
+      allow update: if request.auth.uid == userId; // Users can update their own data
+    }
+    
+    // DROPSHIPPERS: Can read their own data, Admins can read/write all.
+    match /dropshippers/{userId} {
+      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      allow create: if request.auth.uid != null;
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    // COUPONS: Only Admins can read/write.
+    match /coupons/{couponId} {
+      allow read: if request.auth.uid != null; // Allow logged-in users to read for validation
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+    
+    // Allow public read/write access to all other collections for development.
     // This is not secure for production.
     match /{document=**} {
       allow read, write: if true;

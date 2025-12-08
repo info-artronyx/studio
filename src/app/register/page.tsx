@@ -26,13 +26,13 @@ import {
 import { cn } from '@/lib/utils';
 
 const roadmapSteps = [
-    { icon: UserPlus, title: "Register Account", description: "Fill out the form to create your dropshipper account." },
-    { icon: Package, title: "Receive Product Content", description: "Get access to our high-quality product photos, videos, and descriptions." },
-    { icon: ShoppingCart, title: "Get Customer Orders", description: "Market the products on your platform and receive orders from customers." },
-    { icon: FileText, title: "Submit Order via Dashboard", description: "Place your customer's order through your dedicated dashboard." },
-    { icon: Box, title: "ARTRONYX Packs & Ships", description: "We handle all the inventory, packaging, and branding for you." },
-    { icon: Truck, title: "Product Delivered", description: "Our trusted courier partners deliver the product to your customer's doorstep." },
-    { icon: HandCoins, title: "Receive Your Profit", description: "Once the order is complete, your profit is added to your account for withdrawal." },
+    { icon: UserPlus, title: "অ্যাকাউন্ট নিবন্ধন করুন", description: "আপনার ড্রপশিপার অ্যাকাউন্ট তৈরি করতে ফর্মটি পূরণ করুন।" },
+    { icon: Package, title: "প্রোডাক্ট কন্টেন্ট গ্রহণ করুন", description: "আমাদের উন্নত মানের পণ্যের ছবি, ভিডিও এবং বিবরণ ব্যবহার করার সুযোগ পান।" },
+    { icon: ShoppingCart, title: "কাস্টমার অর্ডার গ্রহণ করুন", description: "আপনার প্ল্যাটফর্মে পণ্য মার্কেটিং করুন এবং কাস্টমারের কাছ থেকে অর্ডার নিন।" },
+    { icon: FileText, title: "ড্যাশবোর্ডের মাধ্যমে অর্ডার সাবমিট করুন", description: "আপনার কাস্টমারের অর্ডারটি আমাদের ডেডিকেটেড ড্যাশবোর্ডের মাধ্যমে প্লেস করুন।" },
+    { icon: Box, title: "ARTRONYX প্যাকিং ও শিপিং", description: "আমরা আপনার জন্য ইনভেন্টরি, প্যাকেজিং এবং ব্র্যান্ডিংয়ের সব দায়িত্ব পালন করব।" },
+    { icon: Truck, title: "পণ্য ডেলিভারি", description: "আমাদের বিশ্বস্ত কুরিয়ার পার্টনাররা আপনার কাস্টমারের দোরগোড়ায় পণ্য পৌঁছে দেবে।" },
+    { icon: HandCoins, title: "আপনার প্রফিট গ্রহণ করুন", description: "অর্ডার সম্পন্ন হওয়ার সাথে সাথে আপনার প্রফিট অ্যাকাউন্টে যোগ হয়ে যাবে এবং আপনি তা উত্তোলন করতে পারবেন।" },
 ];
 
 const RoadmapStep = ({ icon: Icon, title, description, isLast }: { icon: React.ElementType, title: string, description: string, isLast?: boolean }) => (
@@ -210,7 +210,7 @@ export default function RegisterPage() {
                 <div className="space-y-8 animate-fade-in">
                     <Card className="bg-card/50 backdrop-blur-sm">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> মডেলটি যেভাবে কাজ করে</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-6">
                            <div className="flex flex-col gap-8">

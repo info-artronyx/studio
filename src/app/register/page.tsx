@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { auth, db, storage } from '@/lib/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs, getDoc } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck } from 'lucide-react';
+import { Loader2, Copy, Rocket, FileText, Package, AlertTriangle, ShieldCheck, Video, Ship, UserX, Image as ImageIcon, BarChart2, ListChecks, UserPlus, FileSignature, ArrowRight, Store, Send, HandCoins, User, Phone, MapPin, Eye, EyeOff, Lock, Camera, CheckCircle, XCircle, ShoppingCart, Box, Truck, Mail } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog,
@@ -305,9 +306,9 @@ export default function RegisterPage() {
                                 </div>
                             </div>
 
-                            <Button type="submit" className="w-full bg-gradient-to-r from-primary to-blue-600 text-white hover:from-primary/90 hover:to-blue-600/90 text-base font-semibold" disabled={isLoading}>
+                            <Button type="submit" className="w-full bg-gradient-to-r from-green-500 via-blue-500 to-purple-600 text-white hover:opacity-90 text-base font-semibold" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                                Register
+                                Create My Store
                             </Button>
                             <div className="mt-4 text-center text-sm text-muted-foreground">
                                 Already have an account?{" "}

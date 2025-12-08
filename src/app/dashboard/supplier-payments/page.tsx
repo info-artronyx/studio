@@ -137,11 +137,13 @@ export default function SupplierPaymentsPage() {
             if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalDue += receiptTotal;
+                // Since stock purchases are paid, add to paid amount as well
+                financials[receipt.supplierId].totalPaid += receiptTotal;
             }
         });
 
 
-        // Calculate total payments
+        // Calculate total payments from the dedicated payments collection
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;

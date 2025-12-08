@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -248,7 +247,7 @@ export default function RegisterPage() {
                                         </div>
                                     </AccordionTrigger>
                                     <AccordionContent>
-                                        প্রতিটি সফল ডেলিভারির পর আপনার পণ্যের বিক্রয়মূল্য এবং আমাদের দেওয়া ড্রপ প্রাইসের পার্থক্য আপনার অ্যাকাউন্টে লাভ হিসেবে যোগ হবে। আপনি যেকোনো সময় আপনার লাভ উত্তোলন করতে পারবেন।
+                                        নির্দিষ্ট সময়ে আপনার প্রফিট উইথড্র করে দেওয়া হবে। যা প্রাথমিকভাবে আপনার দেওয়া বিকাশ/নগদ নাম্বারে দেওয়া হবে।
                                     </AccordionContent>
                                 </AccordionItem>
                                 <AccordionItem value="item-3">

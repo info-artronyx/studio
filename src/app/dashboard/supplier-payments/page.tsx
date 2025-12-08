@@ -122,21 +122,24 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // Calculate dues from old order system
+        // Calculate dues from old order system for delivered orders with a specific supplier
         orders.forEach(order => {
-            const supplier = suppliers.find(s => s.name === order.supplierName);
-            if (supplier && financials[supplier.id] && order.deliveryStatus === 'Delivered') {
-                financials[supplier.id].totalDue += order.purchasePrice || 0;
+            if (order.supplierName && order.deliveryStatus === 'Delivered') {
+                const supplier = suppliers.find(s => s.name === order.supplierName);
+                if (supplier && financials[supplier.id]) {
+                    financials[supplier.id].totalDue += order.purchasePrice || 0;
+                }
             }
         });
 
-        // Calculate dues from new purchase receipt system
+        // Calculate dues from new purchase receipt system for confirmed receipts
         purchaseReceipts.forEach(receipt => {
             if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalDue += receiptTotal;
             }
         });
+
 
         // Calculate total payments
         payments.forEach(payment => {

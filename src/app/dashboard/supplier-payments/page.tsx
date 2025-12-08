@@ -122,6 +122,15 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
+        // Calculate dues from old order system
+        orders.forEach(order => {
+            const supplier = suppliers.find(s => s.name === order.supplierName);
+            if (supplier && financials[supplier.id] && order.deliveryStatus === 'Delivered') {
+                financials[supplier.id].totalDue += order.purchasePrice || 0;
+            }
+        });
+
+        // Calculate dues from new purchase receipt system
         purchaseReceipts.forEach(receipt => {
             if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -129,12 +138,14 @@ export default function SupplierPaymentsPage() {
             }
         });
 
+        // Calculate total payments
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
 
+        // Calculate final balance
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalDue - financials[id].totalPaid;
         });
@@ -145,7 +156,8 @@ export default function SupplierPaymentsPage() {
         const query = financialsSearch.toLowerCase();
         return allFinancials.filter(f => f.name.toLowerCase().includes(query));
 
-    }, [suppliers, payments, purchaseReceipts, financialsSearch]);
+    }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
+
     
     const duesChartData = useMemo(() => {
         return supplierFinancials

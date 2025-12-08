@@ -1,7 +1,14 @@
+/** @type {import('next').NextConfig} */
 
-import type {NextConfig} from 'next';
+const withPWA = require('next-pwa')({
+  dest: 'public',
+  register: true,
+  skipWaiting: true, // This should be true to allow the new service worker to activate immediately.
+  disable: process.env.NODE_ENV === 'development',
+});
 
-const nextConfig: NextConfig = {
+
+const nextConfig = {
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
@@ -39,4 +46,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+module.exports = withPWA(nextConfig);

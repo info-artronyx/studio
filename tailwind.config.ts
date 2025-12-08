@@ -20,7 +20,7 @@ export default {
       fontFamily: {
         sans: ['Poppins', 'Anek Bangla', 'sans-serif'],
         body: ['Poppins', 'Anek Bangla', 'sans-serif'],
-        headline: ['Anek Bangla', 'Poppins', 'sans-serif'],
+        headline: ['Anek Bangla', 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

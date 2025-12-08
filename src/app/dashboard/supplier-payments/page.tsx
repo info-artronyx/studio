@@ -122,7 +122,7 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // Calculate dues from old order system for delivered orders with a specific supplier
+        // Dues from old order system (applies to all supplier types)
         orders.forEach(order => {
             if (order.supplierName && order.deliveryStatus === 'Delivered') {
                 const supplier = suppliers.find(s => s.name === order.supplierName);
@@ -132,18 +132,21 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // Calculate dues from new purchase receipt system for confirmed receipts
+        // Dues & Payments from new purchase receipts (B2B Credit/Debit)
         purchaseReceipts.forEach(receipt => {
-            if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
+            const supplier = suppliers.find(s => s.id === receipt.supplierId);
+            if (supplier && financials[supplier.id] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                financials[receipt.supplierId].totalDue += receiptTotal;
-                // Since stock purchases are paid, add to paid amount as well
-                financials[receipt.supplierId].totalPaid += receiptTotal;
+                financials[supplier.id].totalDue += receiptTotal;
+                
+                // If it's a B2B Credit/Debit type, it means it's paid on entry.
+                if (supplier.sourceType === 'B2B Credit/Debit') {
+                    financials[supplier.id].totalPaid += receiptTotal;
+                }
             }
         });
 
-
-        // Calculate total payments from the dedicated payments collection
+        // Add manual payments from the payments collection
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
@@ -162,7 +165,6 @@ export default function SupplierPaymentsPage() {
         return allFinancials.filter(f => f.name.toLowerCase().includes(query));
 
     }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
-
     
     const duesChartData = useMemo(() => {
         return supplierFinancials

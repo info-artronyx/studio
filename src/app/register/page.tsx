@@ -29,8 +29,8 @@ const PolicySection = ({ icon: Icon, title, children }: { icon: React.ElementTyp
     <div className="flex items-start gap-4">
         <Icon className="h-5 w-5 text-primary mt-1 flex-shrink-0" />
         <div>
-            <h4 className="font-semibold">{title}</h4>
-            <div className="text-sm text-muted-foreground mt-1 space-y-2">{children}</div>
+            <h4 className="font-semibold font-headline">{title}</h4>
+            <div className="text-sm text-muted-foreground mt-1 space-y-2 font-headline">{children}</div>
         </div>
     </div>
 );
@@ -42,8 +42,8 @@ const InfoGraphicStep = ({ icon: Icon, title, description, step }: { icon: React
             <Icon className="h-8 w-8 text-primary" />
         </div>
         <div>
-            <p className="font-semibold text-lg text-foreground">{step}. {title}</p>
-            <p className="text-muted-foreground">{description}</p>
+            <p className="font-semibold text-lg text-foreground font-headline">{step}. {title}</p>
+            <p className="text-muted-foreground font-headline">{description}</p>
         </div>
     </div>
 );
@@ -156,10 +156,10 @@ export default function RegisterPage() {
       <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-6xl mx-auto">
             <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-primary via-amber-500 to-primary text-transparent bg-clip-text">
+                <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-primary via-amber-500 to-primary text-transparent bg-clip-text font-headline">
                     স্টক ছাড়াই আপনার ব্যবসা শুরু করুন
                 </h1>
-                <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
+                <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto font-headline">
                     প্রোডাক্ট, প্যাকেজিং, ডেলিভারি ও অর্ডার ম্যানেজমেন্টের দায়িত্ব আমাদের। আপনি শুধু সেল করুন, আর প্রফিট বুঝে নিন।
                 </p>
             </div>
@@ -168,8 +168,8 @@ export default function RegisterPage() {
                 <div className="space-y-8">
                      <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
-                            <CardDescription>Our dropshipping model in 5 simple steps.</CardDescription>
+                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Rocket className="h-6 w-6 text-primary" /> How It Works</CardTitle>
+                            <CardDescription className="font-headline">Our dropshipping model in 5 simple steps.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                            <div className="space-y-8 pl-4 border-l-2 border-dashed border-primary/30 relative">
@@ -184,14 +184,14 @@ export default function RegisterPage() {
 
                     <Card className="bg-card/30">
                         <CardHeader>
-                            <CardTitle className="text-2xl">ড্রপশিপিং নীতিমালা</CardTitle>
-                            <CardDescription>আমাদের সাথে কাজ করার আগে নিয়মাবলী ভালোভাবে পড়ে নিন।</CardDescription>
+                            <CardTitle className="text-2xl font-headline">ড্রপশিপিং নীতিমালা</CardTitle>
+                            <CardDescription className="font-headline">আমাদের সাথে কাজ করার আগে নিয়মাবলী ভালোভাবে পড়ে নিন।</CardDescription>
                         </CardHeader>
                         <CardContent>
                              <Accordion type="single" collapsible className="w-full space-y-3">
                                 <AccordionItem value="item-1" className="border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
-                                        <p className="font-semibold text-left text-lg">
+                                        <p className="font-semibold text-left text-lg font-headline">
                                             নিয়মাবলী, বিক্রয় নীতি, এবং অর্ডার প্লেসমেন্ট
                                         </p>
                                     </AccordionTrigger>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
                                 </AccordionItem>
                                  <AccordionItem value="item-2" className="border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
-                                        <p className="font-semibold text-left text-lg">
+                                        <p className="font-semibold text-left text-lg font-headline">
                                             অর্ডার ম্যানেজমেন্ট, শিপিং, এবং রিটার্ন পলিসি
                                         </p>
                                     </AccordionTrigger>
@@ -244,7 +244,7 @@ export default function RegisterPage() {
                                 </AccordionItem>
                                  <AccordionItem value="item-3" className="border-b-0 border-none">
                                     <AccordionTrigger className="p-4 rounded-lg bg-gradient-to-r from-muted to-background hover:no-underline data-[state=open]:from-primary/20 data-[state=open]:to-primary/5">
-                                        <p className="font-semibold text-left text-lg">
+                                        <p className="font-semibold text-left text-lg font-headline">
                                             মার্কেটিং এবং আপনার ড্রপশিপার ড্যাশবোর্ড
                                         </p>
                                     </AccordionTrigger>
@@ -334,8 +334,8 @@ export default function RegisterPage() {
       <AlertDialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>রেজিস্ট্রেশন সফল হয়েছে!</AlertDialogTitle>
-                <AlertDialogDescription>
+                <AlertDialogTitle className="font-headline">রেজিস্ট্রেশন সফল হয়েছে!</AlertDialogTitle>
+                <AlertDialogDescription className="font-headline">
                     আপনার ড্যাশবোর্ড লিংকটি কপি করে সেইভ করে রাখুন, যাতে হারিয়ে না যায়। এই লিংক এ গিয়ে লগ-ইন করুন।
                 </AlertDialogDescription>
             </AlertDialogHeader>

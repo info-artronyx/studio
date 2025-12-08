@@ -8,7 +8,7 @@ import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone } from 'lucide-react';
+import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone, ListChecks } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,
@@ -130,6 +130,7 @@ function HeaderContent() {
     { href: '/d', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/d/orders', label: 'My Orders', icon: ShoppingBag },
     { href: '/d/products', label: 'Products', icon: Box },
+    { href: '/d/instructions', label: 'Instructions', icon: ListChecks },
     { href: '/d/payouts', label: 'Payouts', icon: HandCoins },
     { href: '/d/track', label: 'Track Order', icon: Truck },
     { href: 'https://wa.me/8801615923340', label: 'Support', icon: Phone, isExternal: true },
@@ -173,8 +174,8 @@ function HeaderContent() {
                                 rel={item.isExternal ? 'noopener noreferrer' : undefined}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={cn("flex items-center gap-4 px-2.5", {
-                                    "text-muted-foreground hover:text-foreground": pathname !== item.href,
-                                    "text-foreground font-semibold": pathname === item.href
+                                    "text-muted-foreground hover:text-foreground": pathname !== item.href && !pathname.startsWith(item.href + '/'),
+                                    "text-foreground font-semibold": pathname === item.href || pathname.startsWith(item.href + '/')
                                 })}
                             >
                                 <item.icon className="h-5 w-5" />
@@ -209,8 +210,8 @@ function HeaderContent() {
                         className={cn(
                             "text-sm font-medium transition-all duration-300 px-3 py-1.5 rounded-md", 
                             {
-                                "text-muted-foreground hover:bg-accent/50 hover:text-foreground": pathname !== item.href,
-                                "bg-primary/10 text-primary font-semibold shadow-[0_0_10px_hsl(var(--primary)/0.2)]": pathname === item.href
+                                "text-muted-foreground hover:bg-accent/50 hover:text-foreground": pathname !== item.href && !pathname.startsWith(item.href + '/'),
+                                "bg-primary/10 text-primary font-semibold shadow-[0_0_10px_hsl(var(--primary)/0.2)]": pathname === item.href || pathname.startsWith(item.href + '/')
                             }
                         )}
                     >

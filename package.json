@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ducanh2912/next-pwa": "^10.2.7",
     "@genkit-ai/firebase": "^1.24.0",
     "@genkit-ai/google-genai": "^1.24.0",
     "@genkit-ai/next": "^1.24.0",
@@ -53,7 +52,7 @@
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.2",
     "lucide-react": "^0.475.0",
-    "next": "14.2.3",
+    "next": "^15.0.0",
     "next-themes": "^0.3.0",
     "patch-package": "^8.0.0",
     "react": "^18.3.1",

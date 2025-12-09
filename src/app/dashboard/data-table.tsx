@@ -466,10 +466,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData?.customerAddress) return;
         setIsParsingAddress(true);
         try {
-            // Placeholder for AI function
-            toast({ title: "Parsing Address...", description: "This feature is temporarily unavailable." });
+            // This is a placeholder since the AI flow was removed.
+            // You can add a notification to the user that this feature is disabled.
+            toast({
+                title: "Feature unavailable",
+                description: "AI address parsing is temporarily disabled.",
+            });
         } catch (error) {
-            console.error("AI address parsing failed:", error);
+            console.error("Address parsing failed:", error);
             toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
         } finally {
             setIsParsingAddress(false);

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, BarChartBig, ScanBarcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -467,15 +466,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData?.customerAddress) return;
         setIsParsingAddress(true);
         try {
-            const result = await parseAddress({ text: currentRowData.customerAddress });
-            const updatedData: Partial<Order> = { ...currentRowData };
-            if(result.customerName) updatedData.customerName = result.customerName;
-            if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
-            if (result.address) updatedData.customerAddress = result.address;
-            
-            setCurrentRowData(updatedData);
-            
-            toast({ title: "Address Parsed", description: "Customer details extracted and fields populated." });
+            // Placeholder for AI function
+            toast({ title: "Parsing Address...", description: "This feature is temporarily unavailable." });
         } catch (error) {
             console.error("AI address parsing failed:", error);
             toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
@@ -514,7 +506,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     ...item,
                     name: product.name,
                     price: product.sellPrice,
-                    purchasePrice: product.purchasePrice
+                    purchasePrice: product.purchasePrice,
+                    priceToReseller: product.priceToReseller || product.purchasePrice,
                 };
             }
             return item;
@@ -555,14 +548,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const handleAddNew = async () => {
         setCustomProductFlags({});
+        
+        const ordersRef = collection(db, 'orders');
+        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+
         let maxId = 0;
-        orders.forEach(order => {
-            const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
-            if (!isNaN(idAsNumber) && idAsNumber > maxId) {
-                maxId = idAsNumber;
+        if (!querySnapshot.empty) {
+            const lastOrder = querySnapshot.docs[0].data();
+            const lastId = Number(String(lastOrder.invoiceId).replace(/[^0-9]/g, ''));
+             if (!isNaN(lastId)) {
+                maxId = lastId;
             }
-        });
+        } else {
+             // Fallback if collection is empty, check all orders in memory
+             orders.forEach(order => {
+                const idAsNumber = Number(String(order.invoiceId).replace(/[^0-9]/g, ''));
+                if (!isNaN(idAsNumber) && idAsNumber > maxId) {
+                    maxId = idAsNumber;
+                }
+            });
+        }
+        
         const newInvoiceId = maxId > 0 ? maxId + 1 : 2021;
+
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
@@ -572,10 +581,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             orderSource: 'Direct',
             applyCodCharge: true,
             notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
-            type: orderTypeFilter || 'retail',
+            type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
         };
         
-        if (orderTypeFilter === 'dropship') {
+        if (newOrderData.type === 'dropship') {
             newOrderData.deliveryCost = 130;
             newOrderData.advancePayment = 200;
              if (user?.role === 'dropshipper') {
@@ -865,16 +874,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const getStatusInfo = (status: DeliveryStatus) => {
         switch (status) {
-            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck };
-            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass };
-            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', hoverColor: 'hover:bg-red-600/90', solidColor: 'bg-red-600', icon: PackageX };
-            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw };
-            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion };
-            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck };
-            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send };
-            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserCheck };
-            case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle };
-            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package };
+            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', hoverColor: 'hover:bg-green-600/90', solidColor: 'bg-green-600', icon: PackageCheck, rowColor: 'bg-green-500/5' };
+            case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', hoverColor: 'hover:bg-purple-600/90', solidColor: 'bg-purple-600', icon: UserCheck, rowColor: 'bg-green-500/5' };
+            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+            case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', hoverColor: 'hover:bg-cyan-600/90', solidColor: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
+            case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', hoverColor: 'hover:bg-teal-600/90', solidColor: 'bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
+            case 'Confirmed': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', hoverColor: 'hover:bg-blue-600/90', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', hoverColor: 'hover:bg-red-600/90', solidColor: 'bg-red-600', icon: PackageX, rowColor: 'bg-red-500/5' };
+            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', hoverColor: 'hover:bg-yellow-500/90', solidColor: 'bg-yellow-500', icon: RotateCcw, rowColor: 'bg-red-500/5' };
+            case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', hoverColor: 'hover:bg-slate-600/90', solidColor: 'bg-slate-600', icon: AlertCircle, rowColor: 'bg-red-500/5' };
+            case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', hoverColor: 'hover:bg-orange-500/90', solidColor: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
+            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', hoverColor: 'hover:bg-gray-600/90', solidColor: 'bg-gray-600', icon: Package, rowColor: '' };
         }
     };
     
@@ -897,6 +907,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
         { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
     
     const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
@@ -1003,24 +1014,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const statusInfo = getStatusInfo(order.deliveryStatus);
+            
             const content = (
                 <div className="flex items-center gap-1">
                     {order.trackingUrl && <Link2 className="h-4 w-4" />}
                     <span>{order.trackingId || order.courier}</span>
                 </div>
             );
-            
-            const cellClasses = cn('px-2 py-1 text-xs font-medium rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap', statusInfo.color);
 
             if (order.trackingUrl) {
                 return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className={cellClasses}>
+                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                         {content}
                     </a>
                 )
             }
-            return <span className={cellClasses}>{content}</span>;
+            return <span className="text-xs">{content}</span>;
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
@@ -1282,13 +1291,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <div className="space-y-2">
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-5">
-                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                <div className="col-span-12 sm:col-span-6">
+                                                    <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Qty</Label><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Drop Price</Label><Input type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-2"><Label className="sm:hidden">Sell Price</Label><Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" /></div>
-                                                <div className="col-span-6 sm:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button></div>
+                                                <div className="col-span-12 sm:col-span-6 flex items-center gap-2">
+                                                    <div className="w-[60px]"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
+                                                    <div className="flex-1"><Label htmlFor={`dropprice-${item.id}`} className="sr-only">Drop Price</Label><Input id={`dropprice-${item.id}`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
+                                                    <div className="flex-1"><Label htmlFor={`sellprice-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sellprice-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="shrink-0 h-8 w-8" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                </div>
                                             </div>
                                         ))}
                                         <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
@@ -1310,7 +1321,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Label>Advance Payment</Label>
                                         <div className="flex gap-2">
                                             <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}>
+                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
                                               <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
                                             </Button>
                                         </div>
@@ -1671,6 +1682,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableRow 
                                         key={order.id} 
                                         data-state={selectedRows.includes(order.id) ? 'selected' : ''}
+                                        className={cn('transition-colors', statusInfo.rowColor)}
                                     >
                                         <TableCell className="px-2">
                                             <Checkbox

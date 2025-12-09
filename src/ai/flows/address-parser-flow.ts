@@ -58,8 +58,8 @@ export async function parseAddress(input: AddressInput): Promise<AddressOutput> 
 
 const prompt = ai.definePrompt({
   name: 'addressParserPrompt',
-  input: {schema: AddressInputSchema},
-  output: {schema: AddressOutputSchema},
+  inputSchema: AddressInputSchema,
+  outputSchema: AddressOutputSchema,
   prompt: `You are an expert at parsing unstructured text to extract customer and address information.
 
 From the following text, extract the customer's name, phone number, and a cleaned, well-formatted full street address.

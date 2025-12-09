@@ -29,8 +29,8 @@ export async function generateMarketingInsights(input: MarketingInsightsInput): 
 
 const prompt = ai.definePrompt({
   name: 'marketingInsightsPrompt',
-  input: {schema: MarketingInsightsInputSchema},
-  output: {schema: MarketingInsightsOutputSchema},
+  inputSchema: MarketingInsightsInputSchema,
+  outputSchema: MarketingInsightsOutputSchema,
   prompt: `You are an expert marketing consultant. Analyze the provided sales, CRM, and WooCommerce data to provide practical marketing insights.
 
 Sales Data: {{{salesData}}}

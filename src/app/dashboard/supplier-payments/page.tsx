@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -155,7 +156,7 @@ export default function SupplierPaymentsPage() {
 
         // 5. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
-            financials[id].balance = financials[id].totalDue - financials[id].totalPaid;
+            financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
 
         const allFinancials = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
@@ -168,7 +169,8 @@ export default function SupplierPaymentsPage() {
     
     const duesChartData = useMemo(() => {
         return supplierFinancials
-            .filter(s => s.balance > 0)
+            .filter(s => s.balance < 0)
+            .map(s => ({...s, balance: Math.abs(s.balance)}))
             .sort((a, b) => b.balance - a.balance)
             .slice(0, 10);
     }, [supplierFinancials]);
@@ -775,12 +777,12 @@ export default function SupplierPaymentsPage() {
                                             <TableHead>Source Type</TableHead>
                                             <TableHead className="text-right">Total Purchase (Due)</TableHead>
                                             <TableHead className="text-right">Total Paid</TableHead>
-                                            <TableHead className="text-right font-bold">Balance Owed</TableHead>
+                                            <TableHead className="text-right font-bold">Balance</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {supplierFinancials.sort((a,b) => b.balance - a.balance).map(s => (
-                                            <TableRow key={s.id} className={s.balance > 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : ""}>
+                                        {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => (
+                                            <TableRow key={s.id} className={s.balance < 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : s.balance > 0 ? "bg-green-50/50 hover:bg-green-50/80 dark:bg-green-900/20 dark:hover:bg-green-900/30" : ""}>
                                                 <TableCell className="font-medium">
                                                     <TooltipProvider>
                                                         <Tooltip>
@@ -795,8 +797,8 @@ export default function SupplierPaymentsPage() {
                                                 </TableCell>
                                                 <TableCell><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{s.sourceType || 'N/A'}</span></TableCell>
                                                 <TableCell className="text-right">BDT {s.totalDue.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right text-green-600">BDT {s.totalPaid.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-bold text-destructive">BDT {s.balance.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">BDT {s.totalPaid.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-bold">{s.balance < 0 ? 'Owed: ' : 'Credit: '}BDT {Math.abs(s.balance).toLocaleString()}</TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>

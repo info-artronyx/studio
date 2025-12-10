@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { DateRange } from 'react-day-picker';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import { parseAddress } from '@/ai/flows/address-parser-flow';
 import { Command, CommandEmpty, CommandInput, CommandGroup, CommandList, CommandItem } from '@/components/ui/command';
 import { Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -467,17 +466,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!currentRowData?.customerAddress) return;
         setIsParsingAddress(true);
         try {
-            const result = await parseAddress({ text: currentRowData.customerAddress });
-            const updatedData: Partial<Order> = { ...currentRowData };
-            if(result.customerName) updatedData.customerName = result.customerName;
-            if(result.customerContact) updatedData.customerContact = formatPhoneNumber(result.customerContact);
-            if (result.address) updatedData.customerAddress = result.address;
-            
-            setCurrentRowData(updatedData);
-            
-            toast({ title: "Address Parsed", description: "Customer details extracted and fields populated." });
+            // This is a placeholder since the AI flow was removed.
+            // You can add a notification to the user that this feature is disabled.
+            toast({
+                title: "Feature unavailable",
+                description: "AI address parsing is temporarily disabled.",
+            });
         } catch (error) {
-            console.error("AI address parsing failed:", error);
+            console.error("Address parsing failed:", error);
             toast({ variant: 'destructive', title: 'Parsing Failed', description: "Could not automatically parse the address." });
         } finally {
             setIsParsingAddress(false);
@@ -1391,7 +1387,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         ))}
                                         <div className="flex flex-col sm:flex-row gap-2">
                                             <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                                            <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
+                                            <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><Barcode className="mr-2 h-4 w-4" /> Scan Product</Button>
                                         </div>
                                     </div>
                                 </div>
@@ -1517,7 +1513,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
                             </Button>
                             {isAdminView && <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
-                                <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
+                                <Barcode className="mr-2 h-4 w-4" /> Scan Product
                             </Button>}
                         </div>
                         {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
@@ -1777,4 +1773,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

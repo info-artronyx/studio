@@ -84,7 +84,7 @@ const rules = [
 
 export default function InstructionsPage() {
     return (
-        <div className="p-4 sm:p-6 space-y-8">
+        <div className="p-4 sm:p-6 space-y-8 font-headline">
             <div>
                 <h1 className="text-3xl font-bold tracking-tight text-primary">ড্রপশিপিং নির্দেশিকা</h1>
                 <p className="text-muted-foreground mt-2">আমাদের সাথে আপনার ড্রপশিপিং ব্যবসা সফলভাবে পরিচালনা করার জন্য প্রয়োজনীয় সকল নিয়মাবলী এবং নির্দেশিকা এখানে দেওয়া হলো।</p>

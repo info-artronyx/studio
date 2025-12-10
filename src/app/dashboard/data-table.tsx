@@ -1387,7 +1387,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         ))}
                                         <div className="flex flex-col sm:flex-row gap-2">
                                             <Button variant="outline" size="sm" onClick={() => handleAddItem()}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                                            <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><ScanBarcode className="mr-2 h-4 w-4" /> Scan Product</Button>
+                                            <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><Barcode className="mr-2 h-4 w-4" /> Scan Product</Button>
                                         </div>
                                     </div>
                                 </div>
@@ -1513,7 +1513,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <PlusCircle className="mr-2 h-4 w-4" /> Add New Order
                             </Button>
                             {isAdminView && <Button onClick={() => setIsScannerOpen(true)} variant="outline" title="Scan a product to add to a new order" className="w-full sm:w-auto">
-                                <ScanBarcode className="mr-2 h-4 w-4" /> Scan Product
+                                <Barcode className="mr-2 h-4 w-4" /> Scan Product
                             </Button>}
                         </div>
                         {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>

@@ -38,7 +38,7 @@ const roadmapSteps = [
 ];
 
 const RoadmapStep = ({ icon: Icon, title, description, isLast }: { icon: React.ElementType, title: string, description: string, isLast?: boolean }) => (
-    <div className="relative flex items-start">
+    <div className="relative flex items-start font-headline">
         <div className={cn("flex-shrink-0 h-16 w-16 rounded-full bg-background border-2 border-primary/20 flex items-center justify-center z-10", "animate-step-appear")}>
             <Icon className="h-8 w-8 text-primary" />
         </div>
@@ -186,7 +186,7 @@ export default function RegisterPage() {
                 <div className="space-y-8 animate-fade-in">
                     <Card className="bg-card/50 backdrop-blur-sm">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl"><Rocket className="h-6 w-6 text-primary" /> কিভাবে কাজ করে</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><Rocket className="h-6 w-6 text-primary" /> কিভাবে কাজ করে</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-6">
                            <div className="flex flex-col gap-8">
@@ -199,10 +199,10 @@ export default function RegisterPage() {
 
                     <Card className="bg-card/50 backdrop-blur-sm">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-2xl"><ListChecks className="h-6 w-6 text-primary" /> ড্রপশিপিংয়ের নিয়মাবলী</CardTitle>
+                            <CardTitle className="flex items-center gap-2 text-2xl font-headline"><ListChecks className="h-6 w-6 text-primary" /> ড্রপশিপিংয়ের নিয়মাবলী</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Accordion type="single" collapsible className="w-full">
+                            <Accordion type="single" collapsible className="w-full font-headline">
                                 <AccordionItem value="item-1">
                                     <AccordionTrigger>
                                         <div className="flex items-center gap-2">
@@ -254,17 +254,17 @@ export default function RegisterPage() {
                 <div className="animate-fade-in-delay">
                     <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20 mb-8">
                         <CardHeader>
-                            <CardTitle className="text-2xl">রেজিস্ট্রেশন অপশন</CardTitle>
+                            <CardTitle className="text-2xl font-headline">রেজিস্ট্রেশন অপশন</CardTitle>
                              <CardDescription>আপনার সুবিধামত একটি প্ল্যান বেছে নিন।</CardDescription>
                         </CardHeader>
                         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="p-4 border rounded-lg text-center">
-                                <h3 className="text-lg font-semibold">বার্ষিক ফী</h3>
+                                <h3 className="text-lg font-semibold font-headline">বার্ষিক ফী</h3>
                                 <p className="text-3xl font-bold my-2">৳2000</p>
                                 <p className="text-xs text-muted-foreground">এক বছরের জন্য</p>
                             </div>
                              <div className="p-4 border rounded-lg text-center bg-primary/10 border-primary/50">
-                                <h3 className="text-lg font-semibold">ট্রায়াল পিরিয়ড</h3>
+                                <h3 className="text-lg font-semibold font-headline">ট্রায়াল পিরিয়ড</h3>
                                 <p className="text-3xl font-bold my-2 text-primary">ফ্রি</p>
                                 <p className="text-xs text-muted-foreground">প্রথম ৩টি অর্ডারের জন্য</p>
                             </div>
@@ -272,7 +272,7 @@ export default function RegisterPage() {
                     </Card>
                      <Card className="w-full shadow-2xl bg-card/60 backdrop-blur-sm border-primary/20">
                         <CardHeader>
-                            <CardTitle className="text-2xl">Create Your Account</CardTitle>
+                            <CardTitle className="text-2xl font-headline">Create Your Account</CardTitle>
                             <CardDescription>Join our platform to start selling today.</CardDescription>
                         </CardHeader>
                         <CardContent>

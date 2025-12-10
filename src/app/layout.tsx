@@ -6,7 +6,6 @@ import { ThemeProvider } from '@/components/theme-provider';
 export const metadata: Metadata = {
   title: 'ARTRONYX |  CRM+POS',
   description: 'Unified Business Dashboard',
-  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

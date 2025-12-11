@@ -134,16 +134,11 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate dues and payments from the 'purchaseReceipts' collection
+        // 3. Accumulate dues from the 'purchaseReceipts' collection
         purchaseReceipts.forEach(receipt => {
-            if (financials[receipt.supplierId] && receipt.status === 'confirmed') {
+            if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                
-                // This purchase adds to the total amount owed (due)
                 financials[receipt.supplierId].totalDue += receiptTotal;
-
-                // For B2B Credit/Debit (or any stock purchase), it's considered paid upon entry
-                financials[receipt.supplierId].totalPaid += receiptTotal;
             }
         });
 
@@ -153,8 +148,18 @@ export default function SupplierPaymentsPage() {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
+        
+        // 5. Accumulate payments from B2B credit/debit purchase receipts
+        purchaseReceipts.forEach(receipt => {
+            const supplier = suppliers.find(s => s.id === receipt.supplierId);
+            if (supplier && supplier.sourceType === 'B2B Credit/Debit' && financials[receipt.supplierId] && receipt.status === 'confirmed') {
+                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                financials[receipt.supplierId].totalPaid += receiptTotal;
+            }
+        });
 
-        // 5. Calculate final balance for all suppliers
+
+        // 6. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -1075,6 +1080,32 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
 
                 <TabsContent value="suppliers" className="space-y-6 mt-0">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Total Purchase Summary</CardTitle>
+                            <CardDescription>Overall purchase amount from each supplier.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="relative max-h-80 overflow-y-auto">
+                             <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Supplier</TableHead>
+                                            <TableHead className="text-right">Total Purchase Amount</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {supplierFinancials.filter(s => s.totalDue > 0).sort((a,b) => b.totalDue - a.totalDue).map(s => (
+                                            <TableRow key={s.id}>
+                                                <TableCell className="font-medium">{s.name}</TableCell>
+                                                <TableCell className="text-right font-semibold">BDT {s.totalDue.toLocaleString()}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
                     <Card>
                         <CardHeader>
                             <CardTitle>Add New Supplier</CardTitle>

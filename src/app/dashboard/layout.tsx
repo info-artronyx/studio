@@ -43,28 +43,24 @@ export default function DashboardLayout({
                     ...userDocSnap.data() 
                 } as User;
             } else {
-                 userData = { 
-                     id: firebaseUser.uid, 
-                     email: firebaseUser.email || '', 
-                     name: firebaseUser.displayName || 'Unnamed User', 
-                     role: 'Viewer', // Assign a default role
-                };
+                 // If no user doc, they shouldn't be here.
+                 router.push('/');
+                 return;
             }
             
             if (!userData.avatarUrl) {
                 userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
             }
             
-            // Redirect dropshippers away from the main dashboard
+            // This is a critical check. If a dropshipper somehow lands here, redirect them.
             if (userData.role === 'dropshipper') {
                 router.replace('/d');
                 return; // Stop further processing for this user
             }
 
-
             setUser(userData);
         } else {
-            setUser(null);
+            // No user is logged in, send them to the login page.
             router.push('/');
         }
         setLoading(false);
@@ -104,11 +100,18 @@ export default function DashboardLayout({
                 </div>
                 <div className="flex items-center gap-2">
                     <Package className="h-5 w-5 text-primary animate-pulse" />
-                    <p className="text-muted-foreground">Authenticating...</p>
+                    <p className="text-muted-foreground">Authenticating & Loading Dashboard...</p>
                 </div>
             </div>
         </div>
     );
+  }
+  
+  // Admins and Staff see the main dashboard.
+  if (user.role !== 'Admin' && user.role !== 'Staff') {
+      // This is a fallback, the main logic should have already redirected.
+      router.replace('/');
+      return null;
   }
   
   const childrenWithProps = React.Children.map(children, child => {
@@ -178,5 +181,3 @@ export default function DashboardLayout({
     </TooltipProvider>
   );
 }
-
-    

@@ -12,6 +12,7 @@ import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, br
 import { doc, getDoc } from 'firebase/firestore';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import type { User, Reseller } from '@/types';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -42,27 +43,45 @@ export default function LoginPage() {
           const userDocRef = doc(db, "users", user.uid);
           const userDocSnap = await getDoc(userDocRef);
 
-          let userRole = 'Viewer'; // Default role
           if (userDocSnap.exists()) {
-              userRole = userDocSnap.data()?.role || 'Viewer';
-          }
-          
-          toast({
-              title: "Login Successful",
-              description: "Welcome back!",
-          });
+              const userData = userDocSnap.data() as User;
+              
+              toast({
+                  title: "Login Successful",
+                  description: "Welcome back!",
+              });
 
-          if (userRole === 'dropshipper') {
-              router.push('/d');
+              if (userData.role === 'dropshipper') {
+                  const resellerDocRef = doc(db, "dropshippers", user.uid);
+                  const resellerDocSnap = await getDoc(resellerDocRef);
+                  if (resellerDocSnap.exists() && resellerDocSnap.data().status === 'approved') {
+                      router.push('/d');
+                  } else {
+                      await auth.signOut();
+                      toast({
+                          variant: "destructive",
+                          title: "Login Failed",
+                          description: "Your account is pending approval or has been suspended.",
+                      });
+                  }
+              } else if (userData.role === 'Admin') { // Explicitly check for Admin
+                  router.push('/dashboard');
+              } else {
+                  await auth.signOut();
+                  toast({
+                      variant: "destructive",
+                      title: "Access Denied",
+                      description: "You do not have permission to access this dashboard.",
+                  });
+              }
           } else {
-              router.push('/dashboard');
+              throw new Error("User data not found.");
           }
 
       } catch (error: any) {
           console.error("Login Error:", error);
           let description = "An unknown error occurred. Please try again.";
-          // Handle specific auth errors for better user feedback
-          if (error.code === 'auth/invalid-credential') {
+          if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
             description = "The email or password you entered is incorrect. Please try again.";
           } else if (error.code === 'auth/too-many-requests') {
             description = "Too many login attempts. Please try again later.";

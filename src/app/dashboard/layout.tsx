@@ -32,15 +32,13 @@ export default function DashboardLayout({
         if (firebaseUser) {
             const userDocRef = doc(db, "users", firebaseUser.uid);
             const userDocSnap = await getDoc(userDocRef);
-            
-            let userData: User;
 
             if (userDocSnap.exists()) {
-                userData = { 
-                    id: userDocSnap.id, 
-                    email: firebaseUser.email || '', 
+                const userData = {
+                    id: userDocSnap.id,
+                    email: firebaseUser.email || '',
                     name: firebaseUser.displayName || 'Unnamed User',
-                    ...userDocSnap.data() 
+                    ...userDocSnap.data()
                 } as User;
 
                 // This is a critical check. If a dropshipper somehow lands here, redirect them.
@@ -49,17 +47,15 @@ export default function DashboardLayout({
                     return; // Stop further processing for this user
                 }
 
+                if (!userData.avatarUrl) {
+                    userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
+                }
+                setUser(userData);
             } else {
                  // If no user doc, they shouldn't be here.
                  router.replace('/');
                  return;
             }
-            
-            if (!userData.avatarUrl) {
-                userData.avatarUrl = `https://avatar.vercel.sh/${userData.email || firebaseUser.uid}.png`;
-            }
-            
-            setUser(userData);
         } else {
             // No user is logged in, send them to the login page.
             router.replace('/');
@@ -92,8 +88,8 @@ export default function DashboardLayout({
   
   const settingsNav = { href: '/dashboard/settings', label: 'Settings', icon: Settings, roles: ['Admin'] };
 
-  const userNavItems = navItems.filter(item => user && item.roles.includes(user.role));
-  const userSettingsNav = user && settingsNav.roles.includes(user.role) ? settingsNav : null;
+  const userNavItems = navItems.filter(item => user && user.role && item.roles.includes(user.role));
+  const userSettingsNav = user && user.role && settingsNav.roles.includes(user.role) ? settingsNav : null;
 
   if (loading || !user) {
     return (

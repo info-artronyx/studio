@@ -45,7 +45,7 @@ export type Order = {
   purchasePrice: number;
   sellPrice: number; 
   deliveryCost: number;
-  deliveryDeducted?: boolean;
+  deductDeliveryCost?: boolean;
   advancePayment?: number;
   transactionId?: string; // New field for advance payment transaction ID
   deliveryStatus: DeliveryStatus;
@@ -163,7 +163,7 @@ export type InventoryItem = {
   notes?: string; // Product description
 };
 
-export type UserRole = 'owner' | 'dropshipper' | 'admin' | 'Staff' | 'Viewer';
+export type UserRole = 'Admin' | 'Staff' | 'dropshipper';
 
 export type User = {
     id: string;
@@ -313,6 +313,7 @@ export type Reseller = {
   joinedAt: any;
   notice?: string;
   phone?: string;
+  status?: 'pending' | 'approved' | 'suspended';
 }
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller

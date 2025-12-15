@@ -21,6 +21,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>> & {
     totalOrders: number;
@@ -200,7 +201,8 @@ export default function DropshipPage() {
                 nidNumber: nidNumber,
                 nidImageUrl: newReseller.nidImageUrl,
                 joinedAt: new Date(),
-                notice: ''
+                notice: '',
+                status: 'pending'
             });
             
             await batch.commit();
@@ -228,6 +230,7 @@ export default function DropshipPage() {
             storeName: resellerData.storeName,
             address: resellerData.address,
             nidNumber: resellerData.nidNumber,
+            status: resellerData.status,
         });
 
         const userRef = doc(db, 'users', userId);
@@ -439,6 +442,7 @@ export default function DropshipPage() {
                             </TableHead>
                             <TableHead>Store Name</TableHead>
                             <TableHead>Dropshipper ID</TableHead>
+                            <TableHead>Status</TableHead>
                             <TableHead>Total Orders</TableHead>
                             <TableHead>Total Earnings</TableHead>
                             <TableHead>Current Balance</TableHead>
@@ -448,7 +452,7 @@ export default function DropshipPage() {
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={7} className="text-center">Loading resellers...</TableCell>
+                                <TableCell colSpan={8} className="text-center">Loading resellers...</TableCell>
                             </TableRow>
                         ) : resellers.map((ds) => (
                             <TableRow key={ds.id} data-state={selectedRows.includes(ds.id) && "selected"}>
@@ -461,6 +465,11 @@ export default function DropshipPage() {
                                 </TableCell>
                                 <TableCell className="font-medium whitespace-nowrap">{ds.storeName}</TableCell>
                                 <TableCell className="font-mono text-xs">{ds.dropshipperId}</TableCell>
+                                <TableCell>
+                                    <Badge variant={ds.status === 'approved' ? 'default' : ds.status === 'suspended' ? 'destructive' : 'secondary'}>
+                                        {ds.status || 'pending'}
+                                    </Badge>
+                                </TableCell>
                                 <TableCell>{ds.totalOrders}</TableCell>
                                 <TableCell className="font-semibold">BDT {ds.totalEarnings.toLocaleString()}</TableCell>
                                 <TableCell className={cn("font-bold", ds.currentBalance >= 0 ? 'text-primary' : 'text-destructive')}>
@@ -584,6 +593,17 @@ export default function DropshipPage() {
                          <div className="space-y-2">
                              <Label htmlFor="edit-address">Address</Label>
                              <Textarea id="edit-address" value={isEditingProfile.address} onChange={e => setIsEditingProfile({...isEditingProfile, address: e.target.value})} />
+                         </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="edit-status">Account Status</Label>
+                            <Select value={isEditingProfile.status || 'pending'} onValueChange={(value) => setIsEditingProfile({...isEditingProfile, status: value as 'pending' | 'approved' | 'suspended'})}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="approved">Approved</SelectItem>
+                                    <SelectItem value="suspended">Suspended</SelectItem>
+                                </SelectContent>
+                            </Select>
                          </div>
                      </div>
                     <DialogFooter>

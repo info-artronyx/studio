@@ -196,7 +196,7 @@ function HeaderContent() {
                   <Link href="/d" className="flex items-center gap-2">
                     <ShoppingBag className="h-6 w-6 text-primary"/>
                     <h1 className="text-2xl font-bold" style={{fontFamily: 'Handjet, sans-serif'}}>
-                        <span className="text-foreground">DROP</span><span className="text-primary">TRONYX</span>
+                        <span className="text-foreground">DROP</span><span className="text-primary">X</span>
                     </h1>
                    </Link>
               </div>

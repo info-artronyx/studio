@@ -163,7 +163,7 @@ export type InventoryItem = {
   notes?: string; // Product description
 };
 
-export type UserRole = 'Admin' | 'Staff' | 'dropshipper';
+export type UserRole = 'Admin' | 'dropshipper';
 
 export type User = {
     id: string;

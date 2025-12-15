@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
 import { signInWithEmailAndPassword, setPersistence, browserLocalPersistence, browserSessionPersistence } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { User, Reseller } from '@/types';
@@ -41,41 +41,49 @@ export default function LoginPage() {
           
           const user = userCredential.user;
           const userDocRef = doc(db, "users", user.uid);
-          const userDocSnap = await getDoc(userDocRef);
+          let userDocSnap = await getDoc(userDocRef);
 
-          if (userDocSnap.exists()) {
-              const userData = userDocSnap.data() as User;
-              
-              toast({
-                  title: "Login Successful",
-                  description: "Welcome back!",
-              });
+          if (!userDocSnap.exists()) {
+              // If user doc doesn't exist, create it. This is a fallback for existing auth users.
+              const isDefaultAdmin = user.email === 'info.artronyx@gmail.com';
+              const newUser: Partial<User> = {
+                  email: user.email || '',
+                  name: user.displayName || user.email?.split('@')[0] || 'New User',
+                  role: isDefaultAdmin ? 'Admin' : 'dropshipper', // Default new sign-ups to dropshipper
+              };
+              await setDoc(userDocRef, newUser);
+              userDocSnap = await getDoc(userDocRef); // Re-fetch the document
+          }
 
-              if (userData.role === 'dropshipper') {
-                  const resellerDocRef = doc(db, "dropshippers", user.uid);
-                  const resellerDocSnap = await getDoc(resellerDocRef);
-                  if (resellerDocSnap.exists() && resellerDocSnap.data().status === 'approved') {
-                      router.push('/d');
-                  } else {
-                      await auth.signOut();
-                      toast({
-                          variant: "destructive",
-                          title: "Login Failed",
-                          description: "Your account is pending approval or has been suspended.",
-                      });
-                  }
-              } else if (userData.role === 'Admin') { // Explicitly check for Admin
-                  router.push('/dashboard');
+          const userData = userDocSnap.data() as User;
+          
+          toast({
+              title: "Login Successful",
+              description: "Welcome back!",
+          });
+
+          if (userData.role === 'dropshipper') {
+              const resellerDocRef = doc(db, "dropshippers", user.uid);
+              const resellerDocSnap = await getDoc(resellerDocRef);
+              if (resellerDocSnap.exists() && resellerDocSnap.data().status === 'approved') {
+                  router.push('/d');
               } else {
                   await auth.signOut();
                   toast({
                       variant: "destructive",
-                      title: "Access Denied",
-                      description: "You do not have permission to access this dashboard.",
+                      title: "Login Failed",
+                      description: "Your account is pending approval or has been suspended.",
                   });
               }
+          } else if (userData.role === 'Admin') {
+              router.push('/dashboard');
           } else {
-              throw new Error("User data not found.");
+              await auth.signOut();
+              toast({
+                  variant: "destructive",
+                  title: "Access Denied",
+                  description: "You do not have permission to access this dashboard.",
+              });
           }
 
       } catch (error: any) {

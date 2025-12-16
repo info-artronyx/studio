@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo } from 'react';
 import type { InventoryItem } from '@/types';
@@ -142,3 +143,5 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
     </>
   );
 }
+
+    

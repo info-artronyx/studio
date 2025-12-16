@@ -67,7 +67,7 @@ function HeaderContent() {
                 let targetUserId = firebaseUser.uid;
                 let userForHeader = loggedInUser;
 
-                if (impersonatedId && loggedInUser.role === 'admin') {
+                if (impersonatedId && loggedInUser.role === 'Admin') {
                     setOriginalUser(loggedInUser);
                     targetUserId = impersonatedId;
                     
@@ -138,7 +138,7 @@ function HeaderContent() {
 
   return (
        <>
-          {impersonatedId && originalUser?.role === 'admin' && (
+          {impersonatedId && originalUser?.role === 'Admin' && (
               <div className="bg-yellow-400 text-yellow-900 text-center p-2 text-sm font-semibold">
                   You are viewing as {user?.name}. <Link href="/dashboard/drop-wholesale" className="underline font-bold">Return to Admin View</Link>
               </div>
@@ -282,3 +282,5 @@ export default function DropshipperLayout({
     </TooltipProvider>
   );
 }
+
+    

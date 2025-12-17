@@ -115,7 +115,7 @@ export default function RegisterPage() {
       let nidImageUrl = '';
       if (nidImage) {
           const storageRef = ref(storage, `nid_images/${user.uid}/${nidImage.name}`);
-          const uploadTask = await uploadString(ref(storageRef), await nidImage.arrayBuffer().then(buf => new TextDecoder('utf-8').decode(buf)), 'base64');
+          const uploadTask = await uploadString(storageRef, await nidImage.arrayBuffer().then(buf => new TextDecoder('utf-8').decode(buf)), 'base64');
           nidImageUrl = await getDownloadURL(uploadTask.ref);
       }
 
@@ -321,10 +321,10 @@ export default function RegisterPage() {
                                 </div>
                             </div>
                              <div className="space-y-2">
-                                <Label htmlFor="nidImage">NID Image</Label>
+                                <Label htmlFor="nidImage">NID Image (Optional)</Label>
                                 <div className="relative">
                                     <Camera className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                                    <Input id="nidImage" name="nidImage" type="file" required onChange={handleImageChange} className="pl-10 file:text-primary file:font-semibold"/>
+                                    <Input id="nidImage" name="nidImage" type="file" onChange={handleImageChange} className="pl-10 file:text-primary file:font-semibold"/>
                                 </div>
                             </div>
 

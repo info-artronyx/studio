@@ -1,15 +1,15 @@
 
 'use client';
 import { useState, useEffect } from 'react';
-import type { User, UserRole } from '@/types';
+import type { User, UserRole, Reseller } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -27,14 +27,16 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc, getDocs, wri
 import { Label } from '@/components/ui/label';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { Badge } from '@/components/ui/badge';
 
 type SettingsPageProps = {
   user: User | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
 };
 
-export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
-    const [users, setUsers] = useState<User[]>([]);
+export default function UserSettingsPage({ user: adminUser, setUser: setAdminUser }: SettingsPageProps) {
+    const [users, setUsers] = useState<(User & { resellerStatus?: 'pending' | 'approved' | 'suspended' })[]>([]);
+    const [dropshippers, setDropshippers] = useState<Reseller[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [newUser, setNewUser] = useState({email: '', role: 'Staff' as UserRole, name: '', password: ''});
@@ -43,19 +45,43 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     const [isInviting, setIsInviting] = useState(false);
     const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if(user) {
-            setProfileData(user);
+        if(adminUser) {
+            setProfileData(adminUser);
         }
-    }, [user]);
+    }, [adminUser]);
 
     useEffect(() => {
-        const unsubscribe = onSnapshot(collection(db, 'users'), (snapshot) => {
-            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+        const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
+            const fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            setUsers(fetchedUsers);
+            if(dropshippers.length > 0) setLoading(false);
         });
-        return () => unsubscribe();
+
+        const unsubDropshippers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+            const fetchedDropshippers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+            setDropshippers(fetchedDropshippers);
+            if(users.length > 0) setLoading(false);
+        });
+
+        return () => {
+            unsubUsers();
+            unsubDropshippers();
+        };
     }, []);
+    
+    const combinedUsers = useMemo(() => {
+        return users.map(user => {
+            if (user.role === 'dropshipper') {
+                const resellerData = dropshippers.find(ds => ds.userId === user.id);
+                return { ...user, resellerStatus: resellerData?.status || 'pending' };
+            }
+            return user;
+        });
+    }, [users, dropshippers]);
+
 
     const handleInviteUser = async () => {
         if (!newUser.email || !newUser.name || !newUser.password) {
@@ -92,6 +118,18 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
             setIsInviting(false);
         }
     };
+    
+    const handleUpdateDropshipperStatus = async (userId: string, status: 'approved' | 'suspended') => {
+        try {
+            const dropshipperRef = doc(db, 'dropshippers', userId);
+            await updateDoc(dropshipperRef, { status: status });
+            toast({ title: 'Status Updated', description: `Dropshipper account has been ${status}.` });
+        } catch (error) {
+            console.error("Error updating dropshipper status: ", error);
+            toast({ variant: 'destructive', title: 'Update Failed', description: 'Could not update dropshipper status.' });
+        }
+    };
+
 
     const handleUpdateRole = async (userId: string, newRole: UserRole) => {
         const userRef = doc(db, 'users', userId);
@@ -128,15 +166,15 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
     };
 
     const handleProfileUpdate = async () => {
-        if (!user) return;
+        if (!adminUser) return;
         setIsUpdatingProfile(true);
 
-        const userRef = doc(db, 'users', user.id);
+        const userRef = doc(db, 'users', adminUser.id);
         const dataToUpdate: Partial<User> = { name: profileData.name };
 
         if (profileData.avatarUrl && profileData.avatarUrl.startsWith('data:image')) {
             try {
-                const storageRef = ref(storage, `avatars/${user.id}`);
+                const storageRef = ref(storage, `avatars/${adminUser.id}`);
                 const snapshot = await uploadString(storageRef, profileData.avatarUrl, 'data_url');
                 dataToUpdate.avatarUrl = await getDownloadURL(snapshot.ref);
             } catch (error) {
@@ -149,7 +187,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         
         await updateDoc(userRef, dataToUpdate);
 
-        setUser(prev => prev ? { ...prev, ...dataToUpdate } : null);
+        setAdminUser(prev => prev ? { ...prev, ...dataToUpdate } : null);
 
         toast({ title: 'Profile Updated', description: 'Your profile has been successfully updated.' });
         setIsEditingProfile(false);
@@ -227,7 +265,7 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                 <Button onClick={handleProfileUpdate} disabled={isUpdatingProfile}>
                                    {isUpdatingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null} Save Changes
                                 </Button>
-                                <Button variant="outline" onClick={() => { setIsEditingProfile(false); setProfileData(user || {}); }}>Cancel</Button>
+                                <Button variant="outline" onClick={() => { setIsEditingProfile(false); setProfileData(adminUser || {}); }}>Cancel</Button>
                             </div>
                         </div>
                     ) : (
@@ -307,11 +345,12 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                             <TableHead><div className="flex items-center gap-2"><UserIcon className="h-4 w-4" />User</div></TableHead>
                                             <TableHead>Email</TableHead>
                                             <TableHead>Role</TableHead>
+                                            <TableHead>Status</TableHead>
                                             <TableHead className="text-right">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {users.map((u) => (
+                                        {combinedUsers.map((u) => (
                                             <TableRow key={u.id}>
                                                 <TableCell>
                                                     <div className="flex items-center gap-3">
@@ -338,6 +377,13 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                                         <span className={`px-2 py-1 text-xs font-medium rounded-full ${u.role === 'Admin' ? 'bg-primary/20 text-primary' : 'bg-muted-foreground/20 text-muted-foreground'}`}>{u.role}</span>
                                                     )}
                                                 </TableCell>
+                                                <TableCell>
+                                                    {u.role === 'dropshipper' && (
+                                                         <Badge variant={u.resellerStatus === 'approved' ? 'default' : u.resellerStatus === 'suspended' ? 'destructive' : 'secondary'}>
+                                                            {u.resellerStatus || 'pending'}
+                                                        </Badge>
+                                                    )}
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                      <AlertDialog>
                                                         <DropdownMenu>
@@ -351,6 +397,23 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
                                                                 <DropdownMenuItem onClick={() => setIsEditing(u)}>
                                                                     <Edit className="mr-2 h-4 w-4" /> Edit Role
                                                                 </DropdownMenuItem>
+
+                                                                {u.role === 'dropshipper' && (
+                                                                     <DropdownMenuSub>
+                                                                        <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
+                                                                        <DropdownMenuPortal>
+                                                                        <DropdownMenuSubContent>
+                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'approved')}>
+                                                                                <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" />Approve
+                                                                            </DropdownMenuItem>
+                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'suspended')}>
+                                                                                <XCircle className="mr-2 h-4 w-4 text-red-500" />Suspend
+                                                                            </DropdownMenuItem>
+                                                                        </DropdownMenuSubContent>
+                                                                        </DropdownMenuPortal>
+                                                                    </DropdownMenuSub>
+                                                                )}
+
                                                                 <AlertDialogTrigger asChild>
                                                                     <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
                                                                         <Trash2 className="mr-2 h-4 w-4" /> Remove User
@@ -425,5 +488,3 @@ export default function UserSettingsPage({ user, setUser }: SettingsPageProps) {
         </div>
     );
 }
-
-    

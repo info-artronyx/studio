@@ -163,7 +163,7 @@ export type InventoryItem = {
   notes?: string; // Product description
 };
 
-export type UserRole = 'Admin' | 'dropshipper';
+export type UserRole = 'Admin' | 'Staff' | 'dropshipper';
 
 export type User = {
     id: string;
@@ -173,6 +173,7 @@ export type User = {
     avatarUrl?: string;
     createdAt?: any;
     phone?: string;
+    status?: 'pending' | 'approved' | 'suspended';
 };
 
 export type Supplier = {
@@ -313,7 +314,7 @@ export type Reseller = {
   joinedAt: any;
   notice?: string;
   phone?: string;
-  status?: 'pending' | 'approved' | 'suspended';
+  status: 'pending' | 'approved' | 'suspended';
 }
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller

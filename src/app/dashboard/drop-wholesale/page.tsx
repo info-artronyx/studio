@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal } from '@/types';
@@ -233,11 +232,13 @@ export default function DropshipPage() {
             status: resellerData.status,
         });
 
-        const userRef = doc(db, 'users', userId);
-        batch.update(userRef, {
-            name: name,
-            phone: phone,
-        });
+        if (name || phone) {
+            const userRef = doc(db, 'users', userId);
+            const userUpdateData: Partial<User> = {};
+            if (name) userUpdateData.name = name;
+            if (phone) userUpdateData.phone = phone;
+            batch.update(userRef, userUpdateData);
+        }
 
         await batch.commit();
         toast({ title: 'Success', description: 'Dropshipper profile updated.' });
@@ -685,7 +686,3 @@ export default function DropshipPage() {
     </div>
   );
 }
-
-    
-
-    

@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { User, UserRole, Reseller } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,25 +54,41 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
     }, [adminUser]);
 
     useEffect(() => {
-        const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
-            const fetchedUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        const loadData = async () => {
+            const usersQuery = query(collection(db, 'users'));
+            const dropshippersQuery = query(collection(db, 'dropshippers'));
+
+            const [usersSnapshot, dropshippersSnapshot] = await Promise.all([
+                getDocs(usersQuery),
+                getDocs(dropshippersQuery),
+            ]);
+
+            const fetchedUsers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            const fetchedDropshippers = dropshippersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+
             setUsers(fetchedUsers);
-            if(dropshippers.length > 0) setLoading(false);
-        });
-
-        const unsubDropshippers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
-            const fetchedDropshippers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
             setDropshippers(fetchedDropshippers);
-            if(users.length > 0) setLoading(false);
-        });
+            setLoading(false);
 
-        return () => {
-            unsubUsers();
-            unsubDropshippers();
+            const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
+                setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+            });
+
+            const unsubDropshippers = onSnapshot(dropshippersQuery, (snapshot) => {
+                setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+            });
+
+            return () => {
+                unsubUsers();
+                unsubDropshippers();
+            };
         };
+
+        loadData();
     }, []);
     
     const combinedUsers = useMemo(() => {
+        if (loading) return [];
         return users.map(user => {
             if (user.role === 'dropshipper') {
                 const resellerData = dropshippers.find(ds => ds.userId === user.id);
@@ -80,7 +96,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             }
             return user;
         });
-    }, [users, dropshippers]);
+    }, [users, dropshippers, loading]);
 
 
     const handleInviteUser = async () => {

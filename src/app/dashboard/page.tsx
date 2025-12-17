@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 import TaskManager from '@/components/dashboard/task-manager';
 
 
-const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
+const DataTable = dynamic(() => import('@/components/dashboard/data-table'), {
   loading: () => <Skeleton className="h-96 w-full" />,
   ssr: false
 });

@@ -127,7 +127,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title>${styles}</head><body>${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style></head><body>${contentToPrint.innerHTML}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -159,145 +159,128 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <ScrollArea className="flex-1 bg-muted/50 p-4 sm:p-8">
                      <div className="flex items-start justify-center">
                          <div ref={invoiceRef} className="bg-white text-gray-800 shadow-2xl w-[210mm] min-h-[297mm] p-8 leading-normal tracking-wide flex flex-col">
-                            <div style={{ flexGrow: 1 }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                                    <tbody>
-                                        {/* Header Row */}
-                                        <tr>
-                                            <td colSpan={2} style={{ paddingBottom: '1rem', borderBottom: '1px solid #e5e7eb' }}>
-                                                <table style={{ width: '100%'}}>
-                                                    <tbody>
-                                                        <tr>
-                                                            <td style={{ verticalAlign: 'top' }}>
-                                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.25rem' }}>
-                                                                    {reseller ? (
-                                                                        <>
-                                                                            <div style={{ fontFamily: "Poppins, sans-serif", fontSize: '1.8rem', fontWeight: 600, color: 'black' }}>
-                                                                                {reseller.storeName}
-                                                                            </div>
-                                                                            <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                               {reseller.address}
-                                                                            </p>
-                                                                            {/* You might want to add phone to reseller object */}
-                                                                            {/* <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                                {reseller.phone}
-                                                                            </p> */}
-                                                                        </>
-                                                                    ) : (
-                                                                        <>
-                                                                            <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem', marginBottom: '4px' }}>
-                                                                                <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
-                                                                            </div>
-                                                                            <p style={{ fontSize: '0.7rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', maxWidth: '250px', margin: '0 0 4px 0' }}>
-                                                                               346/A, 3rd Floor, Khulshi Town Center, Zakir Hossen Road, Chittagong.
-                                                                            </p>
-                                                                            <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem', margin: '0' }}>
-                                                                                +880 1615923340
-                                                                            </p>
-                                                                        </>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                            <td style={{ textAlign: 'right', verticalAlign: 'top', lineHeight: '1.25' }}>
-                                                                <div style={{ fontSize: '1.125rem', lineHeight: '1.75rem', fontWeight: 600, color: '#1f2937' }}>INVOICE</div>
-                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem' }}><span style={{ fontWeight: 500 }}>Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem' }}><span style={{ fontWeight: 500 }}>Invoice No:</span> {order.invoiceId}</div>
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </td>
-                                        </tr>
+                            {/* Main content table */}
+                            <table style={{ width: '100%', height: '100%', borderCollapse: 'collapse', fontFamily: 'Poppins, sans-serif' }}>
+                                {/* Header */}
+                                <thead>
+                                    <tr>
+                                        <th style={{ paddingBottom: '1rem', borderBottom: '1px solid #e5e7eb' }}>
+                                            <table style={{ width: '100%' }}>
+                                                <tbody>
+                                                    <tr>
+                                                        <td style={{ verticalAlign: 'top', width: '50%' }}>
+                                                            <div style={{ fontFamily: "'Gegola', sans-serif", fontSize: '2.25rem', lineHeight: '2.5rem' }}>
+                                                                <span style={{ color: 'black' }}>artronyx</span><span style={{ color: '#ef4444', fontWeight: 'bold' }}>.</span>
+                                                            </div>
+                                                            <p style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563', paddingLeft: '0.25rem' }}>+880 1615923340</p>
+                                                        </td>
+                                                        <td style={{ textAlign: 'right', verticalAlign: 'top', lineHeight: '1.25' }}>
+                                                            <div style={{ fontSize: '1.125rem', lineHeight: '1.75rem', fontWeight: 600, color: '#1f2937' }}>INVOICE</div>
+                                                            <div style={{ fontSize: '0.75rem', lineHeight: '1rem' }}><span style={{ fontWeight: 500 }}>Date:</span> {new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                                            <div style={{ fontSize: '0.75rem', lineHeight: '1rem' }}><span style={{ fontWeight: 500 }}>Invoice No:</span> {order.invoiceId}</div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                                        {/* Customer Info Row */}
-                                        <tr>
-                                            <td colSpan={2} style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
-                                                <table style={{ width: '100%', fontSize: '0.75rem', lineHeight: '1rem' }}>
-                                                    <tbody>
-                                                        <tr>
-                                                            <td style={{ verticalAlign: 'top' }}>
-                                                                <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>BILL TO</div>
-                                                                <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>
-                                                                    {order.customerName}
-                                                                </div>
-                                                                <div style={{ fontSize: '0.75rem', lineHeight: '1rem', color: '#4b5563' }}>
-                                                                    {order.customerContact}
-                                                                </div>
-                                                            </td>
-                                                            {consignmentId && (
-                                                                <td style={{ textAlign: 'right', verticalAlign: 'top' }}>
-                                                                    <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>Consignment ID</div>
-                                                                    <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.25rem' }}>
-                                                                        <svg xmlns="http://www.w3.org/2000/svg" width="12px" height="12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
-                                                                        {consignmentId}
-                                                                    </div>
-                                                                </td>
-                                                            )}
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </td>
-                                        </tr>
+                                {/* Body */}
+                                <tbody>
+                                    <tr>
+                                        <td style={{ height: '100%', verticalAlign: 'top' }}>
+                                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                                <tbody>
+                                                    {/* Customer Info */}
+                                                    <tr>
+                                                        <td style={{ paddingTop: '3rem', paddingBottom: '3rem' }}>
+                                                            <table style={{ width: '100%', fontSize: '0.75rem', lineHeight: '1rem' }}>
+                                                                <tbody>
+                                                                    <tr>
+                                                                        <td>
+                                                                            <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>BILL TO</div>
+                                                                            <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>{order.customerName}</div>
+                                                                        </td>
+                                                                        {consignmentId && (
+                                                                            <td style={{ textAlign: 'right' }}>
+                                                                                <div style={{ textTransform: 'uppercase', color: '#6b7280', fontWeight: 600, marginBottom: '0.25rem' }}>Consignment ID</div>
+                                                                                <div style={{ fontWeight: 700, fontSize: '0.875rem', lineHeight: '1.25rem' }}>
+                                                                                    {consignmentId}
+                                                                                </div>
+                                                                            </td>
+                                                                        )}
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                    {/* Items Table */}
+                                                    <tr>
+                                                        <td>
+                                                            <Table className="w-full table-fixed">
+                                                                <TableHeader>
+                                                                    <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
+                                                                        <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%', verticalAlign: 'middle' }}>SL</TableHead>
+                                                                        <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%', verticalAlign: 'middle' }}>Product Name</TableHead>
+                                                                        <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%', verticalAlign: 'middle' }}>Qty</TableHead>
+                                                                        <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Rate</TableHead>
+                                                                        <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Total</TableHead>
+                                                                    </TableRow>
+                                                                </TableHeader>
+                                                                <TableBody>
+                                                                    {(order.items || []).map((item, index) => (
+                                                                        <TableRow key={item.id} className="border-b border-gray-200">
+                                                                            <TableCell className="p-2 align-top text-center text-xs">{index + 1}</TableCell>
+                                                                            <TableCell className="p-2 align-top whitespace-normal break-words text-xs">{item.name}</TableCell>
+                                                                            <TableCell className="p-2 align-top text-center text-xs">{item.quantity}</TableCell>
+                                                                            <TableCell className="p-2 align-top text-right text-xs">৳{item.price.toLocaleString()}</TableCell>
+                                                                            <TableCell className="p-2 align-top text-right font-medium text-xs">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                                                        </TableRow>
+                                                                    ))}
+                                                                </TableBody>
+                                                            </Table>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </tbody>
 
-                                        {/* Items Table Row */}
-                                        <tr>
-                                            <td colSpan={2} style={{ paddingBottom: '2rem' }}>
-                                                <Table className="w-full table-fixed">
-                                                    <TableHeader>
-                                                        <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '8%', verticalAlign: 'middle' }}>SL</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-xs" style={{ width: '52%', verticalAlign: 'middle' }}>Product Name</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-center text-xs" style={{ width: '10%', verticalAlign: 'middle' }}>Qty</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Rate</TableHead>
-                                                            <TableHead className="p-2 h-8 font-semibold text-right text-xs" style={{ width: '15%', verticalAlign: 'middle' }}>Total</TableHead>
-                                                        </TableRow>
-                                                    </TableHeader>
-                                                    <TableBody>
-                                                        {(order.items || []).map((item, index) => (
-                                                            <TableRow key={item.id} className="border-b border-gray-200">
-                                                                <TableCell className="p-2 align-top text-center text-xs">{index + 1}</TableCell>
-                                                                <TableCell className="p-2 align-top whitespace-normal break-words text-xs">{item.name}</TableCell>
-                                                                <TableCell className="p-2 align-top text-center text-xs">{item.quantity}</TableCell>
-                                                                <TableCell className="p-2 align-top text-right text-xs">৳{item.price.toLocaleString()}</TableCell>
-                                                                <TableCell className="p-2 align-top text-right font-medium text-xs">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
-                                                            </TableRow>
-                                                        ))}
-                                                    </TableBody>
-                                                </Table>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            
-                            {/* Footer */}
-                            <div style={{ paddingTop: '1rem', paddingBottom: '1rem', fontSize: '0.75rem', lineHeight: '1rem' }}>
-                                <table style={{ width: '100%' }}>
-                                    <tbody>
-                                         <tr>
-                                            <td style={{ verticalAlign: 'bottom' }}>
-                                                <div style={{ color: '#4b5563', fontStyle: 'italic', fontSize: '0.625rem', lineHeight: '0.75rem' }}>
-                                                    <p style={{ marginBottom: '0.5rem' }}>Thank you for your purchase.</p>
-                                                    <div style={{ marginTop: 'auto', paddingTop: '50px' }}>
-                                                        <div style={{ borderTop: '1px solid #6b7280', width: '8rem', paddingTop: '0.25rem', textAlign: 'center', fontWeight: 600, fontSize: '0.75rem', lineHeight: '1rem' }}>Signature</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td style={{ verticalAlign: 'bottom', width: '40%' }}>
-                                                <div style={{ lineHeight: '1.25', fontSize: '0.875rem', marginTop: '1rem' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><span style={{ fontWeight: 500 }}>৳ {subtotal.toLocaleString()}</span></div>
-                                                    {totalDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Discount</span><span style={{ fontWeight: 500 }}>- ৳ {totalDiscount.toLocaleString()}</span></div>}
-                                                    {deliveryCost > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Delivery Charge</span><span style={{ fontWeight: 500 }}>৳ {deliveryCost.toLocaleString()}</span></div>}
-                                                    {codCharge > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>COD Charge</span><span style={{ fontWeight: 500 }}>৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
-                                                    {(order.advancePayment || 0) > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#ef4444' }}><span>Advance Paid</span><span style={{ fontWeight: 500 }}>- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
-                                                    <hr style={{ marginTop: '0.25rem', marginBottom: '0.25rem', borderColor: '#d1d5db' }} />
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1rem', lineHeight: '1.5rem' }}><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                                {/* Footer */}
+                                <tfoot>
+                                    <tr>
+                                        <td style={{ paddingTop: '1rem', paddingBottom: '1rem', fontSize: '0.75rem', lineHeight: '1rem' }}>
+                                            <table style={{ width: '100%' }}>
+                                                <tbody>
+                                                    <tr>
+                                                        <td style={{ verticalAlign: 'bottom' }}>
+                                                            <div style={{ color: '#4b5563', fontStyle: 'italic', fontSize: '0.625rem', lineHeight: '0.75rem' }}>
+                                                                <p style={{ marginBottom: '0.5rem' }}>Thank you for your purchase.</p>
+                                                                <div style={{ marginTop: '50px' }}>
+                                                                    <div style={{ borderTop: '1px solid #6b7280', width: '8rem', paddingTop: '0.25rem', textAlign: 'center', fontWeight: 600, fontSize: '0.75rem', lineHeight: '1rem' }}>Signature</div>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ verticalAlign: 'bottom', width: '40%' }}>
+                                                            <div style={{ lineHeight: '1.25', fontSize: '0.875rem', marginTop: '1rem' }}>
+                                                                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><span style={{ fontWeight: 500 }}>৳ {subtotal.toLocaleString()}</span></div>
+                                                                {totalDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Discount</span><span style={{ fontWeight: 500 }}>- ৳ {totalDiscount.toLocaleString()}</span></div>}
+                                                                {deliveryCost > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Delivery Charge</span><span style={{ fontWeight: 500 }}>৳ {deliveryCost.toLocaleString()}</span></div>}
+                                                                {codCharge > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>COD Charge</span><span style={{ fontWeight: 500 }}>৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
+                                                                {(order.advancePayment || 0) > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#ef4444' }}><span>Advance Paid</span><span style={{ fontWeight: 500 }}>- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
+                                                                <hr style={{ marginTop: '0.25rem', marginBottom: '0.25rem', borderColor: '#d1d5db' }} />
+                                                                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '1rem', lineHeight: '1.5rem' }}><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
                          </div>
                     </div>
                 </ScrollArea>

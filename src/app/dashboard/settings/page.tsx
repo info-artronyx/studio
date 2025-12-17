@@ -35,7 +35,7 @@ type SettingsPageProps = {
 };
 
 export default function UserSettingsPage({ user: adminUser, setUser: setAdminUser }: SettingsPageProps) {
-    const [users, setUsers] = useState<(User & { resellerStatus?: 'pending' | 'approved' | 'suspended' })[]>([]);
+    const [users, setUsers] = useState<User[]>([]);
     const [dropshippers, setDropshippers] = useState<Reseller[]>([]);
     const [isEditing, setIsEditing] = useState<User | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -53,8 +53,9 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
         }
     }, [adminUser]);
 
-    useEffect(() => {
+     useEffect(() => {
         const loadData = async () => {
+            setLoading(true);
             const usersQuery = query(collection(db, 'users'));
             const dropshippersQuery = query(collection(db, 'dropshippers'));
 
@@ -69,22 +70,22 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             setUsers(fetchedUsers);
             setDropshippers(fetchedDropshippers);
             setLoading(false);
-
-            const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
-                setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
-            });
-
-            const unsubDropshippers = onSnapshot(dropshippersQuery, (snapshot) => {
-                setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
-            });
-
-            return () => {
-                unsubUsers();
-                unsubDropshippers();
-            };
         };
 
         loadData();
+
+        const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
+            setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+        });
+
+        const unsubDropshippers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
+            setDropshippers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
+        });
+
+        return () => {
+            unsubUsers();
+            unsubDropshippers();
+        };
     }, []);
     
     const combinedUsers = useMemo(() => {

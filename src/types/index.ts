@@ -317,5 +317,16 @@ export type Reseller = {
   status: 'pending' | 'approved' | 'suspended';
 }
 
+export type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>> & {
+    totalOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+    totalEarnings: number;
+    totalPenalties: number;
+    totalWithdrawn: number;
+    currentBalance: number;
+};
+
+
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type WholesaleClient = {};

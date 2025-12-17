@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal } from '@/types';
+import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal, CombinedReseller } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, writeBatch, query, where, getDocs, updateDoc, orderBy, limit } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
@@ -22,20 +22,9 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 'phone'>> & {
-    totalOrders: number;
-    deliveredOrders: number;
-    cancelledOrders: number;
-    totalEarnings: number;
-    totalPenalties: number;
-    totalWithdrawn: number;
-    currentBalance: number;
-};
 
 export default function DropshipPage() {
   const [resellers, setResellers] = useState<CombinedReseller[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInviting, setIsInviting] = useState(false);
   const [newReseller, setNewReseller] = useState({
@@ -61,100 +50,91 @@ export default function DropshipPage() {
   const [transactionId, setTransactionId] = useState('');
   
 
-  useEffect(() => {
-    setRegistrationLink(`${window.location.origin}/register`);
+    useEffect(() => {
+        setRegistrationLink(`${window.location.origin}/register`);
 
-    const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
-        setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
-    });
-    
-    const unsubWithdrawals = onSnapshot(collection(db, 'dropshipperWithdrawals'), (snapshot) => {
-        setWithdrawals(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DropshipperWithdrawal)));
-    });
+        const loadData = async () => {
+            const [ordersSnapshot, withdrawalsSnapshot, resellersSnapshot, usersSnapshot] = await Promise.all([
+                getDocs(collection(db, 'orders')),
+                getDocs(collection(db, 'dropshipperWithdrawals')),
+                getDocs(query(collection(db, 'dropshippers'))),
+                getDocs(collection(db, 'users'))
+            ]);
 
-    const unsubResellers = onSnapshot(query(collection(db, 'dropshippers')), async (snapshot) => {
-        const fetchedResellers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-        
-        let maxId = 202109;
-        fetchedResellers.forEach(r => {
-            if (r.dropshipperId && !isNaN(Number(r.dropshipperId))) {
-                maxId = Math.max(maxId, Number(r.dropshipperId));
+            const allOrders = ordersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+            const allWithdrawals = withdrawalsSnapshot.docs.map(doc => doc.data() as DropshipperWithdrawal);
+            let fetchedResellers = resellersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
+            const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
+
+            let maxId = 202109;
+            fetchedResellers.forEach(r => {
+                if (r.dropshipperId && !isNaN(Number(r.dropshipperId))) {
+                    maxId = Math.max(maxId, Number(r.dropshipperId));
+                }
+            });
+            const migrationBatch = writeBatch(db);
+            let hasMigrations = false;
+            fetchedResellers.forEach(r => {
+                if (!r.dropshipperId) {
+                    maxId++;
+                    const newId = maxId.toString();
+                    const resellerRef = doc(db, 'dropshippers', r.id);
+                    migrationBatch.update(resellerRef, { dropshipperId: newId });
+                    r.dropshipperId = newId; 
+                    hasMigrations = true;
+                }
+            });
+            if (hasMigrations) {
+                await migrationBatch.commit();
+                toast({ title: "Migration Complete", description: "Missing Dropshipper IDs have been generated." });
             }
-        });
 
-        const migrationBatch = writeBatch(db);
-        let hasMigrations = false;
+            const combinedResellers: CombinedReseller[] = fetchedResellers.map(reseller => {
+                const userData = usersMap.get(reseller.userId);
+                const resellerOrders = allOrders.filter(o => o.resellerId === reseller.userId);
+                const deliveredResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
+                const returnedResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Returned');
 
-        fetchedResellers.forEach(r => {
-            if (!r.dropshipperId) {
-                maxId++;
-                const newId = maxId.toString();
-                const resellerRef = doc(db, 'dropshippers', r.id);
-                migrationBatch.update(resellerRef, { dropshipperId: newId });
-                r.dropshipperId = newId; 
-                hasMigrations = true;
-            }
-        });
+                const totalEarnings = deliveredResellerOrders.reduce((sum, order) => {
+                    const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
+                    const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                    return sum + (sellTotal - resellerPriceTotal);
+                }, 0);
+
+                const totalPenalties = returnedResellerOrders.reduce((sum, order) => sum + (order.returnCharge || 200), 0);
+
+                const totalWithdrawn = allWithdrawals
+                    .filter(w => w.resellerId === reseller.id)
+                    .reduce((sum, w) => sum + w.amount, 0);
+
+                return {
+                    ...reseller,
+                    name: userData?.name,
+                    email: userData?.email,
+                    phone: userData?.phone,
+                    totalOrders: resellerOrders.length,
+                    deliveredOrders: deliveredResellerOrders.length,
+                    cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length,
+                    totalEarnings,
+                    totalPenalties,
+                    totalWithdrawn,
+                    currentBalance: totalEarnings - totalPenalties - totalWithdrawn,
+                };
+            });
+            
+            setResellers(combinedResellers.sort((a, b) => (b.dropshipperId || '0').localeCompare(a.dropshipperId || '0')));
+            setLoading(false);
+        };
         
-        if (hasMigrations) {
-            await migrationBatch.commit();
-            toast({ title: "Migration Complete", description: "Missing Dropshipper IDs have been generated." });
-        }
-
-
-        const usersRef = collection(db, 'users');
-        const usersSnapshot = await getDocs(usersRef);
-        const usersMap = new Map(usersSnapshot.docs.map(doc => [doc.id, doc.data() as User]));
+        loadData();
         
-        const allOrdersSnapshot = await getDocs(collection(db, 'orders'));
-        const allOrders = allOrdersSnapshot.docs.map(doc => ({id: doc.id, ...doc.data()} as Order));
-
-        const allWithdrawalsSnapshot = await getDocs(collection(db, 'dropshipperWithdrawals'));
-        const allWithdrawals = allWithdrawalsSnapshot.docs.map(doc => doc.data() as DropshipperWithdrawal);
-
-        const combinedResellers: CombinedReseller[] = fetchedResellers.map(reseller => {
-            const userData = usersMap.get(reseller.userId);
-            const resellerOrders = allOrders.filter(o => o.resellerId === reseller.userId);
-            const deliveredResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Delivered');
-            const returnedResellerOrders = resellerOrders.filter(o => o.deliveryStatus === 'Returned');
-
-            const totalEarnings = deliveredResellerOrders.reduce((sum, order) => {
-              const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
-              const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-              return sum + (sellTotal - resellerPriceTotal);
-            }, 0);
-
-             const totalPenalties = returnedResellerOrders.reduce((sum, order) => sum + (order.returnCharge || 200), 0);
-
-            const totalWithdrawn = allWithdrawals
-                .filter(w => w.resellerId === reseller.id)
-                .reduce((sum, w) => sum + w.amount, 0);
-
-            return {
-                ...reseller,
-                name: userData?.name,
-                email: userData?.email,
-                phone: userData?.phone,
-                totalOrders: resellerOrders.length,
-                deliveredOrders: deliveredResellerOrders.length,
-                cancelledOrders: resellerOrders.filter(o => ['Cancelled', 'Returned'].includes(o.deliveryStatus)).length,
-                totalEarnings,
-                totalPenalties,
-                totalWithdrawn,
-                currentBalance: totalEarnings - totalPenalties - totalWithdrawn,
-            };
+        const unsub = onSnapshot(query(collection(db, 'dropshippers')), () => {
+            loadData();
         });
 
-        setResellers(combinedResellers.sort((a,b) => (b.dropshipperId || '0').localeCompare(a.dropshipperId || '0')));
-        setLoading(false);
-    });
+        return () => unsub();
 
-    return () => {
-        unsubOrders();
-        unsubResellers();
-        unsubWithdrawals();
-    };
-}, [toast]);
+    }, [toast]);
 
 
   const handleInviteUser = async () => {
@@ -200,7 +180,6 @@ export default function DropshipPage() {
                 nidNumber: nidNumber,
                 nidImageUrl: newReseller.nidImageUrl,
                 joinedAt: new Date(),
-                notice: '',
                 status: 'pending'
             });
             

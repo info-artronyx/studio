@@ -678,6 +678,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
             const consignmentId = order.trackingId || (order as any).consignment_id;
+            const reseller = resellers.find(r => r.userId === order.resellerId);
+            const isDropshipOrder = order.type === 'dropship' && reseller;
 
 
              return `
@@ -685,11 +687,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <main style="flex: 1;">
                          <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
                             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-                                <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
-                                    <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
-                                </div>
-                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
-                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                ${isDropshipOrder ? `
+                                    <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                        <span style="color: black;">${reseller.storeName}</span>
+                                    </div>
+                                    ${reseller.phone ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
+                                    ${reseller.address ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
+                                ` : `
+                                    <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                        <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
+                                    </div>
+                                    <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
+                                    <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                `}
                             </div>
                             <div style="text-align: right; line-height: 1.25;">
                                 <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
@@ -1775,5 +1785,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     );
 }
 
-
-    

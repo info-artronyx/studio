@@ -146,7 +146,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
     const consignmentId = order.trackingId || (order as any).consignment_id;
-
+    const isDropshipOrder = order.type === 'dropship' && reseller;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -162,11 +162,23 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <main className="flex-1">
                                 <header className="flex justify-between items-start pb-4 border-b">
                                     <div className="flex flex-col items-start gap-2">
-                                        <div className="font-gebola text-4xl">
-                                           <span className="text-black">artronyx</span><span className="text-primary font-bold">.</span>
-                                        </div>
-                                        <p className="text-xs text-gray-600 pl-1">+880 1615923340</p>
-                                        <p className="text-xs text-gray-600 pl-1">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                        {isDropshipOrder ? (
+                                            <>
+                                                <div className="font-gebola text-4xl">
+                                                   <span className="text-black">{reseller.storeName}</span>
+                                                </div>
+                                                {reseller.phone && <p className="text-xs text-gray-600 pl-1">{reseller.phone}</p>}
+                                                {reseller.address && <p className="text-xs text-gray-600 pl-1">{reseller.address}</p>}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="font-gebola text-4xl">
+                                                   <span className="text-black">artronyx</span><span className="text-primary font-bold">.</span>
+                                                </div>
+                                                <p className="text-xs text-gray-600 pl-1">+880 1615923340</p>
+                                                <p className="text-xs text-gray-600 pl-1">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                            </>
+                                        )}
                                     </div>
                                     <div className="text-right leading-tight">
                                         <div className="text-lg font-semibold text-gray-800">INVOICE</div>
@@ -256,5 +268,3 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
-
-    

@@ -309,11 +309,11 @@ export type Reseller = {
   dropshipperId?: string;
   storeName: string;
   address: string;
+  phone: string;
   nidNumber: string;
   nidImageUrl: string;
   joinedAt: any;
   notice?: string;
-  phone?: string;
   status: 'pending' | 'approved' | 'suspended';
 }
 

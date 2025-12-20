@@ -689,7 +689,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
                                 </div>
                                 <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
-                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop-42, Z-Tower, Mazar Road, Mirpur-1, Dhaka-1216</p>
+                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
                             </div>
                             <div style="text-align: right; line-height: 1.25;">
                                 <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
@@ -1775,3 +1775,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     );
 }
 
+
+    

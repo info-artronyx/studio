@@ -166,6 +166,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                            <span className="text-black">artronyx</span><span className="text-primary font-bold">.</span>
                                         </div>
                                         <p className="text-xs text-gray-600 pl-1">+880 1615923340</p>
+                                        <p className="text-xs text-gray-600 pl-1">Shop-42, Z-Tower, Mazar Road, Mirpur-1, Dhaka-1216</p>
                                     </div>
                                     <div className="text-right leading-tight">
                                         <div className="text-lg font-semibold text-gray-800">INVOICE</div>

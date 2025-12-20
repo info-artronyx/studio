@@ -127,7 +127,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
             
-            printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style></head><body>${contentToPrint.innerHTML}</body></html>`);
+            printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${contentToPrint.innerHTML}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {

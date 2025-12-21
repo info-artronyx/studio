@@ -584,7 +584,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
-            notes: 'ভাই, একটু সাবধানে দিবেন, দরকার হলে প্রোডাক্ট দেওয়ার সময় ভিডিও করবেন। ধন্যবাদ৷',
+            notes: 'প্রোডাক্ট দেওয়া/আনবক্সিং করার সময় ভিডিও করুন। অথবা কাস্টমারকে বলুন আনবক্সিং এর ভিডিও রাখতে। কোন সমস্যা থাকলে রিপ্লেসমেন্ট দেওয়া হবে।',
             type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
         };
         
@@ -1784,5 +1784,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 

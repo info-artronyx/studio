@@ -1,14 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <circle cx="50" cy="50" r="50" fill="hsl(348 83% 47%)" />
-  <text
-    x="50%"
-    y="50%"
-    dominant-baseline="central"
-    text-anchor="middle"
-    font-size="80"
-    font-family="Gegola, sans-serif"
-    fill="white"
-  >
-    a.
-  </text>
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="128" cy="128" r="128" fill="#E11D48"/>
+<text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle" font-family="Gegola, sans-serif" font-size="180" font-weight="normal" fill="white">
+a.
+</text>
 </svg>

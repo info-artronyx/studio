@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -686,8 +686,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             printWindowTitle = 'POS Receipts';
             styles += `
                 @page { size: 58mm 150mm; margin: 2mm; } 
-                .pos-receipt { font-family: 'Poppins', sans-serif; width: 54mm; font-size: 8pt; line-height: 1.4; }
-                .pos-receipt h1 { font-family: 'Gegola', sans-serif; font-size: 14pt; margin: 0 0 4px 0; }
+                .pos-receipt { font-family: 'Poppins', sans-serif; width: 54mm; font-size: 8pt; line-height: 1.4; color: black; background: white; padding: 2mm; }
+                .pos-receipt h1 { font-family: 'Gegola', sans-serif; font-size: 14pt; margin: 0 0 4px 0; text-align: center; }
                 .pos-receipt p { margin: 0; }
                 .pos-receipt .item { display: flex; justify-content: space-between; }
                 .pos-receipt .total { font-weight: bold; border-top: 1px dashed black; margin-top: 4px; padding-top: 4px; }
@@ -1695,14 +1695,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     Send to Courier ({selectedRows.length})
                                 </Button>
 
-                                <Button variant="outline" size="sm" onClick={() => handleBulkPrint('a4')} className="w-full sm:w-auto">
-                                    <Printer className="mr-2 h-4 w-4" />
-                                    Print Invoices ({selectedRows.length})
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={() => handleBulkPrint('pos')} className="w-full sm:w-auto">
-                                    <Printer className="mr-2 h-4 w-4" />
-                                    Print POS ({selectedRows.length})
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                                            <Printer className="mr-2 h-4 w-4" />
+                                            Print ({selectedRows.length})
+                                            <ChevronDown className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        <DropdownMenuItem onSelect={() => handleBulkPrint('a4')}>
+                                            <FileText className="mr-2 h-4 w-4" /> A4 Invoices
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => handleBulkPrint('pos')}>
+                                            <FileText className="mr-2 h-4 w-4" /> POS Receipts
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
 
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -1848,4 +1857,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

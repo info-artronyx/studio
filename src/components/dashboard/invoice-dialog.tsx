@@ -143,7 +143,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     };
 
 
-    const handlePrint = (type: 'a4' | 'pos') => {
+    const handlePrint = (type: 'a4' | 'a5' | 'pos') => {
         const printWindow = window.open('', '', 'height=1123,width=794'); 
         if(!printWindow) {
             toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
@@ -176,10 +176,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
              styles += `@page { size: 58mm auto; margin: 2mm; }`;
              contentToPrintHtml = getPosReceiptHtml(order);
 
-        } else { // A4
+        } else { // A4 or A5
             const printContent = invoiceRef.current;
             if (!printContent) return;
-            styles += `@page { size: A4; margin: 0; }`;
+            styles += `@page { size: ${type.toUpperCase()}; margin: 0; }`;
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = printContent.outerHTML;
             tempDiv.querySelectorAll('.no-print').forEach(el => el.remove());
@@ -325,6 +325,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <DropdownMenuPortal>
                                 <DropdownMenuSubContent>
                                     <DropdownMenuItem onSelect={() => handlePrint('a4')}>A4 Invoice</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => handlePrint('a5')}>A5 Invoice</DropdownMenuItem>
                                     <DropdownMenuItem onSelect={() => handlePrint('pos')}>POS Receipt</DropdownMenuItem>
                                 </DropdownMenuSubContent>
                                 </DropdownMenuPortal>

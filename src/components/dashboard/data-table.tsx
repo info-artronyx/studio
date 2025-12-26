@@ -941,7 +941,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
     ];
 
-    const tableHeaders = isAdminView ? adminHeaders : dropshipperHeaders;
+    const tableHeaders = useMemo(() => {
+        if (!isAdminView) return dropshipperHeaders;
+        if (orderTypeFilter === 'retail') {
+            return adminHeaders.filter(h => h.key !== 'resellerInfo');
+        }
+        return adminHeaders;
+    }, [isAdminView, orderTypeFilter]);
     
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) {

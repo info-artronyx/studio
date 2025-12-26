@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order, Reseller } from '@/types';
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package } from 'lucide-react';
+import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package, FileText } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -39,7 +40,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
     }, [initialOrder]);
     
-    const handleDownload = async () => {
+    const downloadPdf = async (pageSize: 'a4' | 'a5') => {
         setIsDownloading(true);
         const invoiceElement = invoiceRef.current;
         if (!invoiceElement || !order) {
@@ -49,12 +50,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
         try {
             const canvas = await html2canvas(invoiceElement, {
-                scale: 3, // Increase scale for better resolution
+                scale: 3,
                 useCORS: true,
                 backgroundColor: '#ffffff'
             });
             const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdf = new jsPDF('p', 'mm', pageSize);
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = pdf.internal.pageSize.getHeight();
             const canvasWidth = canvas.width;
@@ -75,7 +76,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 heightLeft -= pdfHeight;
             }
 
-            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
+            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}_${pageSize.toUpperCase()}.pdf`);
 
         } catch (error) {
             console.error("PDF Download Error:", error);
@@ -90,7 +91,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     };
 
 
-    const handlePrint = () => {
+    const handlePrint = (type: 'a4' | 'pos') => {
         const printContent = invoiceRef.current;
         if (printContent) {
             const printWindow = window.open('', '', 'height=1123,width=794'); 
@@ -99,7 +100,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 return;
             };
 
-            const styles = `
+            let styles = `
                 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
                 @font-face {
                       font-family: 'Gegola';
@@ -107,7 +108,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                       font-weight: normal;
                       font-style: normal;
                     }
-                @page { size: A4; margin: 0; }
                 body { 
                     font-family: 'Poppins', sans-serif;
                     -webkit-print-color-adjust: exact !important;
@@ -122,12 +122,41 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 .no-print { display: none !important; }
             `;
             
-            const contentToPrint = document.createElement('div');
-            contentToPrint.innerHTML = printContent.outerHTML;
-            
-            contentToPrint.querySelectorAll('.no-print').forEach(el => el.remove());
-            
-            printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${contentToPrint.innerHTML}</body></html>`);
+            let contentToPrintHtml = '';
+
+            if (type === 'pos' && order) {
+                 styles += `@page { size: 58mm auto; margin: 2mm; }`;
+                 const total = order.sellPrice + (order.deliveryCost || 0) - (order.advancePayment || 0);
+                 const firstTwoWords = order.items.map(item => item.name).join(' ').split(' ').slice(0, 2).join(' ');
+                 const qty = order.items.reduce((sum, i) => sum + i.quantity, 0);
+
+                 contentToPrintHtml = `
+                    <div style="width: 54mm; font-size: 8pt; line-height: 1.4;">
+                        <h1 style="font-family: 'Gegola', sans-serif; font-size: 14pt; margin: 0 0 4px 0; text-align: center;">artronyx.</h1>
+                        <p><b>Invoice:</b> #${order.invoiceId}</p>
+                        <p><b>Customer:</b> ${order.customerName}</p>
+                        <p><b>Consignment:</b> ${order.trackingId || 'N/A'}</p>
+                        <hr style="border-style: dashed; margin: 4px 0;"/>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>${firstTwoWords}... (x${qty})</span>
+                            <span>৳${order.sellPrice.toLocaleString()}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px dashed black; margin-top: 4px; padding-top: 4px;">
+                            <span>TOTAL:</span>
+                            <span>৳${total.toLocaleString()}</span>
+                        </div>
+                    </div>
+                `;
+
+            } else { // A4
+                styles += `@page { size: A4; margin: 0; }`;
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = printContent.outerHTML;
+                tempDiv.querySelectorAll('.no-print').forEach(el => el.remove());
+                contentToPrintHtml = tempDiv.innerHTML;
+            }
+
+            printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${contentToPrintHtml}</body></html>`);
             printWindow.document.close();
 
             setTimeout(() => {
@@ -190,12 +219,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <section className="my-12 text-xs grid grid-cols-2 gap-4">
                                     <div>
                                         <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
-                                        <div className="font-bold text-sm">{order.customerName}</div>
+                                        <div className="font-bold text-sm" style={{ fontSize: isDownloading ? '1.05em' : '1em' }}>{order.customerName}</div>
                                     </div>
                                      {consignmentId && 
                                         <div className="text-right">
                                             <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
-                                            <div className="font-bold text-sm flex items-center justify-end gap-1">
+                                            <div className="font-bold text-sm flex items-center justify-end gap-1" style={{ fontSize: isDownloading ? '1.05em' : '1em' }}>
                                                 <Package className="w-3 h-3"/>
                                                 {consignmentId}
                                             </div>
@@ -254,13 +283,21 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 
                 <DialogFooter className="no-print sm:justify-end px-6 py-4 bg-muted/80 border-t w-full flex-col sm:flex-row gap-2 z-10">
                      <div className="flex w-full flex-col sm:flex-row sm:w-auto sm:justify-end gap-2">
-                        <Button onClick={handleDownload} variant="secondary" disabled={isDownloading}>
+                        <Button onClick={() => downloadPdf('a4')} variant="secondary" disabled={isDownloading}>
                            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                            {isDownloading ? 'Downloading...' : 'Download A4'}
                         </Button>
-                        <Button onClick={handlePrint} className="w-full sm:w-auto">
+                         <Button onClick={() => downloadPdf('a5')} variant="secondary" disabled={isDownloading}>
+                           {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                           {isDownloading ? 'Downloading...' : 'Download A5'}
+                        </Button>
+                        <Button onClick={() => handlePrint('a4')} className="w-full sm:w-auto">
                             <Printer className="mr-2 h-4 w-4" />
-                            Print
+                            Print A4
+                        </Button>
+                        <Button onClick={() => handlePrint('pos')} className="w-full sm:w-auto">
+                            <FileText className="mr-2 h-4 w-4" />
+                            Print POS Receipt
                         </Button>
                      </div>
                 </DialogFooter>
@@ -268,3 +305,4 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         </Dialog>
     );
 }
+

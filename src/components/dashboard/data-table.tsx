@@ -1484,17 +1484,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                                     </div>
                                 </div>
-                                {!isDropshipperView && (
-                                    <div className="flex items-center space-x-2">
-                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
-                                        <label
-                                            htmlFor="cod-charge"
-                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                        >
-                                            Apply 1% COD Charge
-                                        </label>
+                                <div className="flex items-center space-x-4 pt-2">
+                                    {!isDropshipperView && (
+                                        <div className="flex items-center space-x-2">
+                                            <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
+                                            <label
+                                                htmlFor="cod-charge"
+                                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                            >
+                                                Apply 1% COD Charge
+                                            </label>
+                                        </div>
+                                    )}
+                                     <div className="flex items-center space-x-2">
+                                        <Checkbox id="is-exchange" checked={currentRowData?.isExchange} onCheckedChange={checked => handleChange('isExchange', checked)} />
+                                        <label htmlFor="is-exchange" className="text-sm font-medium leading-none">Is Exchange Parcel</label>
                                     </div>
-                                )}
+                                </div>
                             </>
                         )}
                     </div>
@@ -1784,6 +1790,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-
-
-

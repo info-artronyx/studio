@@ -37,6 +37,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
         note: order.notes,
+        is_exchange: order.isExchange || false,
         item_description: productDetails,
     };
 

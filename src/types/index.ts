@@ -77,6 +77,7 @@ export type Order = {
   applyCodCharge?: boolean;
   fraudCheck?: FraudCheckResult;
   isReturn?: boolean;
+  isExchange?: boolean;
   returnCharge?: number;
   createdAt: any;
   updatedAt: any;

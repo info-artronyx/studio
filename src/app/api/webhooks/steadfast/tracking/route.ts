@@ -22,7 +22,14 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
             return 'Cancelled';
         case 'cancelled_approval_pending':
             return 'Cancelled (Pending Verification)';
-        // Other statuses like 'returned to merchant' or 'in_review' will be ignored for major status updates.
+        case 'in_review':
+            return 'pending'; // Or maps to your existing "Processing" or a new "In Review" status
+        case 'returned_to_merchant':
+            return 'Returned';
+        case 'pending':
+            return 'Processing';
+        case 'shipped':
+            return 'Sent to Courier';
         default:
             return null; // Ignore statuses we don't handle explicitly for major status updates
     }

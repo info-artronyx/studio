@@ -1692,7 +1692,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                                 <Button variant="default" size="sm" className="w-full sm:w-auto" onClick={handleSendSelectedToCourier}>
                                     <Send className="mr-2 h-4 w-4" />
-                                    Send to Courier ({selectedRows.length})
+                                    Courier Entry ({selectedRows.length})
                                 </Button>
 
                                 <DropdownMenu>
@@ -1808,7 +1808,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         Check Fraud Record
                                                     </DropdownMenuItem>}
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Send to Courier</DropdownMenuItem>}
+                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Courier Entry</DropdownMenuItem>}
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     {isAdminView && <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
                                                       <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
@@ -1841,9 +1841,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                    <AlertDialogTitle>Send Order(s) to Courier</AlertDialogTitle>
+                    <AlertDialogTitle>Courier Entry</AlertDialogTitle>
                     <AlertDialogDescription>
-                        You are about to send {selectedRows.length} order(s) to Steadfast Courier. This action cannot be undone.
+                        You are about to create a courier entry for {selectedRows.length} order(s) with Steadfast. This action cannot be undone.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

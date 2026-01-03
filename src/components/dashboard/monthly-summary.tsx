@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -96,10 +97,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         
         const distributedAdCosts = deliveredOrders.reduce((sum, order) => sum + (order.distributedAdCost || 0), 0);
         
-        const pendingOrders = orders.filter(o => o.deliveryStatus === 'Sent to Courier');
+        const pendingStatuses: string[] = ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man'];
+        const pendingOrders = monthlyOrders.filter(o => pendingStatuses.includes(o.deliveryStatus));
+        
         const pendingAmount = pendingOrders.reduce((sum, order) => {
-            const receivable = order.sellPrice - (order.advancePayment || 0) - (order.codCharge || 0);
-            return sum + receivable;
+            const receivable = order.sellPrice - (order.advancePayment || 0);
+            return sum + (receivable > 0 ? receivable : 0);
         }, 0);
         const pendingOrdersCount = pendingOrders.length;
 

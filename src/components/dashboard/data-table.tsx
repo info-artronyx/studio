@@ -279,38 +279,55 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
-        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        // First, clear all existing cash transactions for this order to avoid duplicates
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-    
         if (!existingCashTransactions.empty) {
             existingCashTransactions.forEach(doc => {
                 batch.delete(doc.ref);
             });
         }
     
+        // Add transaction for advance payment, if any, regardless of status
+        if (order.advancePayment && order.advancePayment > 0) {
+            const advanceTransaction: Omit<CashTransaction, 'id'> = {
+                date: new Date(order.date).toISOString().split('T')[0],
+                amount: order.advancePayment,
+                type: 'reserve',
+                memo: `Advance for Invoice ID: ${order.invoiceId}`,
+                orderId: order.id,
+                isAdvance: true,
+            };
+            batch.set(doc(collection(db, 'cashTransactions')), advanceTransaction);
+        }
+    
+        // Add transaction for the remaining amount if order is delivered
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
         if (isCashStatus) {
             let amountToAdd: number;
             let memo: string;
+            const advance = order.advancePayment || 0;
     
             if (order.type === 'dropship') {
-                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 amountToAdd = resellerPriceTotal;
-                memo = `Payment from Dropship Order ID: ${order.invoiceId}`;
+                const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                amountToAdd = resellerPriceTotal - advance; // Dropshipper gets COD minus advance
+                memo = `COD Payment from Dropship Order ID: ${order.invoiceId}`;
             } else { // Retail order
-                 amountToAdd = order.sellPrice;
-                 memo = `Revenue from Invoice ID: ${order.invoiceId}`;
+                amountToAdd = order.sellPrice - advance;
+                memo = `COD Payment for Invoice ID: ${order.invoiceId}`;
             }
-    
-            const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                date: new Date().toISOString().split('T')[0],
-                amount: amountToAdd,
-                type: 'reserve',
-                memo: memo,
-                orderId: order.id,
-            };
-            const cashRef = doc(collection(db, 'cashTransactions'));
-            batch.set(cashRef, cashTransactionData);
+            
+            if (amountToAdd > 0) {
+                const codTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: amountToAdd,
+                    type: 'reserve',
+                    memo: memo,
+                    orderId: order.id,
+                    isAdvance: false,
+                };
+                batch.set(doc(collection(db, 'cashTransactions')), codTransactionData);
+            }
         }
     };
     

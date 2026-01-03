@@ -148,6 +148,7 @@ export type CashTransaction = {
   purchaseReceiptId?: string;
   source?: string;
   referenceId?: string;
+  isAdvance?: boolean;
 };
 
 export type InventoryItem = {

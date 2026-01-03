@@ -11,7 +11,7 @@ export type OrderItem = {
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man' | 'Confirmed' | 'pending' | 'shipped';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Sent to Courier' | 'Failed' | 'Assigned to Delivery Man' | 'Confirmed' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)';
 
 export type Courier = 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';

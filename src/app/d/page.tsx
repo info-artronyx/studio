@@ -109,6 +109,9 @@ function DropshipperDashboardPageContent() {
   }, [user?.id]);
 
   const dropshipSummary = useMemo(() => {
+    if (!orders || !reseller) {
+      return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, cancelledCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0 };
+    }
     const monthStart = new Date(new Date().setDate(1));
     const currentMonthOrders = orders.filter(order => new Date(order.date) >= monthStart);
     
@@ -154,7 +157,7 @@ function DropshipperDashboardPageContent() {
     const monthlyProfitWithPenalty = monthlyResellerProfit - monthlyReturnPenalty;
 
     return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, monthlyResellerProfit: monthlyProfitWithPenalty, returnPenalty: monthlyReturnPenalty, returnedCount, currentBalance, totalEarnings, totalWithdrawn };
-  }, [orders, withdrawals]);
+  }, [orders, withdrawals, reseller]);
   
   const statusChartData = [
     { name: 'Delivered', value: dropshipSummary.deliveredCount },

@@ -27,7 +27,11 @@ function MyOrdersPageContent() {
                 const userDocSnap = await getDoc(userDocRef);
                 if (userDocSnap.exists()) {
                     setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+                } else {
+                    setLoading(false);
                 }
+            } else {
+                setLoading(false);
             }
         });
 
@@ -47,13 +51,20 @@ function MyOrdersPageContent() {
     }, [impersonatedId]);
 
     useEffect(() => {
-        if (!user) return;
+        if (!user) {
+            // If user is null after initial check, stop loading.
+            if(!loading) setLoading(false);
+            return;
+        };
 
         setLoading(true);
         const ordersQuery = query(collection(db, 'orders'), where('resellerId', '==', user.id));
         const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
             const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
             setOrders(fetchedOrders.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching orders:", error);
             setLoading(false);
         });
 

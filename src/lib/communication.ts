@@ -122,30 +122,52 @@ export async function sendWhatsAppMessage(order: Order) {
   return { success: true, message: `Message sent to ${to} via ${vendor}.` };
 }
 
-export async function sendSms(order: Order) {
+type SmsPayload = {
+    name: string;
+    phone: string;
+    message: string;
+    orderId?: string;
+    trackingCode?: string;
+    trackingUrl?: string;
+    codAmount?: number;
+};
+
+export async function sendSms(payload: SmsPayload) {
   const smsConfig = await getIntegration('sms');
-  if (!smsConfig?.enabled || !smsConfig.apiKey || !smsConfig.senderId || !smsConfig.template) {
+  if (!smsConfig?.enabled || !smsConfig.apiKey || !smsConfig.senderId) {
     console.log('SMS integration is not enabled or fully configured.');
     return;
   }
   
-  if (!order.customerContact) {
-      console.warn(`Skipping SMS for order ${order.invoiceId}: Missing customer contact.`);
-      throw new Error(`Customer contact for order ${order.invoiceId} is missing.`);
+  if (!payload.phone) {
+      console.warn(`Skipping SMS for ${payload.name}: Missing customer contact.`);
+      throw new Error(`Customer contact for ${payload.name} is missing.`);
   }
   
-  const to = formatPhoneNumber(order.customerContact);
+  const to = formatPhoneNumber(payload.phone);
+  
+  const template = payload.message || smsConfig.template;
 
-  const codAmount = order.sellPrice - (order.advancePayment || 0);
+  let message = template
+    .replace(/{{name}}/g, payload.name)
+    .replace(/{{phone}}/g, payload.phone)
+    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX');
 
-  let message = smsConfig.template
-    .replace(/{{name}}/g, order.customerName)
-    .replace(/{{phone}}/g, order.customerContact)
-    .replace(/{{order_id}}/g, String(order.invoiceId))
-    .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
-    .replace(/{{tracking_link}}/g, order.trackingUrl || (order.trackingCode ? `https://steadfast.com.bd/track/${order.trackingCode}` : ''))
-    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX')
-    .replace(/{{cod_amount}}/g, codAmount.toFixed(0));
+  if (payload.orderId) {
+    message = message.replace(/{{order_id}}/g, payload.orderId);
+  }
+  if (payload.trackingCode) {
+    message = message.replace(/{{tracking_code}}/g, payload.trackingCode);
+  }
+  if (payload.trackingUrl) {
+     message = message.replace(/{{tracking_link}}/g, payload.trackingUrl);
+  } else if (payload.trackingCode) {
+    message = message.replace(/{{tracking_link}}/g, `https://steadfast.com.bd/track/${payload.trackingCode}`);
+  }
+  if (payload.codAmount !== undefined) {
+    message = message.replace(/{{cod_amount}}/g, payload.codAmount.toFixed(0));
+  }
+
 
   const apiUrl = smsConfig.apiUrl || 'http://bulksmsbd.net/api/smsapi';
   
@@ -162,10 +184,10 @@ export async function sendSms(order: Order) {
     const result = await response.json();
 
     if (result.status_code === 202 || result.response_code === 202) {
-      console.log(`SMS sent successfully to ${to} for order ${order.invoiceId}.`);
+      console.log(`SMS sent successfully to ${to}.`);
       return { success: true, ...result };
     } else {
-      console.error(`Failed to send SMS for order ${order.invoiceId}. API Response:`, result);
+      console.error(`Failed to send SMS. API Response:`, result);
       throw new Error(`SMS API Error: ${result.error_message || result.response || 'Unknown error'}`);
     }
   } catch (error: any) {

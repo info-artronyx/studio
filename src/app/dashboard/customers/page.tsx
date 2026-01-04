@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet, Search, FileText } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Tag, History, Mail, FileSpreadsheet, Search, FileText, Checkbox, MessageSquare, ArrowUpDown, TrendingUp, XIcon, CheckIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -24,8 +24,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc } from 'firebase/firestore';
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
+import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
+
+type FilterType = 'most_ordered' | 'most_delivered' | 'most_cancelled';
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<Customer[]>([]);
@@ -36,6 +40,10 @@ export default function CustomersPage() {
     const [searchQuery, setSearchQuery] = useState('');
     const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
     const [orderForInvoice, setOrderForInvoice] = useState<Order | null>(null);
+    const [selectedRows, setSelectedRows] = useState<string[]>([]);
+    const [filter, setFilter] = useState<FilterType>('most_ordered');
+    const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
+    const [bulkSmsMessage, setBulkSmsMessage] = useState('');
 
     useEffect(() => {
         const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
@@ -50,15 +58,50 @@ export default function CustomersPage() {
         };
     }, []);
     
-     const filteredCustomers = useMemo(() => {
-        if (!searchQuery) return customers;
+     const augmentedCustomers = useMemo(() => {
+        return customers.map(customer => {
+            const customerOrders = orders.filter(o => o.customerContact === customer.phone);
+            const totalOrders = customerOrders.length;
+            const deliveredOrders = customerOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer').length;
+            const cancelledOrders = customerOrders.filter(o => ['Cancelled', 'Returned', 'Failed'].includes(o.deliveryStatus)).length;
+            return {
+                ...customer,
+                totalOrders,
+                deliveredOrders,
+                cancelledOrders
+            };
+        });
+    }, [customers, orders]);
+    
+    const filteredCustomers = useMemo(() => {
+        let sorted = [...augmentedCustomers];
+        
+        if (filter === 'most_ordered') {
+            sorted.sort((a, b) => b.totalOrders - a.totalOrders);
+        } else if (filter === 'most_delivered') {
+            sorted.sort((a, b) => b.deliveredOrders - a.deliveredOrders);
+        } else if (filter === 'most_cancelled') {
+            sorted.sort((a, b) => b.cancelledOrders - a.cancelledOrders);
+        }
+
+        if (!searchQuery) return sorted;
+        
         const lowercasedQuery = searchQuery.toLowerCase();
-        return customers.filter(customer =>
+        return sorted.filter(customer =>
             customer.name.toLowerCase().includes(lowercasedQuery) ||
             customer.phone.toLowerCase().includes(lowercasedQuery) ||
             (customer.email && customer.email.toLowerCase().includes(lowercasedQuery))
         );
-    }, [customers, searchQuery]);
+    }, [augmentedCustomers, searchQuery, filter]);
+
+    const isAllSelected = useMemo(() => filteredCustomers.length > 0 && selectedRows.length === filteredCustomers.length, [filteredCustomers, selectedRows]);
+
+    const handleSelectAll = (checked: boolean) => {
+        setSelectedRows(checked ? filteredCustomers.map(c => c.id) : []);
+    };
+    const handleRowSelect = (id: string, checked: boolean) => {
+        setSelectedRows(prev => checked ? [...prev, id] : prev.filter(rowId => rowId !== id));
+    };
 
 
     const handleAddCustomer = async () => {
@@ -91,32 +134,12 @@ export default function CustomersPage() {
     };
 
     const handleRemoveCustomer = (customerId: string) => {
-        const customerToDelete = customers.find(c => c.id === customerId);
-        if (!customerToDelete) return;
-
-        // Temporarily remove from UI for optimistic update
-        setCustomers(customers.filter(c => c.id !== customerId));
-
-        const performDelete = async () => {
-            await deleteDoc(doc(db, 'customers', customerId));
-        };
-
+        // This is a simplified delete. In a real app, you might want to handle associated orders.
+        deleteDoc(doc(db, 'customers', customerId));
         toast({
             variant: "destructive",
             title: "Customer Removed",
-            description: `${customerToDelete.name} has been removed.`,
-            duration: 7000,
-            onUndo: async () => {
-                // Re-add to UI
-                setCustomers(prev => [...prev, customerToDelete].sort((a,b) => a.name.localeCompare(b.name)));
-                // No need to talk to DB as it was never deleted
-                toast({ title: 'Undo Successful', description: 'The customer has been restored.' });
-            },
-            onDismiss: (wasUndo) => {
-                if (!wasUndo) {
-                    performDelete();
-                }
-            }
+            description: `The customer has been removed.`
         });
     };
 
@@ -132,7 +155,9 @@ export default function CustomersPage() {
             Email: c.email || '',
             Address: c.address,
             Tags: (c.tags || []).join(', '),
-            'Order Count': orders.filter(o => o.customerContact === c.phone).length,
+            'Total Orders': c.totalOrders,
+            'Delivered Orders': c.deliveredOrders,
+            'Cancelled Orders': c.cancelledOrders,
         }));
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         const workbook = XLSX.utils.book_new();
@@ -140,11 +165,46 @@ export default function CustomersPage() {
         XLSX.writeFile(workbook, 'customers.xlsx');
         toast({ title: 'Export Successful', description: 'Customer data has been exported to Excel.' });
     };
+    
+    const handleSendBulkSms = async () => {
+        if (selectedRows.length === 0 || !bulkSmsMessage.trim()) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select customers and write a message.' });
+            return;
+        }
+
+        const selectedCustomers = customers.filter(c => selectedRows.includes(c.id));
+        const phones = selectedCustomers.map(c => ({ name: c.name, phone: c.phone }));
+        
+        try {
+            const response = await fetch('/api/bulk-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phones, message: bulkSmsMessage }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to send bulk SMS.');
+            }
+
+            const result = await response.json();
+            toast({
+                title: 'Bulk SMS Sent',
+                description: `${result.successCount} messages sent successfully. ${result.failureCount} failed.`,
+            });
+            setIsBulkSmsOpen(false);
+            setBulkSmsMessage('');
+            setSelectedRows([]);
+
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Bulk SMS Error', description: error.message });
+        }
+    };
 
 
-    const renderCell = (customer: Customer, field: keyof Customer) => {
+    const renderCell = (customer: any, field: keyof Customer | 'totalOrders' | 'deliveredOrders' | 'cancelledOrders') => {
         const isCurrentEditing = isEditing?.id === customer.id;
-        let value = isCurrentEditing && isEditing ? isEditing[field] : customer[field];
+        let value = isCurrentEditing && isEditing ? (isEditing as any)[field] : customer[field];
 
         if (isCurrentEditing) {
             if (field === 'tags') {
@@ -156,10 +216,9 @@ export default function CustomersPage() {
             return (Array.isArray(value) ? value : []).map(tag => <span key={tag} className="mr-1 inline-block bg-muted text-muted-foreground text-xs px-2 py-1 rounded-full">{tag}</span>);
         }
         if (field === 'orderHistory') {
-            const customerOrders = orders.filter(o => o.customerContact === customer.phone);
-            return `${customerOrders.length} Orders`;
+            return `${customer.totalOrders} Orders`;
         }
-        return value as string;
+        return value;
     }
 
     const renderOrderHistoryDialog = () => {
@@ -236,18 +295,25 @@ export default function CustomersPage() {
             </Card>
 
             <Card>
-                <CardHeader className="flex flex-row justify-between items-center">
+                <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
                     <div>
                         <CardTitle>Manage Customers</CardTitle>
                         <CardDescription>View, edit, or remove existing customers.</CardDescription>
                     </div>
-                    <Button variant="outline" onClick={handleExportExcel}>
-                        <FileSpreadsheet className="mr-2 h-4 w-4" />
-                        Export to Excel
-                    </Button>
+                    <div className="flex gap-2">
+                        {selectedRows.length > 0 && (
+                            <Button onClick={() => setIsBulkSmsOpen(true)}>
+                                <MessageSquare className="mr-2 h-4 w-4"/> Send Bulk SMS ({selectedRows.length})
+                            </Button>
+                        )}
+                        <Button variant="outline" onClick={handleExportExcel}>
+                            <FileSpreadsheet className="mr-2 h-4 w-4" />
+                            Export to Excel
+                        </Button>
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4">
+                    <div className="mb-4 space-y-4">
                         <div className="relative w-full sm:max-w-xs">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input
@@ -257,29 +323,42 @@ export default function CustomersPage() {
                                 className="pl-8"
                             />
                         </div>
+                         <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto">
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", filter === 'most_ordered' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setFilter('most_ordered')}><TrendingUp className="h-4 w-4" />Most Ordered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", filter === 'most_delivered' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setFilter('most_delivered')}><CheckIcon className="h-4 w-4" />Most Delivered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", filter === 'most_cancelled' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')} size="sm" onClick={() => setFilter('most_cancelled')}><XIcon className="h-4 w-4" />Most Cancelled</Button>
+                        </div>
                     </div>
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow>
+                                    <TableHead>
+                                        <Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} aria-label="Select all rows" />
+                                    </TableHead>
                                     <TableHead><div className="flex items-center gap-2"><UserPlus className="h-4 w-4" />Name</div></TableHead>
                                     <TableHead><div className="flex items-center gap-2"><Phone className="h-4 w-4" />Phone</div></TableHead>
                                     <TableHead><div className="flex items-center gap-2"><Mail className="h-4 w-4" />Email</div></TableHead>
                                     <TableHead><div className="flex items-center gap-2"><MapPin className="h-4 w-4" />Address</div></TableHead>
-                                    <TableHead><div className="flex items-center gap-2"><Tag className="h-4 w-4" />Tags</div></TableHead>
-                                    <TableHead><div className="flex items-center gap-2"><History className="h-4 w-4" />History</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><ArrowUpDown className="h-4 w-4" />Orders</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><CheckIcon className="h-4 w-4" />Delivered</div></TableHead>
+                                    <TableHead><div className="flex items-center gap-2"><XIcon className="h-4 w-4" />Cancelled</div></TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {filteredCustomers.map((customer) => (
-                                    <TableRow key={customer.id}>
+                                    <TableRow key={customer.id} data-state={selectedRows.includes(customer.id) ? "selected" : ""}>
+                                         <TableCell>
+                                            <Checkbox checked={selectedRows.includes(customer.id)} onCheckedChange={(checked) => handleRowSelect(customer.id, !!checked)} aria-label="Select row" />
+                                        </TableCell>
                                         <TableCell className="font-medium">{renderCell(customer, 'name')}</TableCell>
                                         <TableCell>{renderCell(customer, 'phone')}</TableCell>
                                         <TableCell>{renderCell(customer, 'email')}</TableCell>
                                         <TableCell>{renderCell(customer, 'address')}</TableCell>
-                                        <TableCell>{renderCell(customer, 'tags')}</TableCell>
-                                        <TableCell>{renderCell(customer, 'orderHistory')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'totalOrders')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'deliveredOrders')}</TableCell>
+                                        <TableCell>{renderCell(customer, 'cancelledOrders')}</TableCell>
                                         <TableCell className="text-right">
                                              {isEditing?.id === customer.id ? (
                                                 <div className="flex items-center gap-1 justify-end">
@@ -341,6 +420,37 @@ export default function CustomersPage() {
                     order={orderForInvoice} 
                 />
             )}
+             <Dialog open={isBulkSmsOpen} onOpenChange={setIsBulkSmsOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Send Bulk SMS</DialogTitle>
+                        <DialogDescription>
+                            Write a marketing message to send to {selectedRows.length} selected customer(s).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <div className="space-y-2">
+                             <Label htmlFor="bulk-sms-message">Message</Label>
+                            <Textarea
+                                id="bulk-sms-message"
+                                placeholder="Write your SMS message here..."
+                                value={bulkSmsMessage}
+                                onChange={(e) => setBulkSmsMessage(e.target.value)}
+                                rows={5}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            You can use <code className="bg-muted px-1 py-0.5 rounded-sm">{"{{name}}"}</code> to insert the customer's name and <code className="bg-muted px-1 py-0.5 rounded-sm">{"{{brand}}"}</code> to insert your brand name.
+                        </p>
+                    </div>
+                    <DialogFooter>
+                         <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+                        <Button onClick={handleSendBulkSms}>
+                            <MessageSquare className="mr-2 h-4 w-4"/> Send Message
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

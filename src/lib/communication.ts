@@ -181,13 +181,12 @@ export async function sendSms(payload: SmsPayload) {
 
   const apiUrl = smsConfig.apiUrl || 'http://bulksmsbd.net/api/smsapi';
   
-  const params = new URLSearchParams({
-    api_key: smsConfig.apiKey,
-    type: 'text',
-    number: to,
-    senderid: smsConfig.senderId,
-    message: message
-  });
+  const params = new URLSearchParams();
+    params.append('api_key', smsConfig.apiKey);
+    params.append('type', 'text');
+    params.append('number', to);
+    params.append('senderid', smsConfig.senderId);
+    params.append('message', message);
 
   try {
     const response = await fetch(apiUrl, {

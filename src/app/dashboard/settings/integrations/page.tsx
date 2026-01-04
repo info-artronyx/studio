@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import crypto from 'crypto';
 import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 
 export default function IntegrationsPage() {
@@ -53,11 +55,11 @@ export default function IntegrationsPage() {
         },
         sms: {
             enabled: false,
-            apiUrl: '',
-            token: '',
+            apiUrl: 'http://bulksmsbd.net/api/smsapi',
+            apiKey: '',
             senderId: '',
-            enableOtp: true,
-            enableOrderUpdates: true,
+            brandName: 'ARTRONYX',
+            template: 'Dear {{name}},\nYour order has been shipped 🚚\nTrack here:\n{{tracking_link}}\n\nThanks,\n{{brand}}',
         },
         email: {
             enabled: false,
@@ -402,144 +404,48 @@ export default function IntegrationsPage() {
                              <AccordionContent className="p-6 space-y-6">
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">WhatsApp Business API</h4>
+                                        <h4 className="text-lg font-semibold">BulkSMSBD</h4>
                                         <div className="flex items-center gap-2">
-                                            <Label htmlFor="wa-enabled" className="text-sm">Enable Auto-Updates</Label>
-                                            <Switch id="wa-enabled" checked={integrations.whatsapp.enabled} onCheckedChange={(checked) => handleInputChange('whatsapp', 'enabled', checked)} />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="wa-vendor">Vendor</Label>
-                                            <Select value={integrations.whatsapp.vendor} onValueChange={(value) => handleInputChange('whatsapp', 'vendor', value)}>
-                                                <SelectTrigger id="wa-vendor"><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="360dialog">360dialog</SelectItem>
-                                                    <SelectItem value="twilio">Twilio</SelectItem>
-                                                    <SelectItem value="meta">Meta (Official)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        {integrations.whatsapp.vendor === 'twilio' ? (
-                                            <>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="wa-accountSid">Account SID</Label>
-                                                     <div className="flex items-center gap-2">
-                                                        <Input id="wa-accountSid" type={showSecrets['wa-accountSid'] ? 'text' : 'password'} placeholder="Enter Twilio Account SID" value={integrations.whatsapp.accountSid} onChange={(e) => handleInputChange('whatsapp', 'accountSid', e.target.value)} />
-                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-accountSid')}>{showSecrets['wa-accountSid'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="wa-authToken">Auth Token</Label>
-                                                     <div className="flex items-center gap-2">
-                                                        <Input id="wa-authToken" type={showSecrets['wa-authToken'] ? 'text' : 'password'} placeholder="Enter Twilio Auth Token" value={integrations.whatsapp.authToken} onChange={(e) => handleInputChange('whatsapp', 'authToken', e.target.value)} />
-                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-authToken')}>{showSecrets['wa-authToken'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                    </div>
-                                                </div>
-                                                 <div className="space-y-2 md:col-span-2">
-                                                    <Label htmlFor="wa-phoneid">Twilio Phone Number</Label>
-                                                    <Input id="wa-phoneid" placeholder="e.g., whatsapp:+14155238886" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="wa-key">API Key</Label>
-                                                    <div className="flex items-center gap-2">
-                                                        <Input id="wa-key" type={showSecrets['wa-key'] ? 'text' : 'password'} placeholder="Enter WhatsApp API Key" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
-                                                        <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-key')}>{showSecrets['wa-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label htmlFor="wa-phoneid">Phone Number ID</Label>
-                                                    <Input id="wa-phoneid" placeholder="Enter Phone Number ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                    <Button onClick={() => handleSave('whatsapp')} disabled={loading['whatsapp']}>
-                                      {loading['whatsapp'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                      Save WhatsApp
-                                    </Button>
-                                </div>
-                                <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">SMS Gateway</h4>
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="sms-enabled" className="text-sm">Enable</Label>
+                                            <Label htmlFor="sms-enabled" className="text-sm">Enable SMS</Label>
                                             <Switch id="sms-enabled" checked={integrations.sms.enabled} onCheckedChange={(checked) => handleInputChange('sms', 'enabled', checked)} />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="sms-api-url">API URL</Label>
-                                            <Input id="sms-api-url" placeholder="https://api.smsgateway.com/send" value={integrations.sms.apiUrl} onChange={(e) => handleInputChange('sms', 'apiUrl', e.target.value)} />
-                                        </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="sms-token">Token</Label>
+                                            <Label htmlFor="sms-api-key">API Key</Label>
                                             <div className="flex items-center gap-2">
-                                                <Input id="sms-token" type={showSecrets['sms-token'] ? 'text' : 'password'} placeholder="Enter API Token" value={integrations.sms.token} onChange={(e) => handleInputChange('sms', 'token', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('sms-token')}>{showSecrets['sms-token'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                                <Input id="sms-api-key" type={showSecrets['sms-api-key'] ? 'text' : 'password'} placeholder="Enter BulkSMSBD API Key" value={integrations.sms.apiKey} onChange={(e) => handleInputChange('sms', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('sms-api-key')}>{showSecrets['sms-api-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
                                             </div>
                                         </div>
-                                        <div className="space-y-2">
+                                         <div className="space-y-2">
                                             <Label htmlFor="sms-sender-id">Sender ID</Label>
                                             <Input id="sms-sender-id" placeholder="e.g., ARTRONYX" value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} />
                                         </div>
-                                    </div>
-                                    <div className="flex items-center space-x-4">
-                                        <div className="flex items-center gap-2">
-                                            <Switch id="sms-otp" checked={integrations.sms.enableOtp} onCheckedChange={(checked) => handleInputChange('sms', 'enableOtp', checked)} />
-                                            <Label htmlFor="sms-otp">Enable OTP</Label>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Switch id="sms-order-updates" checked={integrations.sms.enableOrderUpdates} onCheckedChange={(checked) => handleInputChange('sms', 'enableOrderUpdates', checked)} />
-                                            <Label htmlFor="sms-order-updates">Enable Order Updates</Label>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="sms-brand-name">Brand Name</Label>
+                                            <Input id="sms-brand-name" placeholder="e.g., ARTRONYX" value={integrations.sms.brandName} onChange={(e) => handleInputChange('sms', 'brandName', e.target.value)} />
                                         </div>
                                     </div>
+                                     <div className="space-y-2">
+                                        <Label htmlFor="sms-template">Message Template</Label>
+                                        <Textarea id="sms-template" placeholder="Enter your SMS template" value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={5} />
+                                    </div>
+                                    <Alert>
+                                        <Info className="h-4 w-4" />
+                                        <AlertTitle>Available Variables</AlertTitle>
+                                        <AlertDescription className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
+                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code>
+                                        </AlertDescription>
+                                    </Alert>
+                                    <Alert variant="destructive">
+                                        <AlertTriangle className="h-4 w-4" />
+                                        <AlertTitle>Warning</AlertTitle>
+                                        <AlertDescription>Do not remove variables like <code>{"{{tracking_link}}"}</code>, otherwise the SMS functionality may break.</AlertDescription>
+                                    </Alert>
                                     <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>
-                                        {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        Save SMS
-                                    </Button>
-                                </div>
-                                 <div className="space-y-4 p-4 border rounded-lg">
-                                    <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">Email API</h4>
-                                        <div className="flex items-center gap-2">
-                                            <Label htmlFor="email-enabled" className="text-sm">Enable</Label>
-                                            <Switch id="email-enabled" checked={integrations.email.enabled} onCheckedChange={(checked) => handleInputChange('email', 'enabled', checked)} />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="email-provider">Provider</Label>
-                                            <Select value={integrations.email.provider} onValueChange={(value) => handleInputChange('email', 'provider', value)}>
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="sendgrid">SendGrid</SelectItem>
-                                                    <SelectItem value="mailgun">Mailgun</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="email-api-key">API Key</Label>
-                                            <div className="flex items-center gap-2">
-                                                <Input id="email-api-key" type={showSecrets['email-api-key'] ? 'text' : 'password'} placeholder="Enter API Key" value={integrations.email.apiKey} onChange={(e) => handleInputChange('email', 'apiKey', e.target.value)} />
-                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('email-api-key')}>{showSecrets['email-api-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 md:col-span-2">
-                                            <Label htmlFor="email-sender">Default Sender Email</Label>
-                                            <Input id="email-sender" placeholder="noreply@artronyx.com" value={integrations.email.senderEmail} onChange={(e) => handleInputChange('email', 'senderEmail', e.target.value)} />
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Switch id="email-invoice" checked={integrations.email.enableInvoice} onCheckedChange={(checked) => handleInputChange('email', 'enableInvoice', checked)} />
-                                        <Label htmlFor="email-invoice">Send Invoice Email on 'Delivered' status</Label>
-                                    </div>
-                                    <Button onClick={() => handleSave('email')} disabled={loading['email']}>
-                                        {loading['email'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                        Save Email
+                                      {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                      Save SMS Settings
                                     </Button>
                                 </div>
                              </AccordionContent>

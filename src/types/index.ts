@@ -15,6 +15,7 @@ export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returne
 
 export type Courier = 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
+export type SMSStatus = 'Pending' | 'Sent' | 'Failed';
 
 export type FraudCheckResult = {
   status: 'queued' | 'processing' | 'completed' | 'failed';
@@ -75,6 +76,7 @@ export type Order = {
   trackingCode?: string; // New field for the actual tracking code
   trackingUrl?: string;
   whatsAppStatus?: WhatsAppStatus;
+  smsStatus?: SMSStatus;
   applyCodCharge?: boolean;
   fraudCheck?: FraudCheckResult;
   isReturn?: boolean;

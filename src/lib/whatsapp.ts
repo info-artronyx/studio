@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import type { Order } from '@/types';
@@ -119,4 +120,53 @@ export async function sendWhatsAppMessage(order: Order) {
   }
 
   return { success: true, message: `Message sent to ${to} via ${vendor}.` };
+}
+
+export async function sendSms(order: Order) {
+  const smsConfig = await getIntegration('sms');
+  if (!smsConfig?.enabled || !smsConfig.apiKey || !smsConfig.senderId || !smsConfig.template) {
+    console.log('SMS integration is not enabled or fully configured.');
+    return;
+  }
+  
+  if (!order.customerContact || !order.trackingCode) {
+      console.warn(`Skipping SMS for order ${order.invoiceId}: Missing customer contact or tracking code.`);
+      return;
+  }
+  
+  const to = formatPhoneNumber(order.customerContact);
+
+  let message = smsConfig.template
+    .replace(/{{name}}/g, order.customerName)
+    .replace(/{{phone}}/g, order.customerContact)
+    .replace(/{{order_id}}/g, String(order.invoiceId))
+    .replace(/{{tracking_code}}/g, order.trackingCode)
+    .replace(/{{tracking_link}}/g, order.trackingUrl || `https://steadfast.com.bd/track/${order.trackingCode}`)
+    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX');
+
+  const apiUrl = smsConfig.apiUrl || 'http://bulksmsbd.net/api/smsapi';
+  
+  const params = new URLSearchParams({
+    api_key: smsConfig.apiKey,
+    type: 'text',
+    number: to,
+    senderid: smsConfig.senderId,
+    message: message
+  });
+
+  try {
+    const response = await fetch(`${apiUrl}?${params.toString()}`);
+    const result = await response.json();
+
+    if (result.status_code === 202 || result.response_code === 202) {
+      console.log(`SMS sent successfully to ${to} for order ${order.invoiceId}.`);
+      return { success: true, ...result };
+    } else {
+      console.error(`Failed to send SMS for order ${order.invoiceId}. API Response:`, result);
+      throw new Error(`SMS API Error: ${result.error_message || result.response || 'Unknown error'}`);
+    }
+  } catch (error: any) {
+    console.error('Error sending SMS:', error);
+    throw new Error(`Failed to send SMS: ${error.message}`);
+  }
 }

@@ -3,9 +3,9 @@
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
 import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
-import type {Order, Courier, WhatsAppStatus} from '@/types';
+import type {Order, Courier, WhatsAppStatus, SMSStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendWhatsAppMessage, sendSms } from '@/lib/whatsapp';
 
 
 function formatSteadfastPhone(phone: string): string {
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
 
     const batch = writeBatch(db);
     const results = [];
-    const ordersForWhatsApp: Order[] = [];
+    const ordersForNotifications: Order[] = [];
 
     for (const orderId of orderIds) {
       const orderRef = doc(db, 'orders', orderId);
@@ -142,11 +142,12 @@ export async function POST(req: NextRequest) {
           trackingCode: courierResponse.trackingCode, // Make sure to save the tracking code
           trackingUrl: courierResponse.trackingUrl,
           whatsAppStatus: 'Pending',
+          smsStatus: 'Pending',
         };
         
         batch.update(orderRef, updatedOrderData);
         results.push({orderId: order.invoiceId, success: true, trackingId: courierResponse.trackingId});
-        ordersForWhatsApp.push({ ...order, ...updatedOrderData });
+        ordersForNotifications.push({ ...order, ...updatedOrderData });
 
       } catch (error: any) {
         console.error(`Failed to send order ${order.invoiceId} to ${courier}:`, error);
@@ -156,14 +157,22 @@ export async function POST(req: NextRequest) {
 
     await batch.commit();
 
-     // Send WhatsApp messages after the batch commit has succeeded
-    for (const order of ordersForWhatsApp) {
+     // Send notifications after the batch commit has succeeded
+    for (const order of ordersForNotifications) {
         try {
             await sendWhatsAppMessage(order);
             await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
         } catch (e) {
             console.error(`WhatsApp failed for order ${order.invoiceId}`, e);
             await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
+        }
+        
+        try {
+            await sendSms(order);
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
+        } catch (e) {
+            console.error(`SMS failed for order ${order.invoiceId}`, e);
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
         }
     }
 

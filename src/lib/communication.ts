@@ -135,9 +135,12 @@ type SmsPayload = {
 
 export async function sendSms(payload: SmsPayload) {
   const smsConfig = await getIntegration('sms');
-  if (!smsConfig?.enabled || !smsConfig.apiKey || !smsConfig.senderId) {
-    console.log('SMS integration is not enabled or fully configured.');
-    return;
+  if (!smsConfig?.enabled || !smsConfig.apiKey) {
+    throw new Error('SMS integration is not enabled or API key is missing.');
+  }
+
+  if (!smsConfig.senderId?.trim()) {
+    throw new Error('SMS Sender ID is not configured.');
   }
   
   if (!payload.phone) {
@@ -190,7 +193,7 @@ export async function sendSms(payload: SmsPayload) {
     const response = await fetch(`${apiUrl}?${params.toString()}`);
     const result = await response.json();
 
-    if (result.status_code === 202 || result.response_code === 202) {
+    if (result.response_code === 202) {
       console.log(`SMS sent successfully to ${to}.`);
       return { success: true, ...result };
     } else {

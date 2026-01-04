@@ -190,7 +190,13 @@ export async function sendSms(payload: SmsPayload) {
   });
 
   try {
-    const response = await fetch(`${apiUrl}?${params.toString()}`);
+    const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: params
+    });
     const result = await response.json();
 
     if (result.response_code === 202) {

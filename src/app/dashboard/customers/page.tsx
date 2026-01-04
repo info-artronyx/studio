@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Mail, FileSpreadsheet, Search, FileText, Checkbox, MessageSquare, ArrowUpDown, TrendingUp, XIcon, CheckIcon, History } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit, Save, XCircle, UserPlus, Phone, MapPin, Mail, FileSpreadsheet, Search, Check, TrendingUp, XIcon, CheckIcon, History, MessageSquare, ArrowUpDown } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import * as XLSX from 'xlsx';
@@ -28,6 +28,7 @@ import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, Di
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type FilterType = 'most_ordered' | 'most_delivered' | 'most_cancelled';
 
@@ -242,7 +243,6 @@ export default function CustomersPage() {
                                     <TableHead>Date</TableHead>
                                     <TableHead>Total</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Action</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -252,11 +252,6 @@ export default function CustomersPage() {
                                         <TableCell>{new Date(order.date).toLocaleDateString()}</TableCell>
                                         <TableCell>৳{order.sellPrice.toLocaleString()}</TableCell>
                                         <TableCell>{order.deliveryStatus}</TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="outline" size="sm" onClick={() => setOrderForInvoice(order)}>
-                                                <FileText className="mr-2 h-4 w-4" /> View Invoice
-                                            </Button>
-                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

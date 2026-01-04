@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { sendWhatsAppMessage } from '@/lib/whatsapp';
+import { sendWhatsAppMessage, sendSms } from '@/lib/communication';
 import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
@@ -1205,6 +1205,49 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
         }
     };
+    
+    const handleSendSms = async (order: Order) => {
+        toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
+        try {
+            await sendSms(order);
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
+            toast({ title: 'SMS Sent', description: `Message sent successfully.` });
+        } catch (error: any) {
+            console.error("SMS Error:", error);
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
+        }
+    };
+
+    const handleBulkSendSms = async () => {
+        let successCount = 0;
+        let failureCount = 0;
+
+        const promises = selectedRows.map(async (orderId) => {
+            const order = orders.find(o => o.id === orderId);
+            if (order) {
+                try {
+                    await sendSms(order);
+                    await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
+                    successCount++;
+                } catch (error) {
+                    await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
+                    failureCount++;
+                }
+            }
+        });
+
+        await Promise.all(promises);
+
+        if (successCount > 0) {
+            toast({ title: 'Bulk SMS Sent', description: `${successCount} SMS messages were sent successfully.` });
+        }
+        if (failureCount > 0) {
+            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: `${failureCount} SMS messages failed to send.` });
+        }
+        setSelectedRows([]);
+    };
+
 
     const renderBulkEditModal = () => (
          <AlertDialogContent>
@@ -1686,6 +1729,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <Send className="mr-2 h-4 w-4" />
                                     Courier Entry ({selectedRows.length})
                                 </Button>
+                                
+                                <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={handleBulkSendSms}>
+                                    <MessageSquare className="mr-2 h-4 w-4" />
+                                    Send SMS ({selectedRows.length})
+                                </Button>
 
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -1802,9 +1850,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
                                                     {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Courier Entry</DropdownMenuItem>}
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
-                                                      <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
-                                                    </DropdownMenuItem>}
+                                                    {isAdminView && <>
+                                                      <DropdownMenuItem onSelect={() => handleSendSms(order)}>
+                                                          <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
+                                                      </DropdownMenuItem>
+                                                      <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
+                                                        <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
+                                                      </DropdownMenuItem>
+                                                    </>}
                                                     {isAdminView && <>
                                                         <DropdownMenuSeparator />
                                                         <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
@@ -1850,4 +1903,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

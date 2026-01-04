@@ -129,9 +129,9 @@ export async function sendSms(order: Order) {
     return;
   }
   
-  if (!order.customerContact || !order.trackingCode) {
-      console.warn(`Skipping SMS for order ${order.invoiceId}: Missing customer contact or tracking code.`);
-      return;
+  if (!order.customerContact) {
+      console.warn(`Skipping SMS for order ${order.invoiceId}: Missing customer contact.`);
+      throw new Error(`Customer contact for order ${order.invoiceId} is missing.`);
   }
   
   const to = formatPhoneNumber(order.customerContact);
@@ -142,8 +142,8 @@ export async function sendSms(order: Order) {
     .replace(/{{name}}/g, order.customerName)
     .replace(/{{phone}}/g, order.customerContact)
     .replace(/{{order_id}}/g, String(order.invoiceId))
-    .replace(/{{tracking_code}}/g, order.trackingCode)
-    .replace(/{{tracking_link}}/g, order.trackingUrl || `https://steadfast.com.bd/track/${order.trackingCode}`)
+    .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+    .replace(/{{tracking_link}}/g, order.trackingUrl || (order.trackingCode ? `https://steadfast.com.bd/track/${order.trackingCode}` : ''))
     .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX')
     .replace(/{{cod_amount}}/g, codAmount.toFixed(0));
 

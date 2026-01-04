@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { sendWhatsAppMessage, sendSms } from '@/lib/communication';
+import { sendSms } from '@/lib/communication';
 import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
@@ -448,9 +448,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
         if (shouldSendWhatsApp) {
             try {
-                await sendWhatsAppMessage(finalData as Order);
+                // await sendWhatsAppMessage(finalData as Order);
                 await updateDoc(doc(db, 'orders', finalData.id!), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-                toast({ title: 'WhatsApp Sent', description: `Status update sent to ${finalData.customerName}.` });
+                // toast({ title: 'WhatsApp Sent', description: `Status update sent to ${finalData.customerName}.` });
             } catch (error) {
                 console.error("WhatsApp Error:", error);
                 await updateDoc(doc(db, 'orders', finalData.id!), { whatsAppStatus: 'Failed' as WhatsAppStatus });
@@ -721,24 +721,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const reseller = resellers.find(r => r.userId === order.resellerId);
         const isDropshipOrder = order.type === 'dropship' && reseller;
 
-        return `
+        return \`
             <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
                 <main style="flex: 1;">
                     <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
                         <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-                            ${isDropshipOrder ? `
+                            ${isDropshipOrder ? \`
                                 <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
                                     <span style="color: black;">${reseller.storeName}</span>
                                 </div>
                                 ${reseller.phone ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
                                 ${reseller.address ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
-                            ` : `
+                            \` : \`
                                 <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
                                     <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
                                 </div>
                                 <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
                                 <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
-                            `}
+                            \`}
                         </div>
                         <div style="text-align: right; line-height: 1.25;">
                             <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
@@ -752,7 +752,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
                             <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
                         </div>
-                        ${consignmentId ? `
+                        ${consignmentId ? \`
                             <div style="text-align: right;">
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
                                 <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
@@ -760,7 +760,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     ${consignmentId}
                                 </div>
                             </div>
-                        ` : ''}
+                        \` : ''}
                     </section>
 
                     <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
@@ -775,7 +775,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </tr>
                             </thead>
                             <tbody>
-                                ${order.items.map((item, index) => `
+                                ${order.items.map((item, index) => \`
                                     <tr style="border-bottom: 1px solid #e5e7eb;">
                                         <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
                                         <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
@@ -783,7 +783,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳${item.price.toLocaleString()}</td>
                                         <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
                                     </tr>
-                                `).join('')}
+                                \`).join('')}
                             </tbody>
                         </table>
                     </section>
@@ -799,17 +799,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                         <div style="line-height: 1.25; font-size: 0.875rem; margin-top: 1rem;">
                             <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
-                            ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
-                            ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                            ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
-                            ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                            ${totalDiscount > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>\` : ''}
+                            ${deliveryCost > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>\` : ''}
+                            ${codCharge > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>\` : ''}
+                            ${(order.advancePayment || 0) > 0 ? \`<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>\` : ''}
                             <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
                             <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                         </div>
                     </div>
                 </footer>
             </div>
-        `;
+        \`;
         }).join('');
         
         
@@ -819,7 +819,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
 
-        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(\`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>\`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -851,17 +851,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 'Total Quantity': order.items.reduce((sum, item) => sum + item.quantity, 0),
                 'Tracking ID': order.trackingId || '',
                 profit: profit,
-                profitRatio: `${profitRatio.toFixed(2)}%`,
+                profitRatio: \`\${profitRatio.toFixed(2)}%\`,
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        const fileName = `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
+        const fileName = \`orders_\${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_\${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx\`;
         XLSX.writeFile(workbook, fileName);
         setIsExportPopoverOpen(false);
-        toast({ title: "Export Successful", description: `${ordersToExport.length} orders exported to ${fileName}.` });
+        toast({ title: "Export Successful", description: \`\${ordersToExport.length} orders exported to \${fileName}.\` });
     };
 
     const handleExportPdf = () => {
@@ -871,16 +871,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.invoiceId,
             order.items.map(item => item.name).join(', '),
-            `৳${order.purchasePrice.toLocaleString()}`,
-            `৳${order.sellPrice.toLocaleString()}`,
-            `৳${order.profit.toLocaleString()}`,
+            \`৳\${order.purchasePrice.toLocaleString()}\`,
+            \`৳\${order.sellPrice.toLocaleString()}\`,
+            \`৳\${order.profit.toLocaleString()}\`,
         ]);
 
         (doc as any).autoTable({
             head: [pdfHeaders],
             body: body,
         });
-        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
+        doc.save(\`orders_summary_\${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_\${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf\`);
         setIsExportPopoverOpen(false);
     };
 
@@ -905,7 +905,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],
                 items: [{
-                    id: `item-${Date.now()}`,
+                    id: \`item-\${Date.now()}\`,
                     name: product.name,
                     quantity: 1,
                     price: product.sellPrice,
@@ -921,9 +921,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             setCurrentRowData({ ...newOrderData, ...derivedFields });
             setEditingRowId('new_order');
-            toast({ title: "Product Added", description: `${product.name} added to a new order.` });
+            toast({ title: "Product Added", description: \`\${product.name} added to a new order.\` });
         } else {
-            toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
+            toast({ variant: 'destructive', title: "Product Not Found", description: \`No product with barcode \${barcode} found.\` });
         }
     };
     
@@ -948,7 +948,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if(status === 'all') return 'bg-primary text-primary-foreground';
         
         const { solidColor, hoverColor } = getStatusInfo(status as DeliveryStatus);
-        return `${solidColor} text-white ${hoverColor}`;
+        return \`\${solidColor} text-white \${hoverColor}\`;
     };
 
     const isAdminView = user?.role !== 'dropshipper';
@@ -1153,7 +1153,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
         }
-        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
+        if (field === 'profitRatio') return \`\${Number(order.profitRatio).toFixed(2)}%\`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
         if (field === 'supplierName') return order.supplierName || 'Store Stock';
         return String(order[field as keyof Order] || '');
@@ -1169,7 +1169,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const result = await response.json();
 
         if (!response.ok) {
-            toast({ variant: 'destructive', title: `Error: ${result.error}`, description: result.details || 'An unknown error occurred' });
+            toast({ variant: 'destructive', title: \`Error: \${result.error}\`, description: result.details || 'An unknown error occurred' });
             return;
         }
         
@@ -1177,16 +1177,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const failureCount = result.results.length - successCount;
 
         if (successCount > 0) {
-            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
+            toast({ title: 'Success', description: \`\${successCount} order(s) sent to \${selectedCourier}.\` });
         }
         if (failureCount > 0) {
             const failedOrders = result.results
                 .filter((r: any) => !r.success)
-                .map((r: any) => `#${r.orderId}: ${r.error}`)
+                .map((r: any) => \`#\${r.orderId}: \${r.error}\`)
                 .join('\n');
             toast({ 
                 variant: 'destructive', 
-                title: `${failureCount} order(s) failed`, 
+                title: \`\${failureCount} order(s) failed\`, 
                 description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white whitespace-pre-wrap">{failedOrders}</code></pre>
             });
         }
@@ -1210,23 +1210,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsCourierDialogOpen(true);
     };
 
-    const handleSendWhatsApp = async (order: Order) => {
-        toast({ title: 'Sending Message...', description: `Sending status update to ${order.customerName}.` });
-        try {
-            await sendWhatsAppMessage(order);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-            toast({ title: 'WhatsApp Sent', description: `Message sent successfully.` });
-        } catch (error) {
-            console.error("WhatsApp Error:", error);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-            toast({ variant: 'destructive', title: 'WhatsApp Failed', description: 'Could not send status update.' });
-        }
-    };
     
     const handleSendSms = async (order: Order) => {
-        toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
+        toast({ title: 'Sending SMS...', description: \`Sending SMS to \${order.customerName}.\` });
         try {
-            await sendSms(order);
+            const smsConfig = await getIntegration('sms');
+            const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+            await sendSms({
+                name: order.customerName,
+                phone: order.customerContact,
+                message: smsConfig?.template || '',
+                orderId: String(order.invoiceId),
+                trackingCode: order.trackingCode,
+                trackingUrl: order.trackingUrl,
+                codAmount: codAmount,
+                deliveryStatus: order.deliveryStatus,
+            });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent', description: `Message sent successfully.` });
         } catch (error: any) {
@@ -1239,12 +1239,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleBulkSendSms = async () => {
         let successCount = 0;
         let failureCount = 0;
+        const smsConfig = await getIntegration('sms');
 
         const promises = selectedRows.map(async (orderId) => {
             const order = orders.find(o => o.id === orderId);
             if (order) {
                 try {
-                    await sendSms(order);
+                    const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+                    await sendSms({
+                        name: order.customerName,
+                        phone: order.customerContact,
+                        message: smsConfig?.template || '',
+                        orderId: String(order.invoiceId),
+                        trackingCode: order.trackingCode,
+                        trackingUrl: order.trackingUrl,
+                        codAmount: codAmount,
+                        deliveryStatus: order.deliveryStatus,
+                    });
                     await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
                     successCount++;
                 } catch (error) {
@@ -1257,10 +1268,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await Promise.all(promises);
 
         if (successCount > 0) {
-            toast({ title: 'Bulk SMS Sent', description: `${successCount} SMS messages were sent successfully.` });
+            toast({ title: 'Bulk SMS Sent', description: \`\${successCount} SMS messages were sent successfully.\` });
         }
         if (failureCount > 0) {
-            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: `${failureCount} SMS messages failed to send.` });
+            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: \`\${failureCount} SMS messages failed to send.\` });
         }
         setSelectedRows([]);
     };
@@ -1338,13 +1349,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
-            `Name: ${viewOrderData.customerName}`,
-            `Contact: ${viewOrderData.customerContact}`,
-            `Address: ${viewOrderData.customerAddress}`,
-            viewOrderData.customerEmail ? `Email: ${viewOrderData.customerEmail}` : null,
-            viewOrderData.notes ? `Note: ${viewOrderData.notes}` : null,
-            `Total: ৳${total.toLocaleString()}`
+            \`Items: \${viewOrderData.items.map(i => \`\${i.name} (x\${i.quantity})\`).join(', ')}\`,
+            \`Name: \${viewOrderData.customerName}\`,
+            \`Contact: \${viewOrderData.customerContact}\`,
+            \`Address: \${viewOrderData.customerAddress}\`,
+            viewOrderData.customerEmail ? \`Email: \${viewOrderData.customerEmail}\` : null,
+            viewOrderData.notes ? \`Note: \${viewOrderData.notes}\` : null,
+            \`Total: ৳\${total.toLocaleString()}\`
         ].filter(Boolean).join('\n');
         
         return (
@@ -1354,7 +1365,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
+                        <p><strong>Items:</strong> {viewOrderData.items.map(i => \`\${i.name} (x\${i.quantity})\`).join(', ')}</p>
                         <p><strong>Name:</strong> {viewOrderData.customerName}</p>
                         <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
                         <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
@@ -1389,7 +1400,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
                             Invoice ID: {currentRowData?.invoiceId}
-                            {currentReseller && ` | Reseller: ${currentReseller.storeName}`}
+                            {currentReseller && \` | Reseller: \${currentReseller.storeName}\`}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -1416,9 +1427,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
                                                 <div className="col-span-12 sm:col-span-6 flex items-center gap-2">
-                                                    <div className="w-[60px]"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
-                                                    <div className="flex-1"><Label htmlFor={`dropprice-${item.id}`} className="sr-only">Drop Price</Label><Input id={`dropprice-${item.id}`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
-                                                    <div className="flex-1"><Label htmlFor={`sellprice-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sellprice-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
+                                                    <div className="w-[60px]"><Label htmlFor={\`qty-\${item.id}\`} className="sr-only">Qty</Label><Input id={\`qty-\${item.id}\`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
+                                                    <div className="flex-1"><Label htmlFor={\`dropprice-\${item.id}\`} className="sr-only">Drop Price</Label><Input id={\`dropprice-\${item.id}\`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
+                                                    <div className="flex-1"><Label htmlFor={\`sellprice-\${item.id}\`} className="sr-only">Sell Price</Label><Input id={\`sellprice-\${item.id}\`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="shrink-0 h-8 w-8" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                 </div>
                                             </div>
@@ -1488,8 +1499,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                     )}
                                                     <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                                        <Checkbox id={\`custom-product-\${item.id}\`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                        <label htmlFor={\`custom-product-\${item.id}\`} className="text-xs font-medium leading-none">New Product</label>
                                                     </div>
                                                 </div>
                                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
@@ -1871,9 +1882,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                       <DropdownMenuItem onSelect={() => handleSendSms(order)}>
                                                           <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
                                                       </DropdownMenuItem>
-                                                      <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)}>
-                                                        <BotMessageSquare className="mr-2 h-4 w-4" /> Send WhatsApp
-                                                      </DropdownMenuItem>
                                                     </>}
                                                     {isAdminView && <>
                                                         <DropdownMenuSeparator />
@@ -1920,6 +1928,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

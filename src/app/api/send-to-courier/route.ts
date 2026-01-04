@@ -5,7 +5,7 @@ import {db} from '@/lib/firebase';
 import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
 import type {Order, Courier, WhatsAppStatus, SMSStatus} from '@/types';
 import {getIntegration} from '@/lib/integrations';
-import { sendWhatsAppMessage, sendSms } from '@/lib/whatsapp';
+import { sendSms } from '@/lib/communication';
 
 
 function formatSteadfastPhone(phone: string): string {
@@ -160,15 +160,19 @@ export async function POST(req: NextRequest) {
      // Send notifications after the batch commit has succeeded
     for (const order of ordersForNotifications) {
         try {
-            await sendWhatsAppMessage(order);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' as WhatsAppStatus });
-        } catch (e) {
-            console.error(`WhatsApp failed for order ${order.invoiceId}`, e);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' as WhatsAppStatus });
-        }
-        
-        try {
-            await sendSms(order);
+            const smsConfig = await getIntegration('sms');
+            const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+            await sendSms({
+              name: order.customerName,
+              phone: order.customerContact,
+              message: smsConfig?.template || '', // Pass template from config
+              orderId: String(order.invoiceId),
+              trackingCode: order.trackingCode,
+              trackingUrl: order.trackingUrl,
+              codAmount: codAmount,
+              deliveryStatus: order.deliveryStatus,
+            });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
         } catch (e) {
             console.error(`SMS failed for order ${order.invoiceId}`, e);

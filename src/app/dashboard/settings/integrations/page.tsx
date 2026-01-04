@@ -436,7 +436,7 @@ export default function IntegrationsPage() {
                                         <Info className="h-4 w-4" />
                                         <AlertTitle>Available Variables</AlertTitle>
                                         <AlertDescription className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
-                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code>
+                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
                                         </AlertDescription>
                                     </Alert>
                                     <Alert variant="destructive">

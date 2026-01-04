@@ -2,7 +2,7 @@
 
 'use server';
 
-import type { Order } from '@/types';
+import type { Order, DeliveryStatus } from '@/types';
 import { getIntegration } from './integrations';
 
 function formatPhoneNumber(phoneNumber: string): string {
@@ -130,6 +130,7 @@ type SmsPayload = {
     trackingCode?: string;
     trackingUrl?: string;
     codAmount?: number;
+    deliveryStatus?: DeliveryStatus;
 };
 
 export async function sendSms(payload: SmsPayload) {
@@ -148,10 +149,16 @@ export async function sendSms(payload: SmsPayload) {
   
   const template = payload.message || smsConfig.template;
 
+  let statusText = payload.deliveryStatus || '';
+  if (statusText === 'Sent to Courier') {
+      statusText = 'Booked to Courier';
+  }
+
   let message = template
     .replace(/{{name}}/g, payload.name)
     .replace(/{{phone}}/g, payload.phone)
-    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX');
+    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX')
+    .replace(/{{status}}/g, statusText);
 
   if (payload.orderId) {
     message = message.replace(/{{order_id}}/g, payload.orderId);

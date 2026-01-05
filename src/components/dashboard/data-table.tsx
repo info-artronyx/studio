@@ -1000,7 +1000,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
 
@@ -1889,3 +1889,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

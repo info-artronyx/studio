@@ -1346,7 +1346,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Order Details: #${viewOrderData.invoiceId}</DialogTitle>
+                        <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
                         <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>

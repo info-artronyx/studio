@@ -803,7 +803,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
 
-        printWindow.document.write(\`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>\`);
+        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -835,17 +835,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 'Total Quantity': order.items.reduce((sum, item) => sum + item.quantity, 0),
                 'Tracking ID': order.trackingId || '',
                 profit: profit,
-                profitRatio: \`${profitRatio.toFixed(2)}%\`,
+                profitRatio: `${profitRatio.toFixed(2)}%`,
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        const fileName = \`orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx\`;
+        const fileName = `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
         XLSX.writeFile(workbook, fileName);
         setIsExportPopoverOpen(false);
-        toast({ title: "Export Successful", description: \`${ordersToExport.length} orders exported to ${fileName}.\` });
+        toast({ title: "Export Successful", description: `${ordersToExport.length} orders exported to ${fileName}.` });
     };
 
     const handleExportPdf = () => {
@@ -855,16 +855,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.invoiceId,
             order.items.map(item => item.name).join(', '),
-            \`৳${order.purchasePrice.toLocaleString()}\`,
-            \`৳${order.sellPrice.toLocaleString()}\`,
-            \`৳${order.profit.toLocaleString()}\`,
+            `৳${order.purchasePrice.toLocaleString()}`,
+            `৳${order.sellPrice.toLocaleString()}`,
+            `৳${order.profit.toLocaleString()}`,
         ]);
 
         (doc as any).autoTable({
             head: [pdfHeaders],
             body: body,
         });
-        doc.save(\`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf\`);
+        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
         setIsExportPopoverOpen(false);
     };
 
@@ -889,7 +889,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],
                 items: [{
-                    id: \`item-${Date.now()}\`,
+                    id: `item-${Date.now()}`,
                     name: product.name,
                     quantity: 1,
                     price: product.sellPrice,
@@ -905,9 +905,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             setCurrentRowData({ ...newOrderData, ...derivedFields });
             setEditingRowId('new_order');
-            toast({ title: "Product Added", description: \`${product.name} added to a new order.\` });
+            toast({ title: "Product Added", description: `${product.name} added to a new order.` });
         } else {
-            toast({ variant: 'destructive', title: "Product Not Found", description: \`No product with barcode ${barcode} found.\` });
+            toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
         }
     };
     
@@ -1000,7 +1000,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
 
@@ -1310,13 +1310,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            \`Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\`,
-            \`Name: ${viewOrderData.customerName}\`,
-            \`Contact: ${viewOrderData.customerContact}\`,
-            \`Address: ${viewOrderData.customerAddress}\`,
-            viewOrderData.customerEmail ? \`Email: ${viewOrderData.customerEmail}\` : null,
-            viewOrderData.notes ? \`Note: ${viewOrderData.notes}\` : null,
-            \`Total: ৳${total.toLocaleString()}\`
+            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Name: ${viewOrderData.customerName}`,
+            `Contact: ${viewOrderData.customerContact}`,
+            `Address: ${viewOrderData.customerAddress}`,
+            viewOrderData.customerEmail ? `Email: ${viewOrderData.customerEmail}` : null,
+            viewOrderData.notes ? `Note: ${viewOrderData.notes}` : null,
+            `Total: ৳${total.toLocaleString()}`
         ].filter(Boolean).join('\n');
         
         return (
@@ -1388,9 +1388,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
                                                 <div className="col-span-12 sm:col-span-6 flex items-center gap-2">
-                                                    <div className="w-[60px]"><Label htmlFor={\`qty-${item.id}\`} className="sr-only">Qty</Label><Input id={\`qty-${item.id}\`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
-                                                    <div className="flex-1"><Label htmlFor={\`dropprice-${item.id}\`} className="sr-only">Drop Price</Label><Input id={\`dropprice-${item.id}\`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
-                                                    <div className="flex-1"><Label htmlFor={\`sellprice-${item.id}\`} className="sr-only">Sell Price</Label><Input id={\`sellprice-${item.id}\`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
+                                                    <div className="w-[60px]"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
+                                                    <div className="flex-1"><Label htmlFor={`dropprice-${item.id}`} className="sr-only">Drop Price</Label><Input id={`dropprice-${item.id}`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
+                                                    <div className="flex-1"><Label htmlFor={`sellprice-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sellprice-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="shrink-0 h-8 w-8" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                 </div>
                                             </div>
@@ -1461,7 +1461,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     )}
                                                     <div className="flex items-center space-x-2 mt-2">
                                                         <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                        <label htmlFor={\`custom-product-${item.id}\`} className="text-xs font-medium leading-none">New Product</label>
+                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
                                                     </div>
                                                 </div>
                                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />

@@ -1,8 +1,7 @@
 
-
 'use server';
 
-import type { Order } from '@/types';
+import type { Order, DeliveryStatus } from '@/types';
 import { getIntegration } from './integrations';
 
 function formatPhoneNumber(phoneNumber: string): string {
@@ -122,47 +121,87 @@ export async function sendWhatsAppMessage(order: Order) {
   return { success: true, message: `Message sent to ${to} via ${vendor}.` };
 }
 
-export async function sendSms(order: Order) {
-  const smsConfig = await getIntegration('sms');
-  if (!smsConfig?.enabled || !smsConfig.apiKey || !smsConfig.senderId || !smsConfig.template) {
-    console.log('SMS integration is not enabled or fully configured.');
-    return;
-  }
-  
-  if (!order.customerContact || !order.trackingCode) {
-      console.warn(`Skipping SMS for order ${order.invoiceId}: Missing customer contact or tracking code.`);
-      return;
-  }
-  
-  const to = formatPhoneNumber(order.customerContact);
+type SmsPayload = {
+    name: string;
+    phone: string;
+    message: string;
+    orderId?: string;
+    trackingCode?: string;
+    trackingUrl?: string;
+    codAmount?: number;
+    deliveryStatus?: DeliveryStatus;
+};
 
-  let message = smsConfig.template
-    .replace(/{{name}}/g, order.customerName)
-    .replace(/{{phone}}/g, order.customerContact)
-    .replace(/{{order_id}}/g, String(order.invoiceId))
-    .replace(/{{tracking_code}}/g, order.trackingCode)
-    .replace(/{{tracking_link}}/g, order.trackingUrl || `https://steadfast.com.bd/track/${order.trackingCode}`)
-    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX');
+export async function sendSms(payload: SmsPayload) {
+  const smsConfig = await getIntegration('sms');
+  if (!smsConfig?.enabled || !smsConfig.apiKey) {
+    throw new Error('SMS integration is not enabled or API key is missing.');
+  }
+
+  if (!smsConfig.senderId?.trim()) {
+    throw new Error('SMS Sender ID is not configured.');
+  }
+  
+  if (!payload.phone) {
+      console.warn(`Skipping SMS for ${payload.name}: Missing customer contact.`);
+      throw new Error(`Customer contact for ${payload.name} is missing.`);
+  }
+  
+  const to = formatPhoneNumber(payload.phone);
+  
+  const template = payload.message || smsConfig.template;
+
+  let statusText = payload.deliveryStatus || '';
+  if (statusText === 'Sent to Courier') {
+      statusText = 'Booked to Courier';
+  }
+
+  let message = template
+    .replace(/{{name}}/g, payload.name)
+    .replace(/{{phone}}/g, payload.phone)
+    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX')
+    .replace(/{{status}}/g, statusText);
+
+  if (payload.orderId) {
+    message = message.replace(/{{order_id}}/g, payload.orderId);
+  }
+  if (payload.trackingCode) {
+    message = message.replace(/{{tracking_code}}/g, payload.trackingCode);
+  }
+  if (payload.trackingUrl) {
+     message = message.replace(/{{tracking_link}}/g, payload.trackingUrl);
+  } else if (payload.trackingCode) {
+    message = message.replace(/{{tracking_link}}/g, `https://steadfast.com.bd/track/${payload.trackingCode}`);
+  }
+  if (payload.codAmount !== undefined) {
+    message = message.replace(/{{cod_amount}}/g, payload.codAmount.toFixed(0));
+  }
+
 
   const apiUrl = smsConfig.apiUrl || 'http://bulksmsbd.net/api/smsapi';
   
-  const params = new URLSearchParams({
-    api_key: smsConfig.apiKey,
-    type: 'text',
-    number: to,
-    senderid: smsConfig.senderId,
-    message: message
-  });
+  const params = new URLSearchParams();
+    params.append('api_key', smsConfig.apiKey);
+    params.append('type', 'text');
+    params.append('number', to);
+    params.append('senderid', smsConfig.senderId);
+    params.append('message', message);
 
   try {
-    const response = await fetch(`${apiUrl}?${params.toString()}`);
+    const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: params
+    });
     const result = await response.json();
 
-    if (result.status_code === 202 || result.response_code === 202) {
-      console.log(`SMS sent successfully to ${to} for order ${order.invoiceId}.`);
+    if (result.response_code === 202) {
+      console.log(`SMS sent successfully to ${to}.`);
       return { success: true, ...result };
     } else {
-      console.error(`Failed to send SMS for order ${order.invoiceId}. API Response:`, result);
+      console.error(`Failed to send SMS. API Response:`, result);
       throw new Error(`SMS API Error: ${result.error_message || result.response || 'Unknown error'}`);
     }
   } catch (error: any) {

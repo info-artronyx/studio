@@ -52,6 +52,12 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     });
     
     const responseText = await response.text();
+
+    if (!responseText) {
+        console.error("Steadfast API returned an empty response. Status:", response.status);
+        throw new Error(`Steadfast API returned an empty response. Status: ${response.status}.`);
+    }
+
     let data;
     try {
         data = JSON.parse(responseText);

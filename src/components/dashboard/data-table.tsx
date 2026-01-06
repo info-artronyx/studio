@@ -1198,7 +1198,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const handleSendSms = async (order: Order) => {
         try {
             toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
-            await sendSms({ name: order.customerName, phone: order.customerContact, message: '', orderId: String(order.invoiceId), trackingCode: order.trackingCode, trackingUrl: order.trackingUrl, codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), deliveryStatus: order.deliveryStatus });
+            await sendSms({ 
+                name: order.customerName, 
+                phone: order.customerContact,
+                orderId: String(order.invoiceId), 
+                trackingCode: order.trackingCode, 
+                trackingUrl: order.trackingUrl, 
+                codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), 
+                deliveryStatus: order.deliveryStatus 
+            });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent', description: `Message sent successfully.` });
         } catch (error: any) {
@@ -1216,7 +1224,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const order = orders.find(o => o.id === orderId);
             if (order) {
                 try {
-                    await sendSms({ name: order.customerName, phone: order.customerContact, message: '', orderId: String(order.invoiceId), trackingCode: order.trackingCode, trackingUrl: order.trackingUrl, codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), deliveryStatus: order.deliveryStatus });
+                    await sendSms({ 
+                        name: order.customerName, 
+                        phone: order.customerContact, 
+                        orderId: String(order.invoiceId), 
+                        trackingCode: order.trackingCode, 
+                        trackingUrl: order.trackingUrl, 
+                        codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), 
+                        deliveryStatus: order.deliveryStatus 
+                    });
                     await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
                     successCount++;
                 } catch (error) {

@@ -124,7 +124,7 @@ export async function sendWhatsAppMessage(order: Order) {
 type SmsPayload = {
     name: string;
     phone: string;
-    message: string;
+    message?: string;
     orderId?: string;
     trackingCode?: string;
     trackingUrl?: string;
@@ -148,8 +148,30 @@ export async function sendSms(payload: SmsPayload) {
   }
   
   const to = formatPhoneNumber(payload.phone);
+  const brandName = smsConfig.brandName || 'ARTRONYX';
+  const whatsappLink = 'https://wa.me/8801615923340';
+  const websiteLink = 'https://artronyx.com';
   
-  const template = payload.message || smsConfig.template;
+  let template;
+
+  switch(payload.deliveryStatus) {
+    case 'Unapproved':
+      template = `Dear {{name}}, we have received your order #{{order_id}}. We are awaiting confirmation. To confirm, please contact us on WhatsApp: ${whatsappLink}\n- ${brandName}`;
+      break;
+    case 'Processing':
+       template = `Dear {{name}}, your order #{{order_id}} is being packaged and will be handed over to the courier soon.\n- ${brandName}`;
+       break;
+    case 'Cancelled':
+      template = `Dear {{name}}, we are sorry to inform you that your order #{{order_id}} has been cancelled. If you wish to reconfirm, please contact us on WhatsApp: ${whatsappLink} or visit ${websiteLink}\n- ${brandName}`;
+      break;
+    case 'Sent to Courier':
+      template = `Dear {{name}},\nYour order #{{order_id}} has been shipped 🚚\nTrack here:\n{{tracking_link}}\n\nThanks,\n- ${brandName}`;
+      break;
+    default:
+      template = payload.message || `Dear {{name}},\nYour order #{{order_id}} status is now: {{status}}.\n- ${brandName}`;
+      break;
+  }
+  
 
   let statusText = payload.deliveryStatus || '';
   if (statusText === 'Sent to Courier') {
@@ -159,7 +181,7 @@ export async function sendSms(payload: SmsPayload) {
   let message = template
     .replace(/{{name}}/g, payload.name)
     .replace(/{{phone}}/g, payload.phone)
-    .replace(/{{brand}}/g, smsConfig.brandName || 'ARTRONYX')
+    .replace(/{{brand}}/g, brandName)
     .replace(/{{status}}/g, statusText);
 
   if (payload.orderId) {

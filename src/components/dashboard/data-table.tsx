@@ -707,7 +707,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
             const consignmentId = order.trackingId || (order as any).consignment_id;
             
-            return \`<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
+            return `<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
                     <main style="flex: 1;">
                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
                             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
@@ -793,7 +793,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                     </footer>
-                </div>\`;
+                </div>`;
         }).join('');
         
         
@@ -1905,4 +1905,5 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 

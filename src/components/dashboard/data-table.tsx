@@ -707,45 +707,45 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
             const consignmentId = order.trackingId || (order as any).consignment_id;
             
-            return \`<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
+            return \`<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: \${type === 'a4' ? '210mm' : '148mm'}; min-height: \${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
                     <main style="flex: 1;">
                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
                             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-                                ${isDropshipOrder ? `
+                                \${isDropshipOrder ? \`
                                     <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
-                                        <span style="color: black;">${reseller.storeName}</span>
+                                        <span style="color: black;">\${reseller.storeName}</span>
                                     </div>
-                                    ${reseller.phone ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
-                                    ${reseller.address ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
-                                ` : `
+                                    \${reseller.phone ? \`<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">\${reseller.phone}</p>\` : ''}
+                                    \${reseller.address ? \`<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">\${reseller.address}</p>\` : ''}
+                                \` : \`
                                     <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
                                         <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
                                     </div>
                                     <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
                                     <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
-                                `}
+                                \`}
                             </div>
                             <div style="text-align: right; line-height: 1.25;">
                                 <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> \${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> \${order.invoiceId}</div>
                             </div>
                         </header>
                         
                         <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
                             <div>
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
+                                <div style="font-weight: 700; font-size: \${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">\${order.customerName}</div>
                             </div>
-                            ${consignmentId ? `
+                            \${consignmentId ? \`
                                 <div style="text-align: right;">
                                     <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
+                                    <div style="font-weight: 700; font-size: \${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
-                                        ${consignmentId}
+                                        \${consignmentId}
                                     </div>
                                 </div>
-                            ` : ''}
+                            \` : ''}
                         </section>
 
                         <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
@@ -760,15 +760,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${order.items.map((item, index) => `
+                                    \${order.items.map((item, index) => \`
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${item.quantity}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳${item.price.toLocaleString()}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">\${index + 1}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">\${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">\${item.quantity}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳\${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳\${((item.quantity * item.price)).toLocaleString()}</td>
                                         </tr>
-                                    `).join('')}
+                                    \`).join('')}
                                 </tbody>
                             </table>
                         </section>
@@ -783,13 +783,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                             </div>
                             <div style="line-height: 1.25; font-size: 0.875rem; margin-top: 1rem;">
-                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
-                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
-                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
-                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ \${subtotal.toLocaleString()}</span></div>
+                                \${totalDiscount > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ \${totalDiscount.toLocaleString()}</span></div>\` : ''}
+                                \${deliveryCost > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ \${deliveryCost.toLocaleString()}</span></div>\` : ''}
+                                \${codCharge > 0 ? \`<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ \${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>\` : ''}
+                                \${(order.advancePayment || 0) > 0 ? \`<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ \${(order.advancePayment || 0).toLocaleString()}</span></div>\` : ''}
                                 <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
-                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ \${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                             </div>
                         </div>
                     </footer>
@@ -803,7 +803,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return;
         }
 
-        printWindow.document.write(\`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>\`);
+        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -835,17 +835,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 'Total Quantity': order.items.reduce((sum, item) => sum + item.quantity, 0),
                 'Tracking ID': order.trackingId || '',
                 profit: profit,
-                profitRatio: \`\${profitRatio.toFixed(2)}%\`,
+                profitRatio: `${profitRatio.toFixed(2)}%`,
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(ordersToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        const fileName = \`orders_\${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_\${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx\`;
+        const fileName = `orders_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
         XLSX.writeFile(workbook, fileName);
         setIsExportPopoverOpen(false);
-        toast({ title: "Export Successful", description: \`\${ordersToExport.length} orders exported to \${fileName}.\` });
+        toast({ title: "Export Successful", description: `${ordersToExport.length} orders exported to ${fileName}.` });
     };
 
     const handleExportPdf = () => {
@@ -855,16 +855,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const body = ordersToExport.map(order => [
             order.invoiceId,
             order.items.map(item => item.name).join(', '),
-            \`৳\${order.purchasePrice.toLocaleString()}\`,
-            \`৳\${order.sellPrice.toLocaleString()}\`,
-            \`৳\${order.profit.toLocaleString()}\`,
+            `৳${order.purchasePrice.toLocaleString()}`,
+            `৳${order.sellPrice.toLocaleString()}`,
+            `৳${order.profit.toLocaleString()}`,
         ]);
 
         (doc as any).autoTable({
             head: [pdfHeaders],
             body: body,
         });
-        doc.save(\`orders_summary_\${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_\${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf\`);
+        doc.save(`orders_summary_${format(exportDateRange?.from || new Date(), 'yyyy-MM-dd')}_to_${format(exportDateRange?.to || new Date(), 'yyyy-MM-dd')}.pdf`);
         setIsExportPopoverOpen(false);
     };
 
@@ -889,7 +889,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const newOrderData: Partial<Order> = {
                 date: new Date().toISOString().split('T')[0],
                 items: [{
-                    id: \`item-\${Date.now()}\`,
+                    id: `item-${Date.now()}`,
                     name: product.name,
                     quantity: 1,
                     price: product.sellPrice,
@@ -905,9 +905,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             setCurrentRowData({ ...newOrderData, ...derivedFields });
             setEditingRowId('new_order');
-            toast({ title: "Product Added", description: \`\${product.name} added to a new order.\` });
+            toast({ title: "Product Added", description: `${product.name} added to a new order.` });
         } else {
-            toast({ variant: 'destructive', title: "Product Not Found", description: \`No product with barcode \${barcode} found.\` });
+            toast({ variant: 'destructive', title: "Product Not Found", description: `No product with barcode ${barcode} found.` });
         }
     };
     
@@ -932,7 +932,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if(status === 'all') return 'bg-primary text-primary-foreground';
         
         const { solidColor, hoverColor } = getStatusInfo(status as DeliveryStatus);
-        return \`\${solidColor} text-white \${hoverColor}\`;
+        return `${solidColor} text-white ${hoverColor}`;
     };
 
     const isAdminView = user?.role !== 'dropshipper';
@@ -1014,7 +1014,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <Tooltip>
                         <TooltipTrigger>
                             <div className="font-medium truncate max-w-[100px]">
-                                {\`\${reseller.storeName.substring(0,6)}... (\${reseller.userId.slice(-6)})\`}
+                                {`${reseller.storeName.substring(0,6)}... (${reseller.userId.slice(-6)})`}
                             </div>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -1027,7 +1027,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         
         if (field === 'items') {
-            const itemsText = order.items.map(item => \`\${item.name} (x\${item.quantity})\`).join(', ');
+            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
              return (
                 <TooltipProvider>
                     <Tooltip>
@@ -1039,7 +1039,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <TooltipContent>
                             <ul className="list-disc pl-4">
                                 {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x\${item.quantity})</li>
+                                    <li key={index}>{item.name} (x${item.quantity})</li>
                                 ))}
                             </ul>
                         </TooltipContent>
@@ -1137,7 +1137,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
         }
-        if (field === 'profitRatio') return \`\${Number(order.profitRatio).toFixed(2)}%\`;
+        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
         if (field === 'supplierName') return order.supplierName || 'Store Stock';
         return String(order[field as keyof Order] || '');
@@ -1153,7 +1153,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const result = await response.json();
 
         if (!response.ok) {
-            toast({ variant: 'destructive', title: \`Error: \${result.error}\`, description: result.details || 'An unknown error occurred' });
+            toast({ variant: 'destructive', title: `Error: ${result.error}`, description: result.details || 'An unknown error occurred' });
             return;
         }
         
@@ -1161,16 +1161,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const failureCount = result.results.length - successCount;
 
         if (successCount > 0) {
-            toast({ title: 'Success', description: \`\${successCount} order(s) sent to \${selectedCourier}.\` });
+            toast({ title: 'Success', description: `${successCount} order(s) sent to ${selectedCourier}.` });
         }
         if (failureCount > 0) {
             const failedOrders = result.results
                 .filter((r: any) => !r.success)
-                .map((r: any) => \`#\${r.orderId}: \${r.error}\`)
+                .map((r: any) => `#${r.orderId}: ${r.error}`)
                 .join('\\n');
             toast({ 
                 variant: 'destructive', 
-                title: \`\${failureCount} order(s) failed\`, 
+                title: `${failureCount} order(s) failed`, 
                 description: <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4"><code className="text-white whitespace-pre-wrap">{failedOrders}</code></pre>
             });
         }
@@ -1197,10 +1197,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     
     const handleSendSms = async (order: Order) => {
         try {
-            toast({ title: 'Sending SMS...', description: \`Sending SMS to \${order.customerName}.\` });
+            toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
             await sendSms({ name: order.customerName, phone: order.customerContact, message: '', orderId: String(order.invoiceId), trackingCode: order.trackingCode, trackingUrl: order.trackingUrl, codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), deliveryStatus: order.deliveryStatus });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
-            toast({ title: 'SMS Sent', description: \`Message sent successfully.\` });
+            toast({ title: 'SMS Sent', description: `Message sent successfully.` });
         } catch (error: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
             toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
@@ -1229,10 +1229,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         await Promise.all(promises);
 
         if (successCount > 0) {
-            toast({ title: 'Bulk SMS Sent', description: \`\${successCount} SMS messages were sent successfully.\` });
+            toast({ title: 'Bulk SMS Sent', description: `${successCount} SMS messages were sent successfully.` });
         }
         if (failureCount > 0) {
-            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: \`\${failureCount} SMS messages failed to send.\` });
+            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: `${failureCount} SMS messages failed to send.` });
         }
         setSelectedRows([]);
     };
@@ -1310,14 +1310,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            \`Items: \${viewOrderData.items.map(i => \`\${i.name} (x\${i.quantity})\`).join(', ')}\`,
-            \`Name: \${viewOrderData.customerName}\`,
-            \`Contact: \${viewOrderData.customerContact}\`,
-            \`Address: \${viewOrderData.customerAddress}\`,
-            viewOrderData.customerEmail ? \`Email: \${viewOrderData.customerEmail}\` : null,
-            viewOrderData.notes ? \`Note: \${viewOrderData.notes}\` : null,
-            \`Total: ৳\${total.toLocaleString()}\`
-        ].filter(Boolean).join('\\n');
+            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Name: ${viewOrderData.customerName}`,
+            `Contact: ${viewOrderData.customerContact}`,
+            `Address: ${viewOrderData.customerAddress}`,
+            viewOrderData.customerEmail ? `Email: ${viewOrderData.customerEmail}` : null,
+            viewOrderData.notes ? `Note: ${viewOrderData.notes}` : null,
+            `Total: ৳${total.toLocaleString()}`
+        ].filter(Boolean).join('\n');
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -1326,7 +1326,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-2 py-4 text-sm">
-                        <p><strong>Items:</strong> {viewOrderData.items.map(i => \`\${i.name} (x\${i.quantity})\`).join(', ')}</p>
+                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
                         <p><strong>Name:</strong> {viewOrderData.customerName}</p>
                         <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
                         <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
@@ -1361,7 +1361,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
                         <DialogDescription>
                             Invoice ID: {currentRowData?.invoiceId}
-                            {currentReseller && \` | Reseller: \${currentReseller.storeName}\`}
+                            {currentReseller && ` | Reseller: ${currentReseller.storeName}`}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -1388,9 +1388,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} isDropshipOnly/>
                                                 </div>
                                                 <div className="col-span-12 sm:col-span-6 flex items-center gap-2">
-                                                    <div className="w-[60px]"><Label htmlFor={\`qty-\${item.id}\`} className="sr-only">Qty</Label><Input id={\`qty-\${item.id}\`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
-                                                    <div className="flex-1"><Label htmlFor={\`dropprice-\${item.id}\`} className="sr-only">Drop Price</Label><Input id={\`dropprice-\${item.id}\`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
-                                                    <div className="flex-1"><Label htmlFor={\`sellprice-\${item.id}\`} className="sr-only">Sell Price</Label><Input id={\`sellprice-\${item.id}\`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
+                                                    <div className="w-[60px]"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 w-full text-center" /></div>
+                                                    <div className="flex-1"><Label htmlFor={`dropprice-${item.id}`} className="sr-only">Drop Price</Label><Input id={`dropprice-${item.id}`} type="number" placeholder="Drop Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 w-full" readOnly/></div>
+                                                    <div className="flex-1"><Label htmlFor={`sellprice-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sellprice-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 w-full" /></div>
                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="shrink-0 h-8 w-8" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                 </div>
                                             </div>
@@ -1460,8 +1460,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                     )}
                                                     <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={\`custom-product-\${item.id}\`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                        <label htmlFor={\`custom-product-\${item.id}\`} className="text-xs font-medium leading-none">New Product</label>
+                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
                                                     </div>
                                                 </div>
                                                 <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
@@ -1889,4 +1889,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-

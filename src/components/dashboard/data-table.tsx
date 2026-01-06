@@ -1200,7 +1200,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
             await sendSms({ 
                 name: order.customerName, 
-                phone: order.customerContact,
+                phone: order.customerContact, 
                 orderId: String(order.invoiceId), 
                 trackingCode: order.trackingCode, 
                 trackingUrl: order.trackingUrl, 
@@ -1905,3 +1905,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+

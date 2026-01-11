@@ -960,10 +960,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: <DollarSign className="h-4 w-4" />, icon: DollarSign },
-        { key: 'profitRatio', label: <BadgePercent className="h-4 w-4" />, icon: BadgePercent },
+        { key: 'profit', label: <DollarSign className="h-4 w-4" /> },
+        { key: 'profitRatio', label: <BadgePercent className="h-4 w-4" /> },
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
-        { key: 'smsStatus', label: <MessageSquare className="h-4 w-4" />, icon: MessageSquare },
+        { key: 'smsStatus', label: <MessageSquare className="h-4 w-4" /> },
     ];
 
     const tableHeaders = useMemo(() => {
@@ -974,27 +974,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
     
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setCheckingFraudId(order.id);
+    const handleSendSms = async (order: Order) => {
         try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
+            await sendSms({ 
+                name: order.customerName, 
+                phone: order.customerContact, 
+                orderId: String(order.invoiceId), 
+                trackingCode: order.trackingCode, 
+                trackingUrl: order.trackingUrl, 
+                codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), 
+                deliveryStatus: order.deliveryStatus 
             });
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
+            toast({ title: 'SMS Sent', description: `Message sent successfully.` });
         } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setCheckingFraudId(null);
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
+            console.error("SMS Error:", error);
         }
     };
     
@@ -1002,7 +999,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'customerName') {
             const name = order.customerName || '';
             const words = name.split(' ');
-            const displayName = words.length > 2 ? `${words.slice(0, 2).join(' ')}...` : name;
+            const displayName = words.length > 2 ? `${words[0]} ${words[1]}...` : name;
             return (
                 <TooltipProvider>
                     <Tooltip>
@@ -1212,26 +1209,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     
-    const handleSendSms = async (order: Order) => {
-        try {
-            toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
-            await sendSms({ 
-                name: order.customerName, 
-                phone: order.customerContact, 
-                orderId: String(order.invoiceId), 
-                trackingCode: order.trackingCode, 
-                trackingUrl: order.trackingUrl, 
-                codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), 
-                deliveryStatus: order.deliveryStatus 
-            });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
-            toast({ title: 'SMS Sent', description: `Message sent successfully.` });
-        } catch (error: any) {
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
-            toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
-            console.error("SMS Error:", error);
-        }
-    };
 
     const handleBulkSendSms = async () => {
         let successCount = 0;
@@ -1922,6 +1899,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

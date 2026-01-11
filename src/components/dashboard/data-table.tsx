@@ -938,21 +938,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const isAdminView = user?.role !== 'dropshipper';
 
     const dropshipperHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
-        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
+        { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'customerContact', label: 'Contact', icon: Phone },
         { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Delivery Charge', icon: Truck },
-        { key: 'codCharge', label: 'COD Charge', icon: BadgePercent },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'codCharge', label: 'COD', icon: BadgePercent },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
-    
+
     const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo" | "smsStatus"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'Invoice ID', icon: Hash },
-        { key: 'customerName', label: 'Customer Name', icon: User },
+        { key: 'invoiceId', label: 'ID', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
         { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
         { key: 'resellerInfo', label: 'Reseller', icon: User },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
@@ -1905,5 +1905,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 

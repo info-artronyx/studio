@@ -24,16 +24,9 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Order ID and phone number are required.' }, { status: 400 });
         }
 
+        // The orderRef is now just for context, the frontend will handle the update.
         const orderRef = doc(db, 'orders', orderId);
 
-        // Set initial status to processing
-        // Use setDoc with merge to create the doc if it doesn't exist (for temp orders)
-        const initialFraudData: Partial<FraudCheckResult> = {
-            status: 'processing',
-            lastCheckedAt: new Date().toISOString(),
-        };
-        await setDoc(orderRef, { fraudCheck: initialFraudData }, { merge: true });
-        
         const fraudData = await checkSingleNumber(phone);
         
         if (fraudData && typeof fraudData.total_parcels !== 'undefined') {
@@ -53,7 +46,6 @@ export async function POST(req: Request) {
                 }
             }
 
-
             const finalFraudData: FraudCheckResult = {
                 status: 'completed',
                 totalParcelCount: totalParcels,
@@ -64,28 +56,17 @@ export async function POST(req: Request) {
                 courierDetails: courierDetails
             };
 
-            await updateDoc(orderRef, { fraudCheck: finalFraudData });
-
+            // Instead of updating the DB here, we return the data
+            // The frontend will be responsible for updating its state and the DB.
             return NextResponse.json(finalFraudData);
+
         } else {
-             const failedData: Partial<FraudCheckResult> = {
-                status: 'failed',
-                lastCheckedAt: new Date().toISOString(),
-            };
-             await updateDoc(orderRef, { fraudCheck: failedData });
             throw new Error(fraudData.message || 'Invalid response from Fraud Checker API');
         }
 
     } catch (error: any) {
-        if (orderId) {
-            const orderRef = doc(db, 'orders', orderId);
-            const failedData: Partial<FraudCheckResult> = {
-                status: 'failed',
-                lastCheckedAt: new Date().toISOString(),
-            };
-            // Use setDoc with merge to avoid errors if the doc doesn't exist
-            await setDoc(orderRef, { fraudCheck: failedData }, { merge: true }).catch(console.error);
-        }
+        // We no longer update the doc to 'failed' from the backend.
+        // The frontend will handle UI updates based on the error.
         console.error('Error checking fraud status:', error);
         return NextResponse.json({ error: error.message || 'Failed to check fraud status.' }, { status: 500 });
     }

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus, FraudCheckResult } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -96,6 +96,7 @@ function formatPhoneNumber(phone: string): string {
 
 type DataTableProps = {
     orders: Order[];
+    setOrders?: React.Dispatch<React.SetStateAction<Order[]>>; // Make setOrders optional
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
@@ -105,7 +106,7 @@ type DataTableProps = {
     user?: AppUser | null;
 };
 
-export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -132,7 +133,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         to: new Date(),
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
-    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
+    const [isCheckingFraud, setIsCheckingFraud] = useState<string | null>(null);
     const [posReceiptOrder, setPosReceiptOrder] = useState<Order | null>(null);
 
     
@@ -937,7 +938,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const isAdminView = user?.role !== 'dropshipper';
 
-    const dropshipperHeaders: { key: keyof Order | string; label: string, icon?: React.ElementType }[] = [
+    const dropshipperHeaders: { key: keyof Order | string; label: string | React.ReactNode, icon?: React.ElementType }[] = [
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'customerContact', label: 'Contact', icon: Phone },
@@ -974,29 +975,43 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
     
-    const handleSendSms = async (order: Order) => {
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
         try {
-            toast({ title: 'Sending SMS...', description: `Sending SMS to ${order.customerName}.` });
-            await sendSms({ 
-                name: order.customerName, 
-                phone: order.customerContact, 
-                orderId: String(order.invoiceId), 
-                trackingCode: order.trackingCode, 
-                trackingUrl: order.trackingUrl, 
-                codAmount: (order.sellPrice || 0) - (order.advancePayment || 0), 
-                deliveryStatus: order.deliveryStatus 
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
             });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
-            toast({ title: 'SMS Sent', description: `Message sent successfully.` });
+            const data: FraudCheckResult = await response.json();
+            if (!response.ok) {
+                throw new Error((data as any).error || 'Failed to check fraud status.');
+            }
+            
+            // Update local state
+            if(setOrders) {
+                 setOrders(prevOrders => prevOrders.map(o => o.id === order.id ? { ...o, fraudCheck: data } : o));
+            }
+            // Update Firestore
+            const orderRef = doc(db, 'orders', order.id);
+            await updateDoc(orderRef, { fraudCheck: data });
+
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+
         } catch (error: any) {
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
-            toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
-            console.error("SMS Error:", error);
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
         }
     };
     
+    
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
-        if (field === 'customerName') {
+         if (field === 'customerName') {
             const name = order.customerName || '';
             const words = name.split(' ');
             const displayName = words.length > 2 ? `${words[0]} ${words[1]}...` : name;
@@ -1093,7 +1108,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
          if (field === 'fraudCheck') {
             const { fraudCheck } = order;
-            if (checkingFraudId === order.id || fraudCheck?.status === 'processing') {
+            if (isCheckingFraud === order.id || fraudCheck?.status === 'processing') {
                 return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
             }
             if (!fraudCheck || fraudCheck.status === 'failed' || fraudCheck.indicator === 'neutral') {
@@ -1842,8 +1857,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || checkingFraudId === order.id}>
-                                                        {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || isCheckingFraud === order.id}>
+                                                        {isCheckingFraud === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                         Check Fraud Record
                                                     </DropdownMenuItem>}
                                                      <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
@@ -1899,6 +1914,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

@@ -949,7 +949,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
 
-    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo" | "smsStatus"; label: string, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
+    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo" | "smsStatus"; label: string | React.ReactNode, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
@@ -960,10 +960,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
-        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
+        { key: 'profit', label: <DollarSign className="h-4 w-4" />, icon: DollarSign },
+        { key: 'profitRatio', label: <BadgePercent className="h-4 w-4" />, icon: BadgePercent },
         { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
-        { key: 'smsStatus', label: 'SMS', icon: MessageSquare },
+        { key: 'smsStatus', label: <MessageSquare className="h-4 w-4" />, icon: MessageSquare },
     ];
 
     const tableHeaders = useMemo(() => {
@@ -972,7 +972,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return adminHeaders.filter(h => h.key !== 'resellerInfo');
         }
         return adminHeaders;
-    }, [isAdminView, orderTypeFilter, adminHeaders, dropshipperHeaders]);
+    }, [isAdminView, orderTypeFilter]);
     
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) {
@@ -999,6 +999,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
     
     const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
+        if (field === 'customerName') {
+            const name = order.customerName || '';
+            const words = name.split(' ');
+            const displayName = words.length > 2 ? `${words.slice(0, 2).join(' ')}...` : name;
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span>{displayName}</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{name}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
+        }
         if (field === 'priceToReseller') {
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
@@ -1794,7 +1811,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             aria-label="Select all"
                                         />
                                     </TableHead>
-                                    {tableHeaders.map(h => <TableHead key={h.key} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth, maxWidth: h.maxWidth }}>
+                                    {tableHeaders.map(h => <TableHead key={h.key as string} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth, maxWidth: h.maxWidth }}>
                                         <Tooltip>
                                             <TooltipTrigger className="flex items-center gap-2">
                                                 {h.icon && <h.icon className="h-4 w-4" />}
@@ -1827,7 +1844,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         {tableHeaders.map(h => {
                                             const cellContent = renderCell(order as Order, h.key as any);
                                             return (
-                                                <TableCell key={h.key} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
+                                                <TableCell key={h.key as string} className={cn("whitespace-nowrap py-2 align-top", h.className)}>
                                                     {h.key === 'invoiceId' && isAdminView ? 
                                                         <span className={cn('px-2 py-1 text-xs font-medium rounded-full', statusInfo.color)}>
                                                             {cellContent}
@@ -1905,6 +1922,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
 
 
 

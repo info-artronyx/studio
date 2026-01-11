@@ -112,6 +112,10 @@ export default {
             '0%': { opacity: '0', transform: 'translateY(10px)' },
             '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        'border-beam': {
+            '0%': { 'background-position': '0% 50%' },
+            '100%': { 'background-position': '100% 50%' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -120,6 +124,7 @@ export default {
         'step-appear': 'step-appear 0.5s ease-out forwards',
         'fade-in': 'fade-in 0.8s ease-out forwards',
         'fade-in-delay': 'fade-in 0.8s ease-out 0.4s forwards',
+        'border-beam': 'border-beam 4s linear infinite',
       },
     },
   },

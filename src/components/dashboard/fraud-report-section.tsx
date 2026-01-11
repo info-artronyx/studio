@@ -9,12 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { FraudCheckResult } from '@/types';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { doc, getDoc, updateDoc, onSnapshot, collection } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { checkSingleNumber } from '@/lib/fraud-checker';
-
-
-const TEMP_DOC_ID = "fraud_report_query";
 
 function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' | 'neutral' {
     if (successRate >= 90) return 'green';
@@ -32,7 +28,6 @@ export default function FraudReportSection() {
     const [tempOrderId, setTempOrderId] = useState(`temp_order_${Date.now()}`);
 
     useEffect(() => {
-        // Create a temporary order ID for this session
         setTempOrderId(`temp_order_${Date.now()}`);
     }, []);
 
@@ -61,10 +56,8 @@ export default function FraudReportSection() {
             return;
         }
         setIsLoading(true);
-        setReport(null); // Clear previous report
+        setReport(null); 
 
-        // We use a temporary order document in Firestore to store the result
-        // This reuses the existing API route and Firestore listeners
         try {
             const response = await fetch('/api/check-fraud', {
                 method: 'POST',
@@ -76,7 +69,6 @@ export default function FraudReportSection() {
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to fetch report.');
             }
-            // The onSnapshot listener will pick up the result
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Error', description: error.message });
             setIsLoading(false);
@@ -91,6 +83,11 @@ export default function FraudReportSection() {
             default: return { color: 'text-muted-foreground', text: 'N/A', bg: 'bg-muted/30' };
         }
     }
+    
+    const totalCancelledParcels = useMemo(() => {
+        if (!report?.courierDetails) return 0;
+        return Object.values(report.courierDetails).reduce((sum, courier) => sum + (courier.total_cancel || 0), 0);
+    }, [report]);
 
     return (
         <Card>
@@ -99,17 +96,22 @@ export default function FraudReportSection() {
                 <CardDescription>Enter a customer's phone number to check their delivery success history across all courier services.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="flex gap-2">
-                    <Input 
-                        placeholder="Enter mobile number" 
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                    />
-                    <Button onClick={() => handleSearch()} disabled={isLoading}>
-                        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                        <span className="sr-only sm:not-sr-only sm:ml-2">Search</span>
-                    </Button>
+                 <div className="relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-lg border bg-background/80 p-2 shadow-sm">
+                    <div className="flex w-full items-center gap-2">
+                        <Search className="h-5 w-5 text-muted-foreground ml-2"/>
+                        <Input 
+                            placeholder="Enter mobile number" 
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                            className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                        />
+                        <Button onClick={() => handleSearch()} disabled={isLoading} size="icon" className="flex-shrink-0 rounded-full">
+                            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                            <span className="sr-only">Search</span>
+                        </Button>
+                    </div>
+                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full bg-[linear-gradient(to_right,transparent,hsl(var(--primary)/0.5),transparent)] animate-border-beam"></div>
                 </div>
 
                 {isLoading && (
@@ -157,7 +159,7 @@ export default function FraudReportSection() {
                                 <div className="grid grid-cols-3 gap-4 text-center">
                                     <div><p className="text-sm text-muted-foreground">Total Parcels</p><p className="text-2xl font-bold">{report.totalParcelCount}</p></div>
                                     <div><p className="text-sm text-muted-foreground">Delivered</p><p className="text-2xl font-bold text-green-600">{report.successfulParcelCount}</p></div>
-                                    <div><p className="text-sm text-muted-foreground">Cancelled</p><p className="text-2xl font-bold text-red-600">{report.totalParcelCount - report.successfulParcelCount}</p></div>
+                                    <div><p className="text-sm text-muted-foreground">Cancelled</p><p className="text-2xl font-bold text-red-600">{totalCancelledParcels}</p></div>
                                 </div>
                                 <div className="max-h-48 overflow-y-auto">
                                     <Table>

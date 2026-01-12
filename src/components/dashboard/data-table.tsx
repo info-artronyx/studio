@@ -135,6 +135,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [isCheckingFraud, setIsCheckingFraud] = useState<string | null>(null);
     const [posReceiptOrder, setPosReceiptOrder] = useState<Order | null>(null);
+    const [smsOrder, setSmsOrder] = useState<Order | null>(null);
+    const [isSmsDialogOpen, setIsSmsDialogOpen] = useState(false);
+    const [smsMessage, setSmsMessage] = useState('');
+    const [isSendingSms, setIsSendingSms] = useState(false);
 
     
     useEffect(() => {
@@ -445,7 +449,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
 
         if (shouldSendSms) {
-            handleSendSms(finalData as Order);
+            handleOpenSmsDialog(finalData as Order);
         }
 
         setEditingRowId(null);
@@ -975,203 +979,77 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
     
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            const data: FraudCheckResult = await response.json();
-            if (!response.ok) {
-                throw new Error((data as any).error || 'Failed to check fraud status.');
-            }
-            
-            // Update local state
-            if(setOrders) {
-                 setOrders(prevOrders => prevOrders.map(o => o.id === order.id ? { ...o, fraudCheck: data } : o));
-            }
-            // Update Firestore
-            const orderRef = doc(db, 'orders', order.id);
-            await updateDoc(orderRef, { fraudCheck: data });
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
     
-    
-    const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
-         if (field === 'customerName') {
-            const name = order.customerName || '';
-            const words = name.split(' ');
-            const displayName = words.length > 2 ? `${words[0]} ${words[1]}...` : name;
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span>{displayName}</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{name}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
-        }
-        if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
-            return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
-        }
+    const handleOpenSmsDialog = async (order: Order) => {
+        setSmsOrder(order);
+        const smsConfig = await getIntegration('sms');
+        const brandName = smsConfig?.brandName || 'ARTRONYX';
+        const whatsappLink = 'https://wa.me/8801615923340';
+        const websiteLink = 'https://artronyx.com';
 
-        if (field === 'resellerInfo') {
-            if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const reseller = resellers?.find(r => r.userId === order.resellerId);
-            if (!reseller) return <span className="text-xs text-muted-foreground">{order.resellerId.slice(0,6)}...</span>;
-            
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger>
-                            <div className="font-medium truncate max-w-[100px]">
-                                {`${reseller.storeName.substring(0,6)}... (${reseller.userId.slice(-6)})`}
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{reseller.storeName}</p>
-                            <p className="text-muted-foreground">{reseller.userId}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
+        let template;
+        switch (order.deliveryStatus) {
+            case 'Unapproved':
+                template = `Dear {{name}}, we have received your order #{{order_id}}. We are awaiting confirmation. To confirm, please contact us on WhatsApp: ${whatsappLink}\n- ${brandName}`;
+                break;
+            case 'Processing':
+                template = `Dear {{name}}, your order #{{order_id}} is being packaged and will be handed over to the courier soon.\n- ${brandName}`;
+                break;
+            case 'Cancelled':
+                template = `Dear {{name}}, we are sorry to inform you that your order #{{order_id}} has been cancelled. If you wish to reconfirm, please contact us on WhatsApp: ${whatsappLink} or visit ${websiteLink}\n- ${brandName}`;
+                break;
+            case 'Sent to Courier':
+                template = `Dear {{name}},\nYour order #{{order_id}} has been shipped 🚚\nTrack here:\n{{tracking_link}}\n\nThanks,\n- ${brandName}`;
+                break;
+            default:
+                template = smsConfig?.template || `Dear {{name}},\nYour order #{{order_id}} status is now: {{status}}.\n- ${brandName}`;
+                break;
         }
         
-        if (field === 'items') {
-            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
-             return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger>
-                            <div className="truncate max-w-[200px]">
-                                {itemsText}
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <ul className="list-disc pl-4">
-                                {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x${item.quantity})</li>
-                                ))}
-                            </ul>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
+        let statusText = order.deliveryStatus || '';
+        if (statusText === 'Sent to Courier') {
+            statusText = 'Booked to Courier';
         }
-        if (field === 'deliveryStatus') {
-            const {color, icon: Icon} = getStatusInfo(order.deliveryStatus);
-            let statusText = order.deliveryStatus;
-            if (statusText === 'Assigned to Delivery Man') statusText = 'Assigned';
-            return (
-                <span className={cn('px-2 py-1 text-xs font-medium rounded-full flex items-center gap-1.5 whitespace-nowrap', color)}>
-                    <Icon className="h-3.5 w-3.5"/> 
-                    {statusText}
-                </span>
-            );
-        }
-        if (field === 'courierInfo') {
-            if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            
-            const content = (
-                <div className="flex items-center gap-1">
-                    {order.trackingUrl && <Link2 className="h-4 w-4" />}
-                    <span>{order.trackingId || order.courier}</span>
-                </div>
-            );
 
-            if (order.trackingUrl) {
-                return (
-                    <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                        {content}
-                    </a>
-                )
-            }
-            return <span className="text-xs">{content}</span>;
-        }
-         if (field === 'fraudCheck') {
-            const { fraudCheck } = order;
-            if (isCheckingFraud === order.id || fraudCheck?.status === 'processing') {
-                return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
-            }
-            if (!fraudCheck || fraudCheck.status === 'failed' || fraudCheck.indicator === 'neutral') {
-                return <span className="text-xs text-muted-foreground">N/A</span>;
-            }
-            const indicatorClasses = {
-                green: 'text-green-500 bg-green-500/10 shadow-lg shadow-green-500/30',
-                yellow: 'text-yellow-500 bg-yellow-500/10 shadow-lg shadow-yellow-500/30',
-                red: 'text-red-500 bg-red-500/10 shadow-lg shadow-red-500/30',
-            };
-            const indicatorColor = indicatorClasses[fraudCheck.indicator];
+        let message = template
+            .replace(/{{name}}/g, order.customerName)
+            .replace(/{{brand}}/g, brandName)
+            .replace(/{{status}}/g, statusText);
 
-            return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger>
-                            <div className={cn("flex items-center gap-1.5 px-2 py-1 rounded-full transition-shadow duration-300", indicatorColor)}>
-                                <div className={cn("h-2 w-2 rounded-full", indicatorColor.replace('text-', 'bg-').split(' ')[0])}></div>
-                                <span className="text-xs font-medium">{fraudCheck.successRate.toFixed(0)}%</span>
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{fraudCheck.successfulParcelCount} / {fraudCheck.totalParcelCount} parcels received</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-            );
-        }
-        if (field === 'smsStatus') {
-             const status = order.smsStatus || 'Pending';
-             const color = status === 'Sent' ? 'bg-green-500' : status === 'Failed' ? 'bg-red-500' : 'bg-yellow-500';
-             return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger>
-                           <div className={cn("h-2.5 w-2.5 rounded-full", color)}></div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>SMS Status: {status}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-             );
-        }
-        if (field === 'whatsAppStatus') {
-            if (!order.whatsAppStatus) return 'N/A';
-            const color = order.whatsAppStatus === 'Sent' ? 'text-green-600' : order.whatsAppStatus === 'Failed' ? 'text-destructive' : 'text-muted-foreground';
-            return <span className={cn('text-xs', color)}>{order.whatsAppStatus}</span>
-        }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge', 'profit'].includes(field as string)) {
-            const value = order[field as keyof Order] || 0;
-            const isNegative = field === 'profit' && Number(value) < 0;
+        if (order.invoiceId) message = message.replace(/{{order_id}}/g, String(order.invoiceId));
+        if (order.trackingCode) message = message.replace(/{{tracking_code}}/g, order.trackingCode);
+        if (order.trackingUrl) message = message.replace(/{{tracking_link}}/g, order.trackingUrl);
+        else if (order.trackingCode) message = message.replace(/{{tracking_link}}/g, `https://steadfast.com.bd/track/${order.trackingCode}`);
 
-            const currencyPrefix = '৳';
-            
-            return <span className={isNegative ? "text-destructive" : ""}>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
-        }
-        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
-        if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
-        if (field === 'supplierName') return order.supplierName || 'Store Stock';
-        return String(order[field as keyof Order] || '');
+        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+        message = message.replace(/{{cod_amount}}/g, codAmount.toFixed(0));
+
+        setSmsMessage(message);
+        setIsSmsDialogOpen(true);
     };
-    
+
+    const handleConfirmAndSendSms = async () => {
+        if (!smsOrder) return;
+        setIsSendingSms(true);
+        try {
+            await sendSms({
+                name: smsOrder.customerName,
+                phone: smsOrder.customerContact,
+                message: smsMessage,
+            });
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
+            toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
+        } catch (error: any) {
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed', description: error.message || 'Could not send SMS.' });
+        } finally {
+            setIsSendingSms(false);
+            setIsSmsDialogOpen(false);
+            setSmsOrder(null);
+        }
+    };
+
+
     const handleSendToCourier = async () => {
         const response = await fetch('/api/send-to-courier', {
             method: 'POST',
@@ -1865,7 +1743,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                     {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Courier Entry</DropdownMenuItem>}
                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
                                                     {isAdminView && <>
-                                                      <DropdownMenuItem onSelect={() => handleSendSms(order)}>
+                                                      <DropdownMenuItem onSelect={() => handleOpenSmsDialog(order)}>
                                                           <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
                                                       </DropdownMenuItem>
                                                     </>}
@@ -1911,9 +1789,36 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <Dialog open={isSmsDialogOpen} onOpenChange={setIsSmsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Send SMS to {smsOrder?.customerName}</DialogTitle>
+                        <DialogDescription>
+                            Review and edit the message before sending.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Textarea
+                            value={smsMessage}
+                            onChange={(e) => setSmsMessage(e.target.value)}
+                            rows={6}
+                            className="text-sm"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsSmsDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={handleConfirmAndSendSms} disabled={isSendingSms}>
+                            {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                            Send
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </TooltipProvider>
     );
 }
+
 
 
 

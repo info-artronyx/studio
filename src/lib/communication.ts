@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import type { Order, DeliveryStatus } from '@/types';
@@ -124,12 +125,7 @@ export async function sendWhatsAppMessage(order: Order) {
 type SmsPayload = {
     name: string;
     phone: string;
-    message?: string;
-    orderId?: string;
-    trackingCode?: string;
-    trackingUrl?: string;
-    codAmount?: number;
-    deliveryStatus?: DeliveryStatus;
+    message: string;
 };
 
 export async function sendSms(payload: SmsPayload) {
@@ -148,58 +144,7 @@ export async function sendSms(payload: SmsPayload) {
   }
   
   const to = formatPhoneNumber(payload.phone);
-  const brandName = smsConfig.brandName || 'ARTRONYX';
-  const whatsappLink = 'https://wa.me/8801615923340';
-  const websiteLink = 'https://artronyx.com';
-  
-  let template;
-
-  switch(payload.deliveryStatus) {
-    case 'Unapproved':
-      template = `Dear {{name}}, we have received your order #{{order_id}}. We are awaiting confirmation. To confirm, please contact us on WhatsApp: ${whatsappLink}\n- ${brandName}`;
-      break;
-    case 'Processing':
-       template = `Dear {{name}}, your order #{{order_id}} is being packaged and will be handed over to the courier soon.\n- ${brandName}`;
-       break;
-    case 'Cancelled':
-      template = `Dear {{name}}, we are sorry to inform you that your order #{{order_id}} has been cancelled. If you wish to reconfirm, please contact us on WhatsApp: ${whatsappLink} or visit ${websiteLink}\n- ${brandName}`;
-      break;
-    case 'Sent to Courier':
-      template = `Dear {{name}},\nYour order #{{order_id}} has been shipped 🚚\nTrack here:\n{{tracking_link}}\n\nThanks,\n- ${brandName}`;
-      break;
-    default:
-      template = payload.message || `Dear {{name}},\nYour order #{{order_id}} status is now: {{status}}.\n- ${brandName}`;
-      break;
-  }
-  
-
-  let statusText = payload.deliveryStatus || '';
-  if (statusText === 'Sent to Courier') {
-      statusText = 'Booked to Courier';
-  }
-
-  let message = template
-    .replace(/{{name}}/g, payload.name)
-    .replace(/{{phone}}/g, payload.phone)
-    .replace(/{{brand}}/g, brandName)
-    .replace(/{{status}}/g, statusText);
-
-  if (payload.orderId) {
-    message = message.replace(/{{order_id}}/g, payload.orderId);
-  }
-  if (payload.trackingCode) {
-    message = message.replace(/{{tracking_code}}/g, payload.trackingCode);
-  }
-  if (payload.trackingUrl) {
-     message = message.replace(/{{tracking_link}}/g, payload.trackingUrl);
-  } else if (payload.trackingCode) {
-    message = message.replace(/{{tracking_link}}/g, `https://steadfast.com.bd/track/${payload.trackingCode}`);
-  }
-  if (payload.codAmount !== undefined) {
-    message = message.replace(/{{cod_amount}}/g, payload.codAmount.toFixed(0));
-  }
-
-
+ 
   const apiUrl = smsConfig.apiUrl || 'http://bulksmsbd.net/api/smsapi';
   
   const params = new URLSearchParams();
@@ -207,7 +152,7 @@ export async function sendSms(payload: SmsPayload) {
     params.append('type', 'text');
     params.append('number', to);
     params.append('senderid', smsConfig.senderId);
-    params.append('message', message);
+    params.append('message', payload.message);
 
   try {
     const response = await fetch(apiUrl, {

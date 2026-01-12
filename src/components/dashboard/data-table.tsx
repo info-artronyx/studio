@@ -975,26 +975,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
 
-    const handleOpenSmsDialog = async (order: Order) => {
-        setSmsOrder(order);
-        const smsConfig = await getIntegration('sms');
-        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
-        const template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
-        
-        const message = template
-            .replace(/{{name}}/g, order.customerName)
-            .replace(/{{phone}}/g, order.customerContact)
-            .replace(/{{order_id}}/g, String(order.invoiceId))
-            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
-            .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
-            .replace(/{{cod_amount}}/g, String(codAmount))
-            .replace(/{{status}}/g, order.deliveryStatus)
-            .replace(/{{brand}}/g, smsConfig?.brandName || 'ARTRONYX');
-
-        setSmsMessage(message);
-        setIsSmsDialogOpen(true);
-    };
-
     const handleConfirmAndSendSms = async () => {
         if (!smsOrder || !smsMessage) {
             toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
@@ -1019,11 +999,49 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             setSmsMessage('');
         }
     };
+    
+    const handleOpenSmsDialog = async (order: Order) => {
+        setSmsOrder(order);
+        const smsConfig = await getIntegration('sms');
+        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+        let template = '';
+        switch(order.deliveryStatus) {
+            case 'Unapproved':
+            case 'Confirmed':
+                template = `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
+                break;
+            case 'Processing':
+                template = `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
+                break;
+            case 'Sent to Courier':
+                template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+                break;
+            case 'Cancelled':
+                template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
+                break;
+            default:
+                template = `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
+        }
+
+        const message = template
+            .replace(/{{name}}/g, order.customerName)
+            .replace(/{{phone}}/g, order.customerContact)
+            .replace(/{{order_id}}/g, String(order.invoiceId))
+            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+            .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+            .replace(/{{cod_amount}}/g, String(codAmount))
+            .replace(/{{status}}/g, order.deliveryStatus)
+            .replace(/{{brand}}/g, smsConfig?.brandName || 'ARTRONYX');
+
+        setSmsMessage(message);
+        setIsSmsDialogOpen(true);
+    };
 
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
 
@@ -1982,3 +2000,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </TooltipProvider>
     );
 }
+
+
+    

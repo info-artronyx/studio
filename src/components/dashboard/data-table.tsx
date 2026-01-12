@@ -958,7 +958,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const data: FraudCheckResult = await response.json();
 
             if (!response.ok) {
-                throw new Error((data as any).error || 'Failed to check fraud status.');
+                throw new Error((data as any).error || 'Failed to fetch report.');
             }
 
             if (setOrders) {
@@ -975,7 +975,53 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
 
-    const renderCell = (order: Order & { resellerProfit?: number }, field: string) => {
+    const handleOpenSmsDialog = async (order: Order) => {
+        setSmsOrder(order);
+        const smsConfig = await getIntegration('sms');
+        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+        const template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+        
+        const message = template
+            .replace(/{{name}}/g, order.customerName)
+            .replace(/{{phone}}/g, order.customerContact)
+            .replace(/{{order_id}}/g, String(order.invoiceId))
+            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+            .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
+            .replace(/{{cod_amount}}/g, String(codAmount))
+            .replace(/{{status}}/g, order.deliveryStatus)
+            .replace(/{{brand}}/g, smsConfig?.brandName || 'ARTRONYX');
+
+        setSmsMessage(message);
+        setIsSmsDialogOpen(true);
+    };
+
+    const handleConfirmAndSendSms = async () => {
+        if (!smsOrder || !smsMessage) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
+            return;
+        }
+        setIsSendingSms(true);
+        try {
+            await sendSms({
+                name: smsOrder.customerName,
+                phone: smsOrder.customerContact,
+                message: smsMessage,
+            });
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
+            toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
+        } catch (error) {
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not send the message.' });
+        } finally {
+            setIsSendingSms(false);
+            setIsSmsDialogOpen(false);
+            setSmsOrder(null);
+            setSmsMessage('');
+        }
+    };
+
+
+    const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
@@ -1936,11 +1982,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </TooltipProvider>
     );
 }
-
-
-
-
-
-
-
-

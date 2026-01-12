@@ -939,7 +939,36 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
     const isAdminView = user?.role !== 'dropshipper';
+    
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            const data: FraudCheckResult = await response.json();
+            
+            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
 
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
+        }
+    };
+    
     const handleConfirmAndSendSms = async () => {
         if (!smsOrder || !smsMessage) {
             toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
@@ -965,6 +994,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             setSmsMessage('');
         }
     };
+
     
     const handleOpenSmsDialog = async (order: Order) => {
         setSmsOrder(order);
@@ -1010,49 +1040,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setIsSmsDialogOpen(true);
     };
 
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            const data: FraudCheckResult = await response.json();
-
-            // Instead of relying on Firestore listener, update the state directly
-            // This provides immediate feedback to the user.
-            if (setOrders) { // Check if setOrders is provided
-                 setOrders(prevOrders => prevOrders.map(o => o.id === order.id ? { ...o, fraudCheck: data } : o));
-            } else {
-                 // If not provided, update Firestore directly (less immediate but still works)
-                 await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
-            }
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
-
-
+    
     const renderCell = (order: Order, field: string) => {
-        if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
-            return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
-        }
-
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
             const reseller = resellers?.find(r => r.userId === order.resellerId);
@@ -1158,9 +1147,33 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             );
         }
         if (field === 'smsStatus') {
-            if (!order.smsStatus) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const color = order.smsStatus === 'Sent' ? 'text-green-600' : order.smsStatus === 'Failed' ? 'text-destructive' : 'text-muted-foreground';
-            return <span className={cn('text-xs', color)}>{order.smsStatus}</span>
+            if (!order.smsStatus || order.smsStatus === 'Pending') {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="h-2.5 w-2.5 rounded-full bg-muted" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Pending</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+            const color = order.smsStatus === 'Sent' ? 'bg-green-500' : 'bg-red-500';
+            return (
+                 <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                           <div className={cn("h-2.5 w-2.5 rounded-full", color)} />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>{order.smsStatus}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge'].includes(field as string)) {
             const value = order[field as keyof Order] || 0;
@@ -1876,7 +1889,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                         {label}
                                                     </TooltipTrigger>
                                                     <TooltipContent>
-                                                        <p>{label}</p>
+                                                        <p>{h.label}</p>
                                                     </TooltipContent>
                                                 </Tooltip>
                                             </TableHead>

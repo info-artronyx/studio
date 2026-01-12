@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -941,39 +940,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     const isAdminView = user?.role !== 'dropshipper';
 
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            
-            const data: FraudCheckResult = await response.json();
-
-            if (!response.ok) {
-                throw new Error((data as any).error || 'Failed to fetch report.');
-            }
-
-            if (setOrders) {
-                setOrders(prevOrders => prevOrders.map(o => o.id === order.id ? { ...o, fraudCheck: data } : o));
-            } else {
-                 await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
-            }
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
-
     const handleConfirmAndSendSms = async () => {
         if (!smsOrder || !smsMessage) {
             toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
@@ -1008,6 +974,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         let template = '';
         switch(order.deliveryStatus) {
             case 'Unapproved':
+                 template = `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order by replying to this message or contact us on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
+                break;
             case 'Confirmed':
                 template = `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
                 break;
@@ -1040,6 +1008,42 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
         setSmsMessage(message);
         setIsSmsDialogOpen(true);
+    };
+
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            const data: FraudCheckResult = await response.json();
+
+            // Instead of relying on Firestore listener, update the state directly
+            // This provides immediate feedback to the user.
+            if (setOrders) { // Check if setOrders is provided
+                 setOrders(prevOrders => prevOrders.map(o => o.id === order.id ? { ...o, fraudCheck: data } : o));
+            } else {
+                 // If not provided, update Firestore directly (less immediate but still works)
+                 await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
+            }
+
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
+        }
     };
 
 
@@ -2004,5 +2008,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </TooltipProvider>
     );
 }
-
-    

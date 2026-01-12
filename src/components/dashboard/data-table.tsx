@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -989,7 +988,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             });
             await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
-        } catch (error) {
+        } catch (error: any) {
+            console.error(error);
             await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Failed' as SMSStatus });
             toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not send the message.' });
         } finally {
@@ -1020,6 +1020,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             case 'Cancelled':
                 template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
                 break;
+            case 'Delivered':
+            case 'Walk-in Customer':
+                template = `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
+                break;
             default:
                 template = `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
         }
@@ -1041,7 +1045,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * item.quantity), 0);
             return <span>৳{totalResellerPrice.toLocaleString('en-IN')}</span>
         }
 
@@ -2000,6 +2004,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </TooltipProvider>
     );
 }
-
 
     

@@ -27,8 +27,10 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
 
 
   return (
-    <Card className="h-full flex flex-col justify-center bg-gradient-to-br from-teal-400 to-teal-600 text-white rounded-2xl shadow-lg shadow-teal-500/30 border-teal-500/30 overflow-hidden">
-      <CardHeader className="flex flex-row items-start justify-between">
+    <Card className="h-full flex flex-col justify-center bg-gradient-to-br from-teal-500 to-teal-700 text-white rounded-2xl shadow-lg shadow-teal-500/30 border-teal-500/30 overflow-hidden relative">
+        <div className="absolute inset-0 bg-grid-slate-100/[0.04] bg-[bottom_1px_center] [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]"></div>
+        <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-3xl"></div>
+      <CardHeader className="flex flex-row items-start justify-between z-10">
         <div>
             <div className="flex items-center gap-2">
                 <Banknote className="h-5 w-5 text-white/80" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.5))' }} />
@@ -46,12 +48,12 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
             <span className="sr-only">{isBalanceVisible ? 'Hide balance' : 'Show balance'}</span>
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="z-10">
         <div className="relative h-10">
            <div 
               className={cn(
-                  "absolute inset-0 flex items-center transition-opacity duration-300",
-                  isBalanceVisible ? "opacity-100" : "opacity-0"
+                  "absolute inset-0 flex items-center transition-all duration-300",
+                  isBalanceVisible ? "opacity-100 transform-none" : "opacity-0 -translate-y-2"
               )}
           >
               <p className={cn("text-4xl font-bold tracking-tight", cashBalance < 0 && "text-red-300")} style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.2)'}}>
@@ -60,8 +62,8 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
           </div>
            <div 
               className={cn(
-                  "absolute inset-0 flex items-center transition-opacity duration-300",
-                  !isBalanceVisible ? "opacity-100" : "opacity-0"
+                  "absolute inset-0 flex items-center transition-all duration-300",
+                  !isBalanceVisible ? "opacity-100 transform-none" : "opacity-0 translate-y-2"
               )}
           >
               <p className="text-4xl font-bold tracking-widest" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.2)'}}>

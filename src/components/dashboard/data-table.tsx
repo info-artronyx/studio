@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -135,6 +136,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [posReceiptOrder, setPosReceiptOrder] = useState<Order | null>(null);
     const [smsOrder, setSmsOrder] = useState<Order | null>(null);
     const [isSmsDialogOpen, setIsSmsDialogOpen] = useState(false);
+    const [isBulkSmsDialogOpen, setIsBulkSmsDialogOpen] = useState(false);
+    const [bulkSmsMessage, setBulkSmsMessage] = useState('Dear {{name}},');
     const [smsMessage, setSmsMessage] = useState('');
     const [isSendingSms, setIsSendingSms] = useState(false);
 
@@ -1041,6 +1044,44 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
     
+    const dropshipperHeaders: { key: keyof Order | string; label: string | React.ReactNode, icon?: React.ElementType }[] = [
+        { key: 'invoiceId', label: 'ID', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'customerContact', label: 'Contact', icon: Phone },
+        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
+        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'codCharge', label: 'COD', icon: BadgePercent },
+        { key: 'deliveryStatus', label: 'Status', icon: Activity },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
+    ];
+
+    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo" | "smsStatus"; label: string | React.ReactNode, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
+        { key: 'date', label: 'Date', icon: Calendar },
+        { key: 'invoiceId', label: 'ID', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
+        { key: 'resellerInfo', label: 'Reseller', icon: User },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
+        { key: 'supplierName', label: 'Supplier', icon: Factory },
+        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: <DollarSign className="h-4 w-4" /> },
+        { key: 'profitRatio', label: <BadgePercent className="h-4 w-4" /> },
+        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
+        { key: 'smsStatus', label: <MessageSquare className="h-4 w-4" /> },
+    ];
+
+    const tableHeaders = useMemo(() => {
+        if (!isAdminView) return dropshipperHeaders;
+        if (orderTypeFilter === 'retail') {
+            return adminHeaders.filter(h => h.key !== 'resellerInfo');
+        }
+        return adminHeaders;
+    }, [isAdminView, orderTypeFilter]);
+    
+    
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {
             if (!order.resellerId) return <span className="text-xs text-muted-foreground">N/A</span>;
@@ -1214,42 +1255,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
     
     
-    const dropshipperHeaders: { key: keyof Order | string; label: string | React.ReactNode, icon?: React.ElementType }[] = [
-        { key: 'invoiceId', label: 'ID', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'customerContact', label: 'Contact', icon: Phone },
-        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
-        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'codCharge', label: 'COD', icon: BadgePercent },
-        { key: 'deliveryStatus', label: 'Status', icon: Activity },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-    ];
-
-    const adminHeaders: { key: keyof Order | "notes" | "courierInfo" | "whatsAppStatus" | "fraudCheck" | "resellerInfo" | "smsStatus"; label: string | React.ReactNode, minWidth?: string, maxWidth?: string, icon?: React.ElementType, className?: string }[] = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'ID', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
-        { key: 'resellerInfo', label: 'Reseller', icon: User },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'supplierName', label: 'Supplier', icon: Factory },
-        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: <DollarSign className="h-4 w-4" /> },
-        { key: 'profitRatio', label: <BadgePercent className="h-4 w-4" /> },
-        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
-        { key: 'smsStatus', label: <MessageSquare className="h-4 w-4" /> },
-    ];
-
-    const tableHeaders = useMemo(() => {
-        if (!isAdminView) return dropshipperHeaders;
-        if (orderTypeFilter === 'retail') {
-            return adminHeaders.filter(h => h.key !== 'resellerInfo');
-        }
-        return adminHeaders;
-    }, [isAdminView, orderTypeFilter]);
     
     
     const handleSendToCourier = async () => {
@@ -1306,36 +1311,38 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     
 
     const handleBulkSendSms = async () => {
-        let successCount = 0;
-        let failureCount = 0;
+        if (selectedRows.length === 0 || !bulkSmsMessage.trim()) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Please select customers and write a message.' });
+            return;
+        }
 
-        const promises = selectedRows.map(async (orderId) => {
-            const order = orders.find(o => o.id === orderId);
-            if (order) {
-                try {
-                    await sendSms({ 
-                        name: order.customerName, 
-                        phone: order.customerContact, 
-                        message: '' // This will use the default template from config
-                    });
-                    await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
-                    successCount++;
-                } catch (error) {
-                    await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
-                    failureCount++;
-                }
+        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+        const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
+        
+        try {
+            const response = await fetch('/api/bulk-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phones, message: bulkSmsMessage }),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to send bulk SMS.');
             }
-        });
 
-        await Promise.all(promises);
+            const result = await response.json();
+            toast({
+                title: 'Bulk SMS Sent',
+                description: `${result.successCount} messages sent successfully. ${result.failureCount} failed.`,
+            });
+            setIsBulkSmsDialogOpen(false);
+            setBulkSmsMessage('Dear {{name}},');
+            setSelectedRows([]);
 
-        if (successCount > 0) {
-            toast({ title: 'Bulk SMS Sent', description: `${successCount} SMS messages were sent successfully.` });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Bulk SMS Error', description: error.message });
         }
-        if (failureCount > 0) {
-            toast({ variant: 'destructive', title: 'Bulk SMS Failed', description: `${failureCount} SMS messages failed to send.` });
-        }
-        setSelectedRows([]);
     };
 
 
@@ -1820,7 +1827,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     Courier Entry ({selectedRows.length})
                                 </Button>
                                 
-                                <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={handleBulkSendSms}>
+                                <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => setIsBulkSmsDialogOpen(true)}>
                                     <MessageSquare className="mr-2 h-4 w-4" />
                                     Send SMS ({selectedRows.length})
                                 </Button>
@@ -2013,6 +2020,37 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         <Button onClick={handleConfirmAndSendSms} disabled={isSendingSms}>
                             {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                             Send
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={isBulkSmsDialogOpen} onOpenChange={setIsBulkSmsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Send Bulk SMS</DialogTitle>
+                        <DialogDescription>
+                            Write a marketing message to send to {selectedRows.length} selected customer(s).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <div className="space-y-2">
+                             <Label htmlFor="bulk-sms-message">Message</Label>
+                            <Textarea
+                                id="bulk-sms-message"
+                                placeholder="Write your SMS message here..."
+                                value={bulkSmsMessage}
+                                onChange={(e) => setBulkSmsMessage(e.target.value)}
+                                rows={5}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            You can use <code className="bg-muted px-1 py-0.5 rounded-sm">{"{{name}}"}</code> to insert the customer's name and <code className="bg-muted px-1 py-0.5 rounded-sm">{"{{brand}}"}</code> to insert your brand name.
+                        </p>
+                    </div>
+                    <DialogFooter>
+                         <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+                        <Button onClick={handleSendBulkSms}>
+                            <MessageSquare className="mr-2 h-4 w-4"/> Send Message
                         </Button>
                     </DialogFooter>
                 </DialogContent>

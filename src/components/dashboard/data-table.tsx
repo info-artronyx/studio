@@ -943,35 +943,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     const isAdminView = user?.role !== 'dropshipper';
     
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            const data: FraudCheckResult = await response.json();
-            
-            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
-    
     const handleConfirmAndSendSms = async () => {
         if (!smsOrder || !smsMessage) {
             toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
@@ -1080,6 +1051,41 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
+    
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            const data: FraudCheckResult = await response.json();
+            
+            if(setOrders) { // Check if setOrders is provided
+                setOrders(prevOrders => prevOrders.map(o => 
+                    o.id === order.id ? { ...o, fraudCheck: data } : o
+                ));
+            }
+            
+            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
+
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
+        }
+    };
     
     
     const renderCell = (order: Order, field: string) => {
@@ -1520,13 +1526,16 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Advance Payment</Label>
-                                        <div className="flex gap-2">
-                                            <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                            <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
-                                              <ExternalLink className="mr-2 h-4 w-4" /> Pay Advance
-                                            </Button>
+                                        <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
+                                        <div className='mt-2 p-3 bg-muted rounded-md text-xs text-muted-foreground space-y-1'>
+                                            <p className='font-semibold'>অর্ডার কনফার্ম করতে কাস্টমারের কাছ থেকে কমপক্ষে ২০০ টাকা অগ্রিম পেমেন্ট নিন।</p>
+                                            <p>বিকাশ অ্যাপের **পেমেন্ট** অপশন থেকে পেমেন্ট করুন।</p>
+                                            <p>
+                                                <strong className='text-foreground'>bKash Number:</strong> 
+                                                <Button variant="link" size="sm" className="p-0 h-auto ml-1" onClick={() => navigator.clipboard.writeText('01615923340')}>01615923340</Button>
+                                            </p>
+                                            <p>রেফারেন্স হিসেবে এই অর্ডারের ইনভয়েস আইডি দিন।</p>
                                         </div>
-                                         <p className="text-xs text-muted-foreground pt-1">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না।</p>
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Advance Trx ID</Label>

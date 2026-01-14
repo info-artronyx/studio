@@ -973,6 +973,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const handleOpenSmsDialog = async (order: Order) => {
         setSmsOrder(order);
         const smsConfig = await getIntegration('sms');
+        const reseller = resellers.find(r => r.userId === order.resellerId);
+        const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
+
         const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
 
         let template = '';
@@ -1008,7 +1011,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
             .replace(/{{cod_amount}}/g, String(codAmount))
             .replace(/{{status}}/g, order.deliveryStatus)
-            .replace(/{{brand}}/g, smsConfig?.brandName || 'ARTRONYX');
+            .replace(/{{brand}}/g, brandName);
 
         setSmsMessage(message);
         setIsSmsDialogOpen(true);
@@ -2058,7 +2061,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     </div>
                     <DialogFooter>
                          <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-                        <Button onClick={handleSendBulkSms}>
+                        <Button onClick={handleBulkSendSms}>
                             <MessageSquare className="mr-2 h-4 w-4"/> Send Message
                         </Button>
                     </DialogFooter>
@@ -2068,3 +2071,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         </TooltipProvider>
     );
 }
+

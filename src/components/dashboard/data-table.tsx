@@ -376,6 +376,114 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             }
         }
     };
+
+    const handleConfirmAndSendSms = async () => {
+        if (!smsOrder || !smsMessage) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
+            return;
+        }
+        setIsSendingSms(true);
+        try {
+            await sendSms({
+                name: smsOrder.customerName,
+                phone: smsOrder.customerContact,
+                message: smsMessage,
+            });
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
+            toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
+        } catch (error: any) {
+            console.error(error);
+            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not send the message.' });
+        } finally {
+            setIsSendingSms(false);
+            setIsSmsDialogOpen(false);
+            setSmsOrder(null);
+            setSmsMessage('');
+        }
+    };
+
+    const handleOpenSmsDialog = async (order: Order) => {
+        setSmsOrder(order);
+        const smsConfig = await getIntegration('sms');
+        const reseller = resellers.find(r => r.userId === order.resellerId);
+        const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
+
+        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+        let template = '';
+        switch(order.deliveryStatus) {
+            case 'Unapproved':
+                 template = `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
+                break;
+            case 'Confirmed':
+                template = `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
+                break;
+            case 'Processing':
+                template = `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
+                break;
+            case 'Sent to Courier':
+                template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+                break;
+            case 'Cancelled':
+                template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
+                break;
+            case 'Delivered':
+            case 'Walk-in Customer':
+                template = `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
+                break;
+            default:
+                template = `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
+        }
+
+        const message = template
+            .replace(/{{name}}/g, order.customerName)
+            .replace(/{{phone}}/g, order.customerContact)
+            .replace(/{{order_id}}/g, String(order.invoiceId))
+            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+            .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+            .replace(/{{cod_amount}}/g, String(codAmount))
+            .replace(/{{status}}/g, order.deliveryStatus)
+            .replace(/{{brand}}/g, brandName);
+
+        setSmsMessage(message);
+        setIsSmsDialogOpen(true);
+    };
+
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to check fraud status.');
+            }
+            const data: FraudCheckResult = await response.json();
+            
+            if(setOrders) { // Check if setOrders is provided
+                setOrders(prevOrders => prevOrders.map(o => 
+                    o.id === order.id ? { ...o, fraudCheck: data } : o
+                ));
+            }
+            
+            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
+
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
+        }
+    };
     
     const handleSave = async () => {
         if (!currentRowData) return;
@@ -943,80 +1051,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
     const isAdminView = user?.role !== 'dropshipper';
     
-    const handleConfirmAndSendSms = async () => {
-        if (!smsOrder || !smsMessage) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Order or message is missing.' });
-            return;
-        }
-        setIsSendingSms(true);
-        try {
-            await sendSms({
-                name: smsOrder.customerName,
-                phone: smsOrder.customerContact,
-                message: smsMessage,
-            });
-            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
-            toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
-        } catch (error: any) {
-            console.error(error);
-            await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Failed' as SMSStatus });
-            toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not send the message.' });
-        } finally {
-            setIsSendingSms(false);
-            setIsSmsDialogOpen(false);
-            setSmsOrder(null);
-            setSmsMessage('');
-        }
-    };
-
-    
-    const handleOpenSmsDialog = async (order: Order) => {
-        setSmsOrder(order);
-        const smsConfig = await getIntegration('sms');
-        const reseller = resellers.find(r => r.userId === order.resellerId);
-        const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-
-        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
-
-        let template = '';
-        switch(order.deliveryStatus) {
-            case 'Unapproved':
-                 template = `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order by replying to this message or contact us on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
-                break;
-            case 'Confirmed':
-                template = `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
-                break;
-            case 'Processing':
-                template = `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
-                break;
-            case 'Sent to Courier':
-                template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
-                break;
-            case 'Cancelled':
-                template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
-                break;
-            case 'Delivered':
-            case 'Walk-in Customer':
-                template = `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
-                break;
-            default:
-                template = `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
-        }
-
-        const message = template
-            .replace(/{{name}}/g, order.customerName)
-            .replace(/{{phone}}/g, order.customerContact)
-            .replace(/{{order_id}}/g, String(order.invoiceId))
-            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
-            .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
-            .replace(/{{cod_amount}}/g, String(codAmount))
-            .replace(/{{status}}/g, order.deliveryStatus)
-            .replace(/{{brand}}/g, brandName);
-
-        setSmsMessage(message);
-        setIsSmsDialogOpen(true);
-    };
-
     
     const dropshipperHeaders: { key: keyof Order | string; label: string | React.ReactNode, icon?: React.ElementType }[] = [
         { key: 'invoiceId', label: 'ID', icon: Hash },
@@ -1055,40 +1089,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
     
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            const data: FraudCheckResult = await response.json();
-            
-            if(setOrders) { // Check if setOrders is provided
-                setOrders(prevOrders => prevOrders.map(o => 
-                    o.id === order.id ? { ...o, fraudCheck: data } : o
-                ));
-            }
-            
-            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
     
     
     const renderCell = (order: Order, field: string) => {
@@ -2072,3 +2072,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     );
 }
 
+export default DataTable;

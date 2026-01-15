@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 import TaskManager from '@/components/dashboard/task-manager';
 
 
-const DataTable = dynamic(() => import('@/components/dashboard/data-table').then((mod) => mod.DataTable), {
+const DataTable = dynamic(() => import('@/components/dashboard/data-table'), {
   loading: () => <Skeleton className="h-96 w-full" />,
   ssr: false
 });
@@ -227,6 +227,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
                               <TabsContent value="orders">
                                 <DataTable
                                   orders={orders}
+                                  setOrders={setOrders}
                                   selectedRows={selectedRows}
                                   setSelectedRows={setSelectedRows}
                                   expenses={expenses}
@@ -280,6 +281,7 @@ export default function DashboardPage({ user }: DashboardPageProps) {
               </div>
             <DataTable
                 orders={dropshipOrders}
+                setOrders={setOrders}
                 selectedRows={selectedDropshipRows}
                 setSelectedRows={setSelectedDropshipRows}
                 expenses={expenses}
@@ -294,4 +296,3 @@ export default function DashboardPage({ user }: DashboardPageProps) {
   );
 }
 
-    

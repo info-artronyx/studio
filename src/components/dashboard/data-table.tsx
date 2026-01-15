@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -287,13 +288,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-        if (!existingCashTransactions.empty) {
-            existingCashTransactions.forEach(doc => {
-                batch.delete(doc.ref);
-            });
-        }
     
-        if (order.advancePayment && order.advancePayment > 0) {
+        const hasAdvanceEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance);
+        const hasCodEntry = existingCashTransactions.docs.some(doc => !doc.data().isAdvance);
+    
+        // Add advance transaction if it doesn't exist
+        if (order.advancePayment && order.advancePayment > 0 && !hasAdvanceEntry) {
             const advanceTransaction: Omit<CashTransaction, 'id'> = {
                 date: new Date(order.date).toISOString().split('T')[0],
                 amount: order.advancePayment,
@@ -306,31 +306,40 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-        if (isCashStatus) {
-            let amountToAdd: number;
-            let memo: string;
-            const advance = order.advancePayment || 0;
     
-            if (order.type === 'dropship') {
-                const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                amountToAdd = resellerPriceTotal - advance; 
-                memo = `COD Payment from Dropship Order ID: ${order.invoiceId}`;
-            } else { 
-                amountToAdd = order.sellPrice - advance;
-                memo = `COD Payment for Invoice ID: ${order.invoiceId}`;
-            }
+        // Add COD transaction if status is Delivered/Walk-in and it doesn't exist
+        if (isCashStatus && !hasCodEntry) {
+            const advance = order.advancePayment || 0;
+            let amountToAdd: number = order.sellPrice - advance;
             
             if (amountToAdd > 0) {
-                const codTransactionData: Omit<CashTransaction, 'id'> = {
-                    date: new Date().toISOString().split('T')[0],
-                    amount: amountToAdd,
-                    type: 'reserve',
-                    memo: memo,
-                    orderId: order.id,
-                    isAdvance: false,
-                };
-                batch.set(doc(collection(db, 'cashTransactions')), codTransactionData);
+                 let memo: string;
+                 if (order.type === 'dropship') {
+                    amountToAdd = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0) - advance;
+                    memo = `COD Payment from Dropship Order ID: ${order.invoiceId}`;
+                } else {
+                    memo = `COD Payment for Invoice ID: ${order.invoiceId}`;
+                }
+                
+                if (amountToAdd > 0) {
+                    const codTransactionData: Omit<CashTransaction, 'id'> = {
+                        date: new Date().toISOString().split('T')[0],
+                        amount: amountToAdd,
+                        type: 'reserve',
+                        memo: memo,
+                        orderId: order.id,
+                        isAdvance: false,
+                    };
+                    batch.set(doc(collection(db, 'cashTransactions')), codTransactionData);
+                }
             }
+        } 
+        // If status is NOT Delivered/Walk-in, remove any existing COD transaction
+        else if (!isCashStatus && hasCodEntry) {
+             const codDoc = existingCashTransactions.docs.find(doc => !doc.data().isAdvance);
+             if(codDoc) {
+                 batch.delete(codDoc.ref);
+             }
         }
     };
     
@@ -423,7 +432,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 template = `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
                 break;
             case 'Sent to Courier':
-                template = smsConfig?.template || 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+                template = smsConfig?.template || 'Dear {{name}},\\nYour order has been shipped. Track here:\\n{{trackingUrl}}\\n\\nThanks,\\n{{brand}}';
                 break;
             case 'Cancelled':
                 template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
@@ -2073,3 +2082,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
+

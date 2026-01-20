@@ -52,8 +52,10 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     
     const advancePayment = Number(order.advancePayment) || 0;
 
+    // COD charge is 1% of the amount to be collected by the courier.
     const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
-    const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
+    const codAmount = sellTotal - advancePayment;
+    const codCharge = isCodApplicable && codAmount > 0 ? codAmount * 0.01 : 0;
     
     let orderProfit = 0;
     let resellerProfit = 0;
@@ -63,22 +65,27 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     if (status === 'Delivered' || status === 'Walk-in Customer') {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            orderProfit = resellerPriceTotal - purchaseTotal;
+            // Main business profit is the difference between what the reseller pays and the product cost.
+            orderProfit = resellerPriceTotal - purchaseTotal; 
+            // Reseller's profit is the difference between what the customer pays and what the reseller pays.
             resellerProfit = sellTotal - resellerPriceTotal;
-        } else { // Retail or undefined
+        } else { // Retail or unspecified
             orderProfit = sellTotal - purchaseTotal;
         }
 
-        // Apply deductions
+        // Apply deductions from the main business profit
         orderProfit -= codCharge;
         if (order.deductDeliveryCost) {
             orderProfit -= (order.deliveryCost || 0);
         }
     } else if (status === 'Returned' || status === 'Failed') {
+        // Calculate the total cost of a return/failed delivery.
         const returnCharge = (order.deliveryCost || 0) + 30;
-        orderProfit = -returnCharge;
+        // The profit/loss is the advance payment collected minus the return charge.
+        // This will be negative if the advance doesn't cover the full cost.
+        orderProfit = advancePayment - returnCharge;
     }
-    // For all other statuses, profit is 0.
+    // For all other statuses (Processing, Unapproved, etc.), profit is 0.
     
     const profitRatio = sellTotal > 0 && (status === 'Delivered' || status === 'Walk-in Customer')
         ? (orderProfit / sellTotal) * 100 
@@ -310,9 +317,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
             if (order.type === 'dropship') {
                  const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 // The amount received by the business from a dropship order
                  amountToAdd = resellerPriceTotal - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Dropship Order: ${order.invoiceId}`;
             } else { // Retail or unspecified
+                 // The amount received by the business from a retail order
                  amountToAdd = order.sellPrice - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Order: ${order.invoiceId}`;
             }

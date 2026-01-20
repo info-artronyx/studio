@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -9,8 +8,6 @@ import { useToast } from '@/hooks/use-toast';
 import type { FraudCheckResult } from '@/types';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 
 function calculateIndicator(successRate: number): 'green' | 'yellow' | 'red' | 'neutral' {
     if (successRate >= 90) return 'green';
@@ -25,32 +22,8 @@ export default function FraudReportSection() {
     const [isLoading, setIsLoading] = useState(false);
     const [report, setReport] = useState<FraudCheckResult | null>(null);
     const { toast } = useToast();
-    const [tempOrderId, setTempOrderId] = useState(`temp_order_${Date.now()}`);
 
-    useEffect(() => {
-        setTempOrderId(`temp_order_${Date.now()}`);
-    }, []);
-
-    useEffect(() => {
-        if (!tempOrderId) return;
-        const unsub = onSnapshot(doc(db, "orders", tempOrderId), (doc) => {
-            if (doc.exists()) {
-                const data = doc.data();
-                if(data.fraudCheck && data.fraudCheck.status === 'completed') {
-                    setReport(data.fraudCheck as FraudCheckResult);
-                    setIsLoading(false);
-                } else if(data.fraudCheck && data.fraudCheck.status === 'failed') {
-                    toast({ variant: 'destructive', title: 'Error', description: 'Failed to fetch report.' });
-                    setIsLoading(false);
-                    setReport(null);
-                }
-            }
-        });
-        return () => unsub();
-    }, [tempOrderId, toast]);
-
-    
-    const handleSearch = async (forceRefresh = false) => {
+    const handleFraudCheck = async (forceRefresh = false) => {
         if (!phone) {
             toast({ variant: 'destructive', title: 'Error', description: 'Please enter a phone number.' });
             return;
@@ -62,15 +35,17 @@ export default function FraudReportSection() {
             const response = await fetch('/api/check-fraud', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: tempOrderId, phone, forceRefresh }),
+                body: JSON.stringify({ orderId: `dashboard_check_${Date.now()}`, phone, forceRefresh }),
             });
-            const data = await response.json();
+            const data: FraudCheckResult = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to fetch report.');
+                throw new Error((data as any).error || 'Failed to fetch report.');
             }
+             setReport(data);
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Error', description: error.message });
+        } finally {
             setIsLoading(false);
         }
     };
@@ -103,10 +78,10 @@ export default function FraudReportSection() {
                             placeholder="Enter mobile number" 
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                            onKeyDown={(e) => e.key === 'Enter' && handleFraudCheck()}
                             className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
                         />
-                        <Button onClick={() => handleSearch()} disabled={isLoading} size="icon" className="flex-shrink-0 rounded-full">
+                        <Button onClick={() => handleFraudCheck()} disabled={isLoading} size="icon" className="flex-shrink-0 rounded-full">
                             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                             <span className="sr-only">Search</span>
                         </Button>
@@ -125,7 +100,7 @@ export default function FraudReportSection() {
                     <Card className={cn("transition-colors duration-500", getIndicatorInfo(report.indicator).bg)}>
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
                             <CardTitle>Report for {phone}</CardTitle>
-                            <Button variant="outline" size="sm" onClick={() => handleSearch(true)} disabled={isLoading}>
+                            <Button variant="outline" size="sm" onClick={() => handleFraudCheck(true)} disabled={isLoading}>
                                 <RefreshCw className="h-4 w-4 mr-2"/> Re-check
                             </Button>
                         </CardHeader>

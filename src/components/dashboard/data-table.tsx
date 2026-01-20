@@ -74,6 +74,9 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
         if (order.deductDeliveryCost) {
             orderProfit -= (order.deliveryCost || 0);
         }
+    } else if (status === 'Returned' || status === 'Failed') {
+        const returnCharge = (order.deliveryCost || 0) + 30;
+        orderProfit = -returnCharge;
     }
     // For all other statuses, profit is 0.
     
@@ -302,17 +305,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             let amountToAdd: number;
             let memo: string;
             
-            // These costs are deducted from the cash inflow as they are typically retained by the courier.
             const codCharge = order.codCharge || 0;
             const deliveryCostDeducted = order.deductDeliveryCost ? (order.deliveryCost || 0) : 0;
 
             if (order.type === 'dropship') {
                  const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 // For dropship, the business's revenue is what the reseller pays, minus the costs the business bears.
                  amountToAdd = resellerPriceTotal - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Dropship Order: ${order.invoiceId}`;
             } else { // Retail or unspecified
-                 // For retail, it's the sell price minus courier deductions.
                  amountToAdd = order.sellPrice - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Order: ${order.invoiceId}`;
             }

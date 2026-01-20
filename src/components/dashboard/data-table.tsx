@@ -45,53 +45,46 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p>Loading scanner...</p>,
 });
 
-const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
+const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; returnCharge: number } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const advancePayment = Number(order.advancePayment) || 0;
 
-    // COD charge is 1% of the amount to be collected by the courier.
     const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
     const codAmount = sellTotal - advancePayment;
     const codCharge = isCodApplicable && codAmount > 0 ? codAmount * 0.01 : 0;
     
     let orderProfit = 0;
     let resellerProfit = 0;
+    let returnCharge = 0;
     
     const status = order.deliveryStatus;
 
     if (status === 'Delivered' || status === 'Walk-in Customer') {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            // Main business profit is the difference between what the reseller pays and the product cost.
             orderProfit = resellerPriceTotal - purchaseTotal; 
-            // Reseller's profit is the difference between what the customer pays and what the reseller pays.
             resellerProfit = sellTotal - resellerPriceTotal;
         } else { // Retail or unspecified
             orderProfit = sellTotal - purchaseTotal;
         }
 
-        // Apply deductions from the main business profit
         orderProfit -= codCharge;
         if (order.deductDeliveryCost) {
             orderProfit -= (order.deliveryCost || 0);
         }
     } else if (status === 'Returned' || status === 'Failed') {
-        // Calculate the total cost of a return/failed delivery.
-        const returnCharge = (order.deliveryCost || 0) + 30;
-        // The profit/loss is the advance payment collected minus the return charge.
-        // This will be negative if the advance doesn't cover the full cost.
+        returnCharge = (order.deliveryCost || 0) + 30;
         orderProfit = advancePayment - returnCharge;
     }
-    // For all other statuses (Processing, Unapproved, etc.), profit is 0.
     
     const profitRatio = sellTotal > 0 && (status === 'Delivered' || status === 'Walk-in Customer')
         ? (orderProfit / sellTotal) * 100 
         : 0;
     
-    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
+    return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge, returnCharge };
 };
 
 
@@ -300,7 +293,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
-        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const isCashInStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const isCashOutStatus = ['Returned', 'Failed'].includes(order.deliveryStatus);
         
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
@@ -308,7 +302,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             batch.delete(doc.ref);
         });
 
-        if (isCashStatus) {
+        if (isCashInStatus) {
             let amountToAdd: number;
             let memo: string;
             
@@ -317,11 +311,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
             if (order.type === 'dropship') {
                  const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 // The amount received by the business from a dropship order
                  amountToAdd = resellerPriceTotal - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Dropship Order: ${order.invoiceId}`;
             } else { // Retail or unspecified
-                 // The amount received by the business from a retail order
                  amountToAdd = order.sellPrice - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Order: ${order.invoiceId}`;
             }
@@ -335,6 +327,19 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             };
             const cashRef = doc(collection(db, 'cashTransactions'));
             batch.set(cashRef, cashTransactionData);
+        } else if (isCashOutStatus) {
+            const { returnCharge } = calculateDerivedFields(order);
+            if (returnCharge > 0) {
+                 const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: returnCharge,
+                    type: 'manual_expense',
+                    memo: `Return/Fail Charge for Order: ${order.invoiceId}`,
+                    orderId: order.id,
+                };
+                const cashRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cashRef, cashTransactionData);
+            }
         }
     };
     

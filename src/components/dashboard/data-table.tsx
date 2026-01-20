@@ -289,8 +289,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
     
-        const hasAdvanceEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance);
-        const hasCodEntry = existingCashTransactions.docs.some(doc => !doc.data().isAdvance);
+        const hasAdvanceEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance === true);
+        const hasCodEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance === false);
     
         // Add advance transaction if it doesn't exist
         if (order.advancePayment && order.advancePayment > 0 && !hasAdvanceEntry) {
@@ -315,7 +315,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (amountToAdd > 0) {
                  let memo: string;
                  if (order.type === 'dropship') {
-                    amountToAdd = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0) - advance;
+                    const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                    amountToAdd = resellerPriceTotal - advance;
                     memo = `COD Payment from Dropship Order ID: ${order.invoiceId}`;
                 } else {
                     memo = `COD Payment for Invoice ID: ${order.invoiceId}`;
@@ -336,7 +337,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         } 
         // If status is NOT Delivered/Walk-in, remove any existing COD transaction
         else if (!isCashStatus && hasCodEntry) {
-             const codDoc = existingCashTransactions.docs.find(doc => !doc.data().isAdvance);
+             const codDoc = existingCashTransactions.docs.find(doc => doc.data().isAdvance === false);
              if(codDoc) {
                  batch.delete(codDoc.ref);
              }
@@ -2082,4 +2083,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
-

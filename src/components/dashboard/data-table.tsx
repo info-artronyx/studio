@@ -286,61 +286,38 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+
+        // Find and delete any existing transactions for this order to prevent duplicates.
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
-    
-        const hasAdvanceEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance === true);
-        const hasCodEntry = existingCashTransactions.docs.some(doc => doc.data().isAdvance === false);
-    
-        // Add advance transaction if it doesn't exist
-        if (order.advancePayment && order.advancePayment > 0 && !hasAdvanceEntry) {
-            const advanceTransaction: Omit<CashTransaction, 'id'> = {
-                date: new Date(order.date).toISOString().split('T')[0],
-                amount: order.advancePayment,
-                type: 'reserve',
-                memo: `Advance for Invoice ID: ${order.invoiceId}`,
-                orderId: order.id,
-                isAdvance: true,
-            };
-            batch.set(doc(collection(db, 'cashTransactions')), advanceTransaction);
-        }
-    
-        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-    
-        // Add COD transaction if status is Delivered/Walk-in and it doesn't exist
-        if (isCashStatus && !hasCodEntry) {
-            const advance = order.advancePayment || 0;
-            let amountToAdd: number = order.sellPrice - advance;
+        existingCashTransactions.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+
+        // If the order is delivered, add a single, simple revenue transaction.
+        if (isCashStatus) {
+            let amountToAdd: number;
+            let memo: string;
             
-            if (amountToAdd > 0) {
-                 let memo: string;
-                 if (order.type === 'dropship') {
-                    const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                    amountToAdd = resellerPriceTotal - advance;
-                    memo = `COD Payment from Dropship Order ID: ${order.invoiceId}`;
-                } else {
-                    memo = `COD Payment for Invoice ID: ${order.invoiceId}`;
-                }
-                
-                if (amountToAdd > 0) {
-                    const codTransactionData: Omit<CashTransaction, 'id'> = {
-                        date: new Date().toISOString().split('T')[0],
-                        amount: amountToAdd,
-                        type: 'reserve',
-                        memo: memo,
-                        orderId: order.id,
-                        isAdvance: false,
-                    };
-                    batch.set(doc(collection(db, 'cashTransactions')), codTransactionData);
-                }
+            if (order.type === 'dropship') {
+                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 amountToAdd = resellerPriceTotal;
+                 memo = `Revenue from Dropship Order: ${order.invoiceId}`;
+            } else { // Retail or unspecified
+                 amountToAdd = order.sellPrice;
+                 memo = `Revenue from Order: ${order.invoiceId}`;
             }
-        } 
-        // If status is NOT Delivered/Walk-in, remove any existing COD transaction
-        else if (!isCashStatus && hasCodEntry) {
-             const codDoc = existingCashTransactions.docs.find(doc => doc.data().isAdvance === false);
-             if(codDoc) {
-                 batch.delete(codDoc.ref);
-             }
+
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: amountToAdd,
+                type: 'reserve',
+                memo: memo,
+                orderId: order.id,
+            };
+            const cashRef = doc(collection(db, 'cashTransactions'));
+            batch.set(cashRef, cashTransactionData);
         }
     };
     
@@ -1540,7 +1517,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     <div className="space-y-1.5">
                                         <Label>Advance Payment</Label>
                                         <Input type="number" value={currentRowData?.advancePayment || 200} onChange={(e) => handleChange('advancePayment', e.target.value)} />
-                                        <div className='mt-2 p-3 bg-muted rounded-md text-xs text-muted-foreground space-y-1'>
+                                         <div className='mt-2 p-3 bg-muted rounded-md text-xs text-muted-foreground space-y-1'>
                                             <p className='font-semibold'>অর্ডার কনফার্ম করতে কাস্টমারের কাছ থেকে কমপক্ষে ২০০ টাকা অগ্রিম পেমেন্ট নিন।</p>
                                             <p>বিকাশ অ্যাপের **পেমেন্ট** অপশন থেকে পেমেন্ট করুন।</p>
                                             <p>

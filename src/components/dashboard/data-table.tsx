@@ -291,25 +291,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     
     const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
         const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
-
-        // Find and delete any existing transactions for this order to prevent duplicates.
+        
         const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
         const existingCashTransactions = await getDocs(cashQuery);
         existingCashTransactions.forEach(doc => {
             batch.delete(doc.ref);
         });
 
-        // If the order is delivered, add a single, simple revenue transaction.
         if (isCashStatus) {
             let amountToAdd: number;
             let memo: string;
             
+            // These costs are deducted from the cash inflow as they are typically retained by the courier.
+            const codCharge = order.codCharge || 0;
+            const deliveryCostDeducted = order.deductDeliveryCost ? (order.deliveryCost || 0) : 0;
+
             if (order.type === 'dropship') {
                  const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 amountToAdd = resellerPriceTotal;
+                 // For dropship, the business's revenue is what the reseller pays, minus the costs the business bears.
+                 amountToAdd = resellerPriceTotal - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Dropship Order: ${order.invoiceId}`;
             } else { // Retail or unspecified
-                 amountToAdd = order.sellPrice;
+                 // For retail, it's the sell price minus courier deductions.
+                 amountToAdd = order.sellPrice - codCharge - deliveryCostDeducted;
                  memo = `Revenue from Order: ${order.invoiceId}`;
             }
 

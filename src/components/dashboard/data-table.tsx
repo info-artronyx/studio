@@ -148,7 +148,33 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [bulkSmsMessage, setBulkSmsMessage] = useState('Dear {{name}},');
     const [smsMessage, setSmsMessage] = useState('');
     const [isSendingSms, setIsSendingSms] = useState(false);
+    const [sendSmsOnBulkUpdate, setSendSmsOnBulkUpdate] = useState(true);
 
+    const getSmsTemplateForStatus = (status: DeliveryStatus): string => {
+        switch(status) {
+            case 'Unapproved':
+                 return `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
+            case 'Confirmed':
+                return `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
+            case 'Processing':
+                return `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
+            case 'Sent to Courier':
+                return 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+            case 'Cancelled':
+                return `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
+            case 'Delivered':
+            case 'Walk-in Customer':
+                return `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
+            default:
+                return `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
+        }
+    };
+
+    const bulkSmsPreviewTemplate = useMemo(() => {
+        if (bulkEditField !== 'deliveryStatus' || !bulkEditValue) return '';
+        const status = bulkEditValue as DeliveryStatus;
+        return getSmsTemplateForStatus(status);
+    }, [bulkEditField, bulkEditValue]);
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -420,29 +446,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
         const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
 
-        let template = '';
-        switch(order.deliveryStatus) {
-            case 'Unapproved':
-                 template = `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
-                break;
-            case 'Confirmed':
-                template = `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
-                break;
-            case 'Processing':
-                template = `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
-                break;
-            case 'Sent to Courier':
-                template = smsConfig?.template || 'Dear {{name}},\\nYour order has been shipped. Track here:\\n{{trackingUrl}}\\n\\nThanks,\\n{{brand}}';
-                break;
-            case 'Cancelled':
-                template = `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
-                break;
-            case 'Delivered':
-            case 'Walk-in Customer':
-                template = `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
-                break;
-            default:
-                template = `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
+        let template = getSmsTemplateForStatus(order.deliveryStatus);
+        
+        if (order.deliveryStatus === 'Sent to Courier' && smsConfig?.template) {
+            template = smsConfig.template;
         }
 
         const message = template
@@ -769,20 +776,30 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         toast({ variant: 'destructive', title: "Deleted", description: `${selectedRows.length} orders have been removed.` });
     };
 
-    const handleApplyBulkEdit = async () => {
+    const handleApplyBulkEdit = async (sendSmsNotification: boolean = false) => {
         if (!bulkEditField || selectedRows.length === 0) return;
         
         const batch = writeBatch(db);
+        const updatedOrderIds: string[] = [];
+
         const promises = selectedRows.map(async (id) => {
              const orderRef = doc(db, "orders", id);
              const order = orders.find(o => o.id === id);
              if (order) {
+                 updatedOrderIds.push(id);
                  let valueToApply: any = bulkEditValue;
+                 
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
                     await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
                     await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
-                 } else if (typeof order[bulkEditField] === 'number') {
+                    
+                    const updatePayload: { deliveryStatus: any, smsStatus?: SMSStatus } = { deliveryStatus: valueToApply };
+                    if (sendSmsNotification) {
+                        updatePayload.smsStatus = 'Pending';
+                    }
+                    batch.update(orderRef, updatePayload);
+                 } else if (typeof order[bulkEditField as keyof Order] === 'number') {
                      valueToApply = Number(bulkEditValue);
                  }
                  const updatedOrder = { ...order, [bulkEditField]: valueToApply };
@@ -795,9 +812,54 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         await batch.commit();
         
         toast({ title: "Success", description: `Updated ${selectedRows.length} orders.` });
+        
+        if (bulkEditField === 'deliveryStatus' && sendSmsNotification) {
+            toast({ title: 'SMS Queued', description: `Sending status updates to ${updatedOrderIds.length} customers.` });
+            
+            const smsConfig = await getIntegration('sms');
+
+            for (const orderId of updatedOrderIds) {
+                const order = orders.find(o => o.id === orderId);
+                if (order && order.customerContact) {
+                    try {
+                        const reseller = resellers.find(r => r.userId === order.resellerId);
+                        const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
+                        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+
+                        let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
+                        if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
+                            template = smsConfig.template;
+                        }
+
+                        const message = template
+                            .replace(/{{name}}/g, order.customerName)
+                            .replace(/{{phone}}/g, order.customerContact)
+                            .replace(/{{order_id}}/g, String(order.invoiceId))
+                            .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+                            .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+                            .replace(/{{cod_amount}}/g, String(codAmount))
+                            .replace(/{{status}}/g, bulkEditValue as string)
+                            .replace(/{{brand}}/g, brandName);
+                        
+                        await sendSms({
+                            name: order.customerName,
+                            phone: order.customerContact,
+                            message: message,
+                        });
+                        await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
+                    } catch (e: any) {
+                        console.error(`SMS failed for order ${order.invoiceId}`, e);
+                        await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
+                        toast({variant: 'destructive', title: `SMS Failed for #${order.invoiceId}`, description: e.message, duration: 2000})
+                    }
+                }
+            }
+        }
+        
         setBulkEditField('');
         setBulkEditValue('');
         setSelectedRows([]);
+        setSendSmsOnBulkUpdate(true);
     };
     
     const handleBulkPrint = (type: 'a4' | 'a5') => {
@@ -1424,10 +1486,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         />
                     )}
                 </div>
+                 {bulkEditField === 'deliveryStatus' && (
+                    <div className="space-y-4 pt-4 border-t">
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="send-sms-checkbox" checked={sendSmsOnBulkUpdate} onCheckedChange={(checked) => setSendSmsOnBulkUpdate(Boolean(checked))}/>
+                            <Label htmlFor="send-sms-checkbox">Send SMS notification to customers.</Label>
+                        </div>
+                        {sendSmsOnBulkUpdate && (
+                            <div className="p-3 bg-muted rounded-md text-xs text-muted-foreground">
+                                <p className="font-semibold mb-1 text-foreground">SMS Preview:</p>
+                                <p className="whitespace-pre-wrap">{bulkSmsPreviewTemplate}</p>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
             <AlertDialogFooter>
                 <AlertDialogCancel onClick={() => setBulkEditField('')}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField}>Apply</AlertDialogAction>
+                <AlertDialogAction onClick={() => handleApplyBulkEdit(bulkEditField === 'deliveryStatus' ? sendSmsOnBulkUpdate : false)} disabled={!bulkEditField}>Apply</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     );
@@ -2082,3 +2158,4 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
+

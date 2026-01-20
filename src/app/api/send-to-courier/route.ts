@@ -2,8 +2,8 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {doc, writeBatch, getDoc, updateDoc} from 'firebase/firestore';
-import type {Order, Courier, WhatsAppStatus, SMSStatus} from '@/types';
+import {doc, writeBatch, getDoc, updateDoc, collection, getDocs} from 'firebase/firestore';
+import type {Order, Courier, WhatsAppStatus, SMSStatus, Reseller} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 import { sendSms } from '@/lib/communication';
 
@@ -101,6 +101,9 @@ export async function POST(req: NextRequest) {
     
     const mainSteadfastConfig = await getIntegration('steadfast');
     const resellerSteadfastConfig = await getIntegration('steadfast-reseller');
+    
+    const resellersSnapshot = await getDocs(collection(db, 'dropshippers'));
+    const resellers = resellersSnapshot.docs.map(doc => doc.data() as Reseller);
 
     const batch = writeBatch(db);
     const results = [];
@@ -169,15 +172,24 @@ export async function POST(req: NextRequest) {
             const smsConfig = await getIntegration('sms');
             const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
 
+            const reseller = resellers.find(r => r.userId === order.resellerId);
+            const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
+
+            const message = (smsConfig?.template || '')
+                .replace(/{{name}}/g, order.customerName)
+                .replace(/{{phone}}/g, order.customerContact)
+                .replace(/{{order_id}}/g, String(order.invoiceId))
+                .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+                .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+                .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
+                .replace(/{{cod_amount}}/g, String(codAmount))
+                .replace(/{{status}}/g, order.deliveryStatus)
+                .replace(/{{brand}}/g, brandName);
+
             await sendSms({
               name: order.customerName,
               phone: order.customerContact,
-              message: smsConfig?.template || '', // Pass template from config
-              orderId: String(order.invoiceId),
-              trackingCode: order.trackingCode,
-              trackingUrl: order.trackingUrl,
-              codAmount: codAmount,
-              deliveryStatus: order.deliveryStatus,
+              message: message,
             });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
         } catch (e) {

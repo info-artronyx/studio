@@ -16,11 +16,16 @@ async function sendMarketingSms(payload: MarketingPayload) {
         throw new Error('SMS integration is not enabled or fully configured.');
     }
 
+    const brand = smsConfig.brandName || 'ARTRONYX';
+    const message = payload.message
+        .replace(/{{name}}/g, payload.name)
+        .replace(/{{brand}}/g, brand);
+
     try {
         await sendSms({
             name: payload.name,
             phone: payload.phone,
-            message: payload.message,
+            message: message,
         });
         return { phone: payload.phone, success: true };
     } catch (error: any) {

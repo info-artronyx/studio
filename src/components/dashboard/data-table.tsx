@@ -60,20 +60,24 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     
     const status = order.deliveryStatus;
 
-    if (status === 'Cancelled' || status === 'Failed' || status === 'Returned') {
-        orderProfit = 0;
-        resellerProfit = 0;
-    } else {
+    if (status === 'Delivered' || status === 'Walk-in Customer') {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            resellerProfit = sellTotal - resellerPriceTotal;
             orderProfit = resellerPriceTotal - purchaseTotal;
-        } else { // Retail
+            resellerProfit = sellTotal - resellerPriceTotal;
+        } else { // Retail or undefined
             orderProfit = sellTotal - purchaseTotal;
         }
+
+        // Apply deductions
+        orderProfit -= codCharge;
+        if (order.deductDeliveryCost) {
+            orderProfit -= (order.deliveryCost || 0);
+        }
     }
+    // For all other statuses, profit is 0.
     
-    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
+    const profitRatio = sellTotal > 0 && (status === 'Delivered' || status === 'Walk-in Customer')
         ? (orderProfit / sellTotal) * 100 
         : 0;
     
@@ -1183,7 +1187,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 </TooltipProvider>
             );
         }
-        if (field === 'smsStatus') {
+         if (field === 'smsStatus') {
             if (!order.smsStatus || order.smsStatus === 'Pending') {
                 return (
                     <TooltipProvider>

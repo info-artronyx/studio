@@ -339,8 +339,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId } = order;
 
             let finalSellPrice = sellPrice;
-            if (deductDeliveryCost) {
-                finalSellPrice -= (deliveryCost || 0);
+            if (!deductDeliveryCost) {
+                finalSellPrice += (deliveryCost || 0);
             }
             finalSellPrice -= (codCharge || 0);
 
@@ -648,7 +648,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
 
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+    const handleItemChange = (itemId: string, field: keyof OrderItem | 'color', value: any) => {
         if (!currentRowData || !currentRowData.items) return;
         
         const updatedItems = currentRowData.items.map(item => {
@@ -1753,28 +1753,59 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                     <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                 </div>
-                                                <div className="col-span-12 flex items-center gap-2 flex-wrap">
-                                                    <Label className="text-xs shrink-0">Color:</Label>
-                                                    {predefinedColors.map((color) => (
-                                                        <TooltipProvider key={color}>
-                                                            <Tooltip>
-                                                                <TooltipTrigger asChild>
-                                                                    <button
-                                                                        type="button"
-                                                                        className={cn(
-                                                                            "h-5 w-5 rounded-full border border-muted-foreground/20 transition-all duration-200",
-                                                                            item.color === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:scale-110'
-                                                                        )}
-                                                                        style={{ backgroundColor: color }}
-                                                                        onClick={() => handleItemChange(item.id, 'color', item.color === color ? undefined : color)}
+                                                <div className="col-span-12">
+                                                    <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <Button variant="outline" size="sm" className="gap-2 font-normal h-9">
+                                                                <div className="h-4 w-4 rounded-full border" style={{ backgroundColor: item.color || 'transparent' }}></div>
+                                                                {item.color ? item.color : 'Select Color'}
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent className="w-auto">
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {predefinedColors.map((color) => (
+                                                                    <TooltipProvider key={color}>
+                                                                        <Tooltip>
+                                                                            <TooltipTrigger asChild>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className={cn(
+                                                                                        "h-6 w-6 rounded-full border border-muted-foreground/20 transition-all duration-200",
+                                                                                        item.color === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:scale-110'
+                                                                                    )}
+                                                                                    style={{ backgroundColor: color }}
+                                                                                    onClick={() => handleItemChange(item.id, 'color', item.color === color ? undefined : color)}
+                                                                                />
+                                                                            </TooltipTrigger>
+                                                                            <TooltipContent>
+                                                                                <p>{color}</p>
+                                                                            </TooltipContent>
+                                                                        </Tooltip>
+                                                                    </TooltipProvider>
+                                                                ))}
+                                                            </div>
+                                                            <Separator className="my-2" />
+                                                            <div className="flex items-center gap-2">
+                                                                <Label className="text-xs">Custom</Label>
+                                                                <Input
+                                                                    type="text"
+                                                                    className="h-8 w-24"
+                                                                    value={item.color || ''}
+                                                                    onChange={(e) => handleItemChange(item.id, 'color', e.target.value)}
+                                                                    placeholder="#FFFFFF"
+                                                                />
+                                                                <div className="relative h-8 w-8">
+                                                                    <Input
+                                                                        type="color"
+                                                                        className="absolute inset-0 h-full w-full cursor-pointer p-0 opacity-0"
+                                                                        value={item.color || '#FFFFFF'}
+                                                                        onChange={(e) => handleItemChange(item.id, 'color', e.target.value)}
                                                                     />
-                                                                </TooltipTrigger>
-                                                                <TooltipContent>
-                                                                    <p>{color}</p>
-                                                                </TooltipContent>
-                                                            </Tooltip>
-                                                        </TooltipProvider>
-                                                    ))}
+                                                                     <div className="h-full w-full rounded-md border" style={{ backgroundColor: item.color || '#FFFFFF' }}></div>
+                                                                </div>
+                                                            </div>
+                                                        </PopoverContent>
+                                                    </Popover>
                                                 </div>
                                             </div>
                                         ))}

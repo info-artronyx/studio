@@ -153,18 +153,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const getSmsTemplateForStatus = (status: DeliveryStatus): string => {
         switch(status) {
             case 'Unapproved':
-                 return `Dear {{name}}, Your order #{{order_id}} is received. Please confirm your order on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
+                return `Dear {{name}}, Your order #{{order_id}} has been received and is pending approval. We will notify you once it's confirmed. Thank you, {{brand}}.`;
             case 'Confirmed':
-                return `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Total payable amount is BDT {{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
+                return `Dear {{name}}, Your order #{{order_id}} with {{brand}} is confirmed. Payable Amount: ৳{{cod_amount}}. We will notify you again once it is shipped. Thank you.`;
             case 'Processing':
                 return `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
             case 'Sent to Courier':
-                return 'Dear {{name}},\nYour order for {{product_list}} has been shipped 🚚\nTrack here: {{tracking_link}}\nPayable Amount: ৳{{cod_amount}}\n\nThanks,\n{{brand}}';
+                return `Dear {{name}}, Your order #{{order_id}} ({{product_list}}) is being prepared and will be picked up by the courier soon. Payable Amount: ৳{{cod_amount}}. Thanks, {{brand}}.`;
+            case 'Assigned to Delivery Man':
+                 return `Dear {{name}}, Your order #{{order_id}} ({{product_list}}) has been shipped! You'll likely receive it within 3 days. Track here: {{tracking_link}}. Thanks, {{brand}}.`;
             case 'Cancelled':
                 return `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
+            case 'Returned':
+                 return `Dear {{name}}, Your order #{{order_id}} was returned. Please contact us if you'd like to re-order. Thanks, {{brand}}.`;
+            case 'Failed':
+                return `Dear {{name}}, The delivery for your order #{{order_id}} failed. Please contact us to reschedule. Thanks, {{brand}}.`;
             case 'Delivered':
             case 'Walk-in Customer':
-                return `Dear {{name}}, Thanks for your purchase from {{brand}}! We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
+                return `Dear {{name}}, Thanks for your purchase from {{brand}}! We hope you enjoy your products. We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
             default:
                 return `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
         }
@@ -2178,5 +2184,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
+
 
 

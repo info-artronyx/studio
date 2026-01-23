@@ -60,7 +60,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderId: '',
             brandName: 'ARTRONYX',
-            template: 'Dear {{name}},\nYour order for {{product_list}} has been shipped 🚚\nTrack here: {{tracking_link}}\nPayable Amount: ৳{{cod_amount}}\n\nThanks,\n{{brand}}',
+            template: 'Dear {{name}}, Your order #{{order_id}} ({{product_list}}) is being prepared and will be picked up by the courier soon. Payable Amount: ৳{{cod_amount}}. Thanks, {{brand}}.',
         },
         email: {
             enabled: false,

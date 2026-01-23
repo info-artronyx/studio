@@ -168,7 +168,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 return `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been {{status}}. Please contact us for more information. - {{brand}}`;
             case 'Delivered':
             case 'Walk-in Customer':
-                return `Dear {{name}}, Thanks for your purchase from {{brand}}! We hope you enjoy your products. We'd love to hear your feedback in our community group: https://surl.li/reyhax`;
+                return `প্রিয় {{name}},\nআমাদের পণ্য ও সার্ভিস কেমন লেগেছে, সেটা যদি সংক্ষেপে আমাদের কমিউনিটি গ্রুপে শেয়ার করেন, আমরা খুবই কৃতজ্ঞ থাকবো এবং আপনার মতামত আমাদের সার্ভিস আরও উন্নত করতে সাহায্য করে। আশাকরি আপনি আমাদের সার্ভিস এ সন্তুষ্ট।\nধন্যবাদ — {{brand}} 💙\nhttps://www.facebook.com/groups/810261204434350/?ref=share&mibextid=NSMWBT`;
             default:
                 return `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
         }
@@ -2296,3 +2296,4 @@ export default DataTable;
 
 
   
+

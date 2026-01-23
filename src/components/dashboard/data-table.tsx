@@ -448,7 +448,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const reseller = resellers.find(r => r.userId === order.resellerId);
         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
 
-        const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
+        let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+        if (!order.deductDeliveryCost) {
+            codAmount += (order.deliveryCost || 0);
+        }
 
         let template = getSmsTemplateForStatus(order.deliveryStatus);
         
@@ -838,7 +841,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     try {
                         const reseller = resellers.find(r => r.userId === order.resellerId);
                         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-                        const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
+                        let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+                        if (!order.deductDeliveryCost) {
+                            codAmount += (order.deliveryCost || 0);
+                        }
 
                         let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
                         if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
@@ -2182,6 +2188,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
+
 
 
 

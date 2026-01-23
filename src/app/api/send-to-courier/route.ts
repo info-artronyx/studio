@@ -171,7 +171,10 @@ export async function POST(req: NextRequest) {
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.
-            const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
+            let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+            if (!order.deductDeliveryCost) {
+                codAmount += (order.deliveryCost || 0);
+            }
 
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';

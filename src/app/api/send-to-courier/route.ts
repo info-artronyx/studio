@@ -170,15 +170,26 @@ export async function POST(req: NextRequest) {
     for (const order of ordersForNotifications) {
         try {
             const smsConfig = await getIntegration('sms');
-            const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+            // This is the payable amount for the customer.
+            const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
+            
+            // Create a brief product list, shortening long names.
+            const productList = (order.items || []).map(item => {
+                const nameWords = item.name.split(' ');
+                if (nameWords.length > 4) {
+                    return `${nameWords.slice(0, 4).join(' ')}...`;
+                }
+                return item.name;
+            }).join(', ');
 
             const message = (smsConfig?.template || '')
                 .replace(/{{name}}/g, order.customerName)
                 .replace(/{{phone}}/g, order.customerContact)
                 .replace(/{{order_id}}/g, String(order.invoiceId))
+                .replace(/{{product_list}}/g, productList)
                 .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
                 .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
                 .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')

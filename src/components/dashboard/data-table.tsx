@@ -159,7 +159,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             case 'Processing':
                 return `Dear {{name}}, Your order #{{order_id}} is currently being processed. We will send you the tracking details shortly. Thanks, {{brand}}.`;
             case 'Sent to Courier':
-                return 'Dear {{name}},\nYour order has been shipped. Track here:\n{{trackingUrl}}\n\nThanks,\n{{brand}}';
+                return 'Dear {{name}},\nYour order for {{product_list}} has been shipped 🚚\nTrack here: {{tracking_link}}\nPayable Amount: ৳{{cod_amount}}\n\nThanks,\n{{brand}}';
             case 'Cancelled':
                 return `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been cancelled. Please contact us for more information. - {{brand}}`;
             case 'Delivered':
@@ -444,7 +444,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const reseller = resellers.find(r => r.userId === order.resellerId);
         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
 
-        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+        const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
         let template = getSmsTemplateForStatus(order.deliveryStatus);
         
@@ -452,12 +452,22 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             template = smsConfig.template;
         }
 
+        const productList = (order.items || []).map(item => {
+            const nameWords = item.name.split(' ');
+            if (nameWords.length > 4) {
+                return `${nameWords.slice(0, 4).join(' ')}...`;
+            }
+            return item.name;
+        }).join(', ');
+
         const message = template
             .replace(/{{name}}/g, order.customerName)
             .replace(/{{phone}}/g, order.customerContact)
             .replace(/{{order_id}}/g, String(order.invoiceId))
+            .replace(/{{product_list}}/g, productList)
             .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
             .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+            .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
             .replace(/{{cod_amount}}/g, String(codAmount))
             .replace(/{{status}}/g, order.deliveryStatus)
             .replace(/{{brand}}/g, brandName);
@@ -824,19 +834,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     try {
                         const reseller = resellers.find(r => r.userId === order.resellerId);
                         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-                        const codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+                        const codAmount = (order.sellPrice || 0) + (order.deliveryCost || 0) - (order.advancePayment || 0);
 
                         let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
                         if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
                             template = smsConfig.template;
                         }
 
+                        const productList = (order.items || []).map(item => {
+                            const nameWords = item.name.split(' ');
+                            if (nameWords.length > 4) {
+                                return `${nameWords.slice(0, 4).join(' ')}...`;
+                            }
+                            return item.name;
+                        }).join(', ');
+
                         const message = template
                             .replace(/{{name}}/g, order.customerName)
                             .replace(/{{phone}}/g, order.customerContact)
                             .replace(/{{order_id}}/g, String(order.invoiceId))
+                            .replace(/{{product_list}}/g, productList)
                             .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
                             .replace(/{{trackingUrl}}/g, order.trackingUrl || 'N/A')
+                            .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
                             .replace(/{{cod_amount}}/g, String(codAmount))
                             .replace(/{{status}}/g, bulkEditValue as string)
                             .replace(/{{brand}}/g, brandName);
@@ -2158,4 +2178,5 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
+
 

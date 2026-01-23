@@ -60,7 +60,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderId: '',
             brandName: 'ARTRONYX',
-            template: 'Dear {{name}},\nYour order has been shipped 🚚\nTrack here:\n{{tracking_link}}\n\nThanks,\n{{brand}}',
+            template: 'Dear {{name}},\nYour order for {{product_list}} has been shipped 🚚\nTrack here: {{tracking_link}}\nPayable Amount: ৳{{cod_amount}}\n\nThanks,\n{{brand}}',
         },
         email: {
             enabled: false,
@@ -436,7 +436,7 @@ export default function IntegrationsPage() {
                                         <Info className="h-4 w-4" />
                                         <AlertTitle>Available Variables</AlertTitle>
                                         <AlertDescription className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
-                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
+                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{product_list}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
                                         </AlertDescription>
                                     </Alert>
                                     <Alert variant="destructive">

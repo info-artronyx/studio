@@ -8,6 +8,7 @@ export type OrderItem = {
   purchasePrice: number;
   priceToReseller?: number; // ARTRONYX's price to the dropshipper
   discount?: number;
+  color?: string;
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
@@ -335,3 +336,5 @@ export type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type WholesaleClient = {};
+
+    

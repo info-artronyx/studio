@@ -336,16 +336,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             let amountToAdd: number;
             let memo: string;
             
-            const codCharge = order.codCharge || 0;
-            const deliveryCostDeducted = order.deductDeliveryCost ? (order.deliveryCost || 0) : 0;
+            const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId } = order;
 
-            if (order.type === 'dropship') {
-                 const resellerPriceTotal = order.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 amountToAdd = resellerPriceTotal - codCharge - deliveryCostDeducted;
-                 memo = `Revenue from Dropship Order: ${order.invoiceId}`;
+            let finalSellPrice = sellPrice;
+            if (deductDeliveryCost) {
+                finalSellPrice -= (deliveryCost || 0);
+            }
+            finalSellPrice -= (codCharge || 0);
+
+            if (type === 'dropship') {
+                 const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 amountToAdd = resellerPriceTotal - (codCharge || 0) - (deductDeliveryCost ? (deliveryCost || 0) : 0);
+                 memo = `Revenue from Dropship Order: ${invoiceId}`;
             } else { // Retail or unspecified
-                 amountToAdd = order.sellPrice - codCharge - deliveryCostDeducted;
-                 memo = `Revenue from Order: ${order.invoiceId}`;
+                 amountToAdd = finalSellPrice;
+                 memo = `Revenue from Order: ${invoiceId}`;
             }
 
             const cashTransactionData: Omit<CashTransaction, 'id'> = {
@@ -448,10 +453,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const reseller = resellers.find(r => r.userId === order.resellerId);
         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
 
-        let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+        let codAmount = order.sellPrice;
         if (!order.deductDeliveryCost) {
             codAmount += (order.deliveryCost || 0);
         }
+        codAmount -= (order.advancePayment || 0);
+
 
         let template = getSmsTemplateForStatus(order.deliveryStatus);
         
@@ -841,10 +848,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     try {
                         const reseller = resellers.find(r => r.userId === order.resellerId);
                         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-                        let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+                        let codAmount = order.sellPrice;
                         if (!order.deductDeliveryCost) {
-                            codAmount += (order.deliveryCost || 0);
+                          codAmount += (order.deliveryCost || 0);
                         }
+                        codAmount -= (order.advancePayment || 0);
+
 
                         let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
                         if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
@@ -1216,21 +1225,36 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         
         if (field === 'items') {
-            const itemsText = order.items.map(item => `${item.name} (x${item.quantity})`).join(', ');
+            const itemsContent = (
+                <ul className="list-none p-0 m-0 space-y-1">
+                    {order.items.map((item, index) => (
+                        <li key={index} className="flex items-center gap-2">
+                            {item.color && (
+                                <span className="h-2.5 w-2.5 rounded-full border" style={{ backgroundColor: item.color }}></span>
+                            )}
+                            <span>{item.name} (x{item.quantity})</span>
+                        </li>
+                    ))}
+                </ul>
+            );
              return (
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger>
                             <div className="truncate max-w-[200px]">
-                                {itemsText}
+                                {order.items.length > 0 && (
+                                    <div className="flex items-center">
+                                        {order.items[0].color && (
+                                             <span className="h-2.5 w-2.5 rounded-full mr-2 border flex-shrink-0" style={{ backgroundColor: order.items[0].color }}></span>
+                                        )}
+                                        <span className="truncate">{order.items[0].name} (x{order.items[0].quantity})</span>
+                                        {order.items.length > 1 && <span className="ml-1 text-muted-foreground">+{order.items.length - 1} more</span>}
+                                    </div>
+                                )}
                             </div>
                         </TooltipTrigger>
                         <TooltipContent>
-                            <ul className="list-disc pl-4">
-                                {order.items.map((item, index) => (
-                                    <li key={index}>{item.name} (x${item.quantity})</li>
-                                ))}
-                            </ul>
+                            {itemsContent}
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
@@ -1542,7 +1566,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (!viewOrderData) return null;
         const total = viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0);
         const detailsToCopy = [
-            `Items: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}`,
+            `Items: ${viewOrderData.items.map(i => `${i.name}${i.color ? ` (${i.color})` : ''} (x${i.quantity})`).join(', ')}`,
             `Name: ${viewOrderData.customerName}`,
             `Contact: ${viewOrderData.customerContact}`,
             `Address: ${viewOrderData.customerAddress}`,
@@ -1557,14 +1581,30 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     <DialogHeader>
                         <DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-2 py-4 text-sm">
-                        <p><strong>Items:</strong> {viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}</p>
-                        <p><strong>Name:</strong> {viewOrderData.customerName}</p>
-                        <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
-                        <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
-                        {viewOrderData.customerEmail && <p><strong>Email:</strong> {viewOrderData.customerEmail}</p>}
-                        {viewOrderData.notes && <p className="mt-2 pt-2 border-t"><strong>Note:</strong> {viewOrderData.notes}</p>}
-                        <p className="font-bold pt-2"><strong>Total Price:</strong> ৳{total.toLocaleString()}</p>
+                    <div className="space-y-4 py-4 text-sm">
+                        <div className="space-y-1">
+                            <h4 className="font-semibold">Items</h4>
+                            <ul className="list-none space-y-1 pl-2">
+                                {viewOrderData.items.map(i => (
+                                    <li key={i.id} className="flex items-center">
+                                        {i.color && (
+                                            <span className="h-2.5 w-2.5 rounded-full mr-2 border" style={{ backgroundColor: i.color }}></span>
+                                        )}
+                                        <span>{i.name} (x{i.quantity})</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <Separator />
+                        <div className="space-y-1">
+                             <h4 className="font-semibold">Customer Details</h4>
+                            <p><strong>Name:</strong> {viewOrderData.customerName}</p>
+                            <p><strong>Contact:</strong> {viewOrderData.customerContact}</p>
+                            <p><strong>Address:</strong> {viewOrderData.customerAddress}</p>
+                            {viewOrderData.customerEmail && <p><strong>Email:</strong> {viewOrderData.customerEmail}</p>}
+                        </div>
+                        {viewOrderData.notes && <div className="space-y-1 pt-2 border-t"><h4 className="font-semibold">Note</h4><p>{viewOrderData.notes}</p></div>}
+                        <p className="font-bold pt-2 border-t"><strong>Total Price:</strong> ৳{total.toLocaleString()}</p>
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button>
@@ -1585,6 +1625,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
+
+        const predefinedColors = [
+            '#FFFFFF', '#000000', '#f44336', '#9c27b0', '#3f51b5', '#2196f3', '#4caf50', '#ffeb3b', '#ff9800', '#795548', '#607d8b'
+        ];
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -1687,26 +1731,51 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     <Label className="mb-2 block">Order Items</Label>
                                     <div className="space-y-2">
                                         {currentRowData?.items?.map((item, index) => (
-                                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
-                                                <div className="col-span-12 sm:col-span-4">
-                                                    {customProductFlags[item.id] ? (
-                                                        <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
-                                                    ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
-                                                    )}
-                                                    <div className="flex items-center space-x-2 mt-2">
-                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                        <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                            <div key={item.id} className="space-y-2 p-2 border rounded-md">
+                                                <div className="grid grid-cols-12 gap-2 items-center">
+                                                    <div className="col-span-12 sm:col-span-4">
+                                                        {customProductFlags[item.id] ? (
+                                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                                        ) : (
+                                                            <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
+                                                        )}
+                                                        <div className="flex items-center space-x-2 mt-2">
+                                                            <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                            <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                                <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
-                                                <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                
-                                                {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
+                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
+                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                                    
+                                                    {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
 
-                                                <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                    <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                                    <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                </div>
+                                                <div className="col-span-12 flex items-center gap-2 flex-wrap">
+                                                    <Label className="text-xs shrink-0">Color:</Label>
+                                                    {predefinedColors.map((color) => (
+                                                        <TooltipProvider key={color}>
+                                                            <Tooltip>
+                                                                <TooltipTrigger asChild>
+                                                                    <button
+                                                                        type="button"
+                                                                        className={cn(
+                                                                            "h-5 w-5 rounded-full border border-muted-foreground/20 transition-all duration-200",
+                                                                            item.color === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:scale-110'
+                                                                        )}
+                                                                        style={{ backgroundColor: color }}
+                                                                        onClick={() => handleItemChange(item.id, 'color', item.color === color ? undefined : color)}
+                                                                    />
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{color}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        </TooltipProvider>
+                                                    ))}
+                                                </div>
                                             </div>
                                         ))}
                                         <div className="flex flex-col sm:flex-row gap-2">
@@ -2193,3 +2262,6 @@ export default DataTable;
 
 
 
+
+
+  

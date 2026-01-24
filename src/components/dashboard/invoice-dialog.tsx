@@ -2,11 +2,11 @@
 
 'use client';
 
+import React, { FC, useRef, useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order, Reseller } from '@/types';
-import { useRef, useState, useEffect, useMemo } from 'react';
 import { Printer, Download, Share2, Phone, Mail, MapPin, Loader2, Package, FileText, ChevronDown } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import jsPDF from 'jspdf';
@@ -34,10 +34,10 @@ type InvoiceDialogProps = {
     resellers?: Reseller[];
 };
 
-const Barcode: React.FC<{ text: string }> = ({ text }) => {
-    const canvasRef = React.useRef<HTMLCanvasElement>(null);
+const Barcode: FC<{ text: string }> = ({ text }) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    React.useEffect(() => {
+    useEffect(() => {
         if (canvasRef.current && text) {
             try {
                 jsbarcode(canvasRef.current, text, {

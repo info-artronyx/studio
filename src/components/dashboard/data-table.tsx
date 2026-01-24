@@ -963,7 +963,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     ${reseller.address ? `<p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
                                 ` : `
                                     <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
-                                        <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
+                                        <span style="color: black;">artronyx</span><span style="color: #e11d48; font-weight: bold;">.</span>
                                     </div>
                                     <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
                                     <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
@@ -976,10 +976,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </header>
                         
-                        <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
+                        <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; line-height: 1.25rem;">
                             <div>
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.2em' : '1rem'}; line-height: 1.5rem;">${order.customerName}</div>
+                                <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${order.customerName}</div>
                             </div>
                             ${barcodeDataUrl ? `
                                 <div style="text-align: center;">
@@ -989,7 +989,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             ${consignmentId ? `
                                 <div style="text-align: right;">
                                     <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: 1rem; line-height: 1.5rem;">
+                                    <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">
                                         ${consignmentId}
                                     </div>
                                 </div>
@@ -1051,7 +1051,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return;
         }
 
-        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style><script src="https://cdn.tailwindcss.com"></script></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -2320,6 +2320,7 @@ export default DataTable;
 
 
   
+
 
 
 

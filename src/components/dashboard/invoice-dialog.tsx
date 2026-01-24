@@ -145,7 +145,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     const getPosReceiptHtml = (order: Order) => {
         const total = order.sellPrice + (order.deliveryCost || 0) - (order.advancePayment || 0);
-        const firstTwoWords = order.items.map(item => item.name).join(' ').split(' ').slice(0, 2).join(' ');
         const qty = order.items.reduce((sum, i) => sum + i.quantity, 0);
 
         return `
@@ -155,10 +154,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p><b>Customer:</b> ${order.customerName}</p>
                 <p><b>Consignment:</b> ${order.trackingId || 'N/A'}</p>
                 <hr style="border-style: dashed; margin: 4px 0;"/>
-                <div style="display: flex; justify-content: space-between;">
-                    <span>${firstTwoWords}... (x${qty})</span>
-                    <span>৳${order.sellPrice.toLocaleString()}</span>
-                </div>
+                ${order.items.map(item => `
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>${item.name.split(' ').slice(0, 3).join(' ')}... (x${item.quantity})</span>
+                        <span>৳${(item.price * item.quantity).toLocaleString()}</span>
+                    </div>
+                `).join('')}
                 <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px dashed black; margin-top: 4px; padding-top: 4px;">
                     <span>TOTAL:</span>
                     <span>৳${total.toLocaleString()}</span>
@@ -167,14 +168,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         `;
     };
 
-
     const handlePrint = (type: 'a4' | 'a5' | 'pos') => {
-        const printWindow = window.open('', '', 'height=1123,width=794'); 
-        if(!printWindow) {
+        if (!order) return;
+    
+        const printWindow = window.open('', '', 'height=1123,width=794');
+        if (!printWindow) {
             toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
             return;
-        };
-
+        }
+    
         let styles = `
             @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
             @font-face {
@@ -192,28 +194,124 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 margin: 0;
             }
             .font-gebola { font-family: 'Gegola', sans-serif; }
-            .no-print { display: none !important; }
         `;
-        
+    
         let contentToPrintHtml = '';
-
-        if (type === 'pos' && order) {
-             styles += `@page { size: 58mm auto; margin: 2mm; }`;
-             contentToPrintHtml = getPosReceiptHtml(order);
-
-        } else { // A4 or A5
-            const printContent = invoiceRef.current;
-            if (!printContent) return;
+    
+        if (type === 'pos') {
+            styles += `@page { size: 58mm auto; margin: 2mm; }`;
+            contentToPrintHtml = getPosReceiptHtml(order);
+        } else {
             styles += `@page { size: ${type.toUpperCase()}; margin: 0; }`;
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = printContent.outerHTML;
-            tempDiv.querySelectorAll('.no-print').forEach(el => el.remove());
-            contentToPrintHtml = tempDiv.innerHTML;
+            
+            const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
+            const totalAfterDiscount = subtotal - totalDiscount;
+            const deliveryCost = order.deliveryCost || 0;
+            const codCharge = order.codCharge || 0;
+            const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+            const consignmentId = order.trackingId || (order as any).consignment_id;
+            const isDropshipOrder = order.type === 'dropship' && reseller;
+            
+            let barcodeDataUrl = '';
+            if (consignmentId) {
+                const canvas = document.createElement('canvas');
+                try {
+                    jsbarcode(canvas, consignmentId, {
+                        format: 'CODE128',
+                        displayValue: false,
+                        height: 40,
+                        width: 1.5,
+                        margin: 0,
+                    });
+                    barcodeDataUrl = canvas.toDataURL('image/png');
+                } catch (e) {
+                    console.error("Barcode generation failed for:", consignmentId, e);
+                }
+            }
+    
+            contentToPrintHtml = `
+                <div style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
+                    <main style="flex: 1;">
+                        <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+                           <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                                ${isDropshipOrder ? `
+                                    <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                        <span style="color: black;">${reseller.storeName}</span>
+                                    </div>
+                                    ${reseller.phone ? `<p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
+                                    ${reseller.address ? `<p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
+                                ` : `
+                                    <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                        <span style="color: black;">artronyx</span><span style="color: #e11d48; font-weight: bold;">.</span>
+                                    </div>
+                                    <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
+                                    <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                `}
+                            </div>
+                             <div style="text-align: right; line-height: 1.25;">
+                                <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
+                                <div style="font-size: 0.875rem; line-height: 1.25rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.875rem; line-height: 1.25rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
+                            </div>
+                        </header>
+                         <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; line-height: 1.25rem;">
+                            <div>
+                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${order.customerName}</div>
+                            </div>
+                            ${barcodeDataUrl ? `<div style="text-align: center;"><img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 40px;" /></div>` : '<div></div>'}
+                            ${consignmentId ? `<div style="text-align: right;"><div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div><div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${consignmentId}</div></div>` : '<div></div>'}
+                        </section>
+                        <section style="width: 100%; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
+                            <table style="width: 100%; table-layout: fixed;">
+                                <thead style="text-align: left;">
+                                    <tr style="background-color: #f8d7da; color: black;">
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; width: 8%;">SL</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; width: 52%;">Product Name</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: center; font-size: 0.875rem; line-height: 1.25rem; width: 10%;">Qty</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.875rem; line-height: 1.25rem; width: 15%;">Rate</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.875rem; line-height: 1.25rem; width: 15%;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${order.items.map((item, index) => `
+                                        <tr style="border-bottom: 1px solid #e5e7eb;">
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${index + 1}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${item.quantity}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.875rem; line-height: 1.25rem;">৳${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </section>
+                    </main>
+                    <footer style="padding-top: 1rem; padding-bottom: 1rem; line-height: 1rem;">
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
+                            <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.75rem; line-height: 1rem;">
+                                <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
+                                <div style="margin-top: auto;"><div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem;">Signature</div></div>
+                            </div>
+                            <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
+                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
+                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
+                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
+                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
+                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                                <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            `;
         }
-
+    
         printWindow.document.write(`<html><head><title>Invoice</title><style>${styles}</style></head><body>${contentToPrintHtml}</body></html>`);
         printWindow.document.close();
-
+    
         setTimeout(() => {
             printWindow.print();
             printWindow.close();
@@ -270,10 +368,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </header>
                                 
-                                <section className="my-8 flex justify-between items-center text-sm">
+                                <section className="my-8 flex justify-between items-center text-base">
                                     <div>
-                                        <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
-                                        <div className="font-bold text-base">{order.customerName}</div>
+                                        <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">BILL TO</div>
+                                        <div className="font-bold text-lg">{order.customerName}</div>
                                     </div>
                                     
                                     {consignmentId && 
@@ -284,8 +382,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                                     {consignmentId && 
                                         <div className="text-right">
-                                            <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
-                                            <div className="font-bold text-base">
+                                            <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">Consignment ID</div>
+                                            <div className="font-bold text-lg">
                                                 {consignmentId}
                                             </div>
                                         </div>
@@ -296,21 +394,21 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                      <Table className="w-full table-fixed">
                                         <TableHeader>
                                             <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                                <TableHead className="p-2 h-8 font-semibold text-sm" style={{ width: '8%'}}>SL</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-sm" style={{ width: '52%'}}>Product Name</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-center text-sm" style={{ width: '10%'}}>Qty</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right text-sm" style={{ width: '15%'}}>Rate</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right text-sm" style={{ width: '15%'}}>Total</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-base" style={{ width: '8%'}}>SL</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-base" style={{ width: '52%'}}>Product Name</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-center text-base" style={{ width: '10%'}}>Qty</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right text-base" style={{ width: '15%'}}>Rate</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right text-base" style={{ width: '15%'}}>Total</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {(order.items || []).map((item, index) => (
                                                 <TableRow key={item.id} className="border-b border-gray-200">
-                                                    <TableCell className="p-2 align-top text-center text-sm">{index + 1}</TableCell>
-                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-sm">{item.name}</TableCell>
-                                                    <TableCell className="p-2 align-top text-center text-sm">{item.quantity}</TableCell>
-                                                    <TableCell className="p-2 align-top text-right text-sm">৳{item.price.toLocaleString()}</TableCell>
-                                                    <TableCell className="p-2 align-top text-right font-medium text-sm">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                                    <TableCell className="p-2 align-top text-center text-base">{index + 1}</TableCell>
+                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-base">{item.name}</TableCell>
+                                                    <TableCell className="p-2 align-top text-center text-base">{item.quantity}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right text-base">৳{item.price.toLocaleString()}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right font-medium text-base">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -326,14 +424,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <div className="border-t border-gray-500 w-32 pt-1 text-center font-semibold text-sm">Signature</div>
                                         </div>
                                     </div>
-                                    <div className="leading-tight text-base mt-4">
+                                    <div className="leading-tight text-lg mt-4">
                                         <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">৳ {subtotal.toLocaleString()}</span></div>
                                         {totalDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="font-medium">- ৳ {totalDiscount.toLocaleString()}</span></div>}
                                         {deliveryCost > 0 && <div className="flex justify-between"><span>Delivery Charge</span><span className="font-medium">৳ {deliveryCost.toLocaleString()}</span></div>}
                                         {codCharge > 0 && <div className="flex justify-between"><span>COD Charge</span><span className="font-medium">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
                                         {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-primary"><span>Advance Paid</span><span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
                                         <hr className="my-1 border-gray-300"/>
-                                        <div className="flex justify-between font-bold text-lg"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                        <div className="flex justify-between font-bold text-xl"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                                     </div>
                                 </div>
                             </footer>

@@ -940,11 +940,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 try {
                     jsbarcode(canvas, consignmentId, {
                         format: 'CODE128',
-                        displayValue: true,
-                        height: 50,
+                        displayValue: false,
+                        height: 40,
                         width: 1.5,
-                        fontSize: 14,
-                        textMargin: 4,
+                        margin: 0,
                     });
                     barcodeDataUrl = canvas.toDataURL('image/png');
                 } catch (e) {
@@ -977,29 +976,25 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </header>
                         
-                        <section style="margin-top: 3rem; margin-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
-                            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
-                                <div>
-                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
-                                </div>
-                                ${consignmentId ? `
-                                    <div style="text-align: right;">
-                                        <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                        <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
-                                            ${consignmentId}
-                                        </div>
-                                    </div>
-                                ` : ''}
+                        <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
+                            <div>
+                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
                             </div>
+                            ${barcodeDataUrl ? `
+                                <div style="text-align: center;">
+                                    <img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 40px;" />
+                                </div>
+                            ` : '<div></div>'}
+                            ${consignmentId ? `
+                                <div style="text-align: right;">
+                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
+                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">
+                                        ${consignmentId}
+                                    </div>
+                                </div>
+                            ` : '<div></div>'}
                         </section>
-
-                        ${barcodeDataUrl ? `
-                            <section style="text-align: center; margin-bottom: 2rem;">
-                                <img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 60px;" />
-                            </section>
-                        ` : ''}
 
                         <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
                             <table style="width: 100%; table-layout: fixed;">
@@ -2325,5 +2320,6 @@ export default DataTable;
 
 
   
+
 
 

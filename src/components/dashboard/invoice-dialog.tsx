@@ -42,11 +42,10 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
             try {
                 jsbarcode(canvasRef.current, text, {
                     format: 'CODE128',
-                    displayValue: true,
-                    height: 50,
+                    displayValue: false,
+                    height: 40,
                     width: 1.5,
-                    fontSize: 14,
-                    textMargin: 4,
+                    margin: 0
                 });
             } catch (e) {
                 console.error('Barcode generation failed', e);
@@ -54,7 +53,7 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
         }
     }, [text]);
 
-    return <canvas ref={canvasRef} style={{ display: 'inline-block', height: '60px' }}/>;
+    return <canvas ref={canvasRef} style={{ display: 'inline-block', height: '40px' }}/>;
 };
 
 
@@ -271,28 +270,27 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </header>
                                 
-                                <section className="my-12 text-xs grid grid-cols-2 gap-4">
+                                <section className="my-8 flex justify-between items-center text-xs">
                                     <div>
                                         <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                         <div className="font-bold text-sm" style={{ fontSize: isDownloading ? '1.05em' : '1em' }}>{order.customerName}</div>
                                     </div>
-                                     {consignmentId && 
+                                    
+                                    {consignmentId && 
+                                        <div className="text-center">
+                                            <Barcode text={consignmentId} />
+                                        </div>
+                                    }
+
+                                    {consignmentId && 
                                         <div className="text-right">
                                             <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
-                                            <div className="font-bold text-sm flex items-center justify-end gap-1" style={{ fontSize: isDownloading ? '1.05em' : '1em' }}>
-                                                <Package className="w-3 h-3"/>
+                                            <div className="font-bold text-sm" style={{ fontSize: isDownloading ? '1.05em' : '1em' }}>
                                                 {consignmentId}
                                             </div>
                                         </div>
                                     }
                                 </section>
-
-                                {consignmentId &&
-                                    <section className="my-8 text-center">
-                                        <Barcode text={consignmentId} />
-                                    </section>
-                                }
-
 
                                 <section className="w-full text-sm mt-12 mb-8">
                                      <Table className="w-full table-fixed">

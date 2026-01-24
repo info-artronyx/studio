@@ -918,7 +918,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 font-weight: normal;
                 font-style: normal;
             }
-            body { margin: 0; }
+            body { 
+                margin: 0; 
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
         `;
 
 
@@ -981,19 +985,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
                                 <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${order.customerName}</div>
                             </div>
-                            ${barcodeDataUrl ? `
-                                <div style="text-align: center;">
-                                    <img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 40px;" />
-                                </div>
-                            ` : '<div></div>'}
-                            ${consignmentId ? `
-                                <div style="text-align: right;">
-                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">
-                                        ${consignmentId}
-                                    </div>
-                                </div>
-                            ` : '<div></div>'}
+                            ${barcodeDataUrl ? `<div style="text-align: center;"><img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 40px;" /></div>` : '<div></div>'}
+                            ${consignmentId ? `<div style="text-align: right;"><div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div><div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${consignmentId}</div></div>` : '<div></div>'}
                         </section>
 
                         <section style="width: 100%; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
@@ -1011,7 +1004,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     ${order.items.map((item, index) => `
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${index + 1}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    ${item.color ? `<span style="height: 10px; width: 10px; border-radius: 9999px; background-color: ${item.color}; border: 1px solid rgba(0,0,0,0.1); display: inline-block;"></span>` : ''}
+                                                    <span>${item.name}</span>
+                                                </div>
+                                            </td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${item.quantity}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.875rem; line-height: 1.25rem;">৳${item.price.toLocaleString()}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
@@ -2320,6 +2318,7 @@ export default DataTable;
 
 
   
+
 
 
 

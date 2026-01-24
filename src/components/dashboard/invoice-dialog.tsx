@@ -278,7 +278,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     ${order.items.map((item, index) => `
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${index + 1}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    ${item.color ? `<span style="height: 10px; width: 10px; border-radius: 9999px; background-color: ${item.color}; border: 1px solid rgba(0,0,0,0.1); display: inline-block;"></span>` : ''}
+                                                    <span>${item.name}</span>
+                                                </div>
+                                            </td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${item.quantity}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.875rem; line-height: 1.25rem;">৳${item.price.toLocaleString()}</td>
                                             <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
@@ -405,7 +410,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             {(order.items || []).map((item, index) => (
                                                 <TableRow key={item.id} className="border-b border-gray-200">
                                                     <TableCell className="p-2 align-top text-center text-base">{index + 1}</TableCell>
-                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-base">{item.name}</TableCell>
+                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-base">
+                                                        <div className="flex items-center gap-2">
+                                                            {item.color && (
+                                                                <span className="h-3 w-3 rounded-full border" style={{ backgroundColor: item.color }} />
+                                                            )}
+                                                            <span>{item.name}</span>
+                                                        </div>
+                                                    </TableCell>
                                                     <TableCell className="p-2 align-top text-center text-base">{item.quantity}</TableCell>
                                                     <TableCell className="p-2 align-top text-right text-base">৳{item.price.toLocaleString()}</TableCell>
                                                     <TableCell className="p-2 align-top text-right font-medium text-base">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>

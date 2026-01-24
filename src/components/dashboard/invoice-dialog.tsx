@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '../ui/scroll-area';
 import Image from 'next/image';
+import jsbarcode from 'jsbarcode';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +33,30 @@ type InvoiceDialogProps = {
     order: Order | null;
     resellers?: Reseller[];
 };
+
+const Barcode: React.FC<{ text: string }> = ({ text }) => {
+    const canvasRef = React.useRef<HTMLCanvasElement>(null);
+
+    React.useEffect(() => {
+        if (canvasRef.current && text) {
+            try {
+                jsbarcode(canvasRef.current, text, {
+                    format: 'CODE128',
+                    displayValue: true,
+                    height: 50,
+                    width: 1.5,
+                    fontSize: 14,
+                    textMargin: 4,
+                });
+            } catch (e) {
+                console.error('Barcode generation failed', e);
+            }
+        }
+    }, [text]);
+
+    return <canvas ref={canvasRef} style={{ display: 'inline-block', height: '60px' }}/>;
+};
+
 
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
     const invoiceRef = useRef<HTMLDivElement>(null);
@@ -260,6 +286,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         </div>
                                     }
                                 </section>
+
+                                {consignmentId &&
+                                    <section className="my-8 text-center">
+                                        <Barcode text={consignmentId} />
+                                    </section>
+                                }
+
 
                                 <section className="w-full text-sm mt-12 mb-8">
                                      <Table className="w-full table-fixed">

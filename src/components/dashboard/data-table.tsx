@@ -17,6 +17,7 @@ import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import jsbarcode from 'jsbarcode';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
@@ -336,13 +337,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             let amountToAdd: number;
             let memo: string;
             
-            const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId } = order;
+            const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId, advancePayment } = order;
 
             let finalSellPrice = sellPrice;
             if (!deductDeliveryCost) {
                 finalSellPrice += (deliveryCost || 0);
             }
             finalSellPrice -= (codCharge || 0);
+            finalSellPrice -= (advancePayment || 0);
+
 
             if (type === 'dropship') {
                  const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
@@ -930,6 +933,24 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
             const consignmentId = order.trackingId || (order as any).consignment_id;
+
+            let barcodeDataUrl = '';
+            if (consignmentId) {
+                const canvas = document.createElement('canvas');
+                try {
+                    jsbarcode(canvas, consignmentId, {
+                        format: 'CODE128',
+                        displayValue: true,
+                        height: 50,
+                        width: 1.5,
+                        fontSize: 14,
+                        textMargin: 4,
+                    });
+                    barcodeDataUrl = canvas.toDataURL('image/png');
+                } catch (e) {
+                    console.error("Barcode generation failed for:", consignmentId, e);
+                }
+            }
             
             return `<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
                     <main style="flex: 1;">
@@ -956,23 +977,31 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </header>
                         
-                        <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
-                            <div>
-                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
-                            </div>
-                            ${consignmentId ? `
-                                <div style="text-align: right;">
-                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
-                                        ${consignmentId}
-                                    </div>
+                        <section style="margin-top: 3rem; margin-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
+                            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
+                                <div>
+                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
                                 </div>
-                            ` : ''}
+                                ${consignmentId ? `
+                                    <div style="text-align: right;">
+                                        <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
+                                        <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16v-2"/><line x1="3.27" y1="6.8" x2="10" y2="10.53"/><line x1="10" y1="22.79" x2="10" y2="10.53"/><line x1="10" y1="10.53" x2="20.73" y2="6.8"/><line x1="14" y1="19.5" x2="20" y2="19.5"/><line x1="17" y1="16" x2="17" y2="23"/></svg>
+                                            ${consignmentId}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
                         </section>
 
-                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
+                        ${barcodeDataUrl ? `
+                            <section style="text-align: center; margin-bottom: 2rem;">
+                                <img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 60px;" />
+                            </section>
+                        ` : ''}
+
+                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
                             <table style="width: 100%; table-layout: fixed;">
                                 <thead style="text-align: left;">
                                     <tr style="background-color: #f8d7da; color: black;">
@@ -2296,4 +2325,5 @@ export default DataTable;
 
 
   
+
 

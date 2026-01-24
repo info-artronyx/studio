@@ -959,27 +959,27 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
                                         <span style="color: black;">${reseller.storeName}</span>
                                     </div>
-                                    ${reseller.phone ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
-                                    ${reseller.address ? `<p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
+                                    ${reseller.phone ? `<p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">${reseller.phone}</p>` : ''}
+                                    ${reseller.address ? `<p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">${reseller.address}</p>` : ''}
                                 ` : `
                                     <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
                                         <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
                                     </div>
-                                    <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
-                                    <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
+                                    <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
+                                    <p style="font-size: 0.875rem; line-height: 1.25rem; color: #4b5563; padding-left: 0.25rem;">Shop 346/A, Level 3, Khulshi Town Center, South Khulshi, Chittagong.</p>
                                 `}
                             </div>
                             <div style="text-align: right; line-height: 1.25;">
                                 <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
+                                <div style="font-size: 0.875rem; line-height: 1.25rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.875rem; line-height: 1.25rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
                             </div>
                         </header>
                         
                         <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem;">
                             <div>
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">${order.customerName}</div>
+                                <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.2em' : '1rem'}; line-height: 1.5rem;">${order.customerName}</div>
                             </div>
                             ${barcodeDataUrl ? `
                                 <div style="text-align: center;">
@@ -989,32 +989,32 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             ${consignmentId ? `
                                 <div style="text-align: right;">
                                     <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: ${type === 'a5' ? '1.1em' : '0.875rem'}; line-height: 1.25rem;">
+                                    <div style="font-weight: 700; font-size: 1rem; line-height: 1.5rem;">
                                         ${consignmentId}
                                     </div>
                                 </div>
                             ` : '<div></div>'}
                         </section>
 
-                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
+                        <section style="width: 100%; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
                             <table style="width: 100%; table-layout: fixed;">
                                 <thead style="text-align: left;">
                                     <tr style="background-color: #f8d7da; color: black;">
-                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 8%;">SL</th>
-                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.75rem; line-height: 1rem; width: 52%;">Product Name</th>
-                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: center; font-size: 0.75rem; line-height: 1rem; width: 10%;">Qty</th>
-                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Rate</th>
-                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.75rem; line-height: 1rem; width: 15%;">Total</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; width: 8%;">SL</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; width: 52%;">Product Name</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: center; font-size: 0.875rem; line-height: 1.25rem; width: 10%;">Qty</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.875rem; line-height: 1.25rem; width: 15%;">Rate</th>
+                                        <th style="padding: 0.5rem; height: 2rem; font-weight: 600; text-align: right; font-size: 0.875rem; line-height: 1.25rem; width: 15%;">Total</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     ${order.items.map((item, index) => `
                                         <tr style="border-bottom: 1px solid #e5e7eb;">
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${index + 1}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.75rem; line-height: 1rem;">${item.name}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.75rem; line-height: 1rem;">${item.quantity}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.75rem; line-height: 1rem;">৳${item.price.toLocaleString()}</td>
-                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.75rem; line-height: 1rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${index + 1}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; white-space: normal; word-break: break-word; font-size: 0.875rem; line-height: 1.25rem;">${item.name}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: center; font-size: 0.875rem; line-height: 1.25rem;">${item.quantity}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-size: 0.875rem; line-height: 1.25rem;">৳${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.5rem; vertical-align: top; text-align: right; font-weight: 500; font-size: 0.875rem; line-height: 1.25rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
                                         </tr>
                                     `).join('')}
                                 </tbody>
@@ -1022,22 +1022,22 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         </section>
                     </main>
 
-                    <footer style="padding-top: 1rem; padding-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
+                    <footer style="padding-top: 1rem; padding-bottom: 1rem; line-height: 1rem;">
                         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
-                            <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.625rem; line-height: 0.75rem;">
+                            <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.75rem; line-height: 1rem;">
                                 <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
                                 <div style="margin-top: auto;">
-                                    <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.75rem; line-height: 1rem;">Signature</div>
+                                    <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem;">Signature</div>
                                 </div>
                             </div>
-                            <div style="line-height: 1.25; font-size: 0.875rem; margin-top: 1rem;">
+                            <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
                                 <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
                                 ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
                                 ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
                                 ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
                                 ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
                                 <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
-                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1rem; line-height: 1.5rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                             </div>
                         </div>
                     </footer>
@@ -2320,6 +2320,7 @@ export default DataTable;
 
 
   
+
 
 
 

@@ -21,12 +21,14 @@ function formatSteadfastPhone(phone: string): string {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
-    let amountToCollect = (order.sellPrice || 0) - (order.advancePayment || 0);
+    let amountToCollect = (order.sellPrice || 0);
 
     // If delivery cost is NOT deducted from profit, it should be collected from the customer.
     if (!order.deductDeliveryCost) {
         amountToCollect += (order.deliveryCost || 0);
     }
+    amountToCollect -= (order.advancePayment || 0);
+
 
     const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
 
@@ -171,10 +173,11 @@ export async function POST(req: NextRequest) {
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.
-            let codAmount = (order.sellPrice || 0) - (order.advancePayment || 0);
+            let codAmount = order.sellPrice || 0;
             if (!order.deductDeliveryCost) {
                 codAmount += (order.deliveryCost || 0);
             }
+            codAmount -= (order.advancePayment || 0);
 
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';

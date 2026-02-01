@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink, Palette } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus, FraudCheckResult } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -282,44 +282,44 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
 
-        if (oldStatus === newStatus || newOrder.supplierName) {
+        if (oldStatus === newStatus) {
             return false; 
         }
     
         let inventoryNeedsUpdate = false;
         
-        if (newStatus === 'Returned' && oldStatus !== 'Returned') {
-             newOrder.items.forEach(item => {
-                const inventoryItem = inventory.find(inv => inv.name === item.name);
-                if (inventoryItem) {
-                    const newQuantity = inventoryItem.quantity + item.quantity;
-                    const invRef = doc(db, "inventory", inventoryItem.id);
-                    batch.update(invRef, { quantity: newQuantity });
-                    inventoryNeedsUpdate = true;
-                }
-            });
-        } 
-        else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
-             newOrder.items.forEach(item => {
-                const inventoryItem = inventory.find(inv => inv.name === item.name);
-                if (inventoryItem) {
-                    const newQuantity = inventoryItem.quantity - item.quantity;
-                    const invRef = doc(db, "inventory", inventoryItem.id);
-                    batch.update(invRef, { quantity: newQuantity });
-                    inventoryNeedsUpdate = true;
-                }
-            });
-        } else if (newStatus === 'Delivered' && oldStatus !== 'Delivered') {
+        // This logic seems reversed for some cases.
+        // When an order is delivered, quantity should decrease.
+        // When it's returned, it should increase.
+
+        const getChange = (oldS: string, newS: string) => {
+            const delivered = ['Delivered', 'Walk-in Customer'];
+            const returned = ['Returned', 'Cancelled', 'Failed'];
+
+            if (delivered.includes(newS) && !delivered.includes(oldS)) return -1; // decrease stock
+            if (returned.includes(newS) && !returned.includes(oldS)) return 1;  // increase stock
+            if (delivered.includes(oldS) && !delivered.includes(newS)) return 1; // increase stock
+            if (returned.includes(oldS) && !returned.includes(newS)) return -1; // decrease stock
+            return 0;
+        }
+
+        const change = getChange(oldStatus, newStatus);
+        
+        if (change !== 0) {
             newOrder.items.forEach(item => {
-                const inventoryItem = inventory.find(inv => inv.name === item.name);
-                if (inventoryItem) {
-                    const newQuantity = inventoryItem.quantity - item.quantity;
-                    const invRef = doc(db, "inventory", inventoryItem.id);
-                    batch.update(invRef, { quantity: newQuantity });
-                    inventoryNeedsUpdate = true;
+                // Only manage inventory for non-supplier items
+                if (!item.supplierName) {
+                    const inventoryItem = inventory.find(inv => inv.name === item.name);
+                    if (inventoryItem) {
+                        const newQuantity = inventoryItem.quantity + (item.quantity * change);
+                        const invRef = doc(db, "inventory", inventoryItem.id);
+                        batch.update(invRef, { quantity: newQuantity });
+                        inventoryNeedsUpdate = true;
+                    }
                 }
             });
         }
+        
         return inventoryNeedsUpdate;
     };
     
@@ -909,8 +909,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         if (selectedRows.length === 0) return;
 
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-        let allInvoicesHtml = '';
-        let printWindowTitle = 'Invoices';
+        
         const printWindow = window.open('', '', 'height=1123,width=794');
         if (!printWindow) {
             toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
@@ -930,11 +929,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
+             @page { size: ${type.toUpperCase()}; margin: 0; }
         `;
 
 
-        styles += `@page { size: ${type.toUpperCase()}; margin: 0; } body { margin: 0; }`;
-        allInvoicesHtml = selectedOrders.map(order => {
+        const allInvoicesHtml = selectedOrders.map(order => {
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const isDropshipOrder = order.type === 'dropship' && reseller;
             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
@@ -962,7 +961,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 }
             }
             
-            return `<div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
+            return `<div style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: ${type === 'a4' ? '210mm' : '148mm'}; min-height: ${type === 'a4' ? '297mm' : '210mm'}; box-sizing: border-box; display: flex; flex-direction: column;">
                     <main style="flex: 1;">
                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
                             <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
@@ -1046,9 +1045,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 </div>`;
         }).join('');
         
-        
-
-        printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(`<html><head><title>Invoices</title><style>${styles}</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
@@ -1797,7 +1794,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                 <div className="grid grid-cols-12 gap-2 items-center">
                                                     <div className="col-span-12 sm:col-span-6">
                                                         <Label className="text-xs">Supplier</Label>
-                                                        <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
+                                                        <Select
+                                                            value={item.supplierName || ''}
+                                                            onValueChange={val => handleItemChange(item.id, 'supplierName', val)}
+                                                        >
                                                             <SelectTrigger className="h-9"><SelectValue placeholder="Store Stock" /></SelectTrigger>
                                                             <SelectContent>
                                                                 <SelectItem value="">Store Stock</SelectItem>
@@ -2288,6 +2288,7 @@ export default DataTable;
 
 
   
+
 
 
 

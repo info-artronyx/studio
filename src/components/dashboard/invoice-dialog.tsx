@@ -373,9 +373,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </header>
                                 
-                                <section className="my-8 flex justify-between items-center text-base">
+                                <section className="my-8 flex justify-between items-center text-sm">
                                     <div>
-                                        <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">BILL TO</div>
+                                        <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                         <div className="font-bold text-lg">{order.customerName}</div>
                                     </div>
                                     
@@ -387,7 +387,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                                     {consignmentId && 
                                         <div className="text-right">
-                                            <div className="uppercase text-gray-500 font-semibold mb-1 text-sm">Consignment ID</div>
+                                            <div className="uppercase text-gray-500 font-semibold mb-1">Consignment ID</div>
                                             <div className="font-bold text-lg">
                                                 {consignmentId}
                                             </div>
@@ -399,18 +399,18 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                      <Table className="w-full table-fixed">
                                         <TableHeader>
                                             <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                                <TableHead className="p-2 h-8 font-semibold text-base" style={{ width: '8%'}}>SL</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-base" style={{ width: '52%'}}>Product Name</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-center text-base" style={{ width: '10%'}}>Qty</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right text-base" style={{ width: '15%'}}>Rate</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right text-base" style={{ width: '15%'}}>Total</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold" style={{ width: '8%'}}>SL</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold" style={{ width: '52%'}}>Product Name</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-center" style={{ width: '10%'}}>Qty</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right" style={{ width: '15%'}}>Rate</TableHead>
+                                                <TableHead className="p-2 h-8 font-semibold text-right" style={{ width: '15%'}}>Total</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
                                             {(order.items || []).map((item, index) => (
                                                 <TableRow key={item.id} className="border-b border-gray-200">
-                                                    <TableCell className="p-2 align-top text-center text-base">{index + 1}</TableCell>
-                                                    <TableCell className="p-2 align-top whitespace-normal break-words text-base">
+                                                    <TableCell className="p-2 align-top text-center">{index + 1}</TableCell>
+                                                    <TableCell className="p-2 align-top whitespace-normal break-words">
                                                         <div className="flex items-center gap-2">
                                                             {item.color && (
                                                                 <span className="h-3 w-3 rounded-full border" style={{ backgroundColor: item.color }} />
@@ -418,9 +418,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                                             <span>{item.name}</span>
                                                         </div>
                                                     </TableCell>
-                                                    <TableCell className="p-2 align-top text-center text-base">{item.quantity}</TableCell>
-                                                    <TableCell className="p-2 align-top text-right text-base">৳{item.price.toLocaleString()}</TableCell>
-                                                    <TableCell className="p-2 align-top text-right font-medium text-base">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
+                                                    <TableCell className="p-2 align-top text-center">{item.quantity}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right">৳{item.price.toLocaleString()}</TableCell>
+                                                    <TableCell className="p-2 align-top text-right font-medium">৳{((item.quantity * item.price)).toLocaleString()}</TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -436,14 +436,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <div className="border-t border-gray-500 w-32 pt-1 text-center font-semibold text-sm">Signature</div>
                                         </div>
                                     </div>
-                                    <div className="leading-tight text-lg mt-4">
+                                    <div className="leading-tight text-sm mt-4">
                                         <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">৳ {subtotal.toLocaleString()}</span></div>
                                         {totalDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="font-medium">- ৳ {totalDiscount.toLocaleString()}</span></div>}
                                         {deliveryCost > 0 && <div className="flex justify-between"><span>Delivery Charge</span><span className="font-medium">৳ {deliveryCost.toLocaleString()}</span></div>}
                                         {codCharge > 0 && <div className="flex justify-between"><span>COD Charge</span><span className="font-medium">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
                                         {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-primary"><span>Advance Paid</span><span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
                                         <hr className="my-1 border-gray-300"/>
-                                        <div className="flex justify-between font-bold text-xl"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                        <div className="flex justify-between font-bold text-lg"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                                     </div>
                                 </div>
                             </footer>

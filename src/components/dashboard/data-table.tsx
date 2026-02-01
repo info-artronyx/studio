@@ -1042,7 +1042,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </div>
                     </footer>
-                </div>`;
+                </div>
+            `;
         }).join('');
         
         printWindow.document.write(`<html><head><title>Invoices</title><style>${styles}</style></head><body>${allInvoicesHtml}</body></html>`);
@@ -1795,12 +1796,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                     <div className="col-span-12 sm:col-span-6">
                                                         <Label className="text-xs">Supplier</Label>
                                                         <Select
-                                                            value={item.supplierName || ''}
-                                                            onValueChange={val => handleItemChange(item.id, 'supplierName', val)}
+                                                            value={item.supplierName || '__store-stock__'}
+                                                            onValueChange={val => handleItemChange(item.id, 'supplierName', val === '__store-stock__' ? '' : val)}
                                                         >
                                                             <SelectTrigger className="h-9"><SelectValue placeholder="Store Stock" /></SelectTrigger>
                                                             <SelectContent>
-                                                                <SelectItem value="">Store Stock</SelectItem>
+                                                                <SelectItem value="__store-stock__">Store Stock</SelectItem>
                                                                 {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
@@ -1941,7 +1942,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
-                                    Export <ChevronDown className="ml-2 h-4 w-4" />
+                                    Export <ChevronDown className="mr-2 h-4 w-4" />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="end">
@@ -2288,6 +2289,7 @@ export default DataTable;
 
 
   
+
 
 
 

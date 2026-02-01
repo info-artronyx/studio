@@ -119,22 +119,23 @@ export default function SupplierPaymentsPage() {
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
 
-        // 1. Initialize all suppliers from the suppliers list
         suppliers.forEach(s => {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate dues from the 'orders' collection for delivered items
         orders.forEach(order => {
-            if (order.supplierName && (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer')) {
-                const supplier = suppliers.find(s => s.name === order.supplierName);
-                if (supplier && financials[supplier.id]) {
-                    financials[supplier.id].totalDue += order.purchasePrice || 0;
-                }
+            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+                order.items.forEach(item => {
+                    if (item.supplierName) {
+                        const supplier = suppliers.find(s => s.name === item.supplierName);
+                        if (supplier && financials[supplier.id]) {
+                            financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
+                        }
+                    }
+                });
             }
         });
 
-        // 3. Accumulate dues from the 'purchaseReceipts' collection
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -142,14 +143,12 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 4. Accumulate all manual payments from the 'payments' collection
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
         
-        // 5. Accumulate payments from B2B credit/debit purchase receipts
         purchaseReceipts.forEach(receipt => {
             const supplier = suppliers.find(s => s.id === receipt.supplierId);
             if (supplier && supplier.sourceType === 'B2B Credit/Debit' && financials[receipt.supplierId] && receipt.status === 'confirmed') {
@@ -158,8 +157,6 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-
-        // 6. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -508,13 +505,13 @@ export default function SupplierPaymentsPage() {
 
     const handleUpdatePayment = async () => {
         if (!editingPaymentId || !currentPaymentData) return;
-
+    
         const batch = writeBatch(db);
         const paymentRef = doc(db, 'supplierPayments', editingPaymentId);
         const { id, ...dataToUpdate } = currentPaymentData as SupplierPayment;
-
+    
         batch.update(paymentRef, dataToUpdate);
-
+    
         // Update corresponding cash transaction
         const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", editingPaymentId));
         const cashDocs = await getDocs(cashQuery);
@@ -523,10 +520,10 @@ export default function SupplierPaymentsPage() {
             batch.update(cashDocRef, {
                 amount: dataToUpdate.amount,
                 memo: `Payment to ${dataToUpdate.supplierName}`,
-                date: dataToUpdate.date.split('T')[0],
+                date: new Date(dataToUpdate.date).toISOString().split('T')[0],
             });
         }
-
+    
         await batch.commit();
         toast({ title: 'Success', description: 'Payment updated successfully.' });
         handleCancelEditPayment();

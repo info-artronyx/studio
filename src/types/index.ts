@@ -9,6 +9,7 @@ export type OrderItem = {
   priceToReseller?: number; // ARTRONYX's price to the dropshipper
   discount?: number;
   color?: string;
+  supplierName?: string;
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
@@ -52,7 +53,7 @@ export type Order = {
   advancePayment?: number;
   transactionId?: string; // New field for advance payment transaction ID
   deliveryStatus: DeliveryStatus;
-  supplierName: string;
+  supplierName?: string;
   orderSource: 'WooCommerce' | 'Direct' | 'Other' | 'Excel' | 'Facebook' | 'Instagram' | 'Website' | 'Store';
   customerContact: string;
   customerName: string;

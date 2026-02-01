@@ -97,9 +97,11 @@ export default function ProfitTrackerPage() {
 
         const profitBySource: { [key: string]: number } = {};
         deliveredOrders.forEach(order => {
-            const source = order.supplierName || 'Store Stock';
-            const orderProfit = order.sellPrice - order.purchasePrice;
-            profitBySource[source] = (profitBySource[source] || 0) + orderProfit;
+            order.items.forEach(item => {
+                const source = item.supplierName || 'Store Stock';
+                const itemGrossProfit = (item.price * item.quantity - (item.discount || 0)) - (item.purchasePrice * item.quantity);
+                profitBySource[source] = (profitBySource[source] || 0) + itemGrossProfit;
+            });
         });
 
         const topProfitableOrders = [...deliveredOrders].sort((a,b) => {

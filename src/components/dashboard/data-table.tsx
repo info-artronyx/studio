@@ -651,7 +651,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     };
 
 
-    const handleItemChange = (itemId: string, field: keyof OrderItem | 'color', value: any) => {
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
         if (!currentRowData || !currentRowData.items) return;
         
         const updatedItems = currentRowData.items.map(item => {
@@ -701,7 +701,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
             priceToReseller: 0,
-            discount: 0
+            discount: 0,
+            supplierName: '',
         };
         
         setCurrentRowData(prev => {
@@ -748,7 +749,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
-            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0}], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0, supplierName: ''}], 
             invoiceId: newInvoiceId,
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
@@ -910,6 +911,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         let allInvoicesHtml = '';
         let printWindowTitle = 'Invoices';
+        const printWindow = window.open('', '', 'height=1123,width=794');
+        if (!printWindow) {
+            toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
+            return;
+        }
+
         let styles = `
             @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); 
             @font-face {
@@ -980,7 +987,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         </header>
                         
-                        <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; line-height: 1.25rem;">
+                         <section style="margin-top: 3rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem; line-height: 1.25rem;">
                             <div>
                                 <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
                                 <div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${order.customerName}</div>
@@ -1019,14 +1026,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </table>
                         </section>
                     </main>
-
                     <footer style="padding-top: 1rem; padding-bottom: 1rem; line-height: 1rem;">
                         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
                             <div style="color: #4b5563; font-style: italic; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; font-size: 0.75rem; line-height: 1rem;">
                                 <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
-                                <div style="margin-top: auto;">
-                                    <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem;">Signature</div>
-                                </div>
+                                <div style="margin-top: auto;"><div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem;">Signature</div></div>
                             </div>
                             <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
                                 <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
@@ -1043,11 +1047,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }).join('');
         
         
-        const printWindow = window.open('', '', 'height=1123,width=794');
-        if (!printWindow) {
-            toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print dialog. Please disable your pop-up blocker.' });
-            return;
-        }
 
         printWindow.document.write(`<html><head><title>${printWindowTitle}</title><style>${styles}</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
@@ -1142,6 +1141,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     purchasePrice: product.purchasePrice,
                     discount: 0,
                     priceToReseller: 0,
+                    supplierName: '',
                 }],
                 invoiceId: newInvoiceId,
                 deliveryStatus: 'Processing',
@@ -1388,7 +1388,30 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(2)}%`;
         if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
-        if (field === 'supplierName') return order.supplierName || 'Store Stock';
+        
+        if (field === 'supplierName') {
+            const itemSuppliers = [...new Set(order.items.map(i => i.supplierName).filter(Boolean))];
+            if (itemSuppliers.length === 0) {
+                return 'Store Stock';
+            }
+            if (itemSuppliers.length === 1) {
+                return itemSuppliers[0];
+            }
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger>
+                            <span>Multiple</span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <ul className="list-disc pl-4">
+                                {itemSuppliers.map(s => <li key={s}>{s}</li>)}
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
+        }
         
         if (field === 'customerName') {
             const name = order.customerName || '';
@@ -1647,10 +1670,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
 
         const isDropshipperView = user?.role === 'dropshipper';
-
-        const predefinedColors = [
-            '#FFFFFF', '#000000', '#f44336', '#9c27b0', '#3f51b5', '#2196f3', '#4caf50', '#ffeb3b', '#ff9800', '#795548', '#607d8b'
-        ];
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -1775,59 +1794,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                     <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
                                                     <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                 </div>
-                                                <div className="col-span-12">
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <Button variant="outline" size="sm" className="gap-2 font-normal h-9">
-                                                                <div className="h-4 w-4 rounded-full border" style={{ backgroundColor: item.color || 'transparent' }}></div>
-                                                                {item.color ? item.color : 'Select Color'}
-                                                            </Button>
-                                                        </PopoverTrigger>
-                                                        <PopoverContent className="w-auto">
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {predefinedColors.map((color) => (
-                                                                    <TooltipProvider key={color}>
-                                                                        <Tooltip>
-                                                                            <TooltipTrigger asChild>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    className={cn(
-                                                                                        "h-6 w-6 rounded-full border border-muted-foreground/20 transition-all duration-200",
-                                                                                        item.color === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:scale-110'
-                                                                                    )}
-                                                                                    style={{ backgroundColor: color }}
-                                                                                    onClick={() => handleItemChange(item.id, 'color', item.color === color ? undefined : color)}
-                                                                                />
-                                                                            </TooltipTrigger>
-                                                                            <TooltipContent>
-                                                                                <p>{color}</p>
-                                                                            </TooltipContent>
-                                                                        </Tooltip>
-                                                                    </TooltipProvider>
-                                                                ))}
-                                                            </div>
-                                                            <Separator className="my-2" />
-                                                            <div className="flex items-center gap-2">
-                                                                <Label className="text-xs">Custom</Label>
-                                                                <Input
-                                                                    type="text"
-                                                                    className="h-8 w-24"
-                                                                    value={item.color || ''}
-                                                                    onChange={(e) => handleItemChange(item.id, 'color', e.target.value)}
-                                                                    placeholder="#FFFFFF"
-                                                                />
-                                                                <div className="relative h-8 w-8">
-                                                                    <Input
-                                                                        type="color"
-                                                                        className="absolute inset-0 h-full w-full cursor-pointer p-0 opacity-0"
-                                                                        value={item.color || '#FFFFFF'}
-                                                                        onChange={(e) => handleItemChange(item.id, 'color', e.target.value)}
-                                                                    />
-                                                                     <div className="h-full w-full rounded-md border" style={{ backgroundColor: item.color || '#FFFFFF' }}></div>
-                                                                </div>
-                                                            </div>
-                                                        </PopoverContent>
-                                                    </Popover>
+                                                <div className="grid grid-cols-12 gap-2 items-center">
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <Label className="text-xs">Supplier</Label>
+                                                        <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
+                                                            <SelectTrigger className="h-9"><SelectValue placeholder="Store Stock" /></SelectTrigger>
+                                                            <SelectContent>
+                                                                <SelectItem value="">Store Stock</SelectItem>
+                                                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+                                                    <div className="col-span-12 sm:col-span-6">
+                                                        <Label className="text-xs">Color</Label>
+                                                        {/* Color Picker Implementation */}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -1846,17 +1827,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                 <SelectTrigger><SelectValue placeholder="Select Reseller"/></SelectTrigger>
                                                 <SelectContent>
                                                     {resellers?.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                    {!isDropshipperView && (
-                                         <div className="space-y-1.5">
-                                            <Label>Supplier</Label>
-                                            <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
-                                                <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
-                                                <SelectContent>
-                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -2318,6 +2288,7 @@ export default DataTable;
 
 
   
+
 
 
 

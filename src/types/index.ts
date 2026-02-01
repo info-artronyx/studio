@@ -7,7 +7,6 @@ export type OrderItem = {
   price: number; // This is the Customer Sale Price for dropshipping orders
   purchasePrice: number;
   priceToReseller?: number; // ARTRONYX's price to the dropshipper
-  discount?: number;
   color?: string;
   supplierName?: string;
 };

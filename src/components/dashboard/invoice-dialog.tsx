@@ -205,8 +205,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             styles += `@page { size: ${type.toUpperCase()}; margin: 0; }`;
             
             const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
-            const totalAfterDiscount = subtotal - totalDiscount;
+            const totalAfterDiscount = subtotal;
             const deliveryCost = order.deliveryCost || 0;
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
@@ -301,7 +300,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </div>
                             <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
                                 <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
-                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
                                 ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
                                 ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
                                 ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
@@ -326,8 +324,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     if (!order) return null;
 
     const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
-    const totalAfterDiscount = subtotal - totalDiscount;
+    const totalAfterDiscount = subtotal;
     const deliveryCost = order.deliveryCost || 0;
     const codCharge = order.codCharge || 0;
     const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
@@ -373,7 +370,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </header>
                                 
-                                <section className="my-8 flex justify-between items-center text-sm">
+                                <section className="my-12 flex justify-between items-center text-sm">
                                     <div>
                                         <div className="uppercase text-gray-500 font-semibold mb-1">BILL TO</div>
                                         <div className="font-bold text-lg">{order.customerName}</div>
@@ -396,14 +393,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </section>
 
                                 <section className="w-full mt-12 mb-8">
-                                     <Table className="w-full table-fixed">
+                                     <Table className="w-full table-fixed text-base">
                                         <TableHeader>
                                             <TableRow className="bg-[#f8d7da] text-black hover:bg-[#f8d7da]">
-                                                <TableHead className="p-2 h-8 font-semibold" style={{ width: '8%'}}>SL</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold" style={{ width: '52%'}}>Product Name</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-center" style={{ width: '10%'}}>Qty</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right" style={{ width: '15%'}}>Rate</TableHead>
-                                                <TableHead className="p-2 h-8 font-semibold text-right" style={{ width: '15%'}}>Total</TableHead>
+                                                <TableHead className="p-2 h-10 font-semibold" style={{ width: '8%'}}>SL</TableHead>
+                                                <TableHead className="p-2 h-10 font-semibold" style={{ width: '52%'}}>Product Name</TableHead>
+                                                <TableHead className="p-2 h-10 font-semibold text-center" style={{ width: '10%'}}>Qty</TableHead>
+                                                <TableHead className="p-2 h-10 font-semibold text-right" style={{ width: '15%'}}>Rate</TableHead>
+                                                <TableHead className="p-2 h-10 font-semibold text-right" style={{ width: '15%'}}>Total</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -436,14 +433,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <div className="border-t border-gray-500 w-32 pt-1 text-center font-semibold text-sm">Signature</div>
                                         </div>
                                     </div>
-                                    <div className="leading-tight text-sm mt-4">
+                                    <div className="leading-tight text-base mt-4">
                                         <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">৳ {subtotal.toLocaleString()}</span></div>
-                                        {totalDiscount > 0 && <div className="flex justify-between"><span>Discount</span><span className="font-medium">- ৳ {totalDiscount.toLocaleString()}</span></div>}
                                         {deliveryCost > 0 && <div className="flex justify-between"><span>Delivery Charge</span><span className="font-medium">৳ {deliveryCost.toLocaleString()}</span></div>}
                                         {codCharge > 0 && <div className="flex justify-between"><span>COD Charge</span><span className="font-medium">৳ {codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>}
                                         {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-primary"><span>Advance Paid</span><span className="font-medium">- ৳ {(order.advancePayment || 0).toLocaleString()}</span></div>}
                                         <hr className="my-1 border-gray-300"/>
-                                        <div className="flex justify-between font-bold text-lg"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
+                                        <div className="flex justify-between font-bold text-xl"><span>Grand Total</span><span>৳ {total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
                                     </div>
                                 </div>
                             </footer>

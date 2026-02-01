@@ -49,7 +49,7 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; returnCharge: number } => {
     const items = order.items || [];
     const purchaseTotal = items.reduce((sum, item) => sum + ((item.purchasePrice || 0) * (item.quantity || 0)), 0);
-    const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+    const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)), 0);
     
     const advancePayment = Number(order.advancePayment) || 0;
 
@@ -239,7 +239,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             filtered = filtered.filter(order =>
                 String(order.invoiceId).toLowerCase().includes(lowercasedQuery) ||
                 order.items.some(item => item.name.toLowerCase().includes(lowercasedQuery)) ||
-                (order.supplierName && order.supplierName.toLowerCase().includes(lowercasedQuery)) ||
+                order.items.some(item => item.supplierName && item.supplierName.toLowerCase().includes(lowercasedQuery)) ||
                 (order.customerName && order.customerName.toLowerCase().includes(lowercasedQuery))
             );
         }
@@ -288,10 +288,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     
         let inventoryNeedsUpdate = false;
         
-        // This logic seems reversed for some cases.
-        // When an order is delivered, quantity should decrease.
-        // When it's returned, it should increase.
-
         const getChange = (oldS: string, newS: string) => {
             const delivered = ['Delivered', 'Walk-in Customer'];
             const returned = ['Returned', 'Cancelled', 'Failed'];
@@ -307,7 +303,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         if (change !== 0) {
             newOrder.items.forEach(item => {
-                // Only manage inventory for non-supplier items
                 if (!item.supplierName) {
                     const inventoryItem = inventory.find(inv => inv.name === item.name);
                     if (inventoryItem) {
@@ -656,9 +651,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         const updatedItems = currentRowData.items.map(item => {
             if (item.id === itemId) {
-                const numericFields = ['quantity', 'price', 'discount', 'purchasePrice', 'priceToReseller'];
+                const numericFields = ['quantity', 'price', 'purchasePrice', 'priceToReseller'];
                 let finalValue = value;
-                if(numericFields.includes(field)) {
+                if(numericFields.includes(field as string)) {
                     finalValue = parseFloat(value) || 0;
                 }
                 return { ...item, [field]: finalValue };
@@ -701,7 +696,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             price: product ? product.sellPrice : 0,
             purchasePrice: product ? product.purchasePrice : 0,
             priceToReseller: 0,
-            discount: 0,
             supplierName: '',
         };
         
@@ -749,7 +743,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
         const newOrderData: Partial<Order> = {
             date: new Date().toISOString().split('T')[0], 
-            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0, supplierName: ''}], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, priceToReseller: 0, supplierName: ''}], 
             invoiceId: newInvoiceId,
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
@@ -937,8 +931,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const isDropshipOrder = order.type === 'dropship' && reseller;
             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
-            const totalAfterDiscount = subtotal - totalDiscount;
+            const totalAfterDiscount = subtotal;
             const deliveryCost = order.deliveryCost || 0;
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
@@ -994,7 +987,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             ${barcodeDataUrl ? `<div style="text-align: center;"><img src="${barcodeDataUrl}" alt="barcode" style="display: inline-block; height: 40px;" /></div>` : '<div></div>'}
                             ${consignmentId ? `<div style="text-align: right;"><div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div><div style="font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;">${consignmentId}</div></div>` : '<div></div>'}
                         </section>
-
                         <section style="width: 100%; line-height: 1.25rem; margin-top: 1rem; margin-bottom: 2rem;">
                             <table style="width: 100%; table-layout: fixed;">
                                 <thead style="text-align: left;">
@@ -1033,7 +1025,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                             <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
                                 <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
-                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span style="font-weight: 500;">- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
                                 ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
                                 ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
                                 ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
@@ -1137,7 +1128,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     quantity: 1,
                     price: product.sellPrice,
                     purchasePrice: product.purchasePrice,
-                    discount: 0,
                     priceToReseller: 0,
                     supplierName: '',
                 }],
@@ -1201,7 +1191,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         { key: 'items', label: 'Product', minWidth: '150px', maxWidth: '250px', icon: Package },
         { key: 'resellerInfo', label: 'Reseller', icon: User },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'supplierName', label: 'Supplier', icon: Factory },
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
@@ -1663,6 +1652,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         );
     };
 
+    const PREDEFINED_COLORS = ["#FF6B6B", "#4ECDC4", "#45B7D1", "#FED766", "#2D2A32", "#9C89B8", "#F0A6CA", "#A1E8AF", "#F7B267", "#F25F5C"];
+
     const renderEditDialog = () => {
         if (!editingRowId) return null;
         const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
@@ -1771,7 +1762,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                     <div className="space-y-2">
                                         {currentRowData?.items?.map((item, index) => (
                                             <div key={item.id} className="space-y-2 p-2 border rounded-md">
-                                                <div className="grid grid-cols-12 gap-2 items-center">
+                                                <div className="grid grid-cols-12 gap-2 items-start">
                                                     <div className="col-span-12 sm:col-span-4">
                                                         {customProductFlags[item.id] ? (
                                                             <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
@@ -1783,18 +1774,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                             <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
                                                         </div>
                                                     </div>
-                                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2 sm:col-span-1" />
-                                                    <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                    
-                                                    {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />}
-
-                                                    <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                    <Input type="number" placeholder="Discount" value={item.discount || 0} onChange={e => handleItemChange(item.id, 'discount', e.target.value)} className="h-8 col-span-3 sm:col-span-2" />
-                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                    <div className="col-span-12 sm:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-2">
+                                                        <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
+                                                        <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
+                                                        {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-9" />}
+                                                        <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-9" />
+                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                                    </div>
                                                 </div>
                                                 <div className="grid grid-cols-12 gap-2 items-center">
-                                                    <div className="col-span-12 sm:col-span-6">
-                                                        <Label className="text-xs">Supplier</Label>
+                                                    <div className="col-span-6">
+                                                        <Label className="text-xs flex items-center gap-1"><Factory className="h-3 w-3" /> Supplier</Label>
                                                         <Select
                                                             value={item.supplierName || '__store-stock__'}
                                                             onValueChange={val => handleItemChange(item.id, 'supplierName', val === '__store-stock__' ? '' : val)}
@@ -1806,9 +1796,34 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="col-span-12 sm:col-span-6">
-                                                        <Label className="text-xs">Color</Label>
-                                                        {/* Color Picker Implementation */}
+                                                    <div className="col-span-6">
+                                                        <Label className="text-xs flex items-center gap-1"><Palette className="h-3 w-3" /> Color</Label>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                                <Button variant="outline" className="w-full justify-start font-normal h-9">
+                                                                    {item.color ? (
+                                                                        <div className="flex items-center gap-2">
+                                                                            <div className="h-4 w-4 rounded-full border" style={{ backgroundColor: item.color }} />
+                                                                            {item.color}
+                                                                        </div>
+                                                                    ) : "Select Color"}
+                                                                </Button>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent className="w-auto p-2 space-y-2">
+                                                                <div className="grid grid-cols-5 gap-2">
+                                                                    {PREDEFINED_COLORS.map(color => (
+                                                                        <Button key={color} variant="outline" size="icon" className="h-8 w-8" onClick={() => handleItemChange(item.id, 'color', color)}>
+                                                                            <div className="h-4 w-4 rounded-full border" style={{ backgroundColor: color }} />
+                                                                        </Button>
+                                                                    ))}
+                                                                </div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <Input type="color" value={item.color || "#000000"} onChange={(e) => handleItemChange(item.id, 'color', e.target.value)} className="h-9 w-10 p-1" />
+                                                                    <Input type="text" value={item.color || ""} onChange={(e) => handleItemChange(item.id, 'color', e.target.value)} placeholder="#RRGGBB" className="h-9"/>
+                                                                </div>
+                                                                <Button variant="ghost" size="sm" onClick={() => handleItemChange(item.id, 'color', '')} className="w-full">Clear Color</Button>
+                                                            </PopoverContent>
+                                                        </Popover>
                                                     </div>
                                                 </div>
                                             </div>
@@ -2289,6 +2304,7 @@ export default DataTable;
 
 
   
+
 
 
 

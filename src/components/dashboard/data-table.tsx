@@ -677,6 +677,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     price: product.sellPrice,
                     purchasePrice: product.purchasePrice,
                     priceToReseller: product.priceToReseller || product.purchasePrice,
+                    supplierName: item.supplierName || ''
                 };
             }
             return item;
@@ -1764,21 +1765,22 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                             <div key={item.id} className="space-y-2 p-2 border rounded-md">
                                                 <div className="grid grid-cols-12 gap-2 items-start">
                                                     <div className="col-span-12 sm:col-span-4">
-                                                        {customProductFlags[item.id] ? (
+                                                        {customProductFlags[index] ? (
                                                             <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
                                                         ) : (
                                                             <ProductSearchCombobox inventory={inventory} onSelect={(product) => handleProductSelect(item.id, product)} value={item.name || ''} />
                                                         )}
                                                         <div className="flex items-center space-x-2 mt-2">
-                                                            <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                            <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[index]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [index]: !!checked}))}/>
                                                             <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
                                                         </div>
                                                     </div>
-                                                    <div className="col-span-12 sm:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-2">
-                                                        <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9" />
-                                                        <Input type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" />
-                                                        {orderTypeFilter === 'dropship' && <Input type="number" placeholder="Price to Reseller" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-9" />}
-                                                        <Input type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-9" />
+                                                    <div className="col-span-12 sm:col-span-8 flex flex-wrap items-center gap-2">
+                                                        {customProductFlags[index] && <div className="w-24"><Label htmlFor={`sku-${item.id}`} className="sr-only">SKU</Label><Input id={`sku-${item.id}`} placeholder="SKU" value={item.sku || ''} onChange={e => handleItemChange(item.id, 'sku', e.target.value)} className="h-9" /></div>}
+                                                        <div className="w-16"><Label htmlFor={`qty-${item.id}`} className="sr-only">Qty</Label><Input id={`qty-${item.id}`} type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9 text-center" /></div>
+                                                        <div className="flex-1 min-w-[5rem]"><Label htmlFor={`sell-price-${item.id}`} className="sr-only">Sell Price</Label><Input id={`sell-price-${item.id}`} type="number" placeholder="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9" /></div>
+                                                        {orderTypeFilter === 'dropship' && <div className="flex-1 min-w-[5rem]"><Label htmlFor={`reseller-price-${item.id}`} className="sr-only">Reseller Price</Label><Input id={`reseller-price-${item.id}`} type="number" placeholder="Reseller Price" value={item.priceToReseller || ''} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-9" /></div>}
+                                                        <div className="flex-1 min-w-[5rem]"><Label htmlFor={`purchase-price-${item.id}`} className="sr-only">Purchase Price</Label><Input id={`purchase-price-${item.id}`} type="number" placeholder="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-9" /></div>
                                                         <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-9" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                                     </div>
                                                 </div>
@@ -2304,6 +2306,7 @@ export default DataTable;
 
 
   
+
 
 
 

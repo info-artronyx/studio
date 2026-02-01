@@ -170,6 +170,9 @@ export async function POST(req: NextRequest) {
 
      // Send notifications after the batch commit has succeeded
     for (const order of ordersForNotifications) {
+        if (order.type === 'dropship') {
+            continue; // Skip SMS for dropship orders
+        }
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.

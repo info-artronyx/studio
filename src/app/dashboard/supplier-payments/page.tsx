@@ -12,7 +12,7 @@ import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
@@ -174,11 +174,9 @@ export default function SupplierPaymentsPage() {
 
     }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
     
-    const duesChartData = useMemo(() => {
+    const supplierChartData = useMemo(() => {
         return supplierFinancials
-            .filter(s => s.balance < 0)
-            .map(s => ({...s, balance: Math.abs(s.balance)}))
-            .sort((a, b) => b.balance - a.balance)
+            .sort((a, b) => b.totalDue - a.totalDue)
             .slice(0, 10);
     }, [supplierFinancials]);
     
@@ -730,25 +728,28 @@ export default function SupplierPaymentsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                            <AlertCircle className="h-5 w-5 text-destructive"/>
-                            Top Supplier Dues (All-Time)
+                            <HandCoins className="h-5 w-5 text-primary"/>
+                            Supplier Financial Comparison (Debit vs Credit)
                             </CardTitle>
-                            <CardDescription>Total outstanding balance since business started.</CardDescription>
+                            <CardDescription>All-time breakdown of total purchases (Credit) versus total payments (Debit).</CardDescription>
                         </CardHeader>
                         <CardContent className="relative h-96 overflow-auto">
                             <ChartContainer config={{
-                                balance: { label: "Balance", color: "hsl(var(--destructive))", },
+                                totalDue: { label: "Total Purchase (Credit)", color: "hsl(var(--destructive))", },
+                                totalPaid: { label: "Total Paid (Debit)", color: "hsl(var(--primary))", },
                                 }} className="w-full h-[300px]">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
+                                    <RechartsBarChart accessibilityLayer data={supplierChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
                                         <CartesianGrid vertical={false} />
                                         <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={isMobile ? -45 : 0} textAnchor={isMobile ? "end" : "middle"} height={isMobile ? 70 : 30}/>
                                         <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
                                         <ChartTooltip
                                             cursor={{ fill: 'hsl(var(--muted))' }}
-                                            content={<ChartTooltipContent hideLabel formatter={(value, name, props) => [`BDT ${Number(value).toLocaleString()}`, props.payload.name]} />} 
+                                            content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
                                         />
-                                        <Bar dataKey="balance" name="Balance Owed" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                                        <Legend content={<ChartLegendContent />} />
+                                        <Bar dataKey="totalDue" name="Total Purchase (Credit)" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="totalPaid" name="Total Paid (Debit)" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                                     </RechartsBarChart>
                                 </ResponsiveContainer>
                                 </ChartContainer>
@@ -1093,7 +1094,10 @@ export default function SupplierPaymentsPage() {
                                                         </DropdownMenu>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will permanently remove the supplier record.</AlertDialogDescription></AlertDialogHeader>
-                                                            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">Yes, remove</AlertDialogAction></AlertDialogFooter>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">Yes, remove</AlertDialogAction>
+                                                            </AlertDialogFooter>
                                                         </AlertDialogContent>
                                                     </AlertDialog>
                                                     )}

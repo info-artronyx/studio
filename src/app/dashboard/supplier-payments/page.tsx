@@ -130,7 +130,7 @@ export default function SupplierPaymentsPage() {
         
         orders.forEach(order => {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
-                order.items.forEach(item => {
+                (order.items || []).forEach(item => {
                     if (item.supplierName) {
                         const supplier = suppliers.find(s => s.name === item.supplierName);
                         if (supplier && financials[supplier.id]) {
@@ -144,7 +144,7 @@ export default function SupplierPaymentsPage() {
         // 3. Accumulate dues from the 'purchaseReceipts' collection
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
-                const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalDue += receiptTotal;
             }
         });
@@ -160,7 +160,7 @@ export default function SupplierPaymentsPage() {
         purchaseReceipts.forEach(receipt => {
             const supplier = suppliers.find(s => s.id === receipt.supplierId);
             if (supplier && supplier.sourceType === 'B2B Credit/Debit' && financials[receipt.supplierId] && receipt.status === 'confirmed') {
-                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalPaid += receiptTotal;
             }
         });
@@ -239,7 +239,7 @@ export default function SupplierPaymentsPage() {
         const history: (PurchaseReceiptItem & { receiptId: string, date: string, supplierName: string })[] = [];
 
         purchaseReceipts.forEach(receipt => {
-            receipt.items.forEach(item => {
+            (receipt.items || []).forEach(item => {
                 if (item.productId === searchedProduct.id) {
                     history.push({
                         ...item,
@@ -414,14 +414,14 @@ export default function SupplierPaymentsPage() {
         if (editingReceipt && editingReceipt.id) {
             const originalReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
             if(originalReceipt) {
-                for (const item of originalReceipt.items) {
+                (originalReceipt.items || []).forEach(item => {
                     const inventoryItem = inventory.find(i => i.id === item.productId);
                     if (inventoryItem) {
                         const invRef = doc(db, 'inventory', item.productId);
                         const originalInventoryQty = inventoryItem.quantity - item.quantity;
                          batch.update(invRef, { quantity: originalInventoryQty });
                     }
-                }
+                });
                 const q = query(collection(db, "cashTransactions"), where("purchaseReceiptId", "==", editingReceipt.id));
                 const existingCash = await getDocs(q);
                 existingCash.forEach(d => batch.delete(d.ref));
@@ -499,14 +499,14 @@ export default function SupplierPaymentsPage() {
         const receiptRef = doc(db, 'purchaseReceipts', receiptId);
         batch.delete(receiptRef);
 
-        for (const item of receiptToDelete.items) {
+        (receiptToDelete.items || []).forEach(item => {
             const inventoryItem = inventory.find(i => i.id === item.productId);
             if (inventoryItem) {
                 const newQuantity = inventoryItem.quantity - item.quantity;
                 const invRef = doc(db, 'inventory', item.productId);
                 batch.update(invRef, { quantity: newQuantity >= 0 ? newQuantity : 0 });
             }
-        }
+        });
         
         const cashQuery = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
         const cashDocs = await getDocs(cashQuery);
@@ -913,7 +913,7 @@ export default function SupplierPaymentsPage() {
                                     </TableHeader>
                                     <TableBody>
                                         {filteredPurchaseReceipts.map(receipt => {
-                                            const totalAmount = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                                            const totalAmount = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                                             const supplier = suppliers.find(s => s.id === receipt.supplierId);
                                             return (
                                             <TableRow key={receipt.id}>

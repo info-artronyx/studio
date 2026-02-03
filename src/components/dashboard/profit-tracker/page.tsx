@@ -1,5 +1,4 @@
 
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { format, subDays, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
@@ -82,7 +81,7 @@ export default function ProfitTrackerPage() {
         const onlineDeliveredSales = filteredOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, order) => sum + order.sellPrice, 0);
         const walkInSales = filteredOrders.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, order) => sum + order.sellPrice, 0);
 
-        const totalOrderProfit = deliveredOrders.reduce((sum, order) => sum + (order.sellPrice - order.purchasePrice), 0);
+        const totalOrderProfit = deliveredOrders.reduce((sum, order) => sum + (order.sellPrice - (order.purchasePrice || 0)), 0);
         
         const manualExpenses = filteredExpenses.filter(e => e.category !== 'Supplier Payment');
         const totalManualExpenses = manualExpenses.reduce((sum, expense) => sum + expense.amount, 0);
@@ -98,13 +97,13 @@ export default function ProfitTrackerPage() {
         const profitBySource: { [key: string]: number } = {};
         deliveredOrders.forEach(order => {
             const source = order.supplierName || 'Store Stock';
-            const orderProfit = order.sellPrice - order.purchasePrice;
+            const orderProfit = order.sellPrice - (order.purchasePrice || 0);
             profitBySource[source] = (profitBySource[source] || 0) + orderProfit;
         });
 
         const topProfitableOrders = [...deliveredOrders].sort((a,b) => {
-            const profitA = a.sellPrice - a.purchasePrice;
-            const profitB = b.sellPrice - b.purchasePrice;
+            const profitA = a.sellPrice - (a.purchasePrice || 0);
+            const profitB = b.sellPrice - (b.purchasePrice || 0);
             return profitB - profitA;
         }).slice(0, 10);
         
@@ -138,7 +137,7 @@ export default function ProfitTrackerPage() {
             const date = format(new Date(order.date), 'MMM dd');
             if (dailyData[date] && (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer')) {
                 dailyData[date].sales += order.sellPrice;
-                const orderProfit = order.sellPrice - order.purchasePrice;
+                const orderProfit = order.sellPrice - (order.purchasePrice || 0);
                 dailyData[date].profit += orderProfit;
             }
         });
@@ -392,7 +391,7 @@ export default function ProfitTrackerPage() {
                                         {summary.topProfitableOrders.map(order => (
                                         <TableRow key={order.id}>
                                             <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
-                                            <TableCell className="text-right font-medium text-green-600">৳{(order.sellPrice - order.purchasePrice).toLocaleString()}</TableCell>
+                                            <TableCell className="text-right font-medium text-green-600">৳{(order.sellPrice - (order.purchasePrice || 0)).toLocaleString()}</TableCell>
                                         </TableRow>
                                         ))}
                                     </TableBody>
@@ -532,8 +531,8 @@ export default function ProfitTrackerPage() {
                                     {summary.topProfitableOrders.map(order => (
                                     <TableRow key={order.id} className="border-b-primary/20 hover:bg-primary/10">
                                         <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
-                                        <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
-                                        <TableCell className="text-right font-medium text-green-400">৳{(order.sellPrice-order.purchasePrice).toLocaleString()}</TableCell>
+                                        <TableCell className="text-sm">{(order.items || []).map(i => i.name).join(', ')}</TableCell>
+                                        <TableCell className="text-right font-medium text-green-400">৳{(order.sellPrice - (order.purchasePrice || 0)).toLocaleString()}</TableCell>
                                     </TableRow>
                                     ))}
                                 </TableBody>

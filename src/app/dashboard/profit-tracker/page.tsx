@@ -96,7 +96,7 @@ export default function ProfitTrackerPage() {
 
         const profitBySource: { [key: string]: number } = {};
         deliveredOrders.forEach(order => {
-            order.items.forEach(item => {
+            (order.items || []).forEach(item => {
                 const source = item.supplierName || 'Store Stock';
                 // Calculate item-level profit: (Sell Price - Purchase Price) - (proportion of order-level expenses if needed, but here we simplify)
                 const itemProfit = (item.price * item.quantity) - (item.purchasePrice * item.quantity);
@@ -529,7 +529,7 @@ export default function ProfitTrackerPage() {
                                     {summary.topProfitableOrders.map(order => (
                                     <TableRow key={order.id} className="border-b-primary/20 hover:bg-primary/10">
                                         <TableCell className="font-mono text-xs">{order.invoiceId}</TableCell>
-                                        <TableCell className="text-sm">{order.items.map(i => i.name).join(', ')}</TableCell>
+                                        <TableCell className="text-sm">{(order.items || []).map(i => i.name).join(', ')}</TableCell>
                                         <TableCell className="text-right font-medium text-green-400">৳{(order.profit || 0).toLocaleString()}</TableCell>
                                     </TableRow>
                                     ))}

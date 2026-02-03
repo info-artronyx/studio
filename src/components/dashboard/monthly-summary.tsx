@@ -68,11 +68,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             let supplierOrderCount = 0;
 
             deliveredOrders.forEach(order => {
-                const hasItemFromSupplier = order.items.some(i => i.supplierName === supplier.name);
+                const items = order.items || [];
+                const hasItemFromSupplier = items.some(i => i.supplierName === supplier.name);
                 if (hasItemFromSupplier) {
                     supplierOrderCount++;
                     // We attribute the portion of the sell price related to this supplier's items
-                    supplierTotalSell += order.items
+                    supplierTotalSell += items
                         .filter(i => i.supplierName === supplier.name)
                         .reduce((sum, i) => sum + (i.price * i.quantity), 0);
                 }

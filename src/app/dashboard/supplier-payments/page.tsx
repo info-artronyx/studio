@@ -222,6 +222,14 @@ export default function SupplierPaymentsPage() {
 
     const filteredPurchaseReceipts = useMemo(() => {
         let results = purchaseReceipts;
+
+        // Filter by selected product from combobox
+        if (searchedProduct) {
+            results = results.filter(r => 
+                r.items?.some(item => item.productId === searchedProduct.id)
+            );
+        }
+
         if (stockHistorySearch) {
             const query = stockHistorySearch.toLowerCase();
             results = results.filter(r => 
@@ -231,27 +239,7 @@ export default function SupplierPaymentsPage() {
             );
         }
         return results;
-    }, [purchaseReceipts, suppliers, stockHistorySearch]);
-
-    const productPurchaseHistory = useMemo(() => {
-        if (!searchedProduct) return [];
-        const history: (PurchaseReceiptItem & { receiptId: string, date: string, supplierName: string })[] = [];
-
-        purchaseReceipts.forEach(receipt => {
-            if (!receipt.items) return;
-            receipt.items.forEach(item => {
-                if (item.productId === searchedProduct.id) {
-                    history.push({
-                        ...item,
-                        receiptId: receipt.receiptId,
-                        date: receipt.date,
-                        supplierName: suppliers.find(s => s.id === receipt.supplierId)?.name || 'Unknown'
-                    });
-                }
-            });
-        });
-        return history.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [searchedProduct, purchaseReceipts, suppliers]);
+    }, [purchaseReceipts, suppliers, stockHistorySearch, searchedProduct]);
 
     const handleAddSupplier = async () => {
         if (!newSupplier.name) {
@@ -981,15 +969,33 @@ export default function SupplierPaymentsPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {filteredPurchaseReceipts.map(receipt => {
-                                            const totalAmount = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                                        {filteredPurchaseReceipts.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground font-medium">
+                                                    No stock records found matching your selection.
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : filteredPurchaseReceipts.map(receipt => {
+                                            const matchingItem = searchedProduct ? receipt.items?.find(i => i.productId === searchedProduct.id) : null;
+                                            const totalAmount = matchingItem 
+                                                ? matchingItem.purchasePrice * matchingItem.quantity 
+                                                : (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                                            
                                             const supplier = suppliers.find(s => s.id === receipt.supplierId);
+                                            
                                             return (
                                             <TableRow key={receipt.id} className="hover:bg-muted/20">
                                                 <TableCell className="py-4">{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
                                                 <TableCell className="font-bold">{supplier?.name || 'N/A'}</TableCell>
                                                 <TableCell className="font-mono text-[10px] text-primary">{receipt.receiptId}</TableCell>
-                                                <TableCell className="text-right font-bold">৳{totalAmount.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex flex-col items-end">
+                                                        <span className="font-bold">৳{totalAmount.toLocaleString()}</span>
+                                                        {matchingItem && (
+                                                            <span className="text-[10px] text-primary font-bold uppercase">Qty: {matchingItem.quantity} @ ৳{matchingItem.purchasePrice}</span>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>

@@ -771,12 +771,14 @@ export default function SupplierPaymentsPage() {
             </div>
             
              <Tabs defaultValue="financials" className="space-y-8">
-                <TabsList className="inline-flex h-12 items-center justify-center rounded-xl bg-muted/50 p-1 backdrop-blur-md border border-border/50">
-                    <TabsTrigger value="financials" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Financials</TabsTrigger>
-                    <TabsTrigger value="receive-stock" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">History</TabsTrigger>
-                    <TabsTrigger value="payments" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Payments</TabsTrigger>
-                    <TabsTrigger value="suppliers" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Directory</TabsTrigger>
-                </TabsList>
+                <div className="w-full overflow-x-auto pb-2">
+                    <TabsList className="inline-flex h-12 items-center justify-start rounded-xl bg-muted/50 p-1 backdrop-blur-md border border-border/50 min-w-max">
+                        <TabsTrigger value="financials" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Financials</TabsTrigger>
+                        <TabsTrigger value="receive-stock" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">History</TabsTrigger>
+                        <TabsTrigger value="payments" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Payments</TabsTrigger>
+                        <TabsTrigger value="suppliers" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Directory</TabsTrigger>
+                    </TabsList>
+                </div>
                 
                 <TabsContent value="financials" className="space-y-8 mt-0 animate-in fade-in-0 slide-in-from-bottom-4 duration-500">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -918,7 +920,7 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell className="text-right">
                                                     <span className={cn(
                                                         "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold",
-                                                        s.balance < 0 ? "bg-red-500/10 text-red-500 border border-red-500/20" : 
+                                                        s.balance < 0 ? "bg-red-50/10 text-red-500 border border-red-500/20" : 
                                                         s.balance > 0 ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : 
                                                         "bg-muted text-muted-foreground"
                                                     )}>

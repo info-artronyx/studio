@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -65,11 +64,24 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         
         const b2bSuppliers = suppliers.filter(s => s.sourceType === 'B2B Credit/Debit');
         const b2bSupplierSummary = b2bSuppliers.map(supplier => {
-            const supplierOrders = deliveredOrders.filter(o => o.supplierName === supplier.name);
+            let supplierTotalSell = 0;
+            let supplierOrderCount = 0;
+
+            deliveredOrders.forEach(order => {
+                const hasItemFromSupplier = order.items.some(i => i.supplierName === supplier.name);
+                if (hasItemFromSupplier) {
+                    supplierOrderCount++;
+                    // We attribute the portion of the sell price related to this supplier's items
+                    supplierTotalSell += order.items
+                        .filter(i => i.supplierName === supplier.name)
+                        .reduce((sum, i) => sum + (i.price * i.quantity), 0);
+                }
+            });
+
             return {
                 name: supplier.name,
-                orderCount: supplierOrders.length,
-                totalSell: supplierOrders.reduce((sum, order) => sum + order.sellPrice, 0),
+                orderCount: supplierOrderCount,
+                totalSell: supplierTotalSell,
             };
         }).filter(s => s.orderCount > 0);
 

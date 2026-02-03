@@ -124,9 +124,12 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate dues from the 'orders' collection for delivered items
+        // 2. Accumulate dues from the 'orders' collection
+        // Items with suppliers assigned in active orders (not cancelled/returned/unapproved) create a liability
+        const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Unapproved'];
+        
         orders.forEach(order => {
-            if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
+            if (!excludedStatuses.includes(order.deliveryStatus)) {
                 order.items.forEach(item => {
                     if (item.supplierName) {
                         const supplier = suppliers.find(s => s.name === item.supplierName);
@@ -1160,7 +1163,7 @@ export default function SupplierPaymentsPage() {
                                                             <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will permanently remove the supplier record.</AlertDialogDescription></AlertDialogHeader>
                                                             <AlertDialogFooter>
                                                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">Yes, remove</AlertDialogAction>
+                                                                <AlertDialogAction onClick={() => handleRemoveSupplier(supplier.id)} className="bg-destructive hover:bg-destructive/90">Yes, remove supplier</AlertDialogAction>
                                                             </AlertDialogFooter>
                                                         </AlertDialogContent>
                                                     </AlertDialog>

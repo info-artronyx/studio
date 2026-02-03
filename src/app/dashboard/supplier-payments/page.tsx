@@ -11,8 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
+import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
@@ -36,6 +36,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 
 export default function SupplierPaymentsPage() {
@@ -118,12 +119,12 @@ export default function SupplierPaymentsPage() {
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
 
-        // Initialize from suppliers list
+        // 1. Initialize all suppliers from the suppliers list
         suppliers.forEach(s => {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // Accumulate dues from 'orders' - All Time
+        // 2. Accumulate dues from the 'orders' collection for delivered items
         orders.forEach(order => {
             if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
                 order.items.forEach(item => {
@@ -137,7 +138,7 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // Accumulate dues from 'purchaseReceipts' - All Time
+        // 3. Accumulate dues from the 'purchaseReceipts' collection
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = receipt.items.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -145,14 +146,14 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // Accumulate manual payments - All Time
+        // 4. Accumulate all manual payments from the 'payments' collection
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
         
-        // Handle B2B Credit/Debit receipts as instant payments if applicable
+        // 5. Accumulate payments from B2B credit/debit purchase receipts
         purchaseReceipts.forEach(receipt => {
             const supplier = suppliers.find(s => s.id === receipt.supplierId);
             if (supplier && supplier.sourceType === 'B2B Credit/Debit' && financials[receipt.supplierId] && receipt.status === 'confirmed') {
@@ -161,7 +162,8 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // Final balance calculation
+
+        // 6. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -174,7 +176,23 @@ export default function SupplierPaymentsPage() {
 
     }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
     
-    const supplierChartData = useMemo(() => {
+    const financialSummaryTotals = useMemo(() => {
+        let totalOwed = 0;
+        let totalAdvance = 0;
+        let totalPurchase = 0;
+        let totalPaid = 0;
+
+        supplierFinancials.forEach(s => {
+            totalPurchase += s.totalDue;
+            totalPaid += s.totalPaid;
+            if (s.balance < 0) totalOwed += Math.abs(s.balance);
+            else if (s.balance > 0) totalAdvance += s.balance;
+        });
+
+        return { totalOwed, totalAdvance, totalPurchase, totalPaid };
+    }, [supplierFinancials]);
+
+    const duesChartData = useMemo(() => {
         return supplierFinancials
             .sort((a, b) => b.totalDue - a.totalDue)
             .slice(0, 10);
@@ -711,10 +729,22 @@ export default function SupplierPaymentsPage() {
         </Dialog>
     );
 
+    const StatCard = ({ title, value, icon: Icon, colorClass, textColorClass = "text-white" }: { title: string, value: number, icon: any, colorClass: string, textColorClass?: string }) => (
+        <Card className={cn("border-none shadow-md", colorClass)}>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                <CardTitle className={cn("text-sm font-medium", textColorClass)}>{title}</CardTitle>
+                <Icon className={cn("h-4 w-4", textColorClass)} />
+            </CardHeader>
+            <CardContent>
+                <div className={cn("text-2xl font-bold", textColorClass)}>৳{value.toLocaleString()}</div>
+            </CardContent>
+        </Card>
+    );
+
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <h2 className="text-3xl font-bold tracking-tight">Supplier Hub</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-primary">Supplier Hub</h2>
             
              <Tabs defaultValue="financials" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
@@ -725,6 +755,13 @@ export default function SupplierPaymentsPage() {
                 </TabsList>
                 
                 <TabsContent value="financials" className="space-y-6 mt-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <StatCard title="Total Outstanding Due" value={financialSummaryTotals.totalOwed} icon={AlertCircle} colorClass="bg-gradient-to-br from-red-500 to-red-700" />
+                        <StatCard title="Total Advance/Credit" value={financialSummaryTotals.totalAdvance} icon={TrendingUp} colorClass="bg-gradient-to-br from-green-500 to-green-700" />
+                        <StatCard title="Total Purchase (All-Time)" value={financialSummaryTotals.totalPurchase} icon={Truck} colorClass="bg-gradient-to-br from-blue-500 to-blue-700" />
+                        <StatCard title="Total Paid (All-Time)" value={financialSummaryTotals.totalPaid} icon={HandCoins} colorClass="bg-gradient-to-br from-purple-500 to-purple-700" />
+                    </div>
+
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -739,15 +776,15 @@ export default function SupplierPaymentsPage() {
                                 totalPaid: { label: "Total Paid (Debit)", color: "hsl(var(--primary))", },
                                 }} className="w-full h-[300px]">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <RechartsBarChart accessibilityLayer data={supplierChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
+                                    <RechartsBarChart accessibilityLayer data={duesChartData} margin={{ top: 5, right: 20, left: -10, bottom: isMobile ? 60 : 5 }}>
                                         <CartesianGrid vertical={false} />
                                         <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={isMobile ? -45 : 0} textAnchor={isMobile ? "end" : "middle"} height={isMobile ? 70 : 30}/>
-                                        <YAxis tickFormatter={(value) => `BDT ${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
+                                        <YAxis tickFormatter={(value) => `৳${Number(value)/1000}k`} tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} />
                                         <ChartTooltip
                                             cursor={{ fill: 'hsl(var(--muted))' }}
-                                            content={<ChartTooltipContent formatter={(value) => `BDT ${Number(value).toLocaleString()}`} />} 
+                                            content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} 
                                         />
-                                        <Legend content={<ChartLegendContent />} />
+                                        <Legend />
                                         <Bar dataKey="totalDue" name="Total Purchase (Credit)" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
                                         <Bar dataKey="totalPaid" name="Total Paid (Debit)" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                                     </RechartsBarChart>
@@ -778,8 +815,8 @@ export default function SupplierPaymentsPage() {
                                         <TableRow>
                                             <TableHead>Supplier</TableHead>
                                             <TableHead>Source Type</TableHead>
-                                            <TableHead className="text-right">Total Purchase (All-Time)</TableHead>
-                                            <TableHead className="text-right">Total Paid (All-Time)</TableHead>
+                                            <TableHead className="text-right">Total Purchase (Credit)</TableHead>
+                                            <TableHead className="text-right">Total Paid (Debit)</TableHead>
                                             <TableHead className="text-right font-bold">Net Balance</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -788,9 +825,11 @@ export default function SupplierPaymentsPage() {
                                             <TableRow key={s.id} className={s.balance < 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : s.balance > 0 ? "bg-green-50/50 hover:bg-green-50/80 dark:bg-green-900/20 dark:hover:bg-green-900/30" : ""}>
                                                 <TableCell className="font-medium">{s.name}</TableCell>
                                                 <TableCell><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{s.sourceType || 'N/A'}</span></TableCell>
-                                                <TableCell className="text-right">BDT {s.totalDue.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right">BDT {s.totalPaid.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-bold">{s.balance < 0 ? 'Owed: ' : 'Credit: '}BDT {Math.abs(s.balance).toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">৳{s.totalDue.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right">৳{s.totalPaid.toLocaleString()}</TableCell>
+                                                <TableCell className={cn("text-right font-bold", s.balance < 0 ? "text-destructive" : s.balance > 0 ? "text-green-600" : "")}>
+                                                    {s.balance < 0 ? 'Due: ' : 'Credit: '}৳{Math.abs(s.balance).toLocaleString()}
+                                                </TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -850,7 +889,7 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell>{item.supplierName}</TableCell>
                                                 <TableCell className="font-mono text-xs">{item.receiptId}</TableCell>
                                                 <TableCell className="text-right">{item.quantity}</TableCell>
-                                                <TableCell className="text-right font-semibold">BDT {item.purchasePrice.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold">৳{item.purchasePrice.toLocaleString()}</TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -879,7 +918,7 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell>{supplier?.name || 'N/A'}</TableCell>
                                                 <TableCell className="font-mono text-xs">{receipt.receiptId}</TableCell>
                                                 <TableCell>{receipt.notes}</TableCell>
-                                                <TableCell className="text-right font-semibold">BDT {totalAmount.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-semibold">৳{totalAmount.toLocaleString()}</TableCell>
                                                 <TableCell className="text-right">
                                                     <AlertDialog>
                                                         <DropdownMenu>
@@ -938,28 +977,53 @@ export default function SupplierPaymentsPage() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
-                                    <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
-                                    <SelectContent>
-                                        {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <Input type="number" placeholder="Amount Paid (BDT)" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
-                                <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
-                                    <SelectTrigger><SelectValue/></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Cash">Cash</SelectItem>
-                                        <SelectItem value="Bank">Bank Transfer</SelectItem>
-                                        <SelectItem value="bKash">bKash</SelectItem>
-                                        <SelectItem value="Nagad">Nagad</SelectItem>
-                                        <SelectItem value="Rocket">Rocket</SelectItem>
-                                        <SelectItem value="Upay">Upay</SelectItem>
-                                        <SelectItem value="Other">Other</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <Input placeholder="Ref ID" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} />
-                                <Textarea placeholder="Notes" value={newPayment.notes || ''} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} className="md:col-span-2 lg:col-span-2" rows={1}/>
-                                <div className="md:col-span-2 lg:col-span-3">
+                                <div className="space-y-2">
+                                    <Label>Supplier</Label>
+                                    <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
+                                        <SelectTrigger><SelectValue placeholder="Select Supplier..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    {newPayment.supplierId && (
+                                        <div className="flex items-center gap-2 mt-1">
+                                            <Wallet className="h-3 w-3 text-muted-foreground" />
+                                            <p className={cn("text-xs font-medium", (supplierFinancials.find(s=>s.id === newPayment.supplierId)?.balance || 0) < 0 ? "text-destructive" : "text-green-600")}>
+                                                Current Balance: ৳{Math.abs(supplierFinancials.find(s=>s.id === newPayment.supplierId)?.balance || 0).toLocaleString()}
+                                                {(supplierFinancials.find(s=>s.id === newPayment.supplierId)?.balance || 0) < 0 ? ' (Due)' : ' (Credit)'}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Amount Paid (BDT)</Label>
+                                    <Input type="number" placeholder="e.g., 5000" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Payment Method</Label>
+                                    <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
+                                        <SelectTrigger><SelectValue/></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Cash">Cash</SelectItem>
+                                            <SelectItem value="Bank">Bank Transfer</SelectItem>
+                                            <SelectItem value="bKash">bKash</SelectItem>
+                                            <SelectItem value="Nagad">Nagad</SelectItem>
+                                            <SelectItem value="Rocket">Rocket</SelectItem>
+                                            <SelectItem value="Upay">Upay</SelectItem>
+                                            <SelectItem value="Other">Other</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Ref ID / Transaction ID</Label>
+                                    <Input placeholder="e.g., TrxID12345" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} />
+                                </div>
+                                <div className="md:col-span-2 lg:col-span-2 space-y-2">
+                                    <Label>Notes (Optional)</Label>
+                                    <Textarea placeholder="e.g., Final settlement for last invoice" value={newPayment.notes || ''} onChange={e => setNewPayment({...newPayment, notes: e.target.value})} rows={1}/>
+                                </div>
+                                <div className="md:col-span-2 lg:col-span-3 space-y-2">
+                                    <Label htmlFor="proof-upload">Payment Proof (Optional Image)</Label>
                                     <Input id="proof-upload" type="file" ref={proofImageInputRef} onChange={(e) => setNewPayment({...newPayment, proofImage: e.target.files ? e.target.files[0] : null})} className="mt-2" accept="image/*"/>
                                 </div>
                             </div>
@@ -1011,7 +1075,7 @@ export default function SupplierPaymentsPage() {
                                                     </Select>
                                                 ) : <div className="flex items-center gap-2">{getPaymentMethodIcon(p.method)} {p.method}</div>}</TableCell>
                                                 <TableCell className="font-mono text-xs">{isEditing ? <Input value={currentPaymentData?.transactionId || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, transactionId: e.target.value})} className="h-8"/> : p.transactionId}</TableCell>
-                                                <TableCell className="text-right font-semibold text-green-600">{isEditing ? <Input type="number" value={currentPaymentData?.amount || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, amount: parseFloat(e.target.value) || 0})} className="h-8"/> : `BDT ${p.amount.toLocaleString()}`}</TableCell>
+                                                <TableCell className="text-right font-semibold text-green-600">{isEditing ? <Input type="number" value={currentPaymentData?.amount || ''} onChange={e => setCurrentPaymentData({...currentPaymentData, amount: parseFloat(e.target.value) || 0})} className="h-8"/> : `৳${p.amount.toLocaleString()}`}</TableCell>
                                                 <TableCell className="text-right">
                                                     {isEditing ? (
                                                         <div className="flex items-center gap-1 justify-end">

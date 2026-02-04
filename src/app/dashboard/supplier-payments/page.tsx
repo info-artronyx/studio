@@ -119,19 +119,20 @@ export default function SupplierPaymentsPage() {
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
 
-        // 1. Initialize all suppliers from the suppliers list
+        // 1. Initialize all suppliers
         suppliers.forEach(s => {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate dues from the 'orders' collection
+        // 2. Accumulate dues from the 'orders' collection (Item-level attribution)
         const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Unapproved'];
         
         orders.forEach(order => {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
                 (order.items || []).forEach(item => {
                     if (item.supplierName) {
-                        const supplier = suppliers.find(s => s.name === item.supplierName);
+                        const trimmedName = item.supplierName.trim();
+                        const supplier = suppliers.find(s => s.name.trim() === trimmedName);
                         if (supplier && financials[supplier.id]) {
                             financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
                         }
@@ -140,7 +141,7 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate dues from the 'purchaseReceipts' collection
+        // 3. Accumulate dues from the 'purchaseReceipts' collection (Bulk Stock Intake)
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -155,17 +156,9 @@ export default function SupplierPaymentsPage() {
             }
         });
         
-        // 5. Accumulate payments from B2B credit/debit purchase receipts
-        purchaseReceipts.forEach(receipt => {
-            const supplier = suppliers.find(s => s.id === receipt.supplierId);
-            if (supplier && supplier.sourceType === 'B2B Credit/Debit' && financials[receipt.supplierId] && receipt.status === 'confirmed') {
-                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                financials[receipt.supplierId].totalPaid += receiptTotal;
-            }
-        });
+        // Note: Auto-payment logic for B2B was removed to ensure manual payments are the source of truth for totalPaid.
 
-
-        // 6. Calculate final balance for all suppliers
+        // 5. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -173,8 +166,8 @@ export default function SupplierPaymentsPage() {
         const allFinancials = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
         
         if (!financialsSearch) return allFinancials;
-        const query = financialsSearch.toLowerCase();
-        return allFinancials.filter(f => f.name.toLowerCase().includes(query));
+        const queryStr = financialsSearch.toLowerCase();
+        return allFinancials.filter(f => f.name.toLowerCase().includes(queryStr));
 
     }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
     
@@ -202,28 +195,27 @@ export default function SupplierPaymentsPage() {
     
      const filteredSuppliers = useMemo(() => {
         if (!supplierSearch) return suppliers;
-        const query = supplierSearch.toLowerCase();
+        const queryStr = supplierSearch.toLowerCase();
         return suppliers.filter(s => 
-            s.name.toLowerCase().includes(query) || 
-            s.contactNumber?.includes(query)
+            s.name.toLowerCase().includes(queryStr) || 
+            s.contactNumber?.includes(queryStr)
         );
     }, [suppliers, supplierSearch]);
 
     const filteredPayments = useMemo(() => {
         let sortedPayments = [...payments];
         if (!paymentSearch) return sortedPayments;
-        const query = paymentSearch.toLowerCase();
+        const queryStr = paymentSearch.toLowerCase();
         return sortedPayments.filter(p => 
-            p.supplierName.toLowerCase().includes(query) || 
-            p.transactionId?.toLowerCase().includes(query) ||
-            p.notes?.toLowerCase().includes(query)
+            p.supplierName.toLowerCase().includes(queryStr) || 
+            p.transactionId?.toLowerCase().includes(queryStr) ||
+            p.notes?.toLowerCase().includes(queryStr)
         );
     }, [payments, paymentSearch]);
 
     const filteredPurchaseReceipts = useMemo(() => {
         let results = purchaseReceipts;
 
-        // Filter by selected product from combobox
         if (searchedProduct) {
             results = results.filter(r => 
                 r.items?.some(item => item.productId === searchedProduct.id)
@@ -231,11 +223,11 @@ export default function SupplierPaymentsPage() {
         }
 
         if (stockHistorySearch) {
-            const query = stockHistorySearch.toLowerCase();
+            const queryStr = stockHistorySearch.toLowerCase();
             results = results.filter(r => 
-                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
-                (r.receiptId?.toLowerCase().includes(query)) ||
-                (r.date.includes(query))
+                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(queryStr)) ||
+                (r.receiptId?.toLowerCase().includes(queryStr)) ||
+                (r.date.includes(queryStr))
             );
         }
         return results;
@@ -312,7 +304,7 @@ export default function SupplierPaymentsPage() {
             type: 'supplier_payment',
             memo: `Payment to ${supplier.name}`,
             supplierId: supplier.id,
-            expenseId: paymentRef.id, // Link to payment document
+            expenseId: paymentRef.id, 
         }
         const cashRef = doc(collection(db, 'cashTransactions'));
         batch.set(cashRef, cashTransactionData);
@@ -783,7 +775,7 @@ export default function SupplierPaymentsPage() {
                                 <Layers className="h-5 w-5 text-primary"/>
                                 Purchase vs Payment Analytics
                                 </CardTitle>
-                                <CardDescription>All-time credit vs debit comparison for top suppliers.</CardDescription>
+                                <CardDescription>Comparison of total purchase debt and settled payments for major suppliers.</CardDescription>
                             </CardHeader>
                             <CardContent className="h-[400px]">
                                 <ChartContainer config={{
@@ -810,8 +802,8 @@ export default function SupplierPaymentsPage() {
                                                 content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} 
                                             />
                                             <Legend wrapperStyle={{ paddingTop: '20px' }} />
-                                            <Bar dataKey="totalDue" name="Purchase" fill="url(#barGradientPurchase)" radius={[4, 4, 0, 0]} />
-                                            <Bar dataKey="totalPaid" name="Paid" fill="url(#barGradientPaid)" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="totalDue" name="Total Credit (Purchase)" fill="url(#barGradientPurchase)" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="totalPaid" name="Total Debit (Settled)" fill="url(#barGradientPaid)" radius={[4, 4, 0, 0]} />
                                         </RechartsBarChart>
                                     </ResponsiveContainer>
                                     </ChartContainer>
@@ -820,8 +812,8 @@ export default function SupplierPaymentsPage() {
 
                         <Card className="border-none bg-card/40 backdrop-blur-xl shadow-2xl">
                             <CardHeader>
-                                <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5 text-primary"/> Record Payment</CardTitle>
-                                <CardDescription>Settle accounts instantly.</CardDescription>
+                                <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5 text-primary"/> Record Settlement</CardTitle>
+                                <CardDescription>Register a new payment to a supplier.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-4">
@@ -871,7 +863,7 @@ export default function SupplierPaymentsPage() {
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
                                 <CardTitle>Market Liquidity Overview</CardTitle>
-                                <CardDescription>Net balance summary across all supplier entities.</CardDescription>
+                                <CardDescription>Net balance summary across all supplier entities based on all-time activity.</CardDescription>
                             </div>
                             <div className="relative w-full max-w-xs">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -889,9 +881,9 @@ export default function SupplierPaymentsPage() {
                                     <TableHeader>
                                         <TableRow className="border-b-border/50 bg-muted/20">
                                             <TableHead className="uppercase text-[10px] font-bold tracking-widest">Supplier Entity</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Purchase (Cr.)</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Payment (Dr.)</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Net Balance</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Total Credit (Purchase)</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Total Debit (Settled)</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Current Ledger Balance</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -913,7 +905,7 @@ export default function SupplierPaymentsPage() {
                                                         "bg-muted text-muted-foreground"
                                                     )}>
                                                         {s.balance < 0 ? <TrendingDown className="h-3 w-3" /> : s.balance > 0 ? <TrendingUp className="h-3 w-3" /> : null}
-                                                        {s.balance < 0 ? 'DUE ' : 'CR '}৳{Math.abs(s.balance).toLocaleString()}
+                                                        {s.balance < 0 ? 'DUE ' : 'CREDIT '}৳{Math.abs(s.balance).toLocaleString()}
                                                     </span>
                                                 </TableCell>
                                             </TableRow>

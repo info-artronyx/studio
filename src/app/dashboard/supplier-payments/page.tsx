@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -37,6 +36,7 @@ import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialo
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { Switch } from '@/components/ui/switch';
 
 
 export default function SupplierPaymentsPage() {
@@ -78,9 +78,10 @@ export default function SupplierPaymentsPage() {
         supplierId: '',
         invoiceNo: '',
         date: new Date().toISOString().split('T')[0],
-        items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0 }],
+        items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
         notes: '',
         status: 'draft',
+        paymentStatus: 'paid'
     });
     const [isSubmittingStock, setIsSubmittingStock] = useState(false);
     const [receiptToView, setReceiptToView] = useState<PurchaseReceipt | null>(null);
@@ -141,9 +142,9 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate dues from the 'purchaseReceipts' collection (Bulk Stock Intake)
+        // 3. Accumulate dues from the 'purchaseReceipts' collection ONLY IF UNPAID
         purchaseReceipts.forEach(receipt => {
-            if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
+            if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed' && receipt.paymentStatus === 'unpaid') {
                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalDue += receiptTotal;
             }
@@ -156,8 +157,6 @@ export default function SupplierPaymentsPage() {
             }
         });
         
-        // Note: Auto-payment logic for B2B was removed to ensure manual payments are the source of truth for totalPaid.
-
         // 5. Calculate final balance for all suppliers
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
@@ -438,25 +437,33 @@ export default function SupplierPaymentsPage() {
             }
         }
         
-        const newCashTransactionData: Omit<CashTransaction, 'id'> = {
-            date: receiptData.date!,
-            amount: totalCost,
-            type: 'supplier_payment',
-            memo: `Stock purchase from ${finalSupplierName}. Receipt: ${finalReceiptId}`,
-            supplierId: finalSupplierId,
-            purchaseReceiptId: receiptRef.id,
-        };
+        // Only create cash transaction if it's marked as PAID
+        if (receiptData.paymentStatus === 'paid') {
+            const newCashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: receiptData.date!,
+                amount: totalCost,
+                type: 'supplier_payment',
+                memo: `Stock purchase from ${finalSupplierName}. Receipt: ${finalReceiptId}`,
+                supplierId: finalSupplierId,
+                purchaseReceiptId: receiptRef.id,
+            };
+            batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
+        }
 
-        batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
-
-        batch.set(receiptRef, { ...receiptData, receiptId: finalReceiptId, status: 'confirmed', createdBy: 'Admin', createdAt: receiptData.createdAt || new Date().toISOString() });
+        batch.set(receiptRef, { 
+            ...receiptData, 
+            receiptId: finalReceiptId, 
+            status: 'confirmed', 
+            createdBy: 'Admin', 
+            createdAt: receiptData.createdAt || new Date().toISOString() 
+        });
         
 
         await batch.commit();
 
-        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
+        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. ${receiptData.paymentStatus === 'paid' ? `BDT ${totalCost.toLocaleString()} deducted from cash balance.` : `BDT ${totalCost.toLocaleString()} added to supplier's due.`}` });
         
-        setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
+        setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
         setIsReceiveStockOpen(false);
         setEditingReceipt(null);
         setIsSubmittingStock(false);
@@ -601,7 +608,7 @@ export default function SupplierPaymentsPage() {
             if(!open) {
                 setIsReceiveStockOpen(false);
                 setEditingReceipt(null);
-                setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
+                setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
                 setIsAddingNewSupplier(false);
                 setCustomNewSupplier({ name: '', contactNumber: '' });
                 setCustomProductFlags({});
@@ -654,6 +661,21 @@ export default function SupplierPaymentsPage() {
                                 value={editingReceipt?.date || newReceipt.date} 
                                 onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, date: e.target.value}) : setNewReceipt(prev => ({...prev, date: e.target.value}))}
                             />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>Payment Status</Label>
+                            <div className="flex items-center gap-2 pt-2">
+                                <span className={cn("text-xs font-bold", (editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'paid' ? "text-primary" : "text-muted-foreground")}>Paid</span>
+                                <Switch 
+                                    checked={(editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'unpaid'}
+                                    onCheckedChange={(checked) => {
+                                        const status = checked ? 'unpaid' : 'paid';
+                                        if(editingReceipt) setEditingReceipt({...editingReceipt, paymentStatus: status});
+                                        else setNewReceipt(prev => ({...prev, paymentStatus: status}));
+                                    }}
+                                />
+                                <span className={cn("text-xs font-bold", (editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'unpaid' ? "text-destructive" : "text-muted-foreground")}>Unpaid (Add to Due)</span>
+                            </div>
                         </div>
                     </div>
 
@@ -956,6 +978,7 @@ export default function SupplierPaymentsPage() {
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Event Date</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Source Entity</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Reference</TableHead>
+                                            <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Status</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter text-right">Value</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter text-right">Actions</TableHead>
                                         </TableRow>
@@ -963,7 +986,7 @@ export default function SupplierPaymentsPage() {
                                     <TableBody>
                                         {filteredPurchaseReceipts.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground font-medium">
+                                                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground font-medium">
                                                     No stock records found matching your selection.
                                                 </TableCell>
                                             </TableRow>
@@ -980,6 +1003,14 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell className="py-4">{new Date(receipt.date).toLocaleDateString('en-CA')}</TableCell>
                                                 <TableCell className="font-bold">{supplier?.name || 'N/A'}</TableCell>
                                                 <TableCell className="font-mono text-[10px] text-primary">{receipt.receiptId}</TableCell>
+                                                <TableCell>
+                                                    <span className={cn(
+                                                        "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border",
+                                                        receipt.paymentStatus === 'paid' ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                                                    )}>
+                                                        {receipt.paymentStatus || 'paid'}
+                                                    </span>
+                                                </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex flex-col items-end">
                                                         <span className="font-bold">৳{totalAmount.toLocaleString()}</span>

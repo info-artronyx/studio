@@ -1,5 +1,3 @@
-
-
 export type OrderItem = {
   id: string;
   name: string;
@@ -303,6 +301,7 @@ export type PurchaseReceipt = {
     date: string;
     items: PurchaseReceiptItem[];
     status: 'draft' | 'confirmed' | 'cancelled';
+    paymentStatus: 'paid' | 'unpaid';
     notes?: string;
     attachmentUrl?: string;
     createdBy: string;
@@ -336,5 +335,3 @@ export type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 
 
 // Deprecated types. Keep for reference, but new logic should use User and Reseller
 export type WholesaleClient = {};
-
-    

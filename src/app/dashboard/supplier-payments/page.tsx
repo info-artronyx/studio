@@ -126,14 +126,15 @@ export default function SupplierPaymentsPage() {
         });
 
         // 2. Accumulate dues from the 'orders' collection (Item-level attribution)
-        const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Unapproved'];
+        // Dues are counted for any order that isn't cancelled, returned, failed or unapproved
+        const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Cancelled (Pending Verification)'];
         
         orders.forEach(order => {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
                 (order.items || []).forEach(item => {
                     if (item.supplierName) {
-                        const trimmedName = item.supplierName.trim();
-                        const supplier = suppliers.find(s => s.name.trim() === trimmedName);
+                        const trimmedName = item.supplierName.trim().toLowerCase();
+                        const supplier = suppliers.find(s => s.name.trim().toLowerCase() === trimmedName);
                         if (supplier && financials[supplier.id]) {
                             financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
                         }

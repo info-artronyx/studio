@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -104,7 +102,7 @@ function formatPhoneNumber(phone: string): string {
 
 type DataTableProps = {
     orders: Order[];
-    setOrders?: React.Dispatch<React.SetStateAction<Order[]>>; // Make setOrders optional
+    setOrders?: React.Dispatch<React.SetStateAction<Order[]>>;
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
@@ -507,7 +505,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             }
             const data: FraudCheckResult = await response.json();
             
-            if(setOrders) { // Check if setOrders is provided
+            if(setOrders) { 
                 setOrders(prevOrders => prevOrders.map(o => 
                     o.id === order.id ? { ...o, fraudCheck: data } : o
                 ));
@@ -811,23 +809,34 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
              if (order) {
                  updatedOrderIds.push(id);
                  let valueToApply: any = bulkEditValue;
+                 let updatePayload: any = { [bulkEditField]: valueToApply };
                  
                  if (bulkEditField === 'deliveryStatus') {
                     const updatedOrderForStatus = { ...order, deliveryStatus: valueToApply };
                     await updateInventoryForStatusChange(order, updatedOrderForStatus as Order, batch);
                     await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                     
-                    const updatePayload: { deliveryStatus: any, smsStatus?: SMSStatus } = { deliveryStatus: valueToApply };
+                    updatePayload = { deliveryStatus: valueToApply };
                     if (sendSmsNotification) {
                         updatePayload.smsStatus = 'Pending';
                     }
-                    batch.update(orderRef, updatePayload);
+                 } else if (bulkEditField === 'supplierName') {
+                     const finalSupplierName = valueToApply === '__store-stock__' ? '' : valueToApply;
+                     updatePayload = {
+                         supplierName: finalSupplierName,
+                         items: (order.items || []).map(item => ({
+                             ...item,
+                             supplierName: finalSupplierName
+                         }))
+                     };
                  } else if (typeof order[bulkEditField as keyof Order] === 'number') {
                      valueToApply = Number(bulkEditValue);
+                     updatePayload[bulkEditField] = valueToApply;
                  }
-                 const updatedOrder = { ...order, [bulkEditField]: valueToApply };
+
+                 const updatedOrder = { ...order, ...updatePayload };
                  const derived = calculateDerivedFields(updatedOrder);
-                 batch.update(orderRef, { ...derived, [bulkEditField]: valueToApply });
+                 batch.update(orderRef, { ...derived, ...updatePayload });
              }
         });
 
@@ -838,7 +847,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         
         if (bulkEditField === 'deliveryStatus' && sendSmsNotification) {
             toast({ title: 'SMS Queued', description: `Sending status updates to ${updatedOrderIds.length} customers.` });
-            
             const smsConfig = await getIntegration('sms');
 
             for (const orderId of updatedOrderIds) {
@@ -888,7 +896,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     } catch (e: any) {
                         console.error(`SMS failed for order ${order.invoiceId}`, e);
                         await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
-                        toast({variant: 'destructive', title: `SMS Failed for #${order.invoiceId}`, description: e.message, duration: 2000})
                     }
                 }
             }
@@ -1560,6 +1567,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 <SelectValue placeholder="Select a supplier" />
                             </SelectTrigger>
                             <SelectContent>
+                               <SelectItem value="__store-stock__">Store Stock</SelectItem>
                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
@@ -1959,7 +1967,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         {isAdminView && <Popover open={isExportPopoverOpen} onOpenChange={setIsExportPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <Button variant="outline" className="whitespace-nowrap w-full sm:w-auto">
-                                    Export <ChevronDown className="mr-2 h-4 w-4" />
+                                    Export <ChevronDown className="ml-2 h-4 w-4" />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="end">
@@ -2298,22 +2306,3 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 }
 
 export default DataTable;
-
-
-
-
-
-
-
-  
-
-
-
-
-
-
-
-
-
-
-

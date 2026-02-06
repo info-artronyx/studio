@@ -1,4 +1,3 @@
-
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -45,15 +44,45 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
         return;
     }
 
-    let amountToAdd: number = orderData.sellPrice - (orderData.codCharge || 0);
-    if (orderData.deductDeliveryCost) {
-        amountToAdd -= (orderData.deliveryCost || 0);
+    // Calculation logic for receivable from courier
+    // Courier collects (SellPrice + DC [if customer pays] - Advance)
+    // Courier gives us (Collection - DC - CODCharge)
+    
+    const sellPrice = Number(orderData.sellPrice) || 0;
+    const deliveryCost = Number(orderData.deliveryCost) || 0;
+    const codCharge = Number(orderData.codCharge) || 0;
+    const advancePayment = Number(orderData.advancePayment) || 0;
+    const deductDeliveryCost = orderData.deductDeliveryCost;
+
+    let amountToCollect = sellPrice;
+    if (!deductDeliveryCost) {
+        amountToCollect += deliveryCost;
     }
-    const memo = `Revenue from Invoice ID: ${orderData.invoiceId}`;
+    amountToCollect -= advancePayment;
+
+    // What courier actually pays us back
+    const amountReceivedFromCourier = amountToCollect - deliveryCost - codCharge;
+
+    let finalAmountToAdd = 0;
+    let memo = '';
+
+    if (orderData.type === 'dropship') {
+        // For dropship, we add the portion belonging to ARTRONYX (ResellerPrice - COD - DC [if merchant pays])
+        const resellerPriceTotal = orderData.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        finalAmountToAdd = resellerPriceTotal - codCharge - (deductDeliveryCost ? deliveryCost : 0);
+        memo = `Revenue from Dropship Order: ${orderData.invoiceId}`;
+    } else {
+        // For retail, we add the actual money received from the courier
+        // Since Advance is already in our balance, we add the rest that entered the cash flow
+        finalAmountToAdd = amountReceivedFromCourier;
+        memo = `Revenue from Order: ${orderData.invoiceId}`;
+    }
+
+    if (finalAmountToAdd <= 0) return;
 
     const cashTransactionData: Omit<CashTransaction, 'id'> = {
         date: new Date().toISOString().split('T')[0],
-        amount: amountToAdd,
+        amount: finalAmountToAdd,
         type: 'reserve',
         memo: memo,
         orderId: orderDocRef.id,
@@ -102,7 +131,6 @@ export async function POST(req: NextRequest) {
         }
         
         const batch = writeBatch(db);
-        let statusUpdated = false;
         
         for (const orderDoc of querySnapshot.docs) {
              const order = { id: orderDoc.id, ...orderDoc.data() } as Order;
@@ -118,10 +146,7 @@ export async function POST(req: NextRequest) {
              if (notification_type === 'delivery_status' && status) {
                  const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
                  if (mappedStatus && order.deliveryStatus !== mappedStatus) {
-                    // We need to handle the custom statuses that are not in DeliveryStatus type
-                    // For simplicity, we cast to any. In a real app, you might want to add these to the DeliveryStatus type or handle them differently.
                      updateData.deliveryStatus = mappedStatus as any;
-                     statusUpdated = true;
 
                      if (mappedStatus === 'Delivered') {
                          await updateCashFlowForDeliveredOrder(batch, orderDoc.ref, order);

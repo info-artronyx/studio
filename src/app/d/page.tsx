@@ -129,7 +129,7 @@ function DropshipperDashboardPageContent() {
     
     const monthlyResellerProfit = deliveredOrdersThisMonth.reduce((sum, order) => {
       const items = order.items || [];
-      const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+      const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
       const resellerPriceTotal = items.reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
       return sum + (sellTotal - resellerPriceTotal);
     }, 0);

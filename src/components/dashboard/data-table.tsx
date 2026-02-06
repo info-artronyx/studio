@@ -50,10 +50,19 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const sellTotal = items.reduce((sum, item) => sum + ((item.price || 0) * (item.quantity || 0)), 0);
     
     const advancePayment = Number(order.advancePayment) || 0;
+    const deliveryCost = Number(order.deliveryCost) || 0;
+
+    // COD calculation
+    // The collection amount is what the courier picks up from the customer
+    let amountToCollect = sellTotal;
+    if (!order.deductDeliveryCost) {
+        amountToCollect += deliveryCost;
+    }
+    amountToCollect -= advancePayment;
 
     const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
-    const codAmount = sellTotal - advancePayment;
-    const codCharge = isCodApplicable && codAmount > 0 ? codAmount * 0.01 : 0;
+    // COD Charge is usually 1% of the amount the courier collects
+    const codCharge = isCodApplicable && amountToCollect > 0 ? amountToCollect * 0.01 : 0;
     
     let orderProfit = 0;
     let resellerProfit = 0;
@@ -64,18 +73,22 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     if (status === 'Delivered' || status === 'Walk-in Customer') {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            orderProfit = resellerPriceTotal - purchaseTotal; 
+            // Dropshipper Profit = Margin between their sell price and the price ARTRONYX gives them
             resellerProfit = sellTotal - resellerPriceTotal;
-        } else { // Retail or unspecified
+            // ARTRONYX Profit = Margin between reseller price and actual purchase price
+            orderProfit = resellerPriceTotal - purchaseTotal;
+        } else {
             orderProfit = sellTotal - purchaseTotal;
         }
 
+        // Subtract operational costs from the main profit (ARTRONYX's portion)
         orderProfit -= codCharge;
         if (order.deductDeliveryCost) {
-            orderProfit -= (order.deliveryCost || 0);
+            orderProfit -= deliveryCost;
         }
     } else if (status === 'Returned' || status === 'Failed') {
-        returnCharge = (order.deliveryCost || 0) + 30;
+        // Penalty for return is delivery cost + return shipping (usually the same or fixed)
+        returnCharge = deliveryCost + 30; // 30 is a common return handling fee in BD
         orderProfit = advancePayment - returnCharge;
     }
     
@@ -181,16 +194,13 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
-            const fetchedSuppliers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier));
-            setSuppliers(fetchedSuppliers);
+            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
         const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
-            const fetchedCustomers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer));
-            setCustomers(fetchedCustomers);
+            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
         });
          const unsubCampaigns = onSnapshot(collection(db, 'adCampaigns'), (snapshot) => {
-            const fetchedCampaigns = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign));
-            setAdCampaigns(fetchedCampaigns);
+            setAdCampaigns(fetchedCampaigns => snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign)));
         });
         return () => {
             unsubSuppliers();
@@ -332,20 +342,21 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             
             const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId, advancePayment } = order;
 
-            let finalSellPrice = sellPrice;
+            let totalReceivedFromCourier = sellPrice;
             if (!deductDeliveryCost) {
-                finalSellPrice += (deliveryCost || 0);
+                totalReceivedFromCourier += (deliveryCost || 0);
             }
-            finalSellPrice -= (codCharge || 0);
-            finalSellPrice -= (advancePayment || 0);
+            totalReceivedFromCourier -= (codCharge || 0);
+            totalReceivedFromCourier -= (advancePayment || 0);
 
 
             if (type === 'dropship') {
                  const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                 // ARTRONYX gets the reseller price portion
                  amountToAdd = resellerPriceTotal - (codCharge || 0) - (deductDeliveryCost ? (deliveryCost || 0) : 0);
                  memo = `Revenue from Dropship Order: ${invoiceId}`;
             } else { // Retail or unspecified
-                 amountToAdd = finalSellPrice;
+                 amountToAdd = totalReceivedFromCourier;
                  memo = `Revenue from Order: ${invoiceId}`;
             }
 
@@ -1455,7 +1466,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const failedOrders = result.results
                 .filter((r: any) => !r.success)
                 .map((r: any) => `#${r.orderId}: ${r.error}`)
-                .join('\\n');
+                .join('\n');
             toast({ 
                 variant: 'destructive', 
                 title: `${failureCount} order(s) failed`, 

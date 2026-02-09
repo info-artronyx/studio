@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink, Palette } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus, FraudCheckResult } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus, FraudCheckResult, OrderType } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -162,7 +162,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [isSendingSms, setIsSendingSms] = useState(false);
     const [sendSmsOnBulkUpdate, setSendSmsOnBulkUpdate] = useState(true);
 
-    const getSmsTemplateForStatus = (status: DeliveryStatus): string => {
+    const cleanSmsForDropship = (msg: string) => {
+        return msg
+            .replace(/(flash sale|best deal)[^,\n]*/gi, '') 
+            .replace(/https?:\/\/[^\s]+(flash-sale|best-deal|deal|sale)[^\s]*/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    };
+
+    const getSmsTemplateForStatus = (status: DeliveryStatus, orderType?: OrderType): string => {
         switch(status) {
             case 'Unapproved':
                 return `Dear {{name}}, Your order #{{order_id}} has been received. To confirm your order, please contact us on WhatsApp: https://wa.me/8801615923340. Thank you, {{brand}}.`;
@@ -180,6 +188,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 return `Dear {{name}}, We are sorry to inform you that your order #{{order_id}} has been {{status}}. Please contact us for more information. - {{brand}}`;
             case 'Delivered':
             case 'Walk-in Customer':
+                if (orderType === 'dropship') {
+                    return `প্রিয় {{name}},\nআশাকরি আপনি আমাদের পণ্য ও সার্ভিস এ সন্তুষ্ট। আপনার ফিডব্যাক আমাদের জন্য অত্যন্ত গুরুত্বপূর্ণ।\nধন্যবাদ — {{brand}} 💙`;
+                }
                 return `প্রিয় {{name}},\nআমাদের পণ্য ও সার্ভিস কেমন লেগেছে, সেটা যদি সংক্ষেপে আমাদের কমিউনিটি গ্রুপে শেয়ার করেন, আমরা খুবই কৃতজ্ঞ থাকবো এবং আপনার মতামত আমাদের সার্ভিস আরও উন্নত করতে সাহায্য করে। আশাকরি আপনি আমাদের সার্ভিস এ সন্তুষ্ট।\nধন্যবাদ — {{brand}} 💙\nhttps://www.facebook.com/groups/810261204434350/?ref=share&mibextid=NSMWBT`;
             default:
                 return `Dear {{name}}, The status of your order #{{order_id}} has been updated to {{status}}. Thank you for shopping with {{brand}}.`;
@@ -189,6 +200,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const bulkSmsPreviewTemplate = useMemo(() => {
         if (bulkEditField !== 'deliveryStatus' || !bulkEditValue) return '';
         const status = bulkEditValue as DeliveryStatus;
+        // Just previewing retail version for simplicity, actual sending will clean for dropship
         return getSmsTemplateForStatus(status);
     }, [bulkEditField, bulkEditValue]);
     
@@ -428,10 +440,15 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         setIsSendingSms(true);
         try {
+            let finalMessage = smsMessage;
+            if (smsOrder.type === 'dropship') {
+                finalMessage = cleanSmsForDropship(finalMessage);
+            }
+
             await sendSms({
                 name: smsOrder.customerName,
                 phone: smsOrder.customerContact,
-                message: smsMessage,
+                message: finalMessage,
             });
             await updateDoc(doc(db, 'orders', smsOrder.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent', description: `Message sent to ${smsOrder.customerName}.` });
@@ -460,7 +477,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         codAmount -= (order.advancePayment || 0);
         codAmount = Math.max(0, codAmount);
 
-        let template = getSmsTemplateForStatus(order.deliveryStatus);
+        let template = getSmsTemplateForStatus(order.deliveryStatus, order.type);
         
         if (order.deliveryStatus === 'Sent to Courier' && smsConfig?.template) {
             template = smsConfig.template;
@@ -474,7 +491,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             return item.name;
         }).join(', ');
 
-        const message = template
+        let message = template
             .replace(/{{name}}/g, order.customerName)
             .replace(/{{phone}}/g, order.customerContact)
             .replace(/{{order_id}}/g, String(order.invoiceId))
@@ -485,6 +502,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             .replace(/{{cod_amount}}/g, String(codAmount))
             .replace(/{{status}}/g, order.deliveryStatus)
             .replace(/{{brand}}/g, brandName);
+
+        if (order.type === 'dropship') {
+            message = cleanSmsForDropship(message);
+        }
 
         setSmsMessage(message);
         setIsSmsDialogOpen(true);
@@ -867,7 +888,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                         codAmount -= (order.advancePayment || 0);
                         codAmount = Math.max(0, codAmount);
 
-                        let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
+                        let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus, order.type);
                         if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
                             template = smsConfig.template;
                         }
@@ -880,7 +901,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             return item.name;
                         }).join(', ');
 
-                        const message = template
+                        let message = template
                             .replace(/{{name}}/g, order.customerName)
                             .replace(/{{phone}}/g, order.customerContact)
                             .replace(/{{order_id}}/g, String(order.invoiceId))
@@ -892,6 +913,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             .replace(/{{status}}/g, bulkEditValue as string)
                             .replace(/{{brand}}/g, brandName);
                         
+                        if (order.type === 'dropship') {
+                            message = cleanSmsForDropship(message);
+                        }
+
                         await sendSms({
                             name: order.customerName,
                             phone: order.customerContact,
@@ -1502,13 +1527,20 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
 
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-        const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
         
         try {
+            const results = await Promise.all(selectedOrders.map(async (o) => {
+                let msg = bulkSmsMessage.replace(/{{name}}/g, o.customerName);
+                if (o.type === 'dropship') {
+                    msg = cleanSmsForDropship(msg);
+                }
+                return { name: o.customerName, phone: o.customerContact, message: msg };
+            }));
+
             const response = await fetch('/api/bulk-sms', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phones, message: bulkSmsMessage }),
+                body: JSON.stringify({ phones: results, message: '{{message}}' }), // Placeholder since results carry their own message
             });
 
             if (!response.ok) {
@@ -1876,12 +1908,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                             <SelectContent>
                                                 <SelectItem value="WooCommerce">WooCommerce</SelectItem>
                                                 <SelectItem value="Direct">Direct</SelectItem>
+                                                <SelectItem value="Other">Other</SelectItem>
                                                 <SelectItem value="Excel">Excel</SelectItem>
                                                 <SelectItem value="Facebook">Facebook</SelectItem>
                                                 <SelectItem value="Instagram">Instagram</SelectItem>
                                                 <SelectItem value="Website">Website</SelectItem>
                                                 <SelectItem value="Store">Store</SelectItem>
-                                                <SelectItem value="Other">Other</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>

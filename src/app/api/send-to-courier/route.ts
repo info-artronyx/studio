@@ -89,7 +89,13 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     }
 }
 
-
+const cleanMessageForDropship = (message: string) => {
+    return message
+        .replace(/(flash sale|best deal)[^,\n]*/gi, '') 
+        .replace(/https?:\/\/[^\s]+(flash-sale|best-deal|deal|sale)[^\s]*/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+};
 
 // --- Main API Route ---
 
@@ -177,9 +183,6 @@ export async function POST(req: NextRequest) {
 
      // Send notifications after the batch commit has succeeded
     for (const order of ordersForNotifications) {
-        if (order.type === 'dropship') {
-            continue; // Skip SMS for dropship orders
-        }
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.
@@ -202,7 +205,7 @@ export async function POST(req: NextRequest) {
                 return item.name;
             }).join(', ');
 
-            const message = (smsConfig?.template || '')
+            let message = (smsConfig?.template || '')
                 .replace(/{{name}}/g, order.customerName)
                 .replace(/{{phone}}/g, order.customerContact)
                 .replace(/{{order_id}}/g, String(order.invoiceId))
@@ -213,6 +216,11 @@ export async function POST(req: NextRequest) {
                 .replace(/{{cod_amount}}/g, String(codAmount))
                 .replace(/{{status}}/g, order.deliveryStatus)
                 .replace(/{{brand}}/g, brandName);
+
+            // Apply dropship cleaning logic
+            if (order.type === 'dropship') {
+                message = cleanMessageForDropship(message);
+            }
 
             await sendSms({
               name: order.customerName,

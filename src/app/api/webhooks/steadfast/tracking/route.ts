@@ -1,3 +1,4 @@
+
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -22,7 +23,7 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
         case 'cancelled_approval_pending':
             return 'Cancelled (Pending Verification)';
         case 'in_review':
-            return 'pending'; // Or maps to your existing "Processing" or a new "In Review" status
+            return 'Processing'; 
         case 'returned_to_merchant':
             return 'Returned';
         case 'pending':
@@ -30,7 +31,7 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
         case 'shipped':
             return 'Sent to Courier';
         default:
-            return null; // Ignore statuses we don't handle explicitly for major status updates
+            return null; 
     }
 };
 
@@ -45,12 +46,8 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
     }
 
     // Calculation logic for receivable from courier
-    // Courier collects (SellPrice + DC [if customer pays] - Advance)
-    // Courier gives us (Collection - DC - CODCharge)
-    
     const sellPrice = Number(orderData.sellPrice) || 0;
     const deliveryCost = Number(orderData.deliveryCost) || 0;
-    const codCharge = Number(orderData.codCharge) || 0;
     const advancePayment = Number(orderData.advancePayment) || 0;
     const deductDeliveryCost = orderData.deductDeliveryCost;
 
@@ -59,21 +56,28 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocRef: any, ord
         amountToCollect += deliveryCost;
     }
     amountToCollect -= advancePayment;
+    amountToCollect = Math.max(0, amountToCollect);
 
-    // What courier actually pays us back
-    const amountReceivedFromCourier = amountToCollect - deliveryCost - codCharge;
+    const codCharge = amountToCollect * 0.01;
+
+    // What courier actually pays us back (The net new money entering our hands)
+    // Merchant gets: Collected - Charge - (Merchant pays DC ? DC : 0)
+    // Actually, if customer pays DC, courier keeps the DC but merchant doesn't lose anything.
+    // Logic: Net Money from Courier = amountToCollect - codCharge.
+    
+    const amountReceivedFromCourier = amountToCollect - codCharge;
 
     let finalAmountToAdd = 0;
     let memo = '';
 
     if (orderData.type === 'dropship') {
-        // For dropship, we add the portion belonging to ARTRONYX (ResellerPrice - COD - DC [if merchant pays])
-        const resellerPriceTotal = orderData.items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        // For dropship, we add the portion belonging to ARTRONYX
+        // Formula: ResellerPrice - CODCharge - (Merchant pays DC ? DC : 0)
+        const resellerPriceTotal = (orderData.items || []).reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
         finalAmountToAdd = resellerPriceTotal - codCharge - (deductDeliveryCost ? deliveryCost : 0);
         memo = `Revenue from Dropship Order: ${orderData.invoiceId}`;
     } else {
-        // For retail, we add the actual money received from the courier
-        // Since Advance is already in our balance, we add the rest that entered the cash flow
+        // For retail, we add the money coming from courier (collected - fee)
         finalAmountToAdd = amountReceivedFromCourier;
         memo = `Revenue from Order: ${orderData.invoiceId}`;
     }
@@ -108,15 +112,15 @@ export async function POST(req: NextRequest) {
 
         const { invoice, status, tracking_message, notification_type } = body;
         
-        // 2. Find the order(s) in Firestore using the invoice ID
         if (!invoice) {
              console.warn(`Packzy webhook: Invoice ID is missing.`);
              return NextResponse.json({status: 'error', message: 'Invalid invoice ID'}, {status: 400});
         }
         
         const ordersRef = collection(db, 'orders');
-        // Invoice ID can be a number or a string from Steadfast, but we store it as a number.
-        const parsedInvoiceId = parseInt(String(invoice).replace(/\D/g, ''), 10);
+        const invoiceStr = String(invoice).replace(/\D/g, '');
+        const parsedInvoiceId = parseInt(invoiceStr, 10);
+        
         if (isNaN(parsedInvoiceId)) {
             console.warn(`Packzy webhook: Could not parse invoice ID ${invoice}.`);
             return NextResponse.json({status: 'error', message: 'Invalid invoice ID format'}, {status: 400});
@@ -137,12 +141,10 @@ export async function POST(req: NextRequest) {
              
              const updateData: Partial<Order> = {};
              
-             // Update notes with tracking message if available
              if (tracking_message) {
                  updateData.notes = order.notes ? `${order.notes} | Packzy: ${tracking_message}` : `Packzy: ${tracking_message}`;
              }
 
-             // Handle status update only if notification_type is delivery_status
              if (notification_type === 'delivery_status' && status) {
                  const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
                  if (mappedStatus && order.deliveryStatus !== mappedStatus) {
@@ -156,11 +158,10 @@ export async function POST(req: NextRequest) {
              
              if (Object.keys(updateData).length > 0) {
                  batch.update(orderDoc.ref, updateData);
-                 console.log(`Order ${invoice} will be updated.`);
+                 console.log(`Order ${invoice} updated.`);
              }
         }
 
-        // 3. Commit the changes to Firestore
         await batch.commit();
         
         return NextResponse.json({status: "success", message: "Webhook received successfully."}, {status: 200});

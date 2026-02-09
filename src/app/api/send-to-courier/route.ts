@@ -21,19 +21,26 @@ function formatSteadfastPhone(phone: string): string {
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
     
+    // COD Logic: 
+    // If delivery cost is NOT deducted from profit, it means customer pays it.
+    // So COD = Sell Price + Delivery Cost - Advance.
+    // If delivery cost IS deducted from profit, merchant pays it.
+    // So COD = Sell Price - Advance.
+    
     let amountToCollect = (order.sellPrice || 0);
 
-    // If delivery cost is NOT deducted from profit, it should be collected from the customer.
     if (!order.deductDeliveryCost) {
         amountToCollect += (order.deliveryCost || 0);
     }
     amountToCollect -= (order.advancePayment || 0);
 
+    // Ensure amountToCollect is not negative
+    amountToCollect = Math.max(0, amountToCollect);
 
-    const productDetails = (order.items || []).map(item => `${item.name} (x${item.quantity})`).join('; ');
+    const productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
 
     const steadfastOrder = {
-        invoice: order.invoiceId,
+        invoice: String(order.invoiceId),
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
@@ -124,7 +131,7 @@ export async function POST(req: NextRequest) {
       
       const allowedStatuses = ['Processing', 'Unapproved', 'Confirmed'];
       if (!allowedStatuses.includes(order.deliveryStatus)) {
-          results.push({ orderId: order.invoiceId, success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
+          results.push({ orderId: String(order.invoiceId), success: false, error: `Order status is "${order.deliveryStatus}", not eligible for courier.` });
           continue;
       }
 
@@ -149,20 +156,20 @@ export async function POST(req: NextRequest) {
         const updatedOrderData: Partial<Order> = {
           deliveryStatus: 'Sent to Courier',
           courier: courier,
-          trackingId: courierResponse.trackingId,
-          trackingCode: courierResponse.trackingCode, // Make sure to save the tracking code
+          trackingId: String(courierResponse.trackingId),
+          trackingCode: courierResponse.trackingCode, 
           trackingUrl: courierResponse.trackingUrl,
           whatsAppStatus: 'Pending',
           smsStatus: 'Pending',
         };
         
         batch.update(orderRef, updatedOrderData);
-        results.push({orderId: order.invoiceId, success: true, trackingId: courierResponse.trackingId});
+        results.push({orderId: String(order.invoiceId), success: true, trackingId: courierResponse.trackingId});
         ordersForNotifications.push({ ...order, ...updatedOrderData });
 
       } catch (error: any) {
         console.error(`Failed to send order ${order.invoiceId} to ${courier}:`, error);
-        results.push({orderId: order.invoiceId, success: false, error: error.message});
+        results.push({orderId: String(order.invoiceId), success: false, error: error.message});
       }
     }
 
@@ -176,11 +183,12 @@ export async function POST(req: NextRequest) {
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.
-            let codAmount = order.sellPrice || 0;
+            let codAmount = (order.sellPrice || 0);
             if (!order.deductDeliveryCost) {
                 codAmount += (order.deliveryCost || 0);
             }
             codAmount -= (order.advancePayment || 0);
+            codAmount = Math.max(0, codAmount);
 
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -52,16 +53,17 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const advancePayment = Number(order.advancePayment) || 0;
     const deliveryCost = Number(order.deliveryCost) || 0;
 
-    // COD calculation
-    // The collection amount is what the courier picks up from the customer
+    // COD calculation (What the courier collects)
     let amountToCollect = sellTotal;
     if (!order.deductDeliveryCost) {
         amountToCollect += deliveryCost;
     }
     amountToCollect -= advancePayment;
+    amountToCollect = Math.max(0, amountToCollect);
 
-    const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
-    // COD Charge is usually 1% of the amount the courier collects
+    const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Sent to Courier' || order.deliveryStatus === 'Confirmed' || order.deliveryStatus === 'Processing') && order.applyCodCharge !== false;
+    
+    // COD Charge is 1% of the amount the courier collects
     const codCharge = isCodApplicable && amountToCollect > 0 ? amountToCollect * 0.01 : 0;
     
     let orderProfit = 0;
@@ -73,22 +75,20 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     if (status === 'Delivered' || status === 'Walk-in Customer') {
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-            // Dropshipper Profit = Margin between their sell price and the price ARTRONYX gives them
             resellerProfit = sellTotal - resellerPriceTotal;
-            // ARTRONYX Profit = Margin between reseller price and actual purchase price
             orderProfit = resellerPriceTotal - purchaseTotal;
         } else {
             orderProfit = sellTotal - purchaseTotal;
         }
 
-        // Subtract operational costs from the main profit (ARTRONYX's portion)
+        // Operational deductions from profit
         orderProfit -= codCharge;
         if (order.deductDeliveryCost) {
             orderProfit -= deliveryCost;
         }
     } else if (status === 'Returned' || status === 'Failed') {
-        // Penalty for return is delivery cost + return shipping (usually the same or fixed)
-        returnCharge = deliveryCost + 30; // 30 is a common return handling fee in BD
+        // Return charge: Merchant bears delivery + return handling fee
+        returnCharge = deliveryCost + 30; 
         orderProfit = advancePayment - returnCharge;
     }
     
@@ -200,7 +200,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
         });
          const unsubCampaigns = onSnapshot(collection(db, 'adCampaigns'), (snapshot) => {
-            setAdCampaigns(fetchedCampaigns => snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign)));
+            setAdCampaigns(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign)));
         });
         return () => {
             unsubSuppliers();
@@ -274,18 +274,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
     };
     
-    const handleEdit = (order: Order) => {
-        setCustomProductFlags({});
-        setEditingRowId(order.id);
-        setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
-
-    const handleCancel = () => {
-        setEditingRowId(null);
-        setCurrentRowData(null);
-        setCustomProductFlags({});
-    };
-    
     const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
         const oldStatus = oldOrder.deliveryStatus;
         const newStatus = newOrder.deliveryStatus;
@@ -300,10 +288,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const delivered = ['Delivered', 'Walk-in Customer'];
             const returned = ['Returned', 'Cancelled', 'Failed'];
 
-            if (delivered.includes(newS) && !delivered.includes(oldS)) return -1; // decrease stock
-            if (returned.includes(newS) && !returned.includes(oldS)) return 1;  // increase stock
-            if (delivered.includes(oldS) && !delivered.includes(newS)) return 1; // increase stock
-            if (returned.includes(oldS) && !returned.includes(newS)) return -1; // decrease stock
+            if (delivered.includes(newS) && !delivered.includes(oldS)) return -1; 
+            if (returned.includes(newS) && !returned.includes(oldS)) return 1;  
+            if (delivered.includes(oldS) && !delivered.includes(newS)) return 1; 
+            if (returned.includes(oldS) && !returned.includes(newS)) return -1; 
             return 0;
         }
 
@@ -342,33 +330,38 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             
             const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId, advancePayment } = order;
 
-            let totalReceivedFromCourier = sellPrice;
+            // The net income from this order that enters our bank/cash
+            let totalNetFromOrder = sellPrice;
             if (!deductDeliveryCost) {
-                totalReceivedFromCourier += (deliveryCost || 0);
+                totalNetFromOrder += (deliveryCost || 0);
             }
-            totalReceivedFromCourier -= (codCharge || 0);
-            totalReceivedFromCourier -= (advancePayment || 0);
-
-
+            totalNetFromOrder -= (codCharge || 0);
+            
+            // Advance is already assumed to be in cash flow (or will be handled as part of order lifecycle)
+            // But usually, we only add the "new" money coming from the courier + the advance we already have.
+            // Simplified: Net Order value minus expenses.
+            
             if (type === 'dropship') {
                  const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 // ARTRONYX gets the reseller price portion
+                 // ARTRONYX gets the reseller price portion minus costs
                  amountToAdd = resellerPriceTotal - (codCharge || 0) - (deductDeliveryCost ? (deliveryCost || 0) : 0);
                  memo = `Revenue from Dropship Order: ${invoiceId}`;
-            } else { // Retail or unspecified
-                 amountToAdd = totalReceivedFromCourier;
+            } else { 
+                 amountToAdd = totalNetFromOrder;
                  memo = `Revenue from Order: ${invoiceId}`;
             }
 
-            const cashTransactionData: Omit<CashTransaction, 'id'> = {
-                date: new Date().toISOString().split('T')[0],
-                amount: amountToAdd,
-                type: 'reserve',
-                memo: memo,
-                orderId: order.id,
-            };
-            const cashRef = doc(collection(db, 'cashTransactions'));
-            batch.set(cashRef, cashTransactionData);
+            if (amountToAdd > 0) {
+                const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: amountToAdd,
+                    type: 'reserve',
+                    memo: memo,
+                    orderId: order.id,
+                };
+                const cashRef = doc(collection(db, 'cashTransactions'));
+                batch.set(cashRef, cashTransactionData);
+            }
         } else if (isCashOutStatus) {
             const { returnCharge } = calculateDerivedFields(order);
             if (returnCharge > 0) {
@@ -460,12 +453,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const reseller = resellers.find(r => r.userId === order.resellerId);
         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
 
-        let codAmount = order.sellPrice;
+        let codAmount = (order.sellPrice || 0);
         if (!order.deductDeliveryCost) {
             codAmount += (order.deliveryCost || 0);
         }
         codAmount -= (order.advancePayment || 0);
-
+        codAmount = Math.max(0, codAmount);
 
         let template = getSmsTemplateForStatus(order.deliveryStatus);
         
@@ -866,12 +859,13 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     try {
                         const reseller = resellers.find(r => r.userId === order.resellerId);
                         const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-                        let codAmount = order.sellPrice;
+                        
+                        let codAmount = (order.sellPrice || 0);
                         if (!order.deductDeliveryCost) {
                           codAmount += (order.deliveryCost || 0);
                         }
                         codAmount -= (order.advancePayment || 0);
-
+                        codAmount = Math.max(0, codAmount);
 
                         let template = getSmsTemplateForStatus(bulkEditValue as DeliveryStatus);
                         if (bulkEditValue === 'Sent to Courier' && smsConfig?.template) {
@@ -952,8 +946,17 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
             const totalAfterDiscount = subtotal;
             const deliveryCost = order.deliveryCost || 0;
-            const codCharge = order.codCharge || 0;
-            const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+            
+            // Re-calculate COD Amount for display
+            let codToCollect = subtotal;
+            if (!order.deductDeliveryCost) codToCollect += deliveryCost;
+            codToCollect -= (order.advancePayment || 0);
+            codToCollect = Math.max(0, codToCollect);
+
+            // Re-calculate COD Charge (merchant fee)
+            const codCharge = codToCollect * 0.01;
+            
+            const total = totalAfterDiscount + deliveryCost + (order.applyCodCharge ? codCharge : 0) - (order.advancePayment || 0);
             const consignmentId = order.trackingId || (order as any).consignment_id;
 
             let barcodeDataUrl = '';
@@ -1045,7 +1048,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             <div style="line-height: 1.25; font-size: 1rem; margin-top: 1rem;">
                                 <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span style="font-weight: 500;">৳ ${subtotal.toLocaleString()}</span></div>
                                 ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery Charge</span><span style="font-weight: 500;">৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
+                                ${order.applyCodCharge ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge (1%)</span><span style="font-weight: 500;">৳ ${codCharge.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>` : ''}
                                 ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Advance Paid</span><span style="font-weight: 500;">- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
                                 <hr style="margin-top: 0.25rem; margin-bottom: 0.25rem; border-color: #d1d5db;" />
                                 <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.125rem; line-height: 1.75rem;"><span>Grand Total</span><span>৳ ${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></div>
@@ -1438,9 +1441,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         return String(order[field as keyof Order] || '');
     };
-    
-    
-    
     
     const handleSendToCourier = async () => {
         const response = await fetch('/api/send-to-courier', {

@@ -19,7 +19,7 @@ function formatSteadfastPhone(phone: string): string {
     return cleaned.substring(0, 11);
 }
 
-async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) {
+async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, storeName?: string) {
     
     // COD Logic: 
     // If delivery cost is NOT deducted from profit, it means customer pays it.
@@ -37,7 +37,11 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string) 
     // Ensure amountToCollect is not negative
     amountToCollect = Math.max(0, amountToCollect);
 
-    const productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
+    let productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
+
+    if (storeName) {
+        productDetails = `${productDetails} - ${storeName}`;
+    }
 
     const steadfastOrder = {
         invoice: String(order.invoiceId),
@@ -145,6 +149,8 @@ export async function POST(req: NextRequest) {
         let courierResponse;
         if (courier === 'Steadfast') {
             const isResellerOrder = order.type === 'dropship';
+            const reseller = isResellerOrder ? resellers.find(r => r.userId === order.resellerId) : null;
+
             const steadfastConfig = isResellerOrder && resellerSteadfastConfig?.enabled 
                 ? resellerSteadfastConfig 
                 : mainSteadfastConfig;
@@ -154,7 +160,7 @@ export async function POST(req: NextRequest) {
                 throw new Error(`${configType} API is not configured in settings.`);
             }
             
-            courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey);
+            courierResponse = await sendToSteadfast(order, steadfastConfig.apiKey, steadfastConfig.secretKey, reseller?.storeName);
         } else {
              throw new Error(`Unsupported courier: ${courier}`);
         }

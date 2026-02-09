@@ -200,7 +200,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const bulkSmsPreviewTemplate = useMemo(() => {
         if (bulkEditField !== 'deliveryStatus' || !bulkEditValue) return '';
         const status = bulkEditValue as DeliveryStatus;
-        // Just previewing retail version for simplicity, actual sending will clean for dropship
         return getSmsTemplateForStatus(status);
     }, [bulkEditField, bulkEditValue]);
     
@@ -342,20 +341,14 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             
             const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId, advancePayment } = order;
 
-            // The net income from this order that enters our bank/cash
             let totalNetFromOrder = sellPrice;
             if (!deductDeliveryCost) {
                 totalNetFromOrder += (deliveryCost || 0);
             }
             totalNetFromOrder -= (codCharge || 0);
             
-            // Advance is already assumed to be in cash flow (or will be handled as part of order lifecycle)
-            // But usually, we only add the "new" money coming from the courier + the advance we already have.
-            // Simplified: Net Order value minus expenses.
-            
             if (type === 'dropship') {
                  const resellerPriceTotal = items.reduce((sum, item) => sum + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
-                 // ARTRONYX gets the reseller price portion minus costs
                  amountToAdd = resellerPriceTotal - (codCharge || 0) - (deductDeliveryCost ? (deliveryCost || 0) : 0);
                  memo = `Revenue from Dropship Order: ${invoiceId}`;
             } else { 
@@ -511,41 +504,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         setIsSmsDialogOpen(true);
     };
 
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to check fraud status.');
-            }
-            const data: FraudCheckResult = await response.json();
-            
-            if(setOrders) { 
-                setOrders(prevOrders => prevOrders.map(o => 
-                    o.id === order.id ? { ...o, fraudCheck: data } : o
-                ));
-            }
-            
-            await updateDoc(doc(db, "orders", order.id), { fraudCheck: data });
-
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
-    
     const handleSave = async () => {
         if (!currentRowData) return;
 
@@ -618,7 +576,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
 
 
-        if (shouldSendSms) {
+        // Don't auto-send SMS for dropship orders
+        if (shouldSendSms && finalData.type !== 'dropship') {
             handleOpenSmsDialog(finalData as Order);
         }
 
@@ -842,7 +801,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                     
                     updatePayload = { deliveryStatus: valueToApply };
-                    if (sendSmsNotification) {
+                    // Only set SMS Pending if not a dropship order
+                    if (sendSmsNotification && order.type !== 'dropship') {
                         updatePayload.smsStatus = 'Pending';
                     }
                  } else if (bulkEditField === 'supplierName') {
@@ -871,16 +831,13 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         toast({ title: "Success", description: `Updated ${selectedRows.length} orders.` });
         
         if (bulkEditField === 'deliveryStatus' && sendSmsNotification) {
-            toast({ title: 'SMS Queued', description: `Sending status updates to ${updatedOrderIds.length} customers.` });
             const smsConfig = await getIntegration('sms');
 
             for (const orderId of updatedOrderIds) {
                 const order = orders.find(o => o.id === orderId);
-                if (order && order.customerContact) {
+                // Skip auto-sending SMS for dropshipper orders
+                if (order && order.customerContact && order.type !== 'dropship') {
                     try {
-                        const reseller = resellers.find(r => r.userId === order.resellerId);
-                        const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
-                        
                         let codAmount = (order.sellPrice || 0);
                         if (!order.deductDeliveryCost) {
                           codAmount += (order.deliveryCost || 0);
@@ -911,12 +868,8 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A')
                             .replace(/{{cod_amount}}/g, String(codAmount))
                             .replace(/{{status}}/g, bulkEditValue as string)
-                            .replace(/{{brand}}/g, brandName);
+                            .replace(/{{brand}}/g, smsConfig?.brandName || 'ARTRONYX');
                         
-                        if (order.type === 'dropship') {
-                            message = cleanSmsForDropship(message);
-                        }
-
                         await sendSms({
                             name: order.customerName,
                             phone: order.customerContact,
@@ -1641,7 +1594,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             </div>
             <AlertDialogFooter>
                 <AlertDialogCancel onClick={() => setBulkEditField('')}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => handleApplyBulkEdit(bulkEditField === 'deliveryStatus' ? sendSmsOnBulkUpdate : false)} disabled={!bulkEditField}>Apply</AlertDialogAction>
+                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField}>Apply</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     );

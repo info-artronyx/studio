@@ -183,6 +183,9 @@ export async function POST(req: NextRequest) {
 
      // Send notifications after the batch commit has succeeded
     for (const order of ordersForNotifications) {
+        // Skip automatic SMS for dropshipper orders
+        if (order.type === 'dropship') continue;
+
         try {
             const smsConfig = await getIntegration('sms');
             // This is the payable amount for the customer.
@@ -216,11 +219,6 @@ export async function POST(req: NextRequest) {
                 .replace(/{{cod_amount}}/g, String(codAmount))
                 .replace(/{{status}}/g, order.deliveryStatus)
                 .replace(/{{brand}}/g, brandName);
-
-            // Apply dropship cleaning logic
-            if (order.type === 'dropship') {
-                message = cleanMessageForDropship(message);
-            }
 
             await sendSms({
               name: order.customerName,

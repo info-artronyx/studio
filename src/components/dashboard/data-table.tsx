@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -271,6 +270,42 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             setSelectedRows(prev => [...prev, id]);
         } else {
             setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+        }
+    };
+
+    const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
+        setEditingRowId(order.id);
+        setCurrentRowData(JSON.parse(JSON.stringify(order)));
+    };
+
+    const handleCancel = () => {
+        setEditingRowId(null);
+        setCurrentRowData(null);
+        setCustomProductFlags({});
+    };
+
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to check fraud status.');
+            }
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
         }
     };
     
@@ -1191,30 +1226,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
-    
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
-            return;
-        }
-        setIsCheckingFraud(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to check fraud status.');
-            }
-            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
-        } finally {
-            setIsCheckingFraud(null);
-        }
-    };
     
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {

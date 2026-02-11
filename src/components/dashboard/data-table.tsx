@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -301,6 +302,12 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to check fraud status.');
             }
+            
+            // Critical Fix: Save the result to Firestore
+            await updateDoc(doc(db, 'orders', order.id), {
+                fraudCheck: data
+            });
+
             toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
@@ -931,6 +938,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 font-style: normal;
             }
             body { 
+                font-family: 'Poppins', sans-serif;
                 margin: 0; 
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;

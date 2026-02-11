@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -28,7 +27,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getIntegration } from '@/lib/integrations';
-import { sendSms } from '@/lib/communication';
+import { sendSms, sendWhatsAppMessage } from '@/lib/communication';
 import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
@@ -111,7 +110,6 @@ function formatPhoneNumber(phone: string): string {
 
 type DataTableProps = {
     orders: Order[];
-    setOrders?: React.Dispatch<React.SetStateAction<Order[]>>;
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
     expenses: Expense[];
@@ -121,7 +119,7 @@ type DataTableProps = {
     user?: AppUser | null;
 };
 
-export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -303,7 +301,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                 throw new Error(data.error || 'Failed to check fraud status.');
             }
             
-            // Critical Fix: Save the result to Firestore
             await updateDoc(doc(db, 'orders', order.id), {
                 fraudCheck: data
             });

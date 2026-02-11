@@ -125,8 +125,7 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate dues from the 'orders' collection (Item-level attribution)
-        // Dues are counted for any order that isn't cancelled, returned, failed or unapproved
+        // 2. Accumulate all-time purchases from the 'orders' collection (Item-level attribution)
         const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Cancelled (Pending Verification)'];
         
         orders.forEach(order => {
@@ -143,11 +142,16 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate dues from the 'purchaseReceipts' collection ONLY IF UNPAID
+        // 3. Accumulate all-time purchases from 'purchaseReceipts'
         purchaseReceipts.forEach(receipt => {
-            if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed' && receipt.paymentStatus === 'unpaid') {
+            if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
                 financials[receipt.supplierId].totalDue += receiptTotal;
+                
+                // If the receipt was paid via cash/immediate payment, add to totalPaid
+                if (receipt.paymentStatus === 'paid') {
+                    financials[receipt.supplierId].totalPaid += receiptTotal;
+                }
             }
         });
 

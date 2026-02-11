@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark, Users, Hourglass } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Package, AlertTriangle, Sparkles, UserCheck, PackageCheck, ShoppingCart, Truck, Megaphone, Box, ListTodo, Landmark, Users, Hourglass, Zap } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, Task } from '@/types';
 import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
@@ -172,9 +172,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                         items={[
                             { title: "Gross Profit", value: summary.grossProfit, icon: Landmark, isProfit: true, percentage: summary.grossProfitMargin, className: "bg-gradient-to-br from-lime-500 to-lime-700" },
                             { 
-                                title: "Net Profit/Loss", 
+                                title: "Net Margin", 
                                 value: summary.netProfit, 
-                                icon: DollarSign, 
+                                icon: Zap, 
                                 isProfit: true, 
                                 percentage: summary.netProfitMargin, 
                                 className: summary.netProfit >= 0 

@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink, Palette } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink, Palette, Zap } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus, FraudCheckResult, OrderType } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -53,7 +53,6 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const advancePayment = Number(order.advancePayment) || 0;
     const deliveryCost = Number(order.deliveryCost) || 0;
 
-    // COD calculation (What the courier collects)
     let amountToCollect = sellTotal;
     if (!order.deductDeliveryCost) {
         amountToCollect += deliveryCost;
@@ -63,7 +62,6 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
     const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Sent to Courier' || order.deliveryStatus === 'Confirmed' || order.deliveryStatus === 'Processing') && order.applyCodCharge !== false;
     
-    // COD Charge is 1% of the amount the courier collects
     const codCharge = isCodApplicable && amountToCollect > 0 ? amountToCollect * 0.01 : 0;
     
     let orderProfit = 0;
@@ -81,13 +79,11 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
             orderProfit = sellTotal - purchaseTotal;
         }
 
-        // Operational deductions from profit
         orderProfit -= codCharge;
         if (order.deductDeliveryCost) {
             orderProfit -= deliveryCost;
         }
     } else if (status === 'Returned' || status === 'Failed') {
-        // Return charge: Merchant bears delivery + return handling fee
         returnCharge = deliveryCost + 30; 
         orderProfit = advancePayment - returnCharge;
     }
@@ -130,7 +126,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const [bulkEditField, setBulkEditField] = useState<keyof Order | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<string | number | boolean>('');
     const [searchQuery, setSearchQuery] = useState('');
@@ -138,12 +133,10 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
-    const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
-    const [orderForManualCourier, setOrderForManualCourier] = useState<Order | null>(null);
-    const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+    const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
@@ -210,13 +203,9 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
             setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
         });
-         const unsubCampaigns = onSnapshot(collection(db, 'adCampaigns'), (snapshot) => {
-            setAdCampaigns(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AdCampaign)));
-        });
         return () => {
             unsubSuppliers();
             unsubCustomers();
-            unsubCampaigns();
         };
     }, []);
 
@@ -339,7 +328,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             let amountToAdd: number;
             let memo: string;
             
-            const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId, advancePayment } = order;
+            const { sellPrice, codCharge, deliveryCost, deductDeliveryCost, type, items, invoiceId } = order;
 
             let totalNetFromOrder = sellPrice;
             if (!deductDeliveryCost) {
@@ -576,7 +565,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
 
 
-        // Don't auto-send SMS for dropship orders
         if (shouldSendSms && finalData.type !== 'dropship') {
             handleOpenSmsDialog(finalData as Order);
         }
@@ -801,7 +789,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                     await updateCashFlowForStatusChange(updatedOrderForStatus as Order, batch);
                     
                     updatePayload = { deliveryStatus: valueToApply };
-                    // Only set SMS Pending if not a dropship order
                     if (sendSmsNotification && order.type !== 'dropship') {
                         updatePayload.smsStatus = 'Pending';
                     }
@@ -835,7 +822,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
 
             for (const orderId of updatedOrderIds) {
                 const order = orders.find(o => o.id === orderId);
-                // Skip auto-sending SMS for dropshipper orders
                 if (order && order.customerContact && order.type !== 'dropship') {
                     try {
                         let codAmount = (order.sellPrice || 0);
@@ -925,13 +911,11 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const totalAfterDiscount = subtotal;
             const deliveryCost = order.deliveryCost || 0;
             
-            // Re-calculate COD Amount for display
             let codToCollect = subtotal;
             if (!order.deductDeliveryCost) codToCollect += deliveryCost;
             codToCollect -= (order.advancePayment || 0);
             codToCollect = Math.max(0, codToCollect);
 
-            // Re-calculate COD Charge (merchant fee)
             const codCharge = codToCollect * 0.01;
             
             const total = totalAfterDiscount + deliveryCost + (order.applyCodCharge ? codCharge : 0) - (order.advancePayment || 0);
@@ -1208,7 +1192,29 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         return adminHeaders;
     }, [isAdminView, orderTypeFilter]);
     
-    
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setIsCheckingFraud(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to check fraud status.');
+            }
+            toast({ title: 'Success', description: 'Fraud check complete. The status has been updated.' });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Fraud Check Failed', description: error.message });
+        } finally {
+            setIsCheckingFraud(null);
+        }
+    };
     
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {
@@ -1361,10 +1367,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'distributedAdCost', 'codCharge'].includes(field as string)) {
             const value = order[field as keyof Order] || 0;
-
-            const currencyPrefix = '৳';
-            
-            return <span>{currencyPrefix}{Number(value).toLocaleString('en-IN')}</span>;
+            return <span>৳{Number(value).toLocaleString('en-IN')}</span>;
         }
 
         if (field === 'profit') {
@@ -1493,7 +1496,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             const response = await fetch('/api/bulk-sms', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phones: results, message: '{{message}}' }), // Placeholder since results carry their own message
+                body: JSON.stringify({ phones: results, message: '{{message}}' }), 
             });
 
             if (!response.ok) {
@@ -1594,7 +1597,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
             </div>
             <AlertDialogFooter>
                 <AlertDialogCancel onClick={() => setBulkEditField('')}>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField}>Apply</AlertDialogAction>
+                <AlertDialogAction onClick={() => handleApplyBulkEdit(sendSmsOnBulkUpdate)} disabled={!bulkEditField}>Apply</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     );
@@ -1746,7 +1749,6 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                             </div>
                         ) : (
                             <>
-                                { /* Admin Full Form */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                                     <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
@@ -1842,7 +1844,7 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 </div>
                                 <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {orderTypeFilter === 'dropship' && !isDropshipperView && (
+                                    {orderTypeFilter === 'dropship' && (
                                         <div className="space-y-1.5">
                                             <Label>Reseller</Label>
                                             <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
@@ -1885,44 +1887,40 @@ export function DataTable({ orders, setOrders, selectedRows, setSelectedRows, ex
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-                                    {!isDropshipperView && (
-                                        <div>
-                                            <Label>Status</Label>
-                                            <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                                <SelectTrigger className={cn(getStatusInfo(currentRowData?.deliveryStatus as DeliveryStatus).color)}>
-                                                <SelectValue placeholder="Select Status" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                <SelectItem value="Unapproved">Unapproved</SelectItem>
-                                                <SelectItem value="Processing">Processing</SelectItem>
-                                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                                <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                                <SelectItem value="Delivered">Delivered</SelectItem>
-                                                <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                                <SelectItem value="Returned">Returned</SelectItem>
-                                                <SelectItem value="Failed">Failed</SelectItem>
-                                                <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
+                                    <div>
+                                        <Label>Status</Label>
+                                        <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                            <SelectTrigger className={cn(getStatusInfo(currentRowData?.deliveryStatus as DeliveryStatus).color)}>
+                                            <SelectValue placeholder="Select Status" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                            <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                            <SelectItem value="Processing">Processing</SelectItem>
+                                            <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                            <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
+                                            <SelectItem value="Delivered">Delivered</SelectItem>
+                                            <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                            <SelectItem value="Returned">Returned</SelectItem>
+                                            <SelectItem value="Failed">Failed</SelectItem>
+                                            <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                     <div>
                                         <Label>Notes</Label>
                                         <Textarea placeholder="e,g : Courier / Customize info" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} />
                                     </div>
                                 </div>
                                 <div className="flex items-center space-x-4 pt-2">
-                                    {!isDropshipperView && (
-                                        <div className="flex items-center space-x-2">
-                                            <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
-                                            <label
-                                                htmlFor="cod-charge"
-                                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                            >
-                                                Apply 1% COD Charge
-                                            </label>
-                                        </div>
-                                    )}
+                                    <div className="flex items-center space-x-2">
+                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={checked => handleChange('applyCodCharge', checked)} />
+                                        <label
+                                            htmlFor="cod-charge"
+                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                        >
+                                            Apply 1% COD Charge
+                                        </label>
+                                    </div>
                                      <div className="flex items-center space-x-2">
                                         <Checkbox id="is-exchange" checked={currentRowData?.isExchange} onCheckedChange={checked => handleChange('isExchange', checked)} />
                                         <label htmlFor="is-exchange" className="text-sm font-medium leading-none">Is Exchange Parcel</label>

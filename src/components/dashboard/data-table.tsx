@@ -28,7 +28,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getIntegration } from '@/lib/integrations';
-import { sendSms, sendWhatsAppMessage } from '@/lib/communication';
+import { sendSms } from '@/lib/communication';
 import CourierEntryDialog from '@/components/dashboard/courier-entry-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DateRange } from 'react-day-picker';
@@ -2143,18 +2143,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         />
                                     </TableHead>
                                     {tableHeaders.map(h => {
-                                        const label = h.label as string;
                                         return (
                                             <TableHead key={h.key as string} className={cn("whitespace-nowrap", h.className)} style={{ minWidth: h.minWidth, maxWidth: h.maxWidth }}>
-                                                <Tooltip>
-                                                    <TooltipTrigger className="flex items-center gap-2">
-                                                        {h.icon && <h.icon className="h-4 w-4" />}
-                                                        {label}
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>{h.label}</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
+                                                <TooltipProvider>
+                                                    <Tooltip>
+                                                        <TooltipTrigger className="flex items-center gap-2">
+                                                            {h.icon && <h.icon className="h-4 w-4" />}
+                                                            {h.label}
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{typeof h.label === 'string' ? h.label : 'Information'}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </TooltipProvider>
                                             </TableHead>
                                         )
                                     })}

@@ -2197,27 +2197,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || isCheckingFraud === order.id}>
-                                                        {isCheckingFraud === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                                                        Check Fraud Record
-                                                    </DropdownMenuItem>}
-                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
-                                                    {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Courier Entry</DropdownMenuItem>}
-                                                    <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
-                                                    {isAdminView && <>
-                                                      <DropdownMenuItem onSelect={() => handleOpenSmsDialog(order)}>
-                                                          <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
-                                                      </DropdownMenuItem>
-                                                    </>}
-                                                    {isAdminView && <>
+                                                <DropdownMenuPortal>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                                                    </>}
-                                                </DropdownMenuContent>
+                                                        <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                                                        {isAdminView && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!order.customerContact || isCheckingFraud === order.id}>
+                                                            {isCheckingFraud === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                            Check Fraud Record
+                                                        </DropdownMenuItem>}
+                                                        <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" />View Order</DropdownMenuItem>
+                                                        {isAdminView && <DropdownMenuItem onSelect={() => handleSendToCourierAction(order)}><Truck className="mr-2 h-4 w-4"/>Courier Entry</DropdownMenuItem>}
+                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" />Invoice</DropdownMenuItem>
+                                                        {isAdminView && <>
+                                                        <DropdownMenuItem onSelect={() => handleOpenSmsDialog(order)}>
+                                                            <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
+                                                        </DropdownMenuItem>
+                                                        </>}
+                                                        {isAdminView && <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10" onSelect={() => handleDelete(order.id)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                                                        </>}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenuPortal>
                                             </DropdownMenu>
                                         </TableCell>
                                     </TableRow>

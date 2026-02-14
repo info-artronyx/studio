@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -71,7 +72,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 const hasItemFromSupplier = items.some(i => i.supplierName === supplier.name);
                 if (hasItemFromSupplier) {
                     supplierOrderCount++;
-                    // We attribute the portion of the sell price related to this supplier's items
                     supplierTotalSell += items
                         .filter(i => i.supplierName === supplier.name)
                         .reduce((sum, i) => sum + (i.price * i.quantity), 0);

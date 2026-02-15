@@ -532,6 +532,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         updateData = { ...derived, deliveryStatus: bulkEditValue };
                         await updateInventoryForStatusChange(order, newOrder as Order, batch);
                         await updateCashFlowForStatusChange(newOrder as Order, batch);
+                    } else if (bulkEditField === 'supplierName') {
+                        // Apply supplier to all items in the order
+                        const updatedItems = order.items.map(item => ({ ...item, supplierName: bulkEditValue }));
+                        const newOrder = { ...order, items: updatedItems };
+                        const derived = calculateDerivedFields(newOrder);
+                        updateData = { ...derived, items: updatedItems };
                     }
                     batch.update(orderRef, updateData);
                 }
@@ -562,6 +568,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <SelectTrigger className="col-span-3"><SelectValue placeholder="Choose Field"/></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
+                            <SelectItem value="supplierName">Main Supplier</SelectItem>
                             <SelectItem value="orderSource">Order Source</SelectItem>
                         </SelectContent>
                     </Select>
@@ -580,6 +587,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <SelectItem value="Cancelled">Cancelled</SelectItem>
                                 <SelectItem value="Returned">Returned</SelectItem>
                                 <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    ) : bulkEditField === 'supplierName' ? (
+                        <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                            <SelectTrigger className="col-span-3"><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                            <SelectContent>
+                                {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
                     ) : (

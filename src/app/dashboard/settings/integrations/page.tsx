@@ -48,7 +48,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderId: '',
             brandName: 'ARTRONYX',
-            template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
+            template: 'Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤',
             statusTemplates: {
                 Unapproved: "Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤",
                 Processing: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} প্রসেসিং করা হচ্ছে। শীঘ্রই কুরিয়ারে পাঠানো হবে। ধন্যবাদ – {{brand}}',

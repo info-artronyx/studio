@@ -82,6 +82,17 @@ const getStatusInfo = (status: DeliveryStatus) => {
     }
 };
 
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    expenses: Expense[];
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
+
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -664,7 +675,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         );
     };
 
-    const isAdminView = user?.role !== 'dropshipper';
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
@@ -785,7 +795,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6">
                     <div className="px-4 sm:px-0 space-y-4 mb-6">
-                        {selectedRows.length > 0 && isAdminView && (
+                        {selectedRows.length > 0 && user?.role !== 'dropshipper' && (
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Courier</Button>
@@ -834,9 +844,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                         <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        {isAdminView && <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>}
+                                                        {user?.role !== 'dropshipper' && <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>}
                                                         <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
-                                                        {isAdminView && <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
+                                                        {user?.role !== 'dropshipper' && <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
                                                         <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
                                                         <DropdownMenuSeparator /><DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>

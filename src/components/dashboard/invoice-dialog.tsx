@@ -189,7 +189,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const renderPOSLayout = () => (
         <div className="bg-white text-black p-4 w-[80mm] mx-auto font-mono text-[10pt] leading-tight border border-dashed border-gray-300">
             <div className="text-center mb-4">
-                <h2 className="text-xl font-gebola lowercase tracking-tight">{storeName}<span className="text-primary font-bold">.</span></h2>
+                <h2 className="text-xl font-gebola lowercase tracking-tight">{storeName.toLowerCase()}<span className="text-primary font-bold">.</span></h2>
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4 font-normal">
@@ -248,7 +248,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            <div className="h-[2px] w-full bg-primary mb-10" />
+            <div className="h-[2.5px] w-full bg-[#991B1B] mb-10" />
 
             <section className="mb-12 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-4 text-left">

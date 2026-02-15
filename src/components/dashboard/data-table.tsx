@@ -28,6 +28,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, subDays } from 'date-fns';
 import { getIntegration } from '@/lib/integrations';
+import { AppCalendar } from '@/components/ui/app-calendar';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
@@ -741,6 +742,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search Hub..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10 rounded-lg" />
                             </div>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className="h-10 px-3 bg-background/50 rounded-lg flex items-center gap-2 border-primary/20 hover:border-primary/40">
+                                        <CalendarIcon className="h-4 w-4 text-primary/60" />
+                                        <span className="text-xs font-medium">
+                                            {dateRangeFilter?.from ? (
+                                                dateRangeFilter.to ? (
+                                                    <>{format(dateRangeFilter.from, "dd MMM")} - {format(dateRangeFilter.to, "dd MMM")}</>
+                                                ) : format(dateRangeFilter.from, "dd MMM")
+                                            ) : "Date Range"}
+                                        </span>
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                    <AppCalendar
+                                        initialFocus
+                                        mode="range"
+                                        defaultMonth={dateRangeFilter?.from}
+                                        selected={dateRangeFilter as any}
+                                        onSelect={(range: any) => setDateRangeFilter(range)}
+                                        numberOfMonths={2}
+                                    />
+                                </PopoverContent>
+                            </Popover>
                         </div>
                         
                         <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto scrollbar-hide">

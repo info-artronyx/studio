@@ -8,9 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Factory, Sparkles } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, Courier, SMSStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -57,10 +57,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
         }
     }
     
-    const adCost = Number(order.distributedAdCost) || 0;
-    const otherExp = Number(order.otherExpenses) || 0;
-    const netProfit = orderProfit - adCost - otherExp;
-    
+    const netProfit = orderProfit;
     const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
         ? (netProfit / sellTotal) * 100 
         : 0;
@@ -485,10 +482,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                             )}
                         </div>
-                        <Separator /><Label className="font-bold">Items</Label>
+                        <Separator /><Label className="font-bold">Items & Individual Suppliers</Label>
                         <div className="space-y-2">
                             {currentRowData?.items?.map((item) => (
-                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-start">
+                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-start p-3 border rounded-xl bg-muted/20">
                                     <div className="col-span-12 sm:col-span-4">
                                         {customProductFlags[item.id] ? (
                                             <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
@@ -504,7 +501,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                     <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
                                     <Input className="col-span-3 sm:col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
-                                    {!isDropshipperView && <Input className="col-span-3 sm:col-span-2" type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} />}
+                                    
+                                    {!isDropshipperView && (
+                                        <div className="col-span-12 sm:col-span-3 space-y-2">
+                                            <Input type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} />
+                                            <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
+                                                <SelectTrigger className="h-8 text-[10px]"><SelectValue placeholder="Supplier"/></SelectTrigger>
+                                                <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
                                     <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                 </div>
                             ))}
@@ -517,18 +523,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {!isDropshipperView && (
                                 <>
-                                    <div className="space-y-1.5"><Label>Reseller</Label>
-                                        <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
-                                            <SelectTrigger><SelectValue placeholder="Select Store"/></SelectTrigger>
-                                            <SelectContent>{resellers?.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1.5"><Label>Supplier</Label>
-                                        <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
-                                            <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
-                                            <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
+                                    {currentRowData?.type === 'dropship' && (
+                                        <div className="space-y-1.5"><Label>Reseller</Label>
+                                            <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
+                                                <SelectTrigger><SelectValue placeholder="Select Store"/></SelectTrigger>
+                                                <SelectContent>{resellers?.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
+                                    )}
                                     <div className="space-y-1.5"><Label>Order Source</Label>
                                         <Select value={currentRowData?.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
                                             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -547,12 +549,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div className="flex items-center space-x-2 mt-2"><Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} /><label htmlFor="deduct-delivery" className="text-xs font-medium">Deduct From Profit</label></div>
                             </div>
                             <div className="space-y-1.5"><Label>Advance Payment</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', e.target.value)} /></div>
-                            {!isDropshipperView && (
-                                <>
-                                    <div className="space-y-1.5"><Label>Ad Cost (Share)</Label><Input type="number" value={currentRowData?.distributedAdCost || 0} onChange={e => handleChange('distributedAdCost', e.target.value)} /></div>
-                                    <div className="space-y-1.5"><Label>Other Exp</Label><Input type="number" value={currentRowData?.otherExpenses || 0} onChange={e => handleChange('otherExpenses', e.target.value)} /></div>
-                                </>
-                            )}
                         </div>
                         <div className="pt-4 border-t space-y-4">
                             <div><Label>Notes</Label><Textarea placeholder="e.g. Courier instructions" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} /></div>
@@ -587,7 +583,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <ul className="space-y-1">
                             {viewOrderData.items.map((i, idx) => (
                                 <li key={idx} className="flex justify-between text-sm">
-                                    <span>{i.name} x {i.quantity}</span>
+                                    <span>{i.name} x {i.quantity} ({i.supplierName || 'Stock'})</span>
                                     <span>৳{(i.price * i.quantity).toLocaleString()}</span>
                                 </li>
                             ))}
@@ -645,7 +641,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <ul className="space-y-2">
                             {order.items.map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-muted pb-1 last:border-0">
-                                    <span className="font-medium pr-2">{item.name}</span><span className="text-muted-foreground">x{item.quantity}</span>
+                                    <div className="flex flex-col"><span className="font-medium pr-2">{item.name}</span><span className="text-[9px] opacity-60">Source: {item.supplierName || 'Stock'}</span></div><span className="text-muted-foreground">x{item.quantity}</span>
                                 </li>
                             ))}
                         </ul>
@@ -679,7 +675,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Logistics History</p>
                             <div className="grid grid-cols-2 gap-2 text-center">
                                 <div className="p-2 bg-green-500/10 rounded-lg"><p className="text-[10px] font-bold text-green-600">DELIVERED</p><p className="text-lg font-black text-green-700">{fc.successfulParcelCount}</p></div>
-                                <div className="p-2 bg-red-500/10 rounded-lg"><p className="text-[10px] font-bold text-red-600">CANCELLED</p><p className="text-lg font-black text-red-700">{fc.totalParcelCount - fc.successfulParcelCount}</p></div>
+                                <div className="p-2 bg-red-500/10 rounded-lg"><p className="text-[10px] font-bold text-green-600">CANCELLED</p><p className="text-lg font-black text-red-700">{fc.totalParcelCount - fc.successfulParcelCount}</p></div>
                             </div>
                         </div>
                     </PopoverContent>

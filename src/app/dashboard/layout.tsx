@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { db, auth } from '@/lib/firebase';
 import Image from 'next/image';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import BottomNav from '@/components/dashboard/bottom-nav';
 
 export default function DashboardLayout({
   children,
@@ -41,10 +42,9 @@ export default function DashboardLayout({
                     ...userDocSnap.data()
                 } as User;
 
-                // This is a critical check. If a dropshipper somehow lands here, redirect them.
                 if (userData.role === 'dropshipper') {
                     router.replace('/d');
-                    return; // Stop further processing for this user
+                    return;
                 }
 
                 if (!userData.avatarUrl) {
@@ -52,12 +52,10 @@ export default function DashboardLayout({
                 }
                 setUser(userData);
             } else {
-                 // If no user doc, they shouldn't be here.
                  router.replace('/');
                  return;
             }
         } else {
-            // No user is logged in, send them to the login page.
             router.replace('/');
         }
         setLoading(false);
@@ -116,7 +114,7 @@ export default function DashboardLayout({
 
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen w-full flex-col bg-background">
+      <div className="flex min-h-screen w-full flex-col bg-background pb-20 sm:pb-0">
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">
           <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
             <Link
@@ -170,6 +168,9 @@ export default function DashboardLayout({
              {childrenWithProps}
           </main>
         </div>
+        <Suspense fallback={null}>
+            <BottomNav />
+        </Suspense>
       </div>
     </TooltipProvider>
   );

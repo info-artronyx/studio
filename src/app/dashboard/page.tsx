@@ -1,6 +1,7 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Task, Reseller, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
@@ -10,6 +11,9 @@ import MonthlySummary from '@/components/dashboard/monthly-summary';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
 import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 import TaskManager from '@/components/dashboard/task-manager';
+import InventorySection from '@/components/dashboard/inventory-section';
+import ExpensesSection from '@/components/dashboard/expenses-section';
+import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import dynamic from 'next/dynamic';
 
 const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
@@ -18,6 +22,11 @@ const DataTable = dynamic(() => import('@/components/dashboard/data-table').then
 });
 
 export default function DashboardPage({ user }: { user: User | null }) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const activeTab = searchParams.get('tab') || 'orders';
+  const shouldAddOrder = searchParams.get('add-order') === 'true';
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
@@ -42,6 +51,12 @@ export default function DashboardPage({ user }: { user: User | null }) {
     return () => unsubscribes.forEach(u => u());
   }, []);
 
+  const handleTabChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', value);
+    router.push(`/dashboard?${params.toString()}`);
+  };
+
   if (loading) return <div className="p-8"><Skeleton className="h-20 w-full mb-4" /><Skeleton className="h-96 w-full" /></div>;
 
   return (
@@ -51,16 +66,60 @@ export default function DashboardPage({ user }: { user: User | null }) {
             <DashboardCashFlow transactions={cashTransactions} />
         </div>
         <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
-        <Tabs defaultValue="retail">
-            <TabsList><TabsTrigger value="retail">Retail Orders</TabsTrigger><TabsTrigger value="dropship">Dropship</TabsTrigger></TabsList>
-            <TabsContent value="retail">
-                <DataTable orders={orders} selectedRows={selectedRows} setSelectedRows={setSelectedRows} expenses={expenses} inventory={inventory} resellers={resellers} user={user} orderTypeFilter="retail" />
+        
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+            <TabsList className="hidden sm:inline-flex">
+                <TabsTrigger value="orders">Orders</TabsTrigger>
+                <TabsTrigger value="expense">Expense</TabsTrigger>
+                <TabsTrigger value="inventory">Inventory</TabsTrigger>
+                <TabsTrigger value="cashflow">Cashflow</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="orders" className="space-y-6">
+                <div className="flex flex-col gap-6">
+                    <Tabs defaultValue="retail">
+                        <TabsList><TabsTrigger value="retail">Retail Orders</TabsTrigger><TabsTrigger value="dropship">Dropship</TabsTrigger></TabsList>
+                        <TabsContent value="retail">
+                            <DataTable 
+                                orders={orders} 
+                                selectedRows={selectedRows} 
+                                setSelectedRows={setSelectedRows} 
+                                expenses={expenses} 
+                                inventory={inventory} 
+                                resellers={resellers} 
+                                user={user} 
+                                orderTypeFilter="retail" 
+                            />
+                        </TabsContent>
+                        <TabsContent value="dropship">
+                            <DataTable 
+                                orders={orders} 
+                                selectedRows={selectedRows} 
+                                setSelectedRows={setSelectedRows} 
+                                expenses={expenses} 
+                                inventory={inventory} 
+                                resellers={resellers} 
+                                user={user} 
+                                orderTypeFilter="dropship" 
+                            />
+                        </TabsContent>
+                    </Tabs>
+                    <FraudReportSection />
+                </div>
             </TabsContent>
-            <TabsContent value="dropship">
-                <DataTable orders={orders} selectedRows={selectedRows} setSelectedRows={setSelectedRows} expenses={expenses} inventory={inventory} resellers={resellers} user={user} orderTypeFilter="dropship" />
+
+            <TabsContent value="expense">
+                <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
+            </TabsContent>
+
+            <TabsContent value="inventory">
+                <InventorySection inventory={inventory} setInventory={setInventory} />
+            </TabsContent>
+
+            <TabsContent value="cashflow">
+                <CashFlowSection transactions={cashTransactions} />
             </TabsContent>
         </Tabs>
-        <FraudReportSection />
     </div>
   );
 }

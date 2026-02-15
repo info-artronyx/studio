@@ -211,10 +211,16 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             {/* Logistics & Customer Dual Row */}
                             <section className="mb-8 flex justify-between items-center font-sans">
                                 <div className="w-[60%] space-y-1 text-left">
-                                    <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1 flex items-center gap-1"><User className="h-2.5 w-2.5" /> Ship To</h3>
+                                    <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1">Ship To</h3>
                                     <div className="space-y-0.5">
-                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline tracking-normal leading-tight">{order.customerName}</p>
-                                        <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans tracking-normal flex items-center gap-2"><Phone className="h-3 w-3 text-muted-foreground" /> {order.customerContact}</p>
+                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline tracking-normal leading-tight flex items-center gap-2">
+                                            <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                            {order.customerName}
+                                        </p>
+                                        <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans tracking-normal flex items-center gap-2">
+                                            <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
+                                            {order.customerContact}
+                                        </p>
                                         <p className="text-[#666] text-[9pt] font-headline tracking-normal truncate max-w-full flex items-center gap-2">
                                             <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
                                             {order.customerAddress}
@@ -237,8 +243,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="bg-[#F8F8F8] text-[#0A0A0A]">
-                                            <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest w-[8%]"><Hash className="h-3 w-3" /></th>
-                                            <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest w-[52%] flex items-center gap-2"><Package className="h-3 w-3" /> Description</th>
+                                            <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest w-[8%] text-center"><Hash className="h-3 w-3 mx-auto" /></th>
+                                            <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest w-[52%]"><div className="flex items-center gap-2"><Package className="h-3 w-3" /> Description</div></th>
                                             <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest text-right">Price</th>
                                             <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest text-center">Qty</th>
                                             <th className="py-3 px-3 text-[8pt] font-black uppercase tracking-widest text-right">Total</th>
@@ -247,7 +253,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <tbody className="text-[#0A0A0A]">
                                         {order.items.map((item, idx) => (
                                             <tr key={idx} className="border-b border-[#F0F0F0]">
-                                                <td className="py-4 px-3 text-[9pt] font-medium text-muted-foreground">{idx + 1}</td>
+                                                <td className="py-4 px-3 text-[9pt] font-medium text-muted-foreground text-center">{idx + 1}</td>
                                                 <td className="py-4 px-3">
                                                     <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight">{item.name}</p>
                                                     {item.color && <p className="text-[8pt] text-muted-foreground uppercase font-bold tracking-wider">Color: {item.color}</p>}
@@ -305,7 +311,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     )}
                                     <div className="pt-3 border-t border-[#0A0A0A] flex justify-between items-baseline">
                                         <span className="text-[10pt] font-black uppercase tracking-widest text-[#0A0A0A]">Payable</span>
-                                        <span className="text-[16pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                                        <span className="text-[14pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </footer>

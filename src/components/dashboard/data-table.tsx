@@ -410,7 +410,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
             return (
                 <div className="flex flex-col text-[10px]">
-                    <span className="font-bold text-primary">{order.trackingId || 'PENDING'}</span>
+                    <span className="font-bold text-primary uppercase tracking-tighter">{order.trackingId || 'PENDING'}</span>
                 </div>
             );
         }

@@ -101,11 +101,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const grandTotal = subtotal + deliveryCost + codCharge - advancePaid - discount;
     const consignmentId = order.trackingId || order.trackingCode;
 
+    // WhatsApp Support Link
+    const whatsAppLink = "https://wa.me/8801615923340";
+
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh]">
                 <DialogHeader className="p-6 bg-white border-b">
-                  <DialogTitle className="text-xl font-bold tracking-tighter font-sans">ARTRONYX INVOICE MANIFEST</DialogTitle>
+                  <DialogTitle className="text-xl font-bold tracking-tighter font-sans uppercase">Artronyx Invoice manifest</DialogTitle>
                   <DialogDescription className="font-sans">2026 Visual Tech Standard - Order #{order.invoiceId}</DialogDescription>
                 </DialogHeader>
 
@@ -151,7 +154,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <div className="text-[11pt] space-y-1">
                                         <p className="font-black text-[#0A0A0A] text-lg uppercase font-headline">{order.customerName}</p>
                                         <p className="text-[#0A0A0A] leading-relaxed font-headline">{order.customerAddress}</p>
-                                        <p className="text-[#0A0A0A] font-bold">{order.customerContact}</p>
+                                        <p className="text-[#0A0A0A] font-bold font-sans">{order.customerContact}</p>
                                     </div>
                                 </div>
                             </section>
@@ -217,10 +220,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </section>
 
-                            {/* Visual Anchor Footer */}
+                            {/* Visual Anchor Footer with Support QR */}
                             <footer className="mt-auto pt-12 flex items-center justify-between font-sans">
-                                <div className="w-[100px] h-[100px]">
-                                    <QRCodeSVG value={`https://artronyx.com/check/${order.id}`} size={100} fgColor="#0A0A0A" />
+                                <div className="text-center">
+                                    <div className="w-[100px] h-[100px] mx-auto mb-2 bg-white p-1 border border-[#EEE]">
+                                        <QRCodeSVG value={whatsAppLink} size={92} fgColor="#0A0A0A" />
+                                    </div>
+                                    <p className="text-[6pt] font-black uppercase tracking-widest text-[#D0021B]">Direct Support Access</p>
                                 </div>
                                 <div className="bg-[#0A0A0A] text-white p-4 text-center flex-1 ml-8">
                                     <p className="text-[8pt] font-bold uppercase tracking-[0.3em] opacity-90 font-headline">Visualizing the Future with ARTRONYX — Precision Engineered</p>

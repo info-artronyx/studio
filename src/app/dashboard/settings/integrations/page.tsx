@@ -1,3 +1,4 @@
+
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 
-const STATUS_OPTIONS = ['Processing', 'Confirmed', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
+const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
@@ -51,6 +52,7 @@ export default function IntegrationsPage() {
             brandName: 'ARTRONYX',
             template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
             statusTemplates: {
+                Unapproved: 'Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.',
                 Processing: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
                 Confirmed: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। ধন্যবাদ, {{brand}}।',
                 'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ধন্যবাদ, {{brand}}।',
@@ -281,7 +283,7 @@ export default function IntegrationsPage() {
                                     <Info className="h-4 w-4" />
                                     <AlertTitle>Dynamic Placeholders</AlertTitle>
                                     <AlertDescription className="text-[10px] font-mono opacity-70">
-                                        {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}"}
+                                        {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}, {{product_list}}"}
                                     </AlertDescription>
                                 </Alert>
                                 <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>

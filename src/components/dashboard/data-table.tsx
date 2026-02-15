@@ -77,6 +77,7 @@ const getStatusInfo = (status: DeliveryStatus) => {
         case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
         case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', solidColor: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
         case 'Confirmed': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+        case 'Assigned to Delivery Man': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', solidColor: 'bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
         case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', solidColor: 'bg-red-600', icon: PackageX, rowColor: 'bg-red-500/5' };
         case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', solidColor: 'bg-yellow-500', icon: RotateCcw, rowColor: 'bg-red-500/5' };
         case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', solidColor: 'bg-slate-600', icon: AlertCircle, rowColor: 'bg-red-500/5' };
@@ -358,7 +359,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             
-            const productList = order.items.map(i => i.name).join(', ');
+            // Shorten product list for brief display
+            const productList = (order.items || []).map(item => {
+                const nameWords = item.name.split(' ');
+                return nameWords.length > 3 ? `${nameWords.slice(0, 3).join(' ')}...` : item.name;
+            }).join(', ');
+
             const brand = smsConfig?.brandName || 'ARTRONYX';
             const codAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : order.deliveryCost) - (order.advancePayment || 0);
 
@@ -522,6 +528,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <SelectItem value="Processing">Processing</SelectItem>
                                     <SelectItem value="Confirmed">Confirmed</SelectItem>
                                     <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                    <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
                                     <SelectItem value="Delivered">Delivered</SelectItem>
                                     <SelectItem value="Cancelled">Cancelled</SelectItem>
                                     <SelectItem value="Returned">Returned</SelectItem>
@@ -770,8 +777,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         
                         <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto scrollbar-hide">
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
-                            {['Unapproved', 'Processing', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
-                                <Button key={s} className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
+                            {['Unapproved', 'Processing', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                <Button key={s} className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s === 'Assigned to Delivery Man' ? 'Assigned' : s}</Button>
                             ))}
                         </div>
                     </div>

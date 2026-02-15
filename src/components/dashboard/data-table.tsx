@@ -2,15 +2,16 @@
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -20,7 +21,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -67,6 +68,21 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
 };
 
+const getStatusInfo = (status: DeliveryStatus) => {
+    switch (status) {
+        case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', solidColor: 'bg-green-600', icon: PackageCheck, rowColor: 'bg-green-500/5' };
+        case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', solidColor: 'bg-purple-600', icon: UserCheck, rowColor: 'bg-green-500/5' };
+        case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+        case 'Sent to Courier': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', solidColor: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
+        case 'Confirmed': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+        case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', solidColor: 'bg-red-600', icon: PackageX, rowColor: 'bg-red-500/5' };
+        case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', solidColor: 'bg-yellow-500', icon: RotateCcw, rowColor: 'bg-red-500/5' };
+        case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/20 dark:text-slate-300', solidColor: 'bg-slate-600', icon: AlertCircle, rowColor: 'bg-red-500/5' };
+        case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', solidColor: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
+        default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', solidColor: 'bg-gray-600', icon: Package, rowColor: '' };
+    }
+};
+
 type DataTableProps = {
     orders: Order[];
     selectedRows: string[];
@@ -79,6 +95,8 @@ type DataTableProps = {
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
+    const searchParams = useSearchParams();
+    const router = useRouter();
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const { toast } = useToast();
@@ -98,7 +116,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
+    const [isParsingAddress, setIsParsingAddress] = useState(false);
     
+    // External trigger for Add New Order
+    useEffect(() => {
+        if (searchParams.get('add-order') === 'true') {
+            handleAddNew();
+            // Clear the param
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete('add-order');
+            router.replace(`?${params.toString()}`);
+        }
+    }, [searchParams]);
+
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
@@ -163,6 +193,93 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
 
+    const handleCancel = () => {
+        setEditingRowId(null);
+        setCurrentRowData(null);
+        setCustomProductFlags({});
+    };
+
+    const handleAddNew = async () => {
+        setCustomProductFlags({});
+        const ordersRef = collection(db, 'orders');
+        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+        let maxId = 2021;
+        if (!querySnapshot.empty) {
+            const lastOrder = querySnapshot.docs[0].data();
+            maxId = Number(lastOrder.invoiceId) || 2021;
+        }
+        
+        const newOrderData: Partial<Order> = {
+            date: new Date().toISOString().split('T')[0], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0}], 
+            invoiceId: maxId + 1,
+            deliveryStatus: 'Processing', 
+            orderSource: 'Direct',
+            applyCodCharge: true,
+            type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
+        };
+        
+        setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
+        setEditingRowId('new_order');
+    };
+
+    const handleSave = async () => {
+        if (!currentRowData) return;
+        const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
+        const batch = writeBatch(db);
+        const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
+        
+        const { id, ...dataToSave } = finalData;
+        batch.set(doc(db, "orders", orderId), dataToSave);
+        await batch.commit();
+        
+        setEditingRowId(null);
+        setCurrentRowData(null);
+        toast({ title: "Success", description: "Order saved successfully." });
+    };
+
+    const handleChange = (field: keyof Order, value: any) => {
+        if (!currentRowData) return;
+        const updatedData = { ...currentRowData, [field]: value };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, [field]: field === 'name' ? value : parseFloat(value) || 0 };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleProductSelect = (itemId: string, product: InventoryItem) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) {
+                return {
+                    ...item,
+                    name: product.name,
+                    price: product.sellPrice,
+                    purchasePrice: product.purchasePrice,
+                    priceToReseller: product.priceToReseller || product.purchasePrice,
+                };
+            }
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) {
             toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
@@ -209,6 +326,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
+    const handleSendToCourier = async () => {
+        const response = await fetch('/api/send-to-courier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
+        });
+        const result = await response.json();
+        if (response.ok) {
+            toast({ title: 'Success', description: `${result.results.filter((r:any)=>r.success).length} orders sent to courier.` });
+            setIsCourierDialogOpen(false);
+            setSelectedRows([]);
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.error });
+        }
+    };
+
     const onBarcodeScanned = (barcode: string) => {
         setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode || item.sku === barcode);
@@ -228,8 +361,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'items', label: 'Product', icon: Package },
         { key: 'resellerInfo', label: 'Reseller', icon: User },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-        { key: 'supplierName', label: 'Supplier', icon: Factory },
+        { key: 'courierInfo', label: 'Consignment ID', icon: Truck },
         { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
@@ -239,14 +371,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'smsStatus', label: 'SMS', icon: MessageSquare },
     ];
 
-    const getStatusInfo = (status: DeliveryStatus) => {
-        switch (status) {
-            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', icon: PackageCheck };
-            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', icon: Hourglass };
-            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', icon: PackageX };
-            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', icon: RotateCcw };
-            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', icon: Package };
-        }
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        if(status === 'all') return 'bg-primary text-primary-foreground';
+        const { solidColor } = getStatusInfo(status as DeliveryStatus);
+        return `${solidColor} text-white`;
     };
 
     const renderCell = (order: Order, field: string) => {
@@ -257,23 +386,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'items') {
             return <span className="text-xs truncate max-w-[150px] block">{order.items.map(i => i.name).join(', ')}</span>;
         }
+        if (field === 'courierInfo') {
+            if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
+            return (
+                <div className="flex flex-col text-[10px]">
+                    <span className="font-bold text-primary">{order.trackingId || 'PENDING'}</span>
+                    <span className="text-muted-foreground">{order.courier}</span>
+                </div>
+            );
+        }
         if (field === 'fraudCheck') {
             const fc = order.fraudCheck;
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
             return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                                {fc.successRate.toFixed(0)}%
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>{fc.successfulParcelCount} Delivered / {fc.totalParcelCount} Total</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                    {fc.successRate.toFixed(0)}%
+                </div>
             );
         }
         if (field === 'smsStatus') {
@@ -303,65 +432,150 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex flex-col sm:flex-row gap-2 mb-4">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
+                    <div className="space-y-4 mb-4">
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative flex-1">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
+                            </div>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dateRangeFilter?.from ? format(dateRangeFilter.from, "LLL dd") : "Date Filter"}
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                  <AppCalendar mode="range" selected={dateRangeFilter} onSelect={(r:any) => setDateRangeFilter(r)} />
+                                </PopoverContent>
+                            </Popover>
                         </div>
-                        <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
-                            <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Status" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Status</SelectItem>
-                                <SelectItem value="Processing">Processing</SelectItem>
-                                <SelectItem value="Delivered">Delivered</SelectItem>
-                                <SelectItem value="Cancelled">Cancelled</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        
+                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto no-scrollbar">
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
+                        </div>
                     </div>
+
                     <div className="overflow-x-auto rounded-md border">
                         <Table>
                             <TableHeader>
-                                <TableRow>
+                                <TableRow className="bg-muted/50">
                                     <TableHead className="w-[40px]"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-tight">{h.label}</TableHead>)}
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredOrders.map(order => (
-                                    <TableRow key={order.id}>
-                                        <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
-                                        {adminHeaders.map(h => <TableCell key={h.key} className="py-2">{renderCell(order, h.key)}</TableCell>)}
-                                        <TableCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuPortal>
-                                                    <DropdownMenuContent align="end" className="w-[180px]">
-                                                        <DropdownMenuLabel>Manage Order</DropdownMenuLabel>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit Details</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => handleCheckFraud(order)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Send Courier</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Generate Invoice</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete Order</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenuPortal>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
+                                {filteredOrders.map(order => {
+                                    const statusInfo = getStatusInfo(order.deliveryStatus);
+                                    return (
+                                        <TableRow key={order.id} className={cn("transition-colors", statusInfo.rowColor)}>
+                                            <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
+                                            {adminHeaders.map(h => <TableCell key={h.key} className="py-2 text-xs">{renderCell(order, h.key)}</TableCell>)}
+                                            <TableCell className="text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuPortal>
+                                                        <DropdownMenuContent align="end" className="w-[180px]">
+                                                            <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleCheckFraud(order)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenuPortal>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </div>
                 </CardContent>
             </Card>
+
+            {/* Modals outside the loop */}
+            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                        <DialogDescription>Invoice ID: {currentRowData?.invoiceId}</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                            <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                            <div className="md:col-span-2"><Label>Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                        </div>
+                        <Separator />
+                        <div className="space-y-2">
+                            <Label>Order Items</Label>
+                            {currentRowData?.items?.map((item) => (
+                                <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                    <div className="col-span-6">
+                                        <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name} />
+                                    </div>
+                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2" />
+                                    <Input type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3" />
+                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                </div>
+                            ))}
+                        </div>
+                        <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
+                            <div><Label>Advance Payment</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} /></div>
+                            <div>
+                                <Label>Status</Label>
+                                <Select value={currentRowData?.deliveryStatus} onValueChange={(val: any) => handleChange('deliveryStatus', val)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Processing">Processing</SelectItem>
+                                        <SelectItem value="Confirmed">Confirmed</SelectItem>
+                                        <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                        <SelectItem value="Delivered">Delivered</SelectItem>
+                                        <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                        <SelectItem value="Returned">Returned</SelectItem>
+                                        <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
+                        <Button onClick={handleSave}>Save Order</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
+            <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Send to Courier</AlertDialogTitle>
+                        <AlertDialogDescription>Confirm sending {selectedRows.length} order(s) to {selectedCourier}.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setSelectedRows([])}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleSendToCourier}>Confirm</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </TooltipProvider>
     );
 }

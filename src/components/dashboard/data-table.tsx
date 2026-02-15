@@ -115,7 +115,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
-    const [isParsingAddress, setIsParsingAddress] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     
@@ -458,7 +457,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     return (
         <TooltipProvider>
-            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm">
+            <Card className="border-none shadow-none bg-card/50 backdrop-blur-sm w-full">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
@@ -470,8 +469,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    <div className="space-y-4 mb-6">
+                <CardContent className="p-0 sm:p-6">
+                    <div className="px-4 sm:px-0 space-y-4 mb-6">
                         <div className="flex flex-col sm:flex-row gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -502,11 +501,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border bg-background/30">
-                        <Table>
+                    <div className="overflow-x-auto border-t bg-background/30 w-full">
+                        <Table className="w-full">
                             <TableHeader>
                                 <TableRow className="bg-muted/50">
-                                    <TableHead className="w-[40px]"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
+                                    <TableHead className="w-[40px] pl-4"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => (
                                         <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
                                             <div className="flex items-center gap-1.5">
@@ -515,7 +514,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </div>
                                         </TableHead>
                                     ))}
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right pr-4">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -529,13 +528,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     const statusInfo = getStatusInfo(order.deliveryStatus);
                                     return (
                                         <TableRow key={order.id} className={cn("transition-colors group", statusInfo.rowColor)}>
-                                            <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
+                                            <TableCell className="pl-4"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
                                             {adminHeaders.map(h => (
                                                 <TableCell key={h.key} className="py-3.5 text-xs whitespace-nowrap truncate max-w-[120px]">
                                                     {renderCell(order, h.key)}
                                                 </TableCell>
                                             ))}
-                                            <TableCell className="text-right">
+                                            <TableCell className="text-right pr-4">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button>

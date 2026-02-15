@@ -366,10 +366,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         try {
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
-            let template = smsConfig?.statusTemplates?.[status];
+            
+            // Map Walk-in Customer to Delivered template
+            const effectiveStatus = status === 'Walk-in Customer' ? 'Delivered' : status;
+            let template = smsConfig?.statusTemplates?.[effectiveStatus];
             
             if (status === 'Unapproved') {
-                template = "Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
+                template = "Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.";
             } else if (!template) {
                 template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             }
@@ -479,6 +482,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <SelectItem value="Delivered">Delivered</SelectItem>
                                             <SelectItem value="Cancelled">Cancelled</SelectItem>
                                             <SelectItem value="Returned">Returned</SelectItem>
+                                            <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -797,7 +801,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                         <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto">
                             <Button className={cn("h-8 flex-shrink-0 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4 mr-1.5" />All</Button>
-                            {['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                            {['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
                                 <Button key={s} className={cn("h-8 flex-shrink-0 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s === 'Assigned to Delivery Man' ? 'Assigned' : s}</Button>
                             ))}
                         </div>

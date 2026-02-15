@@ -4,7 +4,7 @@ import React, { FC, useRef, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Order, Reseller } from '@/types';
-import { Printer, Download, Loader2, Phone, Globe, MapPin, ChevronDown } from 'lucide-react';
+import { Printer, Download, Loader2, Phone, Globe } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { cn } from '@/lib/utils';
+import { ChevronDown } from 'lucide-react';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -80,7 +80,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             font-family: 'Gegola';
                             src: url('/fonts/Gegola.woff2') format('woff2');
                         }
-                        body { margin: 0; padding: 0; font-family: 'Poppins', 'Anek Bangla', sans-serif; }
+                        body { margin: 0; padding: 0; font-family: 'Poppins', 'Anek Bangla', sans-serif; letter-spacing: 0.01em; }
                         .print-container { width: 210mm; min-height: 297mm; margin: 0 auto; background: white; }
                         @page { size: A4; margin: 0; }
                         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -176,35 +176,38 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[12mm] font-sans leading-normal relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
+                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
                             
                             {/* Header Section */}
-                            <header className="flex justify-between items-start mb-10 border-b border-[#EEE] pb-6">
-                                <div className="space-y-3">
-                                    <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase">
+                            <header className="flex justify-between items-start mb-6">
+                                <div className="space-y-2">
+                                    <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase leading-none">
                                         <span className="text-[#0A0A0A]">artronyx</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans">
+                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal">
                                         <p className="flex items-center gap-2"><Phone className="h-3 w-3" /> +880 1615923340</p>
                                         <p className="flex items-center gap-2"><Globe className="h-3 w-3" /> www.artronyx.com</p>
                                     </div>
                                 </div>
                                 <div className="text-right space-y-1 pt-1 font-sans">
-                                    <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase">Invoice</h1>
+                                    <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase leading-none">Invoice</h1>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">ID: {order.invoiceId}</p>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
                                 </div>
                             </header>
 
+                            {/* Separator */}
+                            <div className="h-[2px] w-full bg-[#D0021B] mb-8" />
+
                             {/* Logistics & Customer Dual Row */}
-                            <section className="mb-10 flex justify-between items-start font-sans">
-                                <div className="w-[60%] space-y-2 text-left">
-                                    <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em]">Ship To</h3>
+                            <section className="mb-10 flex justify-between items-center font-sans">
+                                <div className="w-[60%] space-y-1 text-left">
+                                    <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1">Ship To</h3>
                                     <div className="space-y-0.5">
-                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline">{order.customerName}</p>
-                                        <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans">{order.customerContact}</p>
-                                        <p className="text-[#666] text-[9pt] font-headline truncate max-w-full">
+                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline tracking-normal">{order.customerName}</p>
+                                        <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans tracking-normal">{order.customerContact}</p>
+                                        <p className="text-[#666] text-[9pt] font-headline tracking-normal truncate max-w-full">
                                             {order.customerAddress}
                                         </p>
                                     </div>
@@ -212,10 +215,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 {consignmentId && (
                                     <div className="text-right flex flex-col items-end gap-1">
                                         <p className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em]">Consignment</p>
-                                        <div className="bg-white p-1 border border-[#EEE]">
+                                        <div className="bg-white p-1 border border-[#EEE] inline-block">
                                             <Barcode text={consignmentId} />
                                         </div>
-                                        <p className="text-[8pt] font-black text-[#0A0A0A] tracking-tighter">{consignmentId}</p>
+                                        <p className="text-[8pt] font-black text-[#0A0A0A] tracking-tighter uppercase">SF-ID: {consignmentId}</p>
                                     </div>
                                 )}
                             </section>
@@ -235,11 +238,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         {order.items.map((item, idx) => (
                                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                                 <td className="py-4 pr-4">
-                                                    <p className="font-bold text-[10pt] font-headline">{item.name}</p>
+                                                    <p className="font-bold text-[10pt] font-headline tracking-normal">{item.name}</p>
                                                 </td>
-                                                <td className="py-4 text-right font-medium text-[9pt]">৳{item.price.toLocaleString()}</td>
-                                                <td className="py-4 text-center font-medium text-[9pt]">{item.quantity}</td>
-                                                <td className="py-4 text-right font-bold text-[10pt]">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                                <td className="py-4 text-right font-medium text-[9pt] tracking-normal">৳{item.price.toLocaleString()}</td>
+                                                <td className="py-4 text-center font-medium text-[9pt] tracking-normal">{item.quantity}</td>
+                                                <td className="py-4 text-right font-bold text-[10pt] tracking-normal">৳{(item.price * item.quantity).toLocaleString()}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -249,24 +252,24 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             {/* Financial Summary */}
                             <section className="mt-10 flex justify-end font-sans">
                                 <div className="w-[280px] space-y-2">
-                                    <div className="flex justify-between text-[9pt] font-bold text-[#888]">
+                                    <div className="flex justify-between text-[9pt] font-bold text-[#888] tracking-normal">
                                         <span>Subtotal</span>
                                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>
                                     </div>
                                     {deliveryCost > 0 && (
-                                        <div className="flex justify-between text-[9pt] font-bold text-[#888]">
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#888] tracking-normal">
                                             <span>Transit Fee</span>
                                             <span className="text-[#0A0A0A]">৳{deliveryCost.toLocaleString()}</span>
                                         </div>
                                     )}
                                     {discount > 0 && (
-                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B]">
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B] tracking-normal">
                                             <span>Adjustment</span>
                                             <span>- ৳{discount.toLocaleString()}</span>
                                         </div>
                                     )}
                                     {advancePaid > 0 && (
-                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B]">
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B] tracking-normal">
                                             <span>Advance Credit</span>
                                             <span>- ৳{advancePaid.toLocaleString()}</span>
                                         </div>

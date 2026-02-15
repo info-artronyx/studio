@@ -1,4 +1,3 @@
-
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -50,7 +49,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
         note: order.notes,
-        is_exchange: order.isExchange || false,
+        is_exchange: order.isExchange ? 1 : 0, // 1 for exchange, 0 for regular
         item_description: productDetails,
     };
 

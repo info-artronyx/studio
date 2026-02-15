@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
@@ -9,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, Palette } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, Palette, ArrowLeftRight } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -600,14 +599,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </DialogHeader>
                     <div className="grid gap-6 py-4">
                         <div className="space-y-4">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Customer Intel</Label>
+                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Customer Details</Label>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-1.5"><Label>Full Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                                 <div className="space-y-1.5"><Label>Phone</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                                <div className="md:col-span-2 space-y-1.5"><Label>Dispatch Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                                <div className="md:col-span-2 space-y-1.5"><Label>Full Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
                                 <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
                                 <div className="space-y-1.5">
-                                    <Label>Lifecycle</Label>
+                                    <Label>Status</Label>
                                     <Select value={currentRowData?.deliveryStatus} onValueChange={(val: any) => handleChange('deliveryStatus', val)}>
                                         <SelectTrigger><SelectValue /></SelectTrigger>
                                         <SelectContent>
@@ -628,7 +627,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Manifest Items</Label>
+                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Items</Label>
                                 <div className="flex gap-2">
                                     <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)} className="rounded-full h-8 w-8 p-0"><Barcode className="h-4 w-4" /></Button>
                                     <Button variant="outline" size="sm" onClick={handleAddItem} className="rounded-full h-8 w-8 p-0"><PlusCircle className="h-4 w-4" /></Button>
@@ -666,7 +665,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                     <div className="col-span-4 lg:col-span-1 space-y-1">
                                         <Label className="text-[10px] font-bold text-muted-foreground uppercase">Color</Label>
-                                        <Input value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-8" placeholder="e.g. Red" />
+                                        <Input value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-8" placeholder="Red" />
                                     </div>
                                     <div className="col-span-2 lg:col-span-1 flex items-end justify-end h-full">
                                         <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-8 w-8 text-destructive" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -679,21 +678,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             <div className="space-y-4">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Transit Logic</Label>
+                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Shipping</Label>
                                 <div className="space-y-1.5"><Label>Transit Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
                                 <div className="flex items-center space-x-2">
                                     <Checkbox id="deduct-dc" checked={currentRowData?.deductDeliveryCost} onCheckedChange={(c) => handleChange('deductDeliveryCost', !!c)} />
-                                    <Label htmlFor="deduct-dc" className="text-xs">Deduct DC from Profit</Label>
+                                    <Label htmlFor="deduct-dc" className="text-xs">Deduct from Profit</Label>
+                                </div>
+                                <div className="flex items-center space-x-2 pt-2">
+                                    <Checkbox id="is-exchange" checked={currentRowData?.isExchange} onCheckedChange={(c) => handleChange('isExchange', !!c)} />
+                                    <Label htmlFor="is-exchange" className="text-xs font-bold flex items-center gap-1.5"><ArrowLeftRight className="h-3 w-3" /> Is Exchange Order?</Label>
                                 </div>
                             </div>
 
                             <div className="space-y-4">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Financial Verification</Label>
+                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Payment</Label>
                                 <div className="space-y-1.5"><Label>Advance Paid</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} /></div>
-                                <div className="space-y-1.5"><Label>Advance Trx ID</Label><Input value={currentRowData?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} placeholder="Ref ID" /></div>
+                                <div className="space-y-1.5"><Label>Trx ID</Label><Input value={currentRowData?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} placeholder="Ref ID" /></div>
                                 <div className="flex items-center space-x-2">
                                     <Checkbox id="apply-cod" checked={currentRowData?.applyCodCharge} onCheckedChange={(c) => handleChange('applyCodCharge', !!c)} />
-                                    <Label htmlFor="apply-cod" className="text-xs">Apply 1% COD Protocol</Label>
+                                    <Label htmlFor="apply-cod" className="text-xs">Apply 1% COD</Label>
                                 </div>
                             </div>
 
@@ -715,7 +718,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 {isAdminView && currentRowData?.type === 'dropship' && (
                                     <div className="space-y-1.5">
-                                        <Label>Fulfillment Store</Label>
+                                        <Label>Store Name</Label>
                                         <Select value={currentRowData?.resellerId || ''} onValueChange={(v) => handleChange('resellerId', v)}>
                                             <SelectTrigger><SelectValue placeholder="Select Reseller" /></SelectTrigger>
                                             <SelectContent>
@@ -728,8 +731,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Manifest Notes</Label>
-                            <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} placeholder="Technical dispatch notes..." className="min-h-[80px]" />
+                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Order Notes</Label>
+                            <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} placeholder="Dispatch notes..." className="min-h-[80px]" />
                         </div>
                     </div>
                     <DialogFooter className="gap-2">

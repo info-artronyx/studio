@@ -470,15 +470,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
             });
             const result = await response.json();
-            if (response.ok) {
-                toast({ title: 'Success', description: `${result.results.filter((r:any)=>r.success).length} orders sent to courier.` });
-                setIsCourierDialogOpen(false);
-                setSelectedRows([]);
-            } else {
-                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            
+            if (!response.ok) {
+                throw new Error(result.error || 'Failed to connect to logistics server');
             }
+
+            const successCount = result.results.filter((r: any) => r.success).length;
+            const failureCount = result.results.length - successCount;
+
+            if (successCount > 0) {
+                toast({ title: 'Protocol Success', description: `${successCount} parcel(s) entered into system.` });
+            }
+            
+            if (failureCount > 0) {
+                const errorMsg = result.results.filter((r: any) => !r.success).map((r: any) => `#${r.orderId}: ${r.error}`).join('\n');
+                toast({ 
+                    variant: 'destructive', 
+                    title: 'Dispatch Failures', 
+                    description: <pre className="mt-2 text-[10px] p-2 bg-black/10 rounded font-mono">{errorMsg}</pre> 
+                });
+            }
+
+            setIsCourierDialogOpen(false);
+            setSelectedRows([]);
         } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Communication Error', description: error.message });
+            toast({ variant: 'destructive', title: 'Network Error', description: error.message });
         } finally {
             setIsSendingToCourier(false);
         }
@@ -670,14 +686,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <div className="w-14"><Input type="number" placeholder="Qty" title="Quantity" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 px-1 text-center text-xs" /></div>
                                         <div className="flex-1"><Input type="number" placeholder="Sell" title="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 px-1 text-xs" /></div>
                                         {!isDropshipperView && <div className="flex-1"><Input type="number" placeholder="Buy" title="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 px-1 text-xs" /></div>}
-                                        {!isDropshipperView && (
-                                            <div className="flex-grow">
-                                                <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
-                                                    <SelectTrigger className="h-8 text-[10px] px-1"><SelectValue placeholder="Supplier"/></SelectTrigger>
-                                                    <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                        )}
+                                        <div className="flex-grow">
+                                            <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
+                                                <SelectTrigger className="h-8 text-[10px] px-1"><SelectValue placeholder="Supplier"/></SelectTrigger>
+                                                <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
                                         <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 </div>
@@ -741,8 +755,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
-        const itemsTotal = viewOrderData.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-        const totalToCollect = itemsTotal + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+        const totalToCollect = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -753,9 +766,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <p className="text-[10px] font-black uppercase tracking-widest text-white/70">Order Protocol</p>
                                 <h2 className="text-2xl font-black text-white tracking-tighter">#{viewOrderData.invoiceId}</h2>
                             </div>
-                            <Badge className="bg-white/20 hover:bg-white/30 text-white border-none backdrop-blur-md">
-                                {viewOrderData.deliveryStatus}
-                            </Badge>
+                            <div className="flex items-center gap-2">
+                                {viewOrderData.isExchange && (
+                                    <Badge className="bg-amber-400 text-amber-950 font-black border-none">EXCHANGE</Badge>
+                                )}
+                                <Badge className="bg-white/20 hover:bg-white/30 text-white border-none backdrop-blur-md">
+                                    {viewOrderData.deliveryStatus}
+                                </Badge>
+                            </div>
                         </div>
                     </div>
                     <div className="p-6 space-y-6 bg-background">
@@ -796,12 +814,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </section>
 
                         <section className="p-4 rounded-2xl bg-primary/5 border-2 border-primary/10">
-                            <div className="flex justify-between items-center">
-                                <div className="space-y-0.5">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">Settlement Amount</p>
-                                    <p className="text-[9px] text-muted-foreground font-bold italic">Inc. Delivery & Adjustments</p>
+                            <div className="space-y-2">
+                                <div className="flex justify-between text-xs text-muted-foreground">
+                                    <span>Items Total (After Discounts)</span>
+                                    <span>৳{viewOrderData.sellPrice.toLocaleString()}</span>
                                 </div>
-                                <p className="text-3xl font-black tracking-tighter text-primary">৳{totalToCollect.toLocaleString()}</p>
+                                {!viewOrderData.deductDeliveryCost && (
+                                    <div className="flex justify-between text-xs text-muted-foreground">
+                                        <span>Delivery Charge</span>
+                                        <span>+ ৳{(viewOrderData.deliveryCost || 0).toLocaleString()}</span>
+                                    </div>
+                                )}
+                                {(viewOrderData.advancePayment || 0) > 0 && (
+                                    <div className="flex justify-between text-xs text-muted-foreground">
+                                        <span>Advance Paid</span>
+                                        <span className="text-green-600">- ৳{viewOrderData.advancePayment?.toLocaleString()}</span>
+                                    </div>
+                                )}
+                                <div className="pt-2 border-t flex justify-between items-center">
+                                    <div className="space-y-0.5">
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-primary">Settlement Amount</p>
+                                        <p className="text-[9px] text-muted-foreground font-bold italic">Payable to Courier</p>
+                                    </div>
+                                    <p className="text-3xl font-black tracking-tighter text-primary">৳{totalToCollect.toLocaleString()}</p>
+                                </div>
                             </div>
                         </section>
                     </div>
@@ -1026,8 +1062,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </DialogContent>
             </Dialog>
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Dispatch Protocol</AlertDialogTitle><AlertDialogDescription>Send {selectedRows.length} orders to {selectedCourier}?</AlertDialogDescription></AlertDialogHeader>
-                <AlertDialogFooter><AlertDialogCancel onClick={() => setSelectedRows([])} disabled={isSendingToCourier}>Abort</AlertDialogCancel><AlertDialogAction onClick={handleSendToCourier} disabled={isSendingToCourier}>{isSendingToCourier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirm Dispatch</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                <AlertDialogContent>
+                    <AlertDialogHeader><AlertDialogTitle>Dispatch Protocol</AlertDialogTitle><AlertDialogDescription>Send {selectedRows.length} order(s) to {selectedCourier}?</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setSelectedRows([])} disabled={isSendingToCourier}>Abort</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleSendToCourier} disabled={isSendingToCourier}>{isSendingToCourier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirm Dispatch</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
             </AlertDialog>
         </TooltipProvider>
     );

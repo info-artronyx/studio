@@ -29,7 +29,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             return d >= monthStart && d <= monthEnd;
         });
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
-        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man', 'Unapproved'].includes(o.deliveryStatus));
+        
+        // Redefined Pending: Only Processing, Sent to Courier, and Assigned to Delivery Man
+        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + o.sellPrice, 0);
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (o.purchasePrice || 0), 0);
@@ -83,7 +85,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
     const salesSlides = [
         { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Orders`, color: 'bg-gradient-to-br from-blue-600 to-blue-800' },
-        { label: 'Pending Cycle', value: summaryData.pendingCount * 5000, isCurrency: true, icon: Hourglass, sub: `${summaryData.pendingCount} Parcels`, color: 'bg-gradient-to-br from-amber-500 to-amber-700' },
+        { label: 'Pending Cycle', value: summaryData.pendingCount, isCurrency: false, icon: Hourglass, sub: `${summaryData.pendingCount} Active`, color: 'bg-gradient-to-br from-amber-500 to-amber-700' },
         { label: 'Total Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'Lifetime Flow', color: 'bg-gradient-to-br from-indigo-600 to-indigo-800' },
     ];
 

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -322,7 +321,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Protocol</p>
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-light text-primary font-poppins lowercase tracking-tighter">
+                    <div className="flex items-center gap-2 text-sm font-light text-primary font-sans lowercase tracking-tighter">
                         <Globe className="h-4 w-4" />
                         www.artronyx.com
                     </div>

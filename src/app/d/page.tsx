@@ -8,13 +8,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, Package, TrendingUp, AlertTriangle, PieChart as PieChartIcon, PackageCheck, Hourglass, PackageX, RotateCcw, Megaphone, HandCoins, Banknote, History, ChevronRight } from 'lucide-react';
+import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import Autoplay from 'embla-carousel-autoplay';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
 import { Button } from '@/components/ui/button';
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
@@ -91,7 +88,7 @@ function DropshipperDashboardPageContent() {
     const unsubOrders = onSnapshot(ordersQuery, (snapshot) => {
       const fetchedOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(fetchedOrders.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-      setLoading(false); // Set loading to false after orders are fetched
+      setLoading(false); 
     }, (error) => {
         console.error("Error fetching orders:", error);
         setLoading(false);
@@ -124,7 +121,9 @@ function DropshipperDashboardPageContent() {
     
     const totalValue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0);
     const deliveredCount = deliveredOrdersThisMonth.length;
-    const pendingCount = currentMonthOrders.filter(o => ['Unapproved', 'Processing', 'Sent to Courier', 'Confirmed'].includes(o.deliveryStatus)).length;
+    
+    // Redefined Pending for Dropshippers: Processing, Sent to Courier, and Confirmed
+    const pendingCount = currentMonthOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man'].includes(o.deliveryStatus)).length;
     const cancelledCount = currentMonthOrders.filter(o => ['Cancelled', 'Failed'].includes(o.deliveryStatus)).length;
     
     const monthlyResellerProfit = deliveredOrdersThisMonth.reduce((sum, order) => {

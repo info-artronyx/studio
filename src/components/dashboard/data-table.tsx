@@ -11,14 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where } from 'firebase/firestore';
+import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -121,6 +121,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [bulkSmsMessage, setBulkSmsMessage] = useState('');
     const [isSendingSms, setIsSendingSms] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    
+    const [bulkEditField, setBulkEditField] = useState<string | ''>('');
+    const [bulkEditValue, setBulkEditValue] = useState<any>('');
 
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -221,6 +224,57 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setEditingRowId('new_order');
     };
 
+    const updateInventoryForStatusChange = async (oldOrder: Order, newOrder: Order, batch: any) => {
+        const oldStatus = oldOrder.deliveryStatus;
+        const newStatus = newOrder.deliveryStatus;
+        if (oldStatus === newStatus) return;
+        
+        if (newStatus === 'Returned' && oldStatus !== 'Returned') {
+             newOrder.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = inventoryItem.quantity + item.quantity;
+                    batch.update(doc(db, "inventory", inventoryItem.id), { quantity: newQuantity });
+                }
+            });
+        } else if (oldStatus === 'Returned' && newStatus !== 'Returned') {
+             newOrder.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = Math.max(0, inventoryItem.quantity - item.quantity);
+                    batch.update(doc(db, "inventory", inventoryItem.id), { quantity: newQuantity });
+                }
+            });
+        } else if ((newStatus === 'Delivered' || newStatus === 'Walk-in Customer') && (oldStatus !== 'Delivered' && oldStatus !== 'Walk-in Customer')) {
+            newOrder.items.forEach(item => {
+                const inventoryItem = inventory.find(inv => inv.name === item.name);
+                if (inventoryItem) {
+                    const newQuantity = Math.max(0, inventoryItem.quantity - item.quantity);
+                    batch.update(doc(db, "inventory", inventoryItem.id), { quantity: newQuantity });
+                }
+            });
+        }
+    };
+
+    const updateCashFlowForStatusChange = async (order: Order, batch: any) => {
+        const isCashStatus = ['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus);
+        const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", order.id));
+        const existingCashTransactions = await getDocs(cashQuery);
+        existingCashTransactions.forEach(d => batch.delete(d.ref));
+    
+        if (isCashStatus) {
+            let amountToAdd = order.type === 'dropship' ? order.resellerProfit + order.purchasePrice : order.sellPrice;
+            const cashTransactionData: Omit<CashTransaction, 'id'> = {
+                date: new Date().toISOString().split('T')[0],
+                amount: amountToAdd,
+                type: 'reserve',
+                memo: `Payment from Order ID: ${order.invoiceId}`,
+                orderId: order.id,
+            };
+            batch.set(doc(collection(db, 'cashTransactions')), cashTransactionData);
+        }
+    };
+
     const handleSave = async () => {
         if (!currentRowData) return;
         setIsSaving(true);
@@ -228,13 +282,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
             const batch = writeBatch(db);
             const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
+            
+            if (finalData.id && finalData.id !== 'new_order') {
+                const original = orders.find(o => o.id === finalData.id);
+                if (original) {
+                    await updateInventoryForStatusChange(original, finalData, batch);
+                    await updateCashFlowForStatusChange(finalData, batch);
+                }
+            } else {
+                finalData.id = orderId;
+                await updateInventoryForStatusChange({ deliveryStatus: 'Unapproved', items: [] } as any, finalData, batch);
+                await updateCashFlowForStatusChange(finalData, batch);
+            }
+
             for (const item of finalData.items || []) {
                 if (customProductFlags[item.id]) {
                     const newProductRef = doc(collection(db, 'inventory'));
                     batch.set(newProductRef, {
                         name: item.name,
-                        sku: `CUSTOM-${Date.now()}`,
-                        barcode: `CUSTOM-${Date.now()}`,
+                        sku: item.sku || `CUSTOM-${Date.now()}`,
+                        barcode: item.sku || `CUSTOM-${Date.now()}`,
                         quantity: 0,
                         purchasePrice: Number(item.purchasePrice) || 0,
                         sellPrice: Number(item.price) || 0,
@@ -366,14 +433,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         try {
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
-            
-            // Map Walk-in Customer to Delivered template
             const effectiveStatus = status === 'Walk-in Customer' ? 'Delivered' : status;
             let template = smsConfig?.statusTemplates?.[effectiveStatus];
-            
-            if (!template) {
-                template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
-            }
+            if (!template) template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             
             const productList = (order.items || []).map(item => {
                 const nameWords = item.name.split(' ');
@@ -432,30 +494,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phones, message: bulkSmsMessage }),
             });
-            
             const result = await response.json();
-            
             if (response.ok) {
                 const batch = writeBatch(db);
-                selectedRows.forEach(id => {
-                    batch.update(doc(db, 'orders', id), { 
-                        smsStatus: 'Sent' as SMSStatus,
-                        whatsAppStatus: 'Sent' as WhatsAppStatus 
-                    });
-                });
+                selectedRows.forEach(id => batch.update(doc(db, 'orders', id), { smsStatus: 'Sent' as SMSStatus }));
                 await batch.commit();
-                
-                toast({ title: 'Bulk SMS Sent', description: `Messages sent to ${result.successCount} customers.` });
+                toast({ title: 'Bulk SMS Sent', description: `Messages sent successfully.` });
                 setIsBulkSmsOpen(false);
                 setBulkSmsMessage('');
                 setSelectedRows([]);
             } else {
                 const batch = writeBatch(db);
-                selectedRows.forEach(id => {
-                    batch.update(doc(db, 'orders', id), { 
-                        smsStatus: 'Failed' as SMSStatus 
-                    });
-                });
+                selectedRows.forEach(id => batch.update(doc(db, 'orders', id), { smsStatus: 'Failed' as SMSStatus }));
                 await batch.commit();
                 toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not complete bulk SMS job.' });
             }
@@ -465,6 +515,86 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             setIsSendingSms(false);
         }
     };
+
+    const handleApplyBulkEdit = async () => {
+        if (!bulkEditField || selectedRows.length === 0) return;
+        setIsSaving(true);
+        try {
+            const batch = writeBatch(db);
+            const promises = selectedRows.map(async (id) => {
+                const order = orders.find(o => o.id === id);
+                if (order) {
+                    const orderRef = doc(db, 'orders', id);
+                    let updateData: any = { [bulkEditField]: bulkEditValue };
+                    if (bulkEditField === 'deliveryStatus') {
+                        const newOrder = { ...order, deliveryStatus: bulkEditValue as DeliveryStatus };
+                        const derived = calculateDerivedFields(newOrder);
+                        updateData = { ...derived, deliveryStatus: bulkEditValue };
+                        await updateInventoryForStatusChange(order, newOrder as Order, batch);
+                        await updateCashFlowForStatusChange(newOrder as Order, batch);
+                    }
+                    batch.update(orderRef, updateData);
+                }
+            });
+            await Promise.all(promises);
+            await batch.commit();
+            toast({ title: "Bulk Update Successful", description: `Updated ${selectedRows.length} orders.` });
+            setSelectedRows([]);
+            setBulkEditField('');
+            setBulkEditValue('');
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Bulk Update Failed', description: error.message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const renderBulkEditModal = () => (
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Bulk Edit Protocol</AlertDialogTitle>
+                <AlertDialogDescription>Apply changes to {selectedRows.length} selected orders.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label className="text-right">Field</Label>
+                    <Select onValueChange={setBulkEditField} value={bulkEditField}>
+                        <SelectTrigger className="col-span-3"><SelectValue placeholder="Choose Field"/></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
+                            <SelectItem value="orderSource">Order Source</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label className="text-right">Value</Label>
+                    {bulkEditField === 'deliveryStatus' ? (
+                        <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                            <SelectTrigger className="col-span-3"><SelectValue placeholder="Select Status"/></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                <SelectItem value="Processing">Processing</SelectItem>
+                                <SelectItem value="Confirmed">Confirmed</SelectItem>
+                                <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                <SelectItem value="Delivered">Delivered</SelectItem>
+                                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                <SelectItem value="Returned">Returned</SelectItem>
+                                <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    ) : (
+                        <Input className="col-span-3" value={bulkEditValue} onChange={e => setBulkEditValue(e.target.value)} />
+                    )}
+                </div>
+            </div>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving}>
+                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Apply to All
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    );
 
     const renderEditDialog = () => {
         if (!editingRowId) return null;
@@ -509,7 +639,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="space-y-2">
                             {currentRowData?.items?.map((item) => (
                                 <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-center p-2 border rounded-xl bg-muted/20">
-                                    <div className="col-span-12 sm:col-span-6">
+                                    <div className="col-span-12 sm:col-span-4">
                                         {customProductFlags[item.id] ? (
                                             <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8 text-xs" />
                                         ) : (
@@ -522,7 +652,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             </div>
                                         )}
                                     </div>
-                                    <div className="col-span-12 sm:col-span-6 flex gap-1 items-center">
+                                    <div className="col-span-12 sm:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-2">
                                         <div className="w-14"><Input type="number" placeholder="Qty" title="Quantity" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 px-1 text-center text-xs" /></div>
                                         <div className="flex-1"><Input type="number" placeholder="Sell" title="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 px-1 text-xs" /></div>
                                         {!isDropshipperView && <div className="flex-1"><Input type="number" placeholder="Buy" title="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 px-1 text-xs" /></div>}
@@ -797,6 +927,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         {selectedRows.length > 0 && user?.role !== 'dropshipper' && (
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
+                                
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className="h-8 gap-1.5 bg-background"><Edit className="h-3.5 w-3.5" /> Bulk Edit</Button>
+                                    </AlertDialogTrigger>
+                                    {renderBulkEditModal()}
+                                </AlertDialog>
+
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Courier</Button>
                                 <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <Button variant="outline" size="sm" onClick={() => { if(selectedRows.length > 0) setInvoiceOrder(orders.find(o => o.id === selectedRows[0]) || null); }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>

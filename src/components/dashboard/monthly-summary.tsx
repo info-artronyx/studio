@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -28,7 +29,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             const d = new Date(o.date);
             return d >= monthStart && d <= monthEnd;
         });
+        
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
+        
+        // Pending logic strictly restricted to active fulfillment states
         const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);

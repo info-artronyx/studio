@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format, subDays } from 'date-fns';
 import { getIntegration } from '@/lib/integrations';
 import { AppCalendar } from '@/components/ui/app-calendar';
+import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
@@ -572,27 +574,80 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
+        const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
+        const total = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+        
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent>
-                    <DialogHeader><DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle></DialogHeader>
-                    <div className="space-y-2 py-4">
-                        <p><b>Customer:</b> {viewOrderData.customerName}</p>
-                        <p><b>Contact:</b> {viewOrderData.customerContact}</p>
-                        <p><b>Address:</b> {viewOrderData.customerAddress}</p>
-                        <Separator />
-                        <ul className="space-y-1">
-                            {viewOrderData.items.map((i, idx) => (
-                                <li key={idx} className="flex justify-between text-sm">
-                                    <span>{i.name} x {i.quantity}</span>
-                                    <span>৳{(i.price * i.quantity).toLocaleString()}</span>
-                                </li>
-                            ))}
-                        </ul>
-                        <Separator />
-                        <div className="flex justify-between font-bold"><span>Grand Total:</span><span>৳{viewOrderData.sellPrice.toLocaleString()}</span></div>
+                <DialogContent className="max-w-md rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
+                    <div className={cn("h-24 w-full flex items-end p-6", statusInfo.color.split(' ')[0].replace('100', '500').replace('bg-', 'bg-'))}>
+                        <div className="flex justify-between items-center w-full">
+                            <div className="space-y-1">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-white/70">Order Protocol</p>
+                                <h2 className="text-2xl font-black text-white tracking-tighter">#{viewOrderData.invoiceId}</h2>
+                            </div>
+                            <Badge className="bg-white/20 hover:bg-white/30 text-white border-none backdrop-blur-md">
+                                {viewOrderData.deliveryStatus}
+                            </Badge>
+                        </div>
                     </div>
-                    <DialogFooter><Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button></DialogFooter>
+                    <div className="p-6 space-y-6 bg-background">
+                        <section className="space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60">Logistics & Destination</p>
+                            <div className="grid gap-3">
+                                <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/30 border border-border/50">
+                                    <User className="h-4 w-4 text-primary/60" />
+                                    <span className="text-sm font-bold tracking-tight">{viewOrderData.customerName}</span>
+                                </div>
+                                <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/30 border border-border/50">
+                                    <Phone className="h-4 w-4 text-primary/60" />
+                                    <span className="text-sm font-medium">{viewOrderData.customerContact}</span>
+                                </div>
+                                <div className="flex items-start gap-3 p-3 rounded-2xl bg-muted/30 border border-border/50">
+                                    <MapPin className="h-4 w-4 mt-0.5 text-primary/60" />
+                                    <span className="text-xs leading-relaxed opacity-80">{viewOrderData.customerAddress}</span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className="space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60">Order Manifest</p>
+                            <div className="space-y-2">
+                                {viewOrderData.items.map((item, idx) => (
+                                    <div key={idx} className="flex justify-between items-center text-sm p-2 border-b border-dashed last:border-0">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold tracking-tight">{item.name}</span>
+                                            <span className="text-[10px] text-muted-foreground uppercase font-black">{item.supplierName || 'Store Stock'}</span>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="font-medium text-xs text-muted-foreground">x{item.quantity}</p>
+                                            <p className="font-bold">৳{(item.price * item.quantity).toLocaleString()}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="p-4 rounded-2xl bg-primary/5 border-2 border-primary/10">
+                            <div className="flex justify-between items-center">
+                                <div className="space-y-0.5">
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">Settlement Amount</p>
+                                    <p className="text-[9px] text-muted-foreground font-bold italic">Inc. Delivery & Adjustments</p>
+                                </div>
+                                <p className="text-3xl font-black tracking-tighter text-primary">৳{total.toLocaleString()}</p>
+                            </div>
+                        </section>
+                    </div>
+                    <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
+                        <Button variant="ghost" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest">Dismiss</Button>
+                        <Button onClick={() => {
+                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nItems: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nTotal: ৳${total}`;
+                            navigator.clipboard.writeText(details);
+                            toast({ title: 'Copied!', description: 'Details copied to clipboard.' });
+                        }} className="flex-1 rounded-xl shadow-xl shadow-primary/20">
+                            <Copy className="mr-2 h-4 w-4" /> Copy Protocol
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         );
@@ -761,7 +816,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         {isAdminView && <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
                                                         <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
-                                                        <DropdownMenuSeparator /><DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                        <DropdownMenuSeparator /><DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>

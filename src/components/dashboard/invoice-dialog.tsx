@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -109,6 +108,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     },
                                     fontFamily: {
                                         sans: ['Poppins', 'sans-serif'],
+                                        gebola: ['Gegola', 'sans-serif'],
                                     }
                                 }
                             }
@@ -188,7 +188,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const renderPOSLayout = () => (
         <div className="bg-white text-black p-4 w-[80mm] mx-auto font-mono text-[10pt] leading-tight border border-dashed border-gray-300">
             <div className="text-center mb-4">
-                <h2 className="text-xl font-extralight uppercase tracking-normal">{storeName}</h2>
+                <h2 className="text-xl font-gebola lowercase tracking-tight">{storeName}<span className="text-primary font-bold">.</span></h2>
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4 font-normal">
@@ -196,7 +196,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p><b>PH:</b> {order.customerContact}</p>
                 <p className="text-[9pt]">{order.customerAddress}</p>
             </div>
-            <div className="bg-primary/50 text-black border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
+            <div className="bg-primary/25 text-black border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
                 <span>ITEM</span>
                 <span>QTY</span>
                 <span>TOTAL</span>
@@ -231,9 +231,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
-                    <div className="text-5xl font-extralight flex items-center leading-none tracking-normal">
+                    <div className="text-5xl font-gebola lowercase tracking-tight leading-none">
                         <span className="text-[#0A0A0A]">{storeName}</span>
-                        {!isDropshipOrder && <span className="text-primary ml-1">.</span>}
+                        <span className="text-primary font-bold">.</span>
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
                         <p className="flex items-center gap-2 font-light"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
@@ -247,7 +247,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            <div className="h-[2px] w-full bg-primary/20 mb-10" />
+            <div className="h-[2px] w-full bg-primary mb-10" />
 
             <section className="mb-12 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-4 text-left">
@@ -279,7 +279,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1 font-sans">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden shadow-sm">
                     <thead>
-                        <tr className="bg-primary/50 text-[#0A0A0A] border-y border-primary/20">
+                        <tr className="bg-primary/25 text-[#0A0A0A] border-y border-primary/20">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[10%] text-center">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>
@@ -312,7 +312,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Protocol</p>
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary uppercase tracking-tighter">
+                    <div className="flex items-center gap-2 text-sm font-light text-primary lowercase tracking-tighter font-poppins">
                         <Globe className="h-4 w-4" />
                         www.artronyx.com
                     </div>
@@ -352,46 +352,46 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-5xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh] bg-[#1A1A1A]">
-                <DialogHeader className="p-6 bg-white border-b flex flex-row items-center justify-between">
-                  <div>
-                    <DialogTitle className="text-xl font-bold tracking-tighter uppercase flex items-center gap-2">
+            <DialogContent className="max-w-5xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh] bg-[#1A1A1A] overflow-hidden rounded-2xl">
+                <DialogHeader className="p-4 sm:p-6 bg-white border-b flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="text-center sm:text-left">
+                    <DialogTitle className="text-xl font-bold tracking-tighter uppercase flex items-center justify-center sm:justify-start gap-2">
                         <Receipt className="h-5 w-5 text-primary" />
                         INVOICE
                     </DialogTitle>
-                    <DialogDescription className="font-sans">Order #{order.invoiceId} | Target: {format.toUpperCase()}</DialogDescription>
+                    <DialogDescription className="font-sans">Order #{order.invoiceId}</DialogDescription>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant={format === 'a4' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a4')}>A4 Standard</Button>
-                    <Button variant={format === 'a5' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a5')}>A5 Compact</Button>
-                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')}>POS 80mm</Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant={format === 'a4' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a4')} className="h-8 text-[10px] uppercase">A4</Button>
+                    <Button variant={format === 'a5' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a5')} className="h-8 text-[10px] uppercase">A5</Button>
+                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px] uppercase">POS</Button>
                   </div>
                 </DialogHeader>
 
-                <ScrollArea className="flex-1 bg-[#121212] p-4 sm:p-12 flex justify-center">
+                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12">
                      <div className="flex items-start justify-center min-w-full">
-                         <div ref={invoiceRef} className="shadow-2xl overflow-hidden rounded-sm">
+                         <div ref={invoiceRef} className="shadow-2xl overflow-hidden rounded-sm origin-top scale-[0.4] sm:scale-100">
                             {format === 'pos' ? renderPOSLayout() : renderStandardLayout()}
                          </div>
                     </div>
                 </ScrollArea>
                 
-                 <DialogFooter className="p-6 bg-white border-t flex flex-wrap gap-2 font-sans">
-                     <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1 sm:flex-none">Dismiss</Button>
-                     <Button variant="outline" onClick={handlePrint} className="flex-1 sm:flex-none">
-                        <Printer className="mr-2 h-4 w-4" /> Print Document
+                 <DialogFooter className="p-4 sm:p-6 bg-white border-t flex flex-row flex-wrap gap-2 font-sans">
+                     <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1 text-xs h-10">Dismiss</Button>
+                     <Button variant="outline" onClick={handlePrint} className="flex-1 text-xs h-10">
+                        <Printer className="mr-2 h-4 w-4" /> Print
                      </Button>
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="default" disabled={isDownloading} className="flex-1 sm:flex-none">
+                            <Button variant="default" disabled={isDownloading} className="flex-1 text-xs h-10">
                                 {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                                Export Document <ChevronDown className="ml-2 h-4 w-4" />
+                                Export <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-[200px]">
-                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Standard (High-res)</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Compact (High-res)</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS 80mm (Thermal)</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Standard</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Compact</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS Thermal</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </DialogFooter>

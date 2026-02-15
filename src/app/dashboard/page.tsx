@@ -94,20 +94,20 @@ export default function DashboardPage({ user }: { user: User | null }) {
         </div>
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="hidden sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1">
-                <TabsTrigger value="orders" className="rounded-lg px-8">Order Hub</TabsTrigger>
-                <TabsTrigger value="expense" className="rounded-lg px-8">Operating Expense</TabsTrigger>
-                <TabsTrigger value="inventory" className="rounded-lg px-8">Stock Ledger</TabsTrigger>
-                <TabsTrigger value="cashflow" className="rounded-lg px-8">Capital Flow</TabsTrigger>
+            <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1 gap-1">
+                <TabsTrigger value="orders" className="rounded-lg px-4 sm:px-8">Order Hub</TabsTrigger>
+                <TabsTrigger value="expense" className="rounded-lg px-4 sm:px-8">OpEx</TabsTrigger>
+                <TabsTrigger value="inventory" className="rounded-lg px-4 sm:px-8 hidden sm:inline-flex">Stock Ledger</TabsTrigger>
+                <TabsTrigger value="cashflow" className="rounded-lg px-4 sm:px-8 hidden sm:inline-flex">Capital Flow</TabsTrigger>
             </TabsList>
             
             <TabsContent value="orders" className="space-y-6 mt-0">
                 <div className="flex flex-col gap-6">
                     <Tabs defaultValue="retail">
                         <div className="flex items-center justify-between mb-4">
-                            <TabsList className="bg-muted/30 border p-1 rounded-xl">
-                                <TabsTrigger value="retail" className="rounded-lg">Retail Stream</TabsTrigger>
-                                <TabsTrigger value="dropship" className="rounded-lg">Dropship Stream</TabsTrigger>
+                            <TabsList className="w-full sm:w-auto grid grid-cols-2 bg-muted/30 border p-1 rounded-xl gap-1">
+                                <TabsTrigger value="retail" className="rounded-lg">Retail</TabsTrigger>
+                                <TabsTrigger value="dropship" className="rounded-lg">DROPX</TabsTrigger>
                             </TabsList>
                         </div>
                         <TabsContent value="retail" className="mt-0">
@@ -158,7 +158,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
         <div className="mt-8 border-t border-primary/10 pt-10">
             <div className="mb-8">
                 <h3 className="text-3xl font-black tracking-tighter text-primary">Market Intelligence</h3>
-                <p className="text-muted-foreground">AI-driven performance metrics and sales velocity analytics.</p>
+                <p className="text-muted-foreground">Sales velocity and performance analytics.</p>
             </div>
             <AnalyticsSection orders={orders} inventory={inventory} />
         </div>

@@ -461,6 +461,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const handleSendToCourier = async () => {
+        if (selectedRows.length === 0) return;
         setIsSendingToCourier(true);
         try {
             const response = await fetch('/api/send-to-courier', {
@@ -533,7 +534,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         await updateInventoryForStatusChange(order, newOrder as Order, batch);
                         await updateCashFlowForStatusChange(newOrder as Order, batch);
                     } else if (bulkEditField === 'supplierName') {
-                        // Apply supplier to all items in the order
                         const updatedItems = order.items.map(item => ({ ...item, supplierName: bulkEditValue }));
                         const newOrder = { ...order, items: updatedItems };
                         const derived = calculateDerivedFields(newOrder);
@@ -706,6 +706,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <SelectItem value="WooCommerce">WooCommerce</SelectItem>
                                                 <SelectItem value="Direct">Direct</SelectItem>
                                                 <SelectItem value="Facebook">Facebook</SelectItem>
+                                                <SelectItem value="Instagram">Instagram</SelectItem>
                                                 <SelectItem value="Website">Website</SelectItem>
                                                 <SelectItem value="Store">Store</SelectItem>
                                             </SelectContent>
@@ -740,7 +741,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
-        const total = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+        const itemsTotal = viewOrderData.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+        const totalToCollect = itemsTotal + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -799,14 +801,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <p className="text-[10px] font-black uppercase tracking-widest text-primary">Settlement Amount</p>
                                     <p className="text-[9px] text-muted-foreground font-bold italic">Inc. Delivery & Adjustments</p>
                                 </div>
-                                <p className="text-3xl font-black tracking-tighter text-primary">৳{total.toLocaleString()}</p>
+                                <p className="text-3xl font-black tracking-tighter text-primary">৳{totalToCollect.toLocaleString()}</p>
                             </div>
                         </section>
                     </div>
                     <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
                         <Button variant="ghost" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest">Dismiss</Button>
                         <Button onClick={() => {
-                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nItems: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nTotal: ৳${total}`;
+                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nItems: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nTotal: ৳${totalToCollect}`;
                             navigator.clipboard.writeText(details);
                             toast({ title: 'Copied!', description: 'Details copied to clipboard.' });
                         }} className="flex-1 rounded-xl shadow-xl shadow-primary/20">

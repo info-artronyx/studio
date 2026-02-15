@@ -2,33 +2,38 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {doc, writeBatch, getDoc, updateDoc, collection, getDocs} from 'firebase/firestore';
-import type {Order, Courier, WhatsAppStatus, SMSStatus, Reseller} from '@/types';
+import {doc, writeBatch, getDoc, collection, getDocs} from 'firebase/firestore';
+import type {Order, Reseller} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 import { sendSms } from '@/lib/communication';
-
 
 function formatSteadfastPhone(phone: string): string {
     let cleaned = phone.replace(/\D/g, '');
     if (cleaned.startsWith('880')) {
         cleaned = cleaned.substring(3);
     }
+    // Ensure it starts with 0
     if (!cleaned.startsWith('0')) {
         cleaned = `0${cleaned}`;
     }
+    // Return exactly 11 digits
     return cleaned.substring(0, 11);
 }
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, storeName?: string) {
-    let amountToCollect = (order.sellPrice || 0);
+    // 400 Error Fix: COD Amount must be an integer
+    let amountToCollect = (Number(order.sellPrice) || 0);
     if (!order.deductDeliveryCost) {
-        amountToCollect += (order.deliveryCost || 0);
+        amountToCollect += (Number(order.deliveryCost) || 0);
     }
-    amountToCollect -= (order.advancePayment || 0);
-    amountToCollect = Math.max(0, amountToCollect);
+    amountToCollect -= (Number(order.advancePayment) || 0);
+    amountToCollect = Math.round(Math.max(0, amountToCollect));
 
     const productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
     const brandLabel = storeName ? ` - ${storeName}` : '';
+    
+    // Steadfast limit is usually around 250 chars for item_description
+    const description = `${productDetails}${brandLabel}`.substring(0, 250);
 
     const steadfastOrder = {
         invoice: String(order.invoiceId),
@@ -38,7 +43,7 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
         cod_amount: amountToCollect,
         note: order.notes || '',
         is_exchange: order.isExchange ? 1 : 0,
-        item_description: `${productDetails}${brandLabel}`,
+        item_description: description,
     };
 
     const response = await fetch('https://portal.packzy.com/api/v1/create_order', {
@@ -60,6 +65,8 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
             trackingUrl: `https://steadfast.com.bd/t/${data.consignment.tracking_code}`
         };
     } else {
+        // Log detailed error for debugging 400/422 responses
+        console.error("Steadfast API Error Details:", data);
         throw new Error(data.message || `Steadfast API Error: ${data.status}`);
     }
 }
@@ -89,13 +96,7 @@ export async function POST(req: NextRequest) {
       }
 
       const order = { id: orderSnap.id, ...orderSnap.data() } as Order;
-      const allowedStatuses = ['Processing', 'Unapproved', 'Confirmed'];
       
-      if (!allowedStatuses.includes(order.deliveryStatus)) {
-          results.push({ orderId: String(order.invoiceId), success: false, error: `Status "${order.deliveryStatus}" invalid for dispatch.` });
-          continue;
-      }
-
       try {
         const isResellerOrder = order.type === 'dropship';
         const reseller = isResellerOrder ? resellers.find(r => r.userId === order.resellerId) : null;
@@ -117,11 +118,11 @@ export async function POST(req: NextRequest) {
         batch.update(orderRef, updatedOrderData);
         results.push({orderId: String(order.invoiceId), success: true});
 
-        // Send Notification
-        if (order.type !== 'dropship' && smsConfig?.enabled) {
-            let codAmount = (order.sellPrice || 0);
-            if (!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
-            codAmount -= (order.advancePayment || 0);
+        // Send Notification if configured
+        if (smsConfig?.enabled) {
+            let codAmount = (Number(order.sellPrice) || 0);
+            if (!order.deductDeliveryCost) codAmount += (Number(order.deliveryCost) || 0);
+            codAmount -= (Number(order.advancePayment) || 0);
             codAmount = Math.max(0, codAmount);
 
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';

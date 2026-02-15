@@ -449,7 +449,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 .replace(/{{product_list}}/g, productList)
                 .replace(/{{status}}/g, order.deliveryStatus)
                 .replace(/{{brand}}/g, brand)
-                .replace(/{{cod_amount}}/g, String(codAmount))
+                .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
                 .replace(/{{tracking_code}}/g, order.trackingId || 'N/A')
                 .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
             setBulkSmsMessage(preview);
@@ -723,6 +723,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 <SelectItem value="Instagram">Instagram</SelectItem>
                                                 <SelectItem value="Website">Website</SelectItem>
                                                 <SelectItem value="Store">Store</SelectItem>
+                                                <SelectItem value="Other">Other</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -755,7 +756,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
-        const totalToCollect = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+        
+        // Correct Settlement Logic: Items Total (Net) + (If not deducted ? Delivery Cost : 0) - Advance
+        const netItemsTotal = viewOrderData.items.reduce((sum, item) => sum + (item.quantity * item.price) - (item.discount || 0), 0);
+        const totalToCollect = netItemsTotal + (viewOrderData.deductDeliveryCost ? 0 : (Number(viewOrderData.deliveryCost) || 0)) - (Number(viewOrderData.advancePayment) || 0);
         
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -806,7 +810,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         </div>
                                         <div className="text-right">
                                             <p className="font-medium text-xs text-muted-foreground">x{item.quantity}</p>
-                                            <p className="font-bold">৳{(item.price * item.quantity).toLocaleString()}</p>
+                                            <p className="font-bold">৳{(item.price * item.quantity - (item.discount || 0)).toLocaleString()}</p>
                                         </div>
                                     </div>
                                 ))}
@@ -816,8 +820,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <section className="p-4 rounded-2xl bg-primary/5 border-2 border-primary/10">
                             <div className="space-y-2">
                                 <div className="flex justify-between text-xs text-muted-foreground">
-                                    <span>Items Total (After Discounts)</span>
-                                    <span>৳{viewOrderData.sellPrice.toLocaleString()}</span>
+                                    <span>Items Total (Net)</span>
+                                    <span>৳{netItemsTotal.toLocaleString()}</span>
                                 </div>
                                 {!viewOrderData.deductDeliveryCost && (
                                     <div className="flex justify-between text-xs text-muted-foreground">
@@ -834,9 +838,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <div className="pt-2 border-t flex justify-between items-center">
                                     <div className="space-y-0.5">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-primary">Settlement Amount</p>
-                                        <p className="text-[9px] text-muted-foreground font-bold italic">Payable to Courier</p>
+                                        <p className="text-[9px] text-muted-foreground font-bold italic">Collect from Recipient</p>
                                     </div>
-                                    <p className="text-3xl font-black tracking-tighter text-primary">৳{totalToCollect.toLocaleString()}</p>
+                                    <p className="text-3xl font-black tracking-tighter text-primary">৳{Math.round(totalToCollect).toLocaleString()}</p>
                                 </div>
                             </div>
                         </section>
@@ -844,7 +848,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-2">
                         <Button variant="ghost" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest">Dismiss</Button>
                         <Button onClick={() => {
-                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nItems: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nTotal: ৳${totalToCollect}`;
+                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nItems: ${viewOrderData.items.map(i => `${i.name} (x${i.quantity})`).join(', ')}\nTotal: ৳${Math.round(totalToCollect)}`;
                             navigator.clipboard.writeText(details);
                             toast({ title: 'Copied!', description: 'Details copied to clipboard.' });
                         }} className="flex-1 rounded-xl shadow-xl shadow-primary/20">
@@ -942,6 +946,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'smsStatus') {
             const status = order.smsStatus || 'Pending';
+            // Dot turns green on 'Sent', red on 'Failed', slate on 'Pending'
             const color = status === 'Sent' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.8)]' : status === 'Failed' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]' : 'bg-slate-300';
             return (
                 <TooltipProvider>

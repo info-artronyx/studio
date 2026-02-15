@@ -156,7 +156,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             let imgHeight = pdfWidth / ratio;
             
             pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight, undefined, 'FAST');
-            pdf.save(`Invoice_artronyx_${order.invoiceId}_${pageSize.toUpperCase()}.pdf`);
+            pdf.save(`Invoice_Manifest_${order.invoiceId}_${pageSize.toUpperCase()}.pdf`);
             toast({ title: "Success!", description: `Invoice (${pageSize.toUpperCase()}) downloaded successfully.` });
         } catch (error) {
             console.error(error);
@@ -167,6 +167,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     };
 
     if (!order) return null;
+
+    const isDropshipOrder = order.type === 'dropship';
+    const reseller = resellers.find(r => r.userId === order.resellerId);
+    const storeName = isDropshipOrder && reseller ? reseller.storeName : 'artronyx';
 
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
     const deliveryCost = order.deliveryCost || 0;
@@ -193,13 +197,20 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <header className="flex justify-between items-start mb-2">
                                 <div className="space-y-2">
                                     <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase leading-none">
-                                        <span className="text-[#0A0A0A]">artronyx</span>
+                                        <span className="text-[#0A0A0A]">{storeName}</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.15em' }}>
-                                        <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> +880 1615923340</p>
-                                        <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> 346/A, Level 2, Khulshi Town Center, Khulshi 2, Chittagong</p>
-                                    </div>
+                                    {!isDropshipOrder ? (
+                                        <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.15em' }}>
+                                            <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> +880 1615923340</p>
+                                            <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> 346/A, Level 2, Khulshi Town Center, Khulshi 2, Chittagong</p>
+                                        </div>
+                                    ) : reseller && (
+                                        <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.15em' }}>
+                                            <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> {reseller.phone}</p>
+                                            <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> {reseller.address}</p>
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="text-right space-y-1 pt-1 font-sans" style={{ wordSpacing: '0.15em' }}>
                                     <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase leading-none">Invoice</h1>
@@ -268,19 +279,23 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </section>
 
                             <footer className="mt-auto pt-6 flex items-end justify-between font-sans border-t border-[#F0F0F0]">
-                                <div className="text-center space-y-2 pb-2">
-                                    <div className="w-[85px] h-[85px] mx-auto p-1.5 border-2 border-[#F0F0F0] rounded-lg bg-white">
-                                        <QRCodeSVG value={whatsAppLink} size={73} fgColor="#0A0A0A" />
+                                {!isDropshipOrder ? (
+                                    <div className="text-center space-y-2 pb-2">
+                                        <div className="w-[85px] h-[85px] mx-auto p-1.5 border-2 border-[#F0F0F0] rounded-lg bg-white">
+                                            <QRCodeSVG value={whatsAppLink} size={73} fgColor="#0A0A0A" />
+                                        </div>
+                                        <p className="text-[6pt] font-black uppercase tracking-[0.2em] text-[#BBB]">Support Protocol</p>
                                     </div>
-                                    <p className="text-[6pt] font-black uppercase tracking-[0.2em] text-[#BBB]">Support Protocol</p>
-                                </div>
+                                ) : <div className="w-[85px]" />}
 
-                                <div className="text-center pb-6">
-                                    <div className="flex items-center gap-2 text-[10pt] font-black text-primary tracking-tighter uppercase tracking-normal">
-                                        <Globe className="h-4 w-4" />
-                                        www.artronyx.com
+                                {!isDropshipOrder && (
+                                    <div className="text-center pb-6">
+                                        <div className="flex items-center gap-2 text-[10pt] font-black text-primary tracking-tighter uppercase tracking-normal">
+                                            <Globe className="h-4 w-4" />
+                                            www.artronyx.com
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 <div className="w-[280px] space-y-1.5" style={{ wordSpacing: '0.15em' }}>
                                     <div className="flex justify-between text-[9pt] font-bold text-[#888] tracking-normal">

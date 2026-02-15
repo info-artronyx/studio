@@ -1,16 +1,14 @@
-
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Task, Reseller, User } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, limit } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
 import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
-import TaskManager from '@/components/dashboard/task-manager';
 import InventorySection from '@/components/dashboard/inventory-section';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
@@ -32,7 +30,6 @@ export default function DashboardPage({ user }: { user: User | null }) {
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
@@ -51,7 +48,6 @@ export default function DashboardPage({ user }: { user: User | null }) {
         { name: 'cashTransactions', setter: setCashTransactions },
         { name: 'inventory', setter: setInventory },
         { name: 'suppliers', setter: setSuppliers },
-        { name: 'tasks', setter: setTasks },
         { name: 'dropshippers', setter: setResellers }
       ];
 
@@ -90,15 +86,12 @@ export default function DashboardPage({ user }: { user: User | null }) {
         {/* Top Intelligence Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-                <TaskManager tasks={tasks} isDashboardWidget />
+                <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
             </div>
             <div className="h-full">
                 <DashboardCashFlow transactions={cashTransactions} />
             </div>
         </div>
-
-        {/* Global Summary Carousel */}
-        <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             <TabsList className="hidden sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1">

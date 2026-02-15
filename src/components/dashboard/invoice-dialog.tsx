@@ -148,7 +148,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 useCORS: true, 
                 backgroundColor: '#ffffff',
                 logging: false,
-                windowWidth: 794 // Locked viewport for anti-distortion
+                windowWidth: 794
             });
 
             const pdfSize = targetFormat === 'pos' ? [80, 200] : targetFormat;
@@ -232,7 +232,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="space-y-2">
                     <div className={cn(
                         "text-5xl font-black flex items-center leading-none tracking-tighter",
-                        isDropshipOrder ? "font-sans" : "font-gebola lowercase tracking-tighter"
+                        isDropshipOrder ? "font-sans uppercase" : "font-gebola lowercase"
                     )}>
                         <span className="text-[#0A0A0A]">{storeName}</span>
                         {!isDropshipOrder && <span className="text-[#D0021B] ml-1">.</span>}
@@ -291,14 +291,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </thead>
                     <tbody className="text-[#0A0A0A]">
                         {order.items.map((item, idx) => (
-                            <tr key={idx} className="border-b border-[#F0F0F0]">
-                                <td className="py-5 px-4 text-sm font-light text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
+                            <tr key={idx} className="border-b border-[#F0F0F0] font-light">
+                                <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
                                     <p className="font-normal text-base leading-tight">{item.name}</p>
                                     {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-light tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
-                                <td className="py-5 px-4 text-right font-light text-sm">৳{item.price.toLocaleString()}</td>
-                                <td className="py-5 px-4 text-center font-medium text-sm">{item.quantity}</td>
+                                <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
+                                <td className="py-5 px-4 text-center text-sm">{item.quantity}</td>
                                 <td className="py-5 px-4 text-right font-medium text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
                             </tr>
                         ))}
@@ -312,7 +312,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <div className="p-1 bg-white border border-gray-200 rounded-lg shadow-sm">
                             <QRCodeSVG value={`https://wa.me/8801615923340?text=Order%20Help:%20${order.invoiceId}`} size={64} />
                         </div>
-                        <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Help QR</p>
+                        <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Protocol</p>
                     </div>
                     <div className="flex items-center gap-2 text-sm font-medium text-primary uppercase tracking-tighter">
                         <Globe className="h-4 w-4" />
@@ -391,8 +391,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 vertical</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 compact</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Standard</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Compact</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => downloadPdf('pos')}>Thermal POS</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

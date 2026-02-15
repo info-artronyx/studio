@@ -1,20 +1,15 @@
-
 'use client';
 import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, Lock, ListTodo, ShieldCheck, PieChart, ShoppingCart, ShoppingBag, Package } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, PieChart, ShoppingBag, Package, ShoppingCart } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
 import Header from '@/components/dashboard/header';
 import { cn } from '@/lib/utils';
-import type { Order, UserRole, User } from '@/types';
+import type { Order, User } from '@/types';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
-import Image from 'next/image';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Skeleton } from '@/components/ui/skeleton';
 import BottomNav from '@/components/dashboard/bottom-nav';
 
 export default function DashboardLayout({
@@ -78,7 +73,6 @@ export default function DashboardLayout({
     { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/product-profit', label: 'Product Profit', icon: PieChart, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/profit-tracker', label: 'Profit Tracker', icon: LineChart, roles: ['Admin'] },
-    { href: '/dashboard/tasks', label: 'Tasks', icon: ListTodo, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/supplier-payments', label: 'Supplier Hub', icon: Truck, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/partners', label: 'Partnership', icon: Handshake, roles: ['Admin'] },
     { href: '/dashboard/investors', label: 'Investors', icon: Landmark, roles: ['Admin'] },

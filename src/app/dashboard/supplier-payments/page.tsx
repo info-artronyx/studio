@@ -49,12 +49,10 @@ export default function SupplierPaymentsPage() {
     const { toast } = useToast();
     const isMobile = useIsMobile();
     
-    // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
-    // State for new payment
     const [newPayment, setNewPayment] = useState<Partial<Omit<SupplierPayment, 'id' | 'date' | 'supplierName'>> & { proofImage?: File | null }>({
         supplierId: '',
         amount: undefined,
@@ -66,12 +64,9 @@ export default function SupplierPaymentsPage() {
     const [stockHistorySearch, setStockHistorySearch] = useState('');
     const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
 
-    // State for editing payments
     const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
     const [currentPaymentData, setCurrentPaymentData] = useState<Partial<SupplierPayment> | null>(null);
 
-
-     // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);
     const [newReceipt, setNewReceipt] = useState<Partial<PurchaseReceipt>>({
@@ -88,7 +83,6 @@ export default function SupplierPaymentsPage() {
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
-
 
     useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
@@ -120,12 +114,10 @@ export default function SupplierPaymentsPage() {
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
 
-        // 1. Initialize all suppliers
         suppliers.forEach(s => {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate Credit Purchases from Orders (Item-level attribution)
         const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Cancelled (Pending Verification)'];
         orders.forEach(order => {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
@@ -134,7 +126,6 @@ export default function SupplierPaymentsPage() {
                         const trimmedName = item.supplierName.trim().toLowerCase();
                         const supplier = suppliers.find(s => s.name.trim().toLowerCase() === trimmedName);
                         if (supplier && financials[supplier.id]) {
-                            // These are UNPAID purchases (Credit)
                             financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
                         }
                     }
@@ -142,24 +133,20 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate Stock Purchases from 'purchaseReceipts' (Always PAID)
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
-                // Added to Due (Purchase) and Paid simultaneously because stock intake is immediate cash outflow
                 financials[receipt.supplierId].totalDue += receiptTotal;
                 financials[receipt.supplierId].totalPaid += receiptTotal;
             }
         });
 
-        // 4. Accumulate all manual payments
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
         
-        // 5. Calculate final balance
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -284,7 +271,6 @@ export default function SupplierPaymentsPage() {
         }
         
         const batch = writeBatch(db);
-
         const paymentRef = doc(collection(db, 'supplierPayments'));
 
         const paymentData: Omit<SupplierPayment, 'id'> = {
@@ -336,10 +322,12 @@ export default function SupplierPaymentsPage() {
             setNewReceipt(prev => ({ ...prev, items }));
         }
     };
-     const handleAddReceiptItem = () => {
+
+    const handleAddReceiptItem = () => {
          const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
          receiptUpdater(prev => ({ ...prev!, items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }] }));
     };
+
     const handleRemoveReceiptItem = (index: number) => {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
         receiptUpdater(prev => {
@@ -370,7 +358,6 @@ export default function SupplierPaymentsPage() {
         let finalSupplierId = receiptData.supplierId || '';
         let finalSupplierName = suppliers.find(s => s.id === finalSupplierId)?.name || '';
 
-        // Handle new supplier creation
         if (isCustomSupplier) {
             const newSupplierRef = doc(collection(db, 'suppliers'));
             const newSupplierData = {
@@ -384,7 +371,6 @@ export default function SupplierPaymentsPage() {
         }
 
         receiptData.supplierId = finalSupplierId;
-        
         const receiptRef = receiptData.id ? doc(db, 'purchaseReceipts', receiptData.id) : doc(collection(db, 'purchaseReceipts'));
         
         let finalReceiptId = receiptData.receiptId;
@@ -439,7 +425,6 @@ export default function SupplierPaymentsPage() {
             }
         }
         
-        // Per requirement: All stock purchases are PAID immediately
         const newCashTransactionData: Omit<CashTransaction, 'id'> = {
             date: receiptData.date!,
             amount: totalCost,
@@ -454,12 +439,11 @@ export default function SupplierPaymentsPage() {
             ...receiptData, 
             receiptId: finalReceiptId, 
             status: 'confirmed', 
-            paymentStatus: 'paid', // Hardcoded to paid
+            paymentStatus: 'paid', 
             createdBy: 'Admin', 
             createdAt: receiptData.createdAt || new Date().toISOString() 
         });
         
-
         await batch.commit();
 
         toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
@@ -483,7 +467,6 @@ export default function SupplierPaymentsPage() {
         if (!receiptToDelete) return;
 
         const batch = writeBatch(db);
-        
         const receiptRef = doc(db, 'purchaseReceipts', receiptId);
         batch.delete(receiptRef);
 
@@ -1120,20 +1103,21 @@ export default function SupplierPaymentsPage() {
                 <TabsContent value="suppliers" className="space-y-8 mt-0 animate-in fade-in-0 duration-500">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         <Card className="lg:col-span-2 border-none bg-card/40 backdrop-blur-xl shadow-2xl">
-                            <CardHeader>
-                                <CardTitle>Partner Entities</CardTitle>
-                                <CardDescription>Verified supplier directory and contact database.</CardDescription>
-                            </div>
-                            <div className="relative w-full max-w-xs">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search directory..."
-                                    value={supplierSearch}
-                                    onChange={(e) => setSupplierSearch(e.target.value)}
-                                    className="pl-9 bg-background/50 border-primary/10 rounded-full h-9"
-                                />
-                            </div>
-                        </CardHeader>
+                            <CardHeader className="flex flex-row items-center justify-between">
+                                <div>
+                                    <CardTitle>Partner Entities</CardTitle>
+                                    <CardDescription>Verified supplier directory and contact database.</CardDescription>
+                                </div>
+                                <div className="relative w-full max-w-xs">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search directory..."
+                                        value={supplierSearch}
+                                        onChange={(e) => setSupplierSearch(e.target.value)}
+                                        className="pl-9 bg-background/50 border-primary/10 rounded-full h-9"
+                                    />
+                                </div>
+                            </CardHeader>
                             <CardContent>
                                 <div className="overflow-x-auto rounded-xl border border-border/50">
                                     <Table>
@@ -1207,8 +1191,10 @@ export default function SupplierPaymentsPage() {
                     </div>
                 </TabsContent>
             </Tabs>
+
             {renderReceiveStockForm()}
-             {receiptToView && (
+            
+            {receiptToView && (
                 <PurchaseReceiptDialog
                     isOpen={!!receiptToView}
                     onOpenChange={(open) => !open && setReceiptToView(null)}

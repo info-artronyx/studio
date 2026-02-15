@@ -4,7 +4,7 @@ import React, { FC, useRef, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Order, Reseller } from '@/types';
-import { Printer, Download, Loader2, Phone, FileText, MapPin, Globe, ChevronDown } from 'lucide-react';
+import { Printer, Download, Loader2, Phone, Globe, MapPin, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -35,8 +35,8 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
                 jsbarcode(canvasRef.current, text, {
                     format: 'CODE128',
                     displayValue: false,
-                    height: 40,
-                    width: 1.5,
+                    height: 35,
+                    width: 1.2,
                     margin: 0
                 });
             } catch (e) {
@@ -45,7 +45,7 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
         }
     }, [text]);
 
-    return <canvas ref={canvasRef} className="mx-auto" style={{ display: 'block', height: '40px' }}/>;
+    return <canvas ref={canvasRef} className="mx-auto" style={{ display: 'block', height: '35px' }}/>;
 };
 
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
@@ -176,71 +176,70 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[20mm] font-sans leading-normal relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
+                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[12mm] font-sans leading-normal relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
                             
                             {/* Header Section */}
-                            <header className="grid grid-cols-12 gap-8 mb-12 border-b border-[#E5E5E5] pb-8">
-                                <div className="col-span-7 space-y-4 text-left">
-                                    <div className="font-gebola text-4xl font-black tracking-tighter flex items-center lowercase">
+                            <header className="flex justify-between items-start mb-10 border-b border-[#EEE] pb-6">
+                                <div className="space-y-3">
+                                    <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase">
                                         <span className="text-[#0A0A0A]">artronyx</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[10pt] text-[#0A0A0A] space-y-1 font-medium font-sans">
-                                        <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#D0021B]" /> +880 1615923340</p>
-                                        <p className="flex items-center gap-2"><Globe className="h-3.5 w-3.5 text-[#D0021B]" /> www.artronyx.com</p>
-                                        <p className="flex items-center gap-2 text-[#888]"><MapPin className="h-3.5 w-3.5" /> Shop 346/A, Khulshi Town Center, Chittagong</p>
+                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans">
+                                        <p className="flex items-center gap-2"><Phone className="h-3 w-3" /> +880 1615923340</p>
+                                        <p className="flex items-center gap-2"><Globe className="h-3 w-3" /> www.artronyx.com</p>
                                     </div>
                                 </div>
-                                <div className="col-span-5 text-right space-y-1 pt-2 font-sans">
-                                    <h1 className="text-3xl font-black text-[#0A0A0A] tracking-tighter uppercase mb-2">Invoice</h1>
-                                    <p className="text-[9pt] font-bold text-[#0A0A0A] opacity-60 uppercase tracking-widest">ID: {order.invoiceId}</p>
-                                    <p className="text-[9pt] font-bold text-[#0A0A0A] opacity-60 uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
+                                <div className="text-right space-y-1 pt-1 font-sans">
+                                    <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase">Invoice</h1>
+                                    <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">ID: {order.invoiceId}</p>
+                                    <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
                                 </div>
                             </header>
 
-                            {/* Logistics Hub */}
-                            {consignmentId && (
-                                <div className="absolute top-[160px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10 font-sans">
-                                    <p className="text-[7pt] font-black text-[#D0021B] uppercase tracking-widest text-center mb-2">Fulfillment Tracking</p>
-                                    <div className="bg-white p-2 flex items-center justify-center">
-                                        <Barcode text={consignmentId} />
-                                    </div>
-                                    <p className="text-[9pt] font-black text-[#0A0A0A] text-center mt-2 tracking-tighter">{consignmentId}</p>
-                                </div>
-                            )}
-
-                            {/* Customer Profile */}
-                            <section className="mb-12 text-left font-sans">
-                                <div className="max-w-[400px]">
-                                    <h3 className="text-[8pt] font-black text-[#888] uppercase tracking-[0.2em] mb-3">Bill To</h3>
-                                    <div className="text-[11pt] space-y-1">
-                                        <p className="font-black text-[#0A0A0A] text-lg uppercase font-headline">{order.customerName}</p>
-                                        <p className="text-[#0A0A0A] leading-relaxed font-headline">{order.customerAddress}</p>
-                                        <p className="text-[#0A0A0A] font-bold font-sans">{order.customerContact}</p>
+                            {/* Logistics & Customer Dual Row */}
+                            <section className="mb-10 flex justify-between items-start font-sans">
+                                <div className="w-[60%] space-y-2 text-left">
+                                    <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em]">Ship To</h3>
+                                    <div className="space-y-0.5">
+                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline">{order.customerName}</p>
+                                        <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans">{order.customerContact}</p>
+                                        <p className="text-[#666] text-[9pt] font-headline truncate max-w-full">
+                                            {order.customerAddress}
+                                        </p>
                                     </div>
                                 </div>
+                                {consignmentId && (
+                                    <div className="text-right flex flex-col items-end gap-1">
+                                        <p className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em]">Consignment</p>
+                                        <div className="bg-white p-1 border border-[#EEE]">
+                                            <Barcode text={consignmentId} />
+                                        </div>
+                                        <p className="text-[8pt] font-black text-[#0A0A0A] tracking-tighter">{consignmentId}</p>
+                                    </div>
+                                )}
                             </section>
 
                             {/* Product Table */}
                             <section className="flex-1 font-sans">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
-                                        <tr className="bg-[#0A0A0A] text-white">
-                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest w-[55%]">Description</th>
-                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-right">Price</th>
-                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-center">Qty</th>
-                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-right">Total</th>
+                                        <tr className="border-b-2 border-[#0A0A0A] text-[#0A0A0A]">
+                                            <th className="py-3 text-[8pt] font-black uppercase tracking-widest w-[60%]">Technical Description</th>
+                                            <th className="py-3 text-[8pt] font-black uppercase tracking-widest text-right">Price</th>
+                                            <th className="py-3 text-[8pt] font-black uppercase tracking-widest text-center">Qty</th>
+                                            <th className="py-3 text-[8pt] font-black uppercase tracking-widest text-right">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody className="text-[#0A0A0A]">
                                         {order.items.map((item, idx) => (
-                                            <tr key={idx} className={cn("border-b border-[#E5E5E5]", idx % 2 === 1 ? "bg-[#F9F9F9]" : "bg-white")}>
-                                                <td className="p-4">
+                                            <tr key={idx} className="border-b border-[#F0F0F0]">
+                                                <td className="py-4 pr-4">
                                                     <p className="font-bold text-[10pt] font-headline">{item.name}</p>
                                                 </td>
-                                                <td className="p-4 text-right font-medium text-[10pt]">৳{item.price.toLocaleString()}</td>
-                                                <td className="p-4 text-center font-medium text-[10pt]">{item.quantity}</td>
-                                                <td className="p-4 text-right font-bold text-[10pt]">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                                <td className="py-4 text-right font-medium text-[9pt]">৳{item.price.toLocaleString()}</td>
+                                                <td className="py-4 text-center font-medium text-[9pt]">{item.quantity}</td>
+                                                <td className="py-4 text-right font-bold text-[10pt]">৳{(item.price * item.quantity).toLocaleString()}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -248,47 +247,47 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </section>
 
                             {/* Financial Summary */}
-                            <section className="mt-12 flex justify-end font-sans">
-                                <div className="w-[320px] space-y-3">
-                                    <div className="flex justify-between text-[10pt] font-bold text-[#888]">
+                            <section className="mt-10 flex justify-end font-sans">
+                                <div className="w-[280px] space-y-2">
+                                    <div className="flex justify-between text-[9pt] font-bold text-[#888]">
                                         <span>Subtotal</span>
                                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>
                                     </div>
                                     {deliveryCost > 0 && (
-                                        <div className="flex justify-between text-[10pt] font-bold text-[#888]">
-                                            <span>Delivery</span>
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#888]">
+                                            <span>Transit Fee</span>
                                             <span className="text-[#0A0A0A]">৳{deliveryCost.toLocaleString()}</span>
                                         </div>
                                     )}
                                     {discount > 0 && (
-                                        <div className="flex justify-between text-[10pt] font-bold text-[#D0021B]">
-                                            <span>Discount</span>
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B]">
+                                            <span>Adjustment</span>
                                             <span>- ৳{discount.toLocaleString()}</span>
                                         </div>
                                     )}
                                     {advancePaid > 0 && (
-                                        <div className="flex justify-between text-[10pt] font-bold text-[#D0021B]">
-                                            <span>Advance</span>
+                                        <div className="flex justify-between text-[9pt] font-bold text-[#D0021B]">
+                                            <span>Advance Credit</span>
                                             <span>- ৳{advancePaid.toLocaleString()}</span>
                                         </div>
                                     )}
-                                    <div className="pt-4 border-t-2 border-[#0A0A0A] flex justify-between items-baseline">
-                                        <span className="text-[10pt] font-black uppercase tracking-widest text-[#0A0A0A]">Grand Total</span>
-                                        <span className="text-[28pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                                    <div className="pt-3 border-t border-[#0A0A0A] flex justify-between items-baseline">
+                                        <span className="text-[9pt] font-black uppercase tracking-widest text-[#0A0A0A]">Payable</span>
+                                        <span className="text-[24pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </section>
 
-                            {/* Simple Support Footer */}
-                            <footer className="mt-auto pt-12 flex items-center justify-between font-sans">
-                                <div className="text-center">
-                                    <div className="w-[100px] h-[100px] mx-auto mb-2 bg-white p-1 border border-[#EEE]">
-                                        <QRCodeSVG value={whatsAppLink} size={92} fgColor="#0A0A0A" />
+                            {/* Minimal Footer */}
+                            <footer className="mt-auto pt-10 flex items-end justify-between font-sans">
+                                <div className="text-center space-y-2">
+                                    <div className="w-[80px] h-[80px] mx-auto p-1 border border-[#EEE]">
+                                        <QRCodeSVG value={whatsAppLink} size={72} fgColor="#0A0A0A" />
                                     </div>
-                                    <p className="text-[6pt] font-black uppercase tracking-widest text-[#D0021B]">Scan for Support</p>
+                                    <p className="text-[5pt] font-black uppercase tracking-widest text-[#BBB]">Support Protocol</p>
                                 </div>
-                                <div className="text-right flex-1 ml-8 border-t border-[#EEE] pt-4">
-                                    <p className="text-[8pt] font-bold text-[#888]">Thank you for your purchase.</p>
+                                <div className="text-right pb-2">
+                                    <p className="text-[8pt] font-medium text-[#888]">Verified Manifest. Professional Document.</p>
                                 </div>
                             </footer>
                          </div>
@@ -308,8 +307,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="font-sans">
-                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Portrait</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Manifest</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Vertical</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Manual</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </DialogFooter>

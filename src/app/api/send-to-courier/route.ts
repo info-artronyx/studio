@@ -92,16 +92,6 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
     }
 }
 
-const cleanMessageForDropship = (message: string) => {
-    return message
-        .replace(/(flash sale|best deal)[^,\n]*/gi, '') 
-        .replace(/https?:\/\/[^\s]+(flash-sale|best-deal|deal|sale)[^\s]*/gi, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-};
-
-// --- Main API Route ---
-
 export async function POST(req: NextRequest) {
   try {
     const {orderIds} = (await req.json()) as {
@@ -204,7 +194,6 @@ export async function POST(req: NextRequest) {
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
             
-            // Create a brief product list, shortening long names.
             const productList = (order.items || []).map(item => {
                 const nameWords = item.name.split(' ');
                 if (nameWords.length > 4) {
@@ -213,7 +202,9 @@ export async function POST(req: NextRequest) {
                 return item.name;
             }).join(', ');
 
-            let message = (smsConfig?.template || '')
+            let templateText = smsConfig?.statusTemplates?.[order.deliveryStatus] || smsConfig?.template || '';
+            
+            let message = templateText
                 .replace(/{{name}}/g, order.customerName)
                 .replace(/{{phone}}/g, order.customerContact)
                 .replace(/{{order_id}}/g, String(order.invoiceId))

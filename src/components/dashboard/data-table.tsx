@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -9,16 +8,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Factory, Sparkles } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, Courier, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -122,6 +121,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
     const [bulkSmsMessage, setBulkSmsMessage] = useState('');
     const [isSendingSms, setIsSendingSms] = useState(false);
+    const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+
+    useEffect(() => {
+        const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
+            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+        return () => unsubSuppliers();
+    }, []);
     
     useEffect(() => {
         if (searchParams.get('add-order') === 'true') {
@@ -442,46 +449,124 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const renderEditDialog = () => {
         if (!editingRowId) return null;
+        const isDropshipperView = user?.role === 'dropshipper';
+        const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
+
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle></DialogHeader>
+                    <DialogHeader><DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                    <DialogDescription>Invoice ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}</DialogDescription>
+                    </DialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                             <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
-                            <div><Label>Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
-                            <div><Label>Status</Label>
-                                <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Unapproved">Unapproved</SelectItem>
-                                        <SelectItem value="Processing">Processing</SelectItem>
-                                        <SelectItem value="Confirmed">Confirmed</SelectItem>
-                                        <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                        <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                        <SelectItem value="Delivered">Delivered</SelectItem>
-                                        <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                        <SelectItem value="Returned">Returned</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                            <div className="md:col-span-2 relative">
+                                <Label>Customer Address</Label>
+                                <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} />
                             </div>
+                            <div><Label>Order Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                            {!isDropshipperView && (
+                                <div><Label>Status</Label>
+                                    <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                            <SelectItem value="Processing">Processing</SelectItem>
+                                            <SelectItem value="Confirmed">Confirmed</SelectItem>
+                                            <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                            <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
+                                            <SelectItem value="Delivered">Delivered</SelectItem>
+                                            <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                            <SelectItem value="Returned">Returned</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
                         </div>
                         <Separator /><Label className="font-bold">Items</Label>
-                        {currentRowData?.items?.map((item) => (
-                            <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-center">
-                                <div className="col-span-5"><ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} /></div>
-                                <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
-                                <Input className="col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
-                                <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}><X className="h-4 w-4" /></Button>
+                        <div className="space-y-2">
+                            {currentRowData?.items?.map((item) => (
+                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-start">
+                                    <div className="col-span-12 sm:col-span-4">
+                                        {customProductFlags[item.id] ? (
+                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                        ) : (
+                                            <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} />
+                                        )}
+                                        {!isDropshipperView && (
+                                            <div className="flex items-center space-x-2 mt-2">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
+                                    <Input className="col-span-3 sm:col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
+                                    {!isDropshipperView && <Input className="col-span-3 sm:col-span-2" type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} />}
+                                    <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                </div>
+                            ))}
+                            <div className="flex gap-2">
+                                <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                                {!isDropshipperView && <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><Barcode className="mr-2 h-4 w-4" /> Scan Item</Button>}
                             </div>
-                        ))}
-                        <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                        </div>
+                        <Separator />
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {!isDropshipperView && (
+                                <>
+                                    <div className="space-y-1.5"><Label>Reseller</Label>
+                                        <Select value={currentRowData?.resellerId || ''} onValueChange={val => handleChange('resellerId', val)}>
+                                            <SelectTrigger><SelectValue placeholder="Select Store"/></SelectTrigger>
+                                            <SelectContent>{resellers?.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1.5"><Label>Supplier</Label>
+                                        <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                            <SelectTrigger><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                                            <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1.5"><Label>Order Source</Label>
+                                        <Select value={currentRowData?.orderSource || 'Direct'} onValueChange={val => handleChange('orderSource', val)}>
+                                            <SelectTrigger><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="WooCommerce">WooCommerce</SelectItem>
+                                                <SelectItem value="Direct">Direct</SelectItem>
+                                                <SelectItem value="Facebook">Facebook</SelectItem>
+                                                <SelectItem value="Website">Website</SelectItem>
+                                                <SelectItem value="Store">Store</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </>
+                            )}
+                            <div className="space-y-1.5"><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', e.target.value)} />
+                                <div className="flex items-center space-x-2 mt-2"><Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} /><label htmlFor="deduct-delivery" className="text-xs font-medium">Deduct From Profit</label></div>
+                            </div>
+                            <div className="space-y-1.5"><Label>Advance Payment</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', e.target.value)} /></div>
+                            {!isDropshipperView && (
+                                <>
+                                    <div className="space-y-1.5"><Label>Ad Cost (Share)</Label><Input type="number" value={currentRowData?.distributedAdCost || 0} onChange={e => handleChange('distributedAdCost', e.target.value)} /></div>
+                                    <div className="space-y-1.5"><Label>Other Exp</Label><Input type="number" value={currentRowData?.otherExpenses || 0} onChange={e => handleChange('otherExpenses', e.target.value)} /></div>
+                                </>
+                            )}
+                        </div>
+                        <div className="pt-4 border-t space-y-4">
+                            <div><Label>Notes</Label><Textarea placeholder="e.g. Courier instructions" value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} /></div>
+                            <div className="flex flex-wrap gap-4">
+                                {!isDropshipperView && (
+                                    <div className="flex items-center space-x-2"><Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-charge" className="text-sm font-medium">Apply 1% COD Charge</label></div>
+                                )}
+                                <div className="flex items-center space-x-2"><Checkbox id="exchange-parcel" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} /><label htmlFor="exchange-parcel" className="text-sm font-medium text-primary">Steadfast Exchange Parcel</label></div>
+                            </div>
+                        </div>
                     </div>
                     <DialogFooter>
                         <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
-                        <Button onClick={handleSave} disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save</Button>
+                        <Button onClick={handleSave} disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save changes</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -508,7 +593,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             ))}
                         </ul>
                         <Separator />
-                        <div className="flex justify-between font-bold"><span>Total:</span><span>৳{viewOrderData.sellPrice.toLocaleString()}</span></div>
+                        <div className="flex justify-between font-bold"><span>Grand Total:</span><span>৳{viewOrderData.sellPrice.toLocaleString()}</span></div>
                     </div>
                     <DialogFooter><Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button></DialogFooter>
                 </DialogContent>
@@ -628,7 +713,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         {selectedRows.length > 0 && isAdminView && (
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
-                                <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
+                                <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Courier</Button>
                                 <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <Button variant="outline" size="sm" onClick={() => { if(selectedRows.length > 0) setInvoiceOrder(orders.find(o => o.id === selectedRows[0]) || null); }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto">Cancel</Button>
@@ -674,9 +759,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                         <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>
+                                                        {isAdminView && <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>}
                                                         <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>
+                                                        {isAdminView && <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
                                                         <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
                                                         <DropdownMenuSeparator /><DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>

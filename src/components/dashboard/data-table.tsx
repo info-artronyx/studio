@@ -118,16 +118,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
     
-    // External trigger for Add New Order
     useEffect(() => {
         if (searchParams.get('add-order') === 'true') {
             handleAddNew();
-            // Clear the param
             const params = new URLSearchParams(searchParams.toString());
             params.delete('add-order');
             router.replace(`?${params.toString()}`);
         }
-    }, [searchParams]);
+    }, [searchParams, router]);
 
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
@@ -357,18 +355,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'Invoice', icon: Hash },
+        { key: 'invoiceId', label: 'Inv', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Product', icon: Package },
-        { key: 'resellerInfo', label: 'Reseller', icon: User },
-        { key: 'courierInfo', label: 'Consignment ID', icon: Truck },
-        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
+        { key: 'items', label: 'Items', icon: Package },
+        { key: 'resellerInfo', label: 'Store', icon: User },
+        { key: 'courierInfo', label: 'Track ID', icon: Truck },
+        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
         { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Profit', icon: DollarSign },
-        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
-        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
-        { key: 'smsStatus', label: 'SMS', icon: MessageSquare },
+        { key: 'profit', label: 'Gain', icon: DollarSign },
+        { key: 'profitRatio', label: '%', icon: BadgePercent },
+        { key: 'fraudCheck', label: '', icon: ShieldAlert },
+        { key: 'smsStatus', label: '', icon: MessageSquare },
     ];
 
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
@@ -413,7 +411,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return `৳${Number((order as any)[field] || 0).toLocaleString()}`;
         }
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(1)}%`;
-        if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
+        if (field === 'date') return format(new Date(order.date), 'dd MMM');
         return String((order as any)[field] || '');
     };
 
@@ -468,7 +466,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <TableHeader>
                                 <TableRow className="bg-muted/50">
                                     <TableHead className="w-[40px]"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
-                                    {adminHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-tight">{h.label}</TableHead>)}
+                                    {adminHeaders.map(h => (
+                                        <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-tight py-3">
+                                            <div className="flex items-center gap-1.5">
+                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-muted-foreground" />}
+                                                {h.label}
+                                            </div>
+                                        </TableHead>
+                                    ))}
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -478,7 +483,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     return (
                                         <TableRow key={order.id} className={cn("transition-colors", statusInfo.rowColor)}>
                                             <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
-                                            {adminHeaders.map(h => <TableCell key={h.key} className="py-2 text-xs">{renderCell(order, h.key)}</TableCell>)}
+                                            {adminHeaders.map(h => (
+                                                <TableCell key={h.key} className="py-2 text-xs whitespace-nowrap truncate max-w-[120px]">
+                                                    {renderCell(order, h.key)}
+                                                </TableCell>
+                                            ))}
                                             <TableCell className="text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
@@ -507,7 +516,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardContent>
             </Card>
 
-            {/* Modals outside the loop */}
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>

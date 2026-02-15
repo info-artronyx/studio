@@ -345,6 +345,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
+    const onBarcodeScanned = async (barcode: string) => {
+        setIsScannerOpen(false);
+        const product = inventory.find(item => item.barcode === barcode);
+        if (product) {
+            const ordersCollection = collection(db, "orders");
+            const q = query(ordersCollection, orderBy("invoiceId", "desc"), limit(1));
+            const querySnapshot = await getDocs(q);
+            let newInvoiceId = 2021;
+            if (!querySnapshot.empty) {
+                 const lastInvoiceId = querySnapshot.docs[0].data().invoiceId;
+                if (typeof lastInvoiceId === 'number') newInvoiceId = lastInvoiceId + 1;
+            }
+            const newOrderData: Partial<Order> = {
+                date: new Date().toISOString().split('T')[0],
+                items: [{ id: `item-${Date.now()}`, name: product.name, quantity: 1, price: product.sellPrice, purchasePrice: product.purchasePrice, discount: 0, priceToReseller: product.priceToReseller || product.purchasePrice, supplierName: '', color: '' }],
+                invoiceId: newInvoiceId,
+                deliveryStatus: 'Processing',
+                orderSource: 'Direct',
+            };
+            setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
+            setEditingRowId('new_order');
+            toast({ title: "Product Added", description: `${product.name} added to a new order.` });
+        } else {
+            toast({ variant: 'destructive', title: "Not Found", description: `No product with barcode ${barcode} found.` });
+        }
+    };
+
     const handleSendSmsAction = async (order: Order) => {
         setSelectedRows([order.id]);
         setIsBulkSmsOpen(true);
@@ -458,6 +485,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <SelectContent>
                                         <SelectItem value="Unapproved">Unapproved</SelectItem>
                                         <SelectItem value="Processing">Processing</SelectItem>
+                                        <SelectItem value="Confirmed">Confirmed</SelectItem>
                                         <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                         <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
                                         <SelectItem value="Delivered">Delivered</SelectItem>

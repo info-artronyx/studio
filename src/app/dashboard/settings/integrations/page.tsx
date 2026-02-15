@@ -20,7 +20,6 @@ const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Confirmed', 'Sent to Courie
 export default function IntegrationsPage() {
     const { toast } = useToast();
     const [loading, setLoading] = useState<{[key: string]: boolean}>({});
-    const [showSecrets, setShowSecrets] = useState<{[key: string]: boolean}>({});
 
     const [integrations, setIntegrations] = useState({
         woocommerce: {
@@ -55,12 +54,12 @@ export default function IntegrationsPage() {
                 Unapproved: 'Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.',
                 Processing: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
                 Confirmed: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। ধন্যবাদ, {{brand}}।',
-                'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ধন্যবাদ, {{brand}}।',
+                'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ট্র্যাকিং লিঙ্ক: {{tracking_link}}। ধন্যবাদ, {{brand}}।',
                 'Assigned to Delivery Man': 'প্রিয় {{name}}, আপনার অর্ডারটি ডেলিভারির জন্য অ্যাসাইন করা হয়েছে। ধন্যবাদ, {{brand}}।',
-                Delivered: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি ডেলিভারি হয়েছে। ধন্যবাদ, {{brand}}।',
-                Cancelled: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। ধন্যবাদ, {{brand}}।',
+                Delivered: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। ধন্যবাদ, {{brand}}।',
+                Cancelled: 'দুঃখিত {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। ধন্যবাদ, {{brand}}।',
                 Returned: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি রিটার্ন হয়েছে। ধন্যবাদ, {{brand}}।'
-            }
+            } as Record<string, string>
         },
         fraudchecker: {
             apiKey: '',
@@ -264,7 +263,7 @@ export default function IntegrationsPage() {
                                         {STATUS_OPTIONS.map(status => (
                                             <div key={status} className="space-y-1.5">
                                                 <Label className="text-[10px] uppercase font-black opacity-60">{status}</Label>
-                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleStatusTemplateChange(status, e.target.value)} rows={2} className="text-xs" />
+                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleStatusTemplateChange(status, e.target.value)} rows={3} className="text-xs" />
                                             </div>
                                         ))}
                                     </div>
@@ -273,7 +272,7 @@ export default function IntegrationsPage() {
                                     <Info className="h-4 w-4" />
                                     <AlertTitle>Dynamic Placeholders</AlertTitle>
                                     <AlertDescription className="text-[10px] font-mono opacity-70">
-                                        {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}, {{product_list}}"}
+                                        {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}, {{product_list}}, {{tracking_link}}"}
                                     </AlertDescription>
                                 </Alert>
                                 <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>

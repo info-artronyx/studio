@@ -203,7 +203,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         isDropshipOrder ? "font-sans tracking-tight" : "font-gebola tracking-[0.15em] lowercase"
                                     )}>
                                         <span className="text-[#0A0A0A]">{storeName}</span>
-                                        <span className="text-[#D0021B] ml-1">.</span>
+                                        {!isDropshipOrder && <span className="text-[#D0021B] ml-1">.</span>}
                                     </div>
                                     {!isDropshipOrder ? (
                                         <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.15em' }}>

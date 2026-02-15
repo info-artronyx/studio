@@ -134,6 +134,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
+            // Lock dimensions for capture to prevent distraction
             const originalWidth = invoiceElement.style.width;
             invoiceElement.style.width = '210mm'; 
 
@@ -143,9 +144,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 backgroundColor: '#ffffff',
                 logging: false,
                 allowTaint: true,
-                windowWidth: 794 
+                windowWidth: 794 // 210mm in pixels at 96 DPI
             });
 
+            // Restore original dimensions
             invoiceElement.style.width = originalWidth;
 
             const pdf = new jsPDF('p', 'mm', pageSize);
@@ -156,8 +158,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             let imgHeight = pdfWidth / ratio;
             
             pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight, undefined, 'FAST');
-            pdf.save(`Invoice_artronyx_${order.invoiceId}.pdf`);
-            toast({ title: "Success!", description: "Invoice downloaded successfully." });
+            pdf.save(`Invoice_artronyx_${order.invoiceId}_${pageSize.toUpperCase()}.pdf`);
+            toast({ title: "Success!", description: `Invoice (${pageSize.toUpperCase()}) downloaded successfully.` });
         } catch (error) {
             console.error(error);
             toast({ variant: "destructive", title: "Error", description: "PDF generation failed. Try the Print option." });
@@ -188,7 +190,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
+                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box', letterSpacing: '0.01em', wordSpacing: '0.05em' }}>
                             
                             {/* Header Section */}
                             <header className="flex justify-between items-start mb-2">

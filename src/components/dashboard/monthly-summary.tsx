@@ -29,36 +29,36 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
     return (
         <div className="grid gap-4 md:grid-cols-3 mb-8">
-            <Card className="bg-primary text-primary-foreground">
+            <Card className="bg-primary text-primary-foreground border-none shadow-lg">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <CardTitle className="text-sm font-medium">Monthly Sales</CardTitle>
+                    <CardTitle className="text-sm font-medium uppercase tracking-wider opacity-80">Monthly Sales</CardTitle>
                     <TrendingUp className="h-4 w-4 opacity-70" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">৳{summary.sales.toLocaleString()}</div>
-                    <p className="text-xs opacity-70">{summary.count} successful orders</p>
+                    <p className="text-xs opacity-70 mt-1">{summary.count} successful orders</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="border-primary/20 shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
+                    <CardTitle className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Net Profit</CardTitle>
                     <Zap className="h-4 w-4 text-primary" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold text-primary">৳{summary.profit.toLocaleString()}</div>
-                    <p className="text-xs text-muted-foreground">Estimated margin</p>
+                    <p className="text-xs text-muted-foreground mt-1">Estimated margin</p>
                 </CardContent>
             </Card>
-            <Card>
+            <Card className="border-border shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <CardTitle className="text-sm font-medium">Orders</CardTitle>
+                    <CardTitle className="text-sm font-medium uppercase tracking-wider text-muted-foreground">Orders</CardTitle>
                     <Package className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">{summary.count}</div>
-                    <p className="text-xs text-muted-foreground">Delivered this month</p>
+                    <p className="text-xs text-muted-foreground mt-1">Delivered this month</p>
                 </CardContent>
-            </div>
+            </Card>
         </div>
     );
 }

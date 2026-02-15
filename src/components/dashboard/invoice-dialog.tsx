@@ -81,6 +81,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <title>Invoice - ${order.invoiceId}</title>
                     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet">
                     <style>
+                        @font-face {
+                            font-family: 'Gegola';
+                            src: url('/fonts/Gegola.woff2') format('woff2');
+                            font-weight: normal;
+                            font-style: normal;
+                        }
                         body { 
                             margin: 0; 
                             padding: 0; 
@@ -189,7 +195,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const renderPOSLayout = () => (
         <div className="bg-white text-black p-4 w-[80mm] mx-auto font-mono text-[10pt] leading-tight border border-dashed border-gray-300">
             <div className="text-center mb-4">
-                <h2 className="text-xl font-gebola lowercase tracking-tight">{storeName.toLowerCase()}<span className="text-primary font-bold">.</span></h2>
+                <h2 className={cn("text-xl tracking-tight", isDropshipOrder ? "font-sans" : "font-gebola lowercase")}>
+                    {isDropshipOrder ? storeName : storeName.toLowerCase()}
+                    {!isDropshipOrder && <span className="text-primary font-bold">.</span>}
+                </h2>
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4 font-normal">
@@ -232,9 +241,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
-                    <div className="text-5xl font-gebola lowercase tracking-tight leading-none">
-                        <span className="text-[#0A0A0A]">{storeName.toLowerCase()}</span>
-                        <span className="text-primary font-bold">.</span>
+                    <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans" : "font-gebola lowercase")}>
+                        <span className="text-[#0A0A0A]">{isDropshipOrder ? storeName : storeName.toLowerCase()}</span>
+                        {!isDropshipOrder && <span className="text-primary font-bold">.</span>}
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
                         <p className="flex items-center gap-2 font-light font-poppins lowercase"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
@@ -248,7 +257,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            <div className="h-[2.5px] w-full bg-[#991B1B] mb-10" />
+            <div className="h-[3px] w-full bg-red-800 mb-10" />
 
             <section className="mb-12 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-4 text-left">
@@ -293,7 +302,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <tr key={idx} className="border-b border-[#F0F0F0] font-light hover:bg-muted/10">
                                 <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
-                                    <p className="font-light text-base leading-tight">{item.name}</p>
+                                    <p className="font-normal text-base leading-tight">{item.name}</p>
                                     {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-light tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
                                 <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
@@ -371,7 +380,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12">
                      <div className="flex items-start justify-center min-w-full">
-                         <div ref={invoiceRef} className="shadow-2xl overflow-hidden rounded-sm origin-top scale-[0.4] sm:scale-100">
+                         <div ref={invoiceRef} className="shadow-2xl overflow-hidden rounded-sm origin-top scale-[0.4] sm:scale-100 transition-transform duration-300">
                             {format === 'pos' ? renderPOSLayout() : renderStandardLayout()}
                          </div>
                     </div>

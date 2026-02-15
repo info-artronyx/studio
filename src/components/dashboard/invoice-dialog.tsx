@@ -134,7 +134,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
-            // Lock dimensions for capture to prevent distraction
             const originalWidth = invoiceElement.style.width;
             invoiceElement.style.width = '210mm'; 
 
@@ -144,10 +143,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 backgroundColor: '#ffffff',
                 logging: false,
                 allowTaint: true,
-                windowWidth: 794 // 210mm in pixels at 96 DPI
+                windowWidth: 794
             });
 
-            // Restore original dimensions
             invoiceElement.style.width = originalWidth;
 
             const pdf = new jsPDF('p', 'mm', pageSize);
@@ -192,30 +190,27 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                      <div className="flex items-start justify-center">
                          <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box', letterSpacing: '0.01em', wordSpacing: '0.05em' }}>
                             
-                            {/* Header Section */}
                             <header className="flex justify-between items-start mb-2">
                                 <div className="space-y-2">
                                     <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase leading-none">
                                         <span className="text-[#0A0A0A]">artronyx</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal">
+                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.05em' }}>
                                         <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> +880 1615923340</p>
-                                        <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> House #12, Road #04, Sector #01, Uttara, Dhaka</p>
+                                        <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> Dhaka, Bangladesh</p>
                                     </div>
                                 </div>
-                                <div className="text-right space-y-1 pt-1 font-sans">
+                                <div className="text-right space-y-1 pt-1 font-sans" style={{ wordSpacing: '0.05em' }}>
                                     <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase leading-none">Invoice</h1>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest flex items-center justify-end gap-1"><Hash className="h-3 w-3" /> ID: {order.invoiceId}</p>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
                                 </div>
                             </header>
 
-                            {/* Separator */}
                             <div className="h-[3px] w-full bg-[#D0021B] mb-4" />
 
-                            {/* Logistics & Customer Dual Row */}
-                            <section className="mb-6 flex justify-between items-start font-sans">
+                            <section className="mb-6 flex justify-between items-start font-sans" style={{ wordSpacing: '0.05em' }}>
                                 <div className="w-[60%] space-y-1.5 text-left">
                                     <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1">Ship To</h3>
                                     <div className="space-y-1">
@@ -227,7 +222,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
                                             {order.customerContact}
                                         </p>
-                                        <p className="text-[#666] text-[9pt] font-headline tracking-normal truncate max-w-full flex items-center gap-2">
+                                        <p className="text-[#666] text-[9pt] font-headline tracking-normal truncate max-w-[90%] flex items-center gap-2">
                                             <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
                                             {order.customerAddress}
                                         </p>
@@ -244,7 +239,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 )}
                             </section>
 
-                            {/* Product Table */}
                             <section className="flex-1 font-sans">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
@@ -261,7 +255,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                                 <td className="py-3 px-3 text-[9pt] font-medium text-muted-foreground text-center">{idx + 1}</td>
                                                 <td className="py-3 px-3">
-                                                    <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight">{item.name}</p>
+                                                    <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight" style={{ wordSpacing: '0.05em' }}>{item.name}</p>
                                                     {item.color && <p className="text-[8pt] text-muted-foreground uppercase font-bold tracking-wider">Color: {item.color}</p>}
                                                 </td>
                                                 <td className="py-3 px-3 text-right font-medium text-[9pt] tracking-normal">৳{item.price.toLocaleString()}</td>
@@ -273,9 +267,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </table>
                             </section>
 
-                            {/* Bottom Symmetrical Hub */}
                             <footer className="mt-auto pt-6 flex items-end justify-between font-sans border-t border-[#F0F0F0]">
-                                {/* Left: QR Code */}
                                 <div className="text-center space-y-2 pb-2">
                                     <div className="w-[85px] h-[85px] mx-auto p-1.5 border-2 border-[#F0F0F0] rounded-lg bg-white">
                                         <QRCodeSVG value={whatsAppLink} size={73} fgColor="#0A0A0A" />
@@ -283,7 +275,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     <p className="text-[6pt] font-black uppercase tracking-[0.2em] text-[#BBB]">Support Protocol</p>
                                 </div>
 
-                                {/* Center: Website */}
                                 <div className="text-center pb-6">
                                     <div className="flex items-center gap-2 text-[10pt] font-black text-primary tracking-tighter uppercase tracking-normal">
                                         <Globe className="h-4 w-4" />
@@ -291,8 +282,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </div>
 
-                                {/* Right: Financial Summary */}
-                                <div className="w-[280px] space-y-1.5">
+                                <div className="w-[280px] space-y-1.5" style={{ wordSpacing: '0.05em' }}>
                                     <div className="flex justify-between text-[9pt] font-bold text-[#888] tracking-normal">
                                         <span className="flex items-center gap-1"><CreditCard className="h-3 w-3" /> Subtotal</span>
                                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>
@@ -317,7 +307,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     )}
                                     <div className="pt-2 border-t border-[#0A0A0A] flex justify-between items-baseline">
                                         <span className="text-[9pt] font-black uppercase tracking-widest text-[#0A0A0A]">Payable</span>
-                                        <span className="text-[12pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                                        <span className="text-[11pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </footer>

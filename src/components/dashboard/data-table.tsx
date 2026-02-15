@@ -427,36 +427,40 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const content = <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
             if (!reseller) return content;
             return (
-                <Tooltip>
-                    <TooltipTrigger asChild><div className="cursor-pointer">{content}</div></TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
-                        <p className="font-bold">{reseller.storeName}</p>
-                        <p className="text-[10px] opacity-70">UID: {reseller.userId}</p>
-                    </TooltipContent>
-                </Tooltip>
+                <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild><div className="cursor-pointer">{content}</div></TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                            <p className="font-bold">{reseller.storeName}</p>
+                            <p className="text-[10px] opacity-70">UID: {reseller.userId}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             );
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;
             return (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div className="text-xs truncate max-w-[150px] cursor-pointer">
-                            <span>{order.items[0]?.name}</span>
-                            {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
-                        </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
-                        <ul className="space-y-1">
-                            {order.items.map((item, idx) => (
-                                <li key={idx} className="text-[11px] flex items-center gap-2">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                                    {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
-                                </li>
-                            ))}
-                        </ul>
-                    </TooltipContent>
-                </Tooltip>
+                <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className="text-xs truncate max-w-[150px] cursor-pointer">
+                                <span>{order.items[0]?.name}</span>
+                                {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
+                            <ul className="space-y-1">
+                                {order.items.map((item, idx) => (
+                                    <li key={idx} className="text-[11px] flex items-center gap-2">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                        {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
+                                    </li>
+                                ))}
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             );
         }
         if (field === 'courierInfo') {
@@ -472,26 +476,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
 
             return (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div 
-                            className="flex flex-col cursor-pointer" 
-                            onClick={(e) => {
-                                if (order.trackingUrl) {
-                                    e.stopPropagation();
-                                    window.open(order.trackingUrl, '_blank');
-                                }
-                            }}
-                        >
-                            {content}
-                        </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
-                        <p className="font-bold">Courier: {order.courier}</p>
-                        <p className="text-[10px] opacity-70">ID: {displayId}</p>
-                        {order.trackingUrl && <p className="text-[9px] text-primary-foreground/70 mt-1 font-medium">Click to track parcel →</p>}
-                    </TooltipContent>
-                </Tooltip>
+                <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div 
+                                className="flex flex-col cursor-pointer" 
+                                onClick={(e) => {
+                                    if (order.trackingUrl) {
+                                        e.stopPropagation();
+                                        window.open(order.trackingUrl, '_blank');
+                                    }
+                                }}
+                            >
+                                {content}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                            <p className="font-bold">Courier: {order.courier}</p>
+                            <p className="text-[10px] opacity-70">ID: {displayId}</p>
+                            {order.trackingUrl && <p className="text-[9px] text-primary-foreground/70 mt-1 font-medium">Click to track parcel →</p>}
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             );
         }
         if (field === 'fraudCheck') {
@@ -499,43 +505,47 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
             return (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                            {fc.successRate.toFixed(0)}%
-                        </div>
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 text-white border-slate-800 p-3">
-                        <div className="space-y-1.5 min-w-[140px]">
-                            <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-1 mb-1">Customer History</p>
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-emerald-400">Delivered</span>
-                                <span className="font-bold">{fc.successfulParcelCount}</span>
+                <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                                {fc.successRate.toFixed(0)}%
                             </div>
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-rose-400">Cancelled</span>
-                                <span className="font-bold">{fc.totalParcelCount - fc.successfulParcelCount}</span>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white border-slate-800 p-3">
+                            <div className="space-y-1.5 min-w-[140px]">
+                                <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-1 mb-1">Customer History</p>
+                                <div className="flex justify-between items-center text-xs">
+                                    <span className="text-emerald-400">Delivered</span>
+                                    <span className="font-bold">{fc.successfulParcelCount}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-xs">
+                                    <span className="text-rose-400">Cancelled</span>
+                                    <span className="font-bold">{fc.totalParcelCount - fc.successfulParcelCount}</span>
+                                </div>
+                                <div className="flex justify-between items-center text-[10px] pt-1 opacity-60">
+                                    <span>Total Parcels</span>
+                                    <span>{fc.totalParcelCount}</span>
+                                </div>
                             </div>
-                            <div className="flex justify-between items-center text-[10px] pt-1 opacity-60">
-                                <span>Total Parcels</span>
-                                <span>{fc.totalParcelCount}</span>
-                            </div>
-                        </div>
-                    </TooltipContent>
-                </Tooltip>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             );
         }
         if (field === 'smsStatus') {
             const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
             return (
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div className={cn("h-2.5 w-2.5 rounded-full mx-auto cursor-pointer", color)} />
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
-                        <p className="text-xs font-bold uppercase tracking-tighter">SMS: {order.smsStatus || 'Pending'}</p>
-                    </TooltipContent>
-                </Tooltip>
+                <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className={cn("h-2.5 w-2.5 rounded-full mx-auto cursor-pointer", color)} />
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                            <p className="text-xs font-bold uppercase tracking-tighter">SMS: {order.smsStatus || 'Pending'}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
@@ -555,45 +565,49 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <CardTitle className="text-xl font-bold">Order Management</CardTitle>
                             <CardDescription className="text-xs">Seamless tracking of your business lifecycle.</CardDescription>
                         </div>
-                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="bg-background/50">
-                            <Barcode className="mr-2 h-4 w-4" /> Barcode Search
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button onClick={handleAddNew} size="sm" className="gap-1.5"><PlusCircle className="h-4 w-4" /> Add Order</Button>
+                            <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="bg-background/50 h-9">
+                                <Barcode className="h-4 w-4 mr-2" /> Barcode
+                            </Button>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6">
                     <div className="px-4 sm:px-0 space-y-4 mb-6">
                         {selectedRows.length > 0 && isAdminView && (
-                            <div className="flex flex-col sm:flex-row items-center gap-2 justify-start flex-wrap p-2 bg-muted/50 rounded-xl border animate-in fade-in-0 zoom-in-95">
-                                <Button variant="outline" size="sm" onClick={() => { setSelectedRows([]); }} className="h-8">Clear ({selectedRows.length})</Button>
-                                <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5"><Send className="h-3.5 w-3.5" /> Courier</Button>
-                                <Button variant="outline" size="sm" onClick={() => { /* Bulk Print Logic */ }} className="h-8 gap-1.5"><Printer className="h-3.5 w-3.5" /> Print</Button>
+                            <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2 duration-300">
+                                <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
+                                <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
+                                <Button variant="outline" size="sm" onClick={() => { /* Bulk Print logic */ }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button variant="destructive" size="sm" className="h-8 gap-1.5"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                            <AlertDialogTitle>Bulk Delete</AlertDialogTitle>
-                                            <AlertDialogDescription>Remove {selectedRows.length} selected orders?</AlertDialogDescription>
+                                            <AlertDialogTitle>Execute Deletion?</AlertDialogTitle>
+                                            <AlertDialogDescription>Remove {selectedRows.length} selected orders from the manifest?</AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => { /* Bulk Delete logic */ }}>Confirm</AlertDialogAction>
+                                            <AlertDialogCancel>Abort</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => { /* Bulk Delete logic */ }}>Execute</AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
                                 </AlertDialog>
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto">Cancel selection</Button>
                             </div>
                         )}
                         <div className="flex flex-col sm:flex-row gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10" />
+                                <Input placeholder="Search manifest..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10 rounded-lg" />
                             </div>
                             <Popover>
                                 <PopoverTrigger asChild>
-                                  <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal bg-background/50 h-10">
+                                  <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal bg-background/50 h-10 rounded-lg">
                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {dateRangeFilter?.from ? format(dateRangeFilter.from, "LLL dd") : "Date Filter"}
+                                    {dateRangeFilter?.from ? format(dateRangeFilter.from, "LLL dd") : "Filter Date"}
                                   </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="end">
@@ -614,24 +628,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto border-t bg-background/30 w-full">
+                    <div className="overflow-x-auto border-t bg-background/30 w-full rounded-b-xl">
                         <Table className="w-full">
                             <TableHeader>
                                 <TableRow className="bg-muted/50">
                                     <TableHead className="w-[40px] pl-4"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => (
                                         <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <div className="flex items-center gap-1.5 cursor-pointer">
-                                                        {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
-                                                        {h.label}
-                                                    </div>
-                                                </TooltipTrigger>
-                                                <TooltipContent className="bg-slate-900 text-white border-slate-800">
-                                                    <p>{h.tooltip}</p>
-                                                </TooltipContent>
-                                            </Tooltip>
+                                            <TooltipProvider delayDuration={0}>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <div className="flex items-center gap-1.5 cursor-pointer">
+                                                            {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
+                                                            {h.label}
+                                                        </div>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                                                        <p>{h.tooltip}</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
                                         </TableHead>
                                     ))}
                                     <TableHead className="text-right pr-4">Actions</TableHead>
@@ -693,9 +709,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     </DialogHeader>
                     <div className="grid gap-6 py-4">
                         <div className="space-y-4">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Customer Details</Label>
+                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Customer Information</Label>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-1.5"><Label>Full Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                                <div className="space-y-1.5"><Label>Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
                                 <div className="space-y-1.5"><Label>Phone</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
                                 <div className="md:col-span-2 space-y-1.5"><Label>Full Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
                                 <div className="space-y-1.5"><Label>Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
@@ -721,7 +737,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Items</Label>
+                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Order Items</Label>
                                 <div className="flex gap-2">
                                     <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)} className="rounded-full h-8 w-8 p-0"><Barcode className="h-4 w-4" /></Button>
                                     <Button variant="outline" size="sm" onClick={handleAddItem} className="rounded-full h-8 w-8 p-0"><PlusCircle className="h-4 w-4" /></Button>
@@ -741,7 +757,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" />
                                     </div>
                                     <div className="col-span-4 lg:col-span-2 space-y-1">
-                                        <Label className="text-[10px] font-bold text-muted-foreground uppercase">Sell</Label>
+                                        <Label className="text-[10px] font-bold text-muted-foreground uppercase">Price</Label>
                                         <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" />
                                     </div>
                                     <div className="col-span-4 lg:col-span-2 space-y-1">
@@ -749,7 +765,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8" />
                                     </div>
                                     <div className="col-span-6 lg:col-span-2 space-y-1">
-                                        <Label className="text-[10px] font-bold text-muted-foreground uppercase">Source</Label>
+                                        <Label className="text-[10px] font-bold text-muted-foreground uppercase">Supplier</Label>
                                         <Select value={item.supplierName || ''} onValueChange={(v) => handleItemChange(item.id, 'supplierName', v)}>
                                             <SelectTrigger className="h-8"><SelectValue placeholder="Select" /></SelectTrigger>
                                             <SelectContent>
@@ -759,7 +775,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     </div>
                                     <div className="col-span-4 lg:col-span-1 space-y-1">
                                         <Label className="text-[10px] font-bold text-muted-foreground uppercase">Color</Label>
-                                        <Input value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-8" placeholder="Red" />
+                                        <Input value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-8" placeholder="Color" />
                                     </div>
                                     <div className="col-span-2 lg:col-span-1 flex items-end justify-end h-full">
                                         <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-8 w-8 text-destructive" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
@@ -785,9 +801,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
 
                             <div className="space-y-4">
-                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Payment</Label>
-                                <div className="space-y-1.5"><Label>Advance Paid</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} /></div>
-                                <div className="space-y-1.5"><Label>Trx ID</Label><Input value={currentRowData?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} placeholder="Ref ID" /></div>
+                                <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Advance Payment</Label>
+                                <div className="space-y-1.5"><Label>Amount Paid</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} /></div>
+                                <div className="space-y-1.5"><Label>Transaction ID</Label><Input value={currentRowData?.transactionId || ''} onChange={(e) => handleChange('transactionId', e.target.value)} placeholder="Ref ID" /></div>
                                 <div className="flex items-center space-x-2">
                                     <Checkbox id="apply-cod" checked={currentRowData?.applyCodCharge} onCheckedChange={(c) => handleChange('applyCodCharge', !!c)} />
                                     <Label htmlFor="apply-cod" className="text-xs">Apply 1% COD</Label>
@@ -812,7 +828,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                                 {isAdminView && currentRowData?.type === 'dropship' && (
                                     <div className="space-y-1.5">
-                                        <Label>Store Name</Label>
+                                        <Label>Dropshipper Store</Label>
                                         <Select value={currentRowData?.resellerId || ''} onValueChange={(v) => handleChange('resellerId', v)}>
                                             <SelectTrigger><SelectValue placeholder="Select Reseller" /></SelectTrigger>
                                             <SelectContent>
@@ -826,11 +842,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
                         <div className="space-y-2">
                             <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Order Notes</Label>
-                            <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} placeholder="Dispatch notes..." className="min-h-[80px]" />
+                            <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} placeholder="Dispatch notes..." className="min-h-[80px] rounded-lg" />
                         </div>
                     </div>
-                    <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={handleCancel} disabled={isSaving}>Abort</Button>
+                    <DialogFooter className="gap-2 p-6 border-t">
+                        <Button variant="outline" onClick={handleCancel} disabled={isSaving}>Discard</Button>
                         <Button onClick={handleSave} disabled={isSaving}>
                             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                             Commit Changes
@@ -845,13 +861,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Dispatch Manifest</AlertDialogTitle>
-                        <AlertDialogDescription>Execute parcel dispatch for {selectedRows.length} units.</AlertDialogDescription>
+                        <AlertDialogDescription>Execute parcel dispatch for {selectedRows.length} units to {selectedCourier}?</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => setSelectedRows([])} disabled={isSendingToCourier}>Abort</AlertDialogCancel>
                         <AlertDialogAction onClick={handleSendToCourier} disabled={isSendingToCourier}>
                             {isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Execute
+                            Confirm Dispatch
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

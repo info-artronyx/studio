@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -11,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, Expense, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText, TrendingUp, TrendingDown, Wallet, Zap, Layers } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, Globe, Pencil, Upload, Image as ImageIcon, FileUp, Sparkles, Loader2, MinusCircle, Search, FileText, TrendingUp, TrendingDown, Wallet, Zap, Layers, CheckCircle2 } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend, Cell } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -37,7 +36,7 @@ import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialo
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function SupplierPaymentsPage() {
@@ -1121,21 +1120,20 @@ export default function SupplierPaymentsPage() {
                 <TabsContent value="suppliers" className="space-y-8 mt-0 animate-in fade-in-0 duration-500">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         <Card className="lg:col-span-2 border-none bg-card/40 backdrop-blur-xl shadow-2xl">
-                            <CardHeader className="flex flex-row items-center justify-between">
-                                <div>
-                                    <CardTitle>Partner Entities</CardTitle>
-                                    <CardDescription>Verified supplier directory and contact database.</CardDescription>
-                                </div>
-                                <div className="relative w-full max-w-xs">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        placeholder="Search directory..."
-                                        value={supplierSearch}
-                                        onChange={(e) => setSupplierSearch(e.target.value)}
-                                        className="pl-9 bg-background/50 border-primary/10 rounded-full h-9"
-                                    />
-                                </div>
-                            </CardHeader>
+                            <CardHeader>
+                                <CardTitle>Partner Entities</CardTitle>
+                                <CardDescription>Verified supplier directory and contact database.</CardDescription>
+                            </div>
+                            <div className="relative w-full max-w-xs">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search directory..."
+                                    value={supplierSearch}
+                                    onChange={(e) => setSupplierSearch(e.target.value)}
+                                    className="pl-9 bg-background/50 border-primary/10 rounded-full h-9"
+                                />
+                            </div>
+                        </CardHeader>
                             <CardContent>
                                 <div className="overflow-x-auto rounded-xl border border-border/50">
                                     <Table>

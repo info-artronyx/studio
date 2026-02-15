@@ -31,15 +31,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         });
         
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
-        
-        // Pending logic strictly restricted to active fulfillment states
-        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
+        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man', 'Confirmed'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
         const grossProfit = monthlySales - monthlyCOGS;
         
-        const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
+        const pendingValue = pending.reduce((sum, o) => {
+            const sellTotal = (o.items || []).reduce((s, item) => s + ((Number(item.price) || 0) * (item.quantity || 0)), 0);
+            return sum + sellTotal + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
+        }, 0);
 
         const monthlyExpenses = expenses.filter(e => {
             const d = new Date(e.date);
@@ -71,7 +72,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     }, [orders, expenses]);
 
     const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
-        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl", color)}>
+        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl shadow-inner", color)}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Icon className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
                 <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
@@ -121,9 +122,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} sub="Operational" color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
-                        {summaryData.expenseGroups.map((group, idx) => (
+                        {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
                             <CarouselItem key={idx}><SlideItem label={group.name} value={group.value} icon={Wallet} sub="Categorized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" /></CarouselItem>
-                        ))}
+                        )) : (
+                            <CarouselItem><SlideItem label="OpEx Hub" value={0} icon={Wallet} sub="No Expenses" color="bg-gradient-to-br from-zinc-800 to-zinc-950" /></CarouselItem>
+                        )}
                     </CarouselContent>
                 </Carousel>
             </Card>

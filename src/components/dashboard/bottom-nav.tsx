@@ -35,12 +35,12 @@ export default function BottomNav() {
                 
                 if (item.isCenter) {
                     return (
-                        <div key={item.label} className="relative -top-4">
+                        <div key={item.label} className="flex-1 flex justify-center h-full items-center">
                             <button
                                 onClick={() => handleNavClick(item)}
-                                className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/50 border-[6px] border-background active:scale-90 transition-all duration-200"
+                                className="flex items-center justify-center h-12 w-12 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-90 transition-all duration-200"
                             >
-                                <item.icon className="h-7 w-7" />
+                                <item.icon className="h-6 w-6" />
                             </button>
                         </div>
                     );

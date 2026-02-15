@@ -739,8 +739,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'smsStatus') {
-            const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
-            return <div className={cn("h-2.5 w-2.5 rounded-full mx-auto", color)} />;
+            const status = order.smsStatus || 'Pending';
+            const color = status === 'Sent' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : status === 'Failed' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-slate-300';
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className={cn("h-2.5 w-2.5 rounded-full mx-auto border border-white/20", color, status === 'Pending' && "animate-pulse")} />
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                            <p className="text-[10px] font-black uppercase tracking-widest">SMS: {status}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
             return `৳${Number((order as any)[field] || 0).toLocaleString()}`;

@@ -206,6 +206,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setCustomProductFlags({});
     };
 
+    const handleViewOrder = (order: Order) => {
+        setViewOrderData(order);
+        setIsViewOrderOpen(true);
+    };
+
     const handleAddNew = async () => {
         setCustomProductFlags({});
         const ordersRef = collection(db, 'orders');
@@ -441,26 +446,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'items') {
             const hasMore = order.items.length > 1;
             return (
-                <TooltipProvider delayDuration={0}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className="text-xs truncate max-w-[150px] cursor-pointer">
-                                <span>{order.items[0]?.name}</span>
-                                {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
-                            <ul className="space-y-1">
-                                {order.items.map((item, idx) => (
-                                    <li key={idx} className="text-[11px] flex items-center gap-2">
-                                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                                        {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
-                                    </li>
-                                ))}
-                            </ul>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:underline decoration-primary/30 underline-offset-2">
+                            <span>{order.items[0]?.name}</span>
+                            {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="bg-slate-950 text-white p-4 rounded-xl border-slate-800 shadow-2xl w-64" align="start">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 border-b border-white/10 pb-2 mb-3">Order Manifest</p>
+                        <ul className="space-y-2.5">
+                            {order.items.map((item, idx) => (
+                                <li key={idx} className="text-[11px] flex items-start gap-2.5">
+                                    <div className="h-4 w-4 rounded bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">{item.quantity}</div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold leading-tight">{item.name}</span>
+                                        {item.color && <span className="text-[9px] uppercase tracking-tighter opacity-60">Color: {item.color}</span>}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </PopoverContent>
+                </Popover>
             );
         }
         if (field === 'courierInfo') {
@@ -505,27 +512,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
             return (
-                <TooltipProvider delayDuration={0}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                                {fc.successRate.toFixed(0)}%
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer shadow-sm hover:scale-105 transition-transform", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                            {fc.successRate.toFixed(0)}%
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="bg-slate-950 text-white border-slate-800 p-4 rounded-xl shadow-2xl w-56" align="center">
+                        <div className="space-y-3">
+                            <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-2 mb-1">Logistics Record</p>
+                            <div className="flex justify-between items-center bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+                                <span className="text-[10px] font-bold text-emerald-400">SUCCESS</span>
+                                <span className="text-sm font-black text-emerald-400">{fc.successfulParcelCount}</span>
                             </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-slate-900 text-white border-slate-800 p-3">
-                            <div className="space-y-1.5 min-w-[140px]">
-                                <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-1 mb-1">Customer History</p>
-                                <div className="flex justify-between items-center text-xs">
-                                    <span className="text-emerald-400 font-bold">{fc.successfulParcelCount} / {fc.totalParcelCount} Delivered</span>
-                                </div>
-                                <div className="flex justify-between items-center text-xs opacity-70">
-                                    <span className="text-rose-400">Cancelled</span>
-                                    <span className="font-bold">{fc.totalParcelCount - fc.successfulParcelCount}</span>
-                                </div>
+                            <div className="flex justify-between items-center bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
+                                <span className="text-[10px] font-bold text-rose-400">CANCELLED</span>
+                                <span className="text-sm font-black text-rose-400">{fc.totalParcelCount - fc.successfulParcelCount}</span>
                             </div>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                            <p className="text-center font-black text-xs pt-1 tracking-tighter">
+                                {fc.totalParcelCount} / {fc.successfulParcelCount} Delivered
+                            </p>
+                        </div>
+                    </PopoverContent>
+                </Popover>
             );
         }
         if (field === 'smsStatus') {
@@ -549,6 +558,92 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(1)}%`;
         if (field === 'date') return format(new Date(order.date), 'dd MMM');
         return String((order as any)[field] || '');
+    };
+
+    const renderViewOrderDialog = () => {
+        if (!viewOrderData) return null;
+        const subtotal = viewOrderData.items.reduce((s, i) => s + (i.price * i.quantity), 0);
+        const total = subtotal + (viewOrderData.deliveryCost || 0) + (viewOrderData.codCharge || 0) - (viewOrderData.advancePayment || 0);
+        
+        return (
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent className="max-w-xl rounded-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+                            <FileText className="h-6 w-6 text-primary" />
+                            Order Protocol: #{viewOrderData.invoiceId}
+                        </DialogTitle>
+                        <DialogDescription>Snapshot generated on {format(new Date(), 'PPp')}</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-6 py-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mb-2">Customer Profile</p>
+                                <p className="font-bold text-sm">{viewOrderData.customerName}</p>
+                                <p className="text-xs opacity-70">{viewOrderData.customerContact}</p>
+                                <p className="text-[11px] mt-2 leading-relaxed">{viewOrderData.customerAddress}</p>
+                            </div>
+                            <div className="p-4 bg-muted/30 rounded-xl border border-border/50">
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mb-2">Logistics State</p>
+                                <div className="flex items-center gap-2 mb-2">
+                                    <div className={cn("h-2.5 w-2.5 rounded-full", getStatusInfo(viewOrderData.deliveryStatus).solidColor)} />
+                                    <span className="text-xs font-black uppercase tracking-tighter">{viewOrderData.deliveryStatus}</span>
+                                </div>
+                                <p className="text-[11px] font-bold">Courier: {viewOrderData.courier || 'PENDING'}</p>
+                                <p className="text-[11px] opacity-70 font-mono">ID: {viewOrderData.trackingId || 'N/A'}</p>
+                            </div>
+                        </div>
+
+                        <div className="rounded-xl border overflow-hidden">
+                            <Table>
+                                <TableHeader className="bg-muted/50">
+                                    <TableRow>
+                                        <TableHead className="text-[10px] font-bold">MANIFEST ITEM</TableHead>
+                                        <TableHead className="text-center text-[10px] font-bold">QTY</TableHead>
+                                        <TableHead className="text-right text-[10px] font-bold">VAL</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {viewOrderData.items.map((item, idx) => (
+                                        <TableRow key={idx}>
+                                            <TableCell className="text-xs font-medium">
+                                                {item.name}
+                                                {item.color && <span className="ml-2 px-1.5 py-0.5 bg-muted rounded text-[9px] uppercase font-bold">{item.color}</span>}
+                                            </TableCell>
+                                            <TableCell className="text-center text-xs font-bold">{item.quantity}</TableCell>
+                                            <TableCell className="text-right text-xs font-black">৳{(item.price * item.quantity).toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+
+                        <div className="p-4 bg-slate-950 text-white rounded-xl shadow-lg">
+                            <div className="space-y-2 text-xs">
+                                <div className="flex justify-between opacity-60"><span>Subtotal Flow</span><span>৳{subtotal.toLocaleString()}</span></div>
+                                <div className="flex justify-between opacity-60"><span>Transit Protocol</span><span>+ ৳{viewOrderData.deliveryCost.toLocaleString()}</span></div>
+                                {viewOrderData.advancePayment > 0 && <div className="flex justify-between text-emerald-400"><span>Advance Credit</span><span>- ৳{viewOrderData.advancePayment.toLocaleString()}</span></div>}
+                                <Separator className="bg-white/10 my-2" />
+                                <div className="flex justify-between items-baseline pt-1">
+                                    <span className="font-black uppercase tracking-widest text-[10px] text-primary">Payable Settlement</span>
+                                    <span className="text-xl font-black tracking-tighter">৳{total.toLocaleString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <DialogFooter className="gap-2">
+                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Dismiss</Button>
+                        <Button onClick={() => {
+                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nItems: ${viewOrderData.items.map(i => i.name).join(', ')}\nTotal: ৳${total.toLocaleString()}`;
+                            navigator.clipboard.writeText(details);
+                            toast({ title: 'Protocol Copied', description: 'Order manifest saved to clipboard.' });
+                        }}>
+                           <Copy className="mr-2 h-4 w-4" /> Copy Manifest
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
     };
 
     return (
@@ -674,10 +769,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                             <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>
-                                                                {checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                                {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                                 Check Fraud
                                                             </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
+                                                            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleViewOrder(order); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
@@ -850,6 +945,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </DialogContent>
             </Dialog>
 
+            {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>

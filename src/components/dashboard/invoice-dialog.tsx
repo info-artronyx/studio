@@ -106,7 +106,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </script>
                 </head>
                 <body>
-                    <div class="print-container">
+                    <div class="print-container" style="word-spacing: 0.15em; letter-spacing: 0.02em;">
                         ${printContent.innerHTML}
                     </div>
                     <script>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -232,7 +233,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
                     <div className="text-5xl font-gebola lowercase tracking-tight leading-none">
-                        <span className="text-[#0A0A0A]">{storeName}</span>
+                        <span className="text-[#0A0A0A]">{storeName.toLowerCase()}</span>
                         <span className="text-primary font-bold">.</span>
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">

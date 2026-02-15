@@ -1,8 +1,9 @@
+
 'use client';
 import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, PieChart, ShoppingBag, Package, ShoppingCart } from 'lucide-react';
+import { Home, Users, LineChart, Truck, Settings, Handshake, Landmark, PieChart, ShoppingBag, Package, ShoppingCart, Wallet, Box, TrendingUp } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Header from '@/components/dashboard/header';
 import { cn } from '@/lib/utils';
@@ -68,6 +69,9 @@ export default function DashboardLayout({
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home, roles: ['Admin', 'Staff'] },
+    { href: '/dashboard/inventory', label: 'Inventory', icon: Box, roles: ['Admin', 'Staff'] },
+    { href: '/dashboard/expenses', label: 'Expenses', icon: Wallet, roles: ['Admin', 'Staff'] },
+    { href: '/dashboard/cashflow', label: 'Cash Flow', icon: TrendingUp, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/customers', label: 'Customers', icon: Users, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/drop-wholesale', label: 'Dropshop', icon: ShoppingBag, roles: ['Admin', 'Staff'] },
     { href: '/dashboard/pre-orders', label: 'Pre-Orders', icon: ShoppingCart, roles: ['Admin', 'Staff'] },
@@ -108,7 +112,7 @@ export default function DashboardLayout({
               href="/dashboard"
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:h-9 md:w-9 md:text-base bg-primary shadow-lg shadow-primary/30"
             >
-               <span className="text-xl transition-all group-hover:scale-110 tracking-tighter">a.</span>
+               <span className="text-xl transition-all group-hover:scale-110 tracking-tighter lowercase">a.</span>
               <span className="sr-only">Artronyx Vision</span>
             </Link>
             {userNavItems.map((item) => (

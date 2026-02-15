@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -9,9 +10,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
 import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
-import InventorySection from '@/components/dashboard/inventory-section';
-import ExpensesSection from '@/components/dashboard/expenses-section';
-import CashFlowSection from '@/components/dashboard/cash-flow-section';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import dynamic from 'next/dynamic';
 
@@ -21,15 +19,10 @@ const DataTable = dynamic(() => import('@/components/dashboard/data-table').then
 });
 
 export default function DashboardPage({ user }: { user: User | null }) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const activeTab = searchParams.get('tab') || 'orders';
-
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
@@ -37,36 +30,26 @@ export default function DashboardPage({ user }: { user: User | null }) {
   useEffect(() => {
     const unsubs: (() => void)[] = [];
 
-    const setupListeners = () => {
-      unsubs.push(onSnapshot(collection(db, 'orders'), snap => {
-        setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)));
-        setLoading(false);
+    unsubs.push(onSnapshot(collection(db, 'orders'), snap => {
+      setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)));
+      setLoading(false);
+    }));
+
+    const collections = [
+      { name: 'expenses', setter: setExpenses },
+      { name: 'cashTransactions', setter: setCashTransactions },
+      { name: 'inventory', setter: setInventory },
+      { name: 'dropshippers', setter: setResellers }
+    ];
+
+    collections.forEach(col => {
+      unsubs.push(onSnapshot(collection(db, col.name), snap => {
+        col.setter(snap.docs.map(d => ({id:d.id, ...d.data()} as any)));
       }));
+    });
 
-      const collections = [
-        { name: 'expenses', setter: setExpenses },
-        { name: 'cashTransactions', setter: setCashTransactions },
-        { name: 'inventory', setter: setInventory },
-        { name: 'suppliers', setter: setSuppliers },
-        { name: 'dropshippers', setter: setResellers }
-      ];
-
-      collections.forEach(col => {
-        unsubs.push(onSnapshot(collection(db, col.name), snap => {
-          col.setter(snap.docs.map(d => ({id:d.id, ...d.data()} as any)));
-        }));
-      });
-    };
-
-    setupListeners();
     return () => unsubs.forEach(unsub => unsub());
   }, []);
-
-  const handleTabChange = (value: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', value);
-    router.push(`/dashboard?${params.toString()}`, { scroll: false });
-  };
 
   if (loading && orders.length === 0) {
     return (
@@ -75,7 +58,6 @@ export default function DashboardPage({ user }: { user: User | null }) {
           <Skeleton className="h-48 lg:col-span-2 rounded-2xl" />
           <Skeleton className="h-48 rounded-2xl" />
         </div>
-        <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
@@ -83,76 +65,57 @@ export default function DashboardPage({ user }: { user: User | null }) {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-24">
-        {/* Top Intelligence Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-                <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
+                <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={[]} />
             </div>
             <div className="h-full">
                 <DashboardCashFlow transactions={cashTransactions} />
             </div>
         </div>
         
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            {/* Redundant TabsList removed as requested. Navigation is handled by the bottom nav. */}
-            
-            <TabsContent value="orders" className="space-y-6 mt-0">
-                <div className="flex flex-col gap-6">
-                    <Tabs defaultValue="retail">
-                        <div className="flex items-center justify-between mb-4">
-                            <TabsList className="w-full sm:w-auto grid grid-cols-2 bg-muted/30 border p-1 rounded-xl gap-1">
-                                <TabsTrigger value="retail" className="rounded-lg">Retail</TabsTrigger>
-                                <TabsTrigger value="dropship" className="rounded-lg">DROPX</TabsTrigger>
-                            </TabsList>
-                        </div>
-                        <TabsContent value="retail" className="mt-0">
-                            <DataTable 
-                                orders={orders} 
-                                selectedRows={selectedRows} 
-                                setSelectedRows={setSelectedRows} 
-                                expenses={expenses} 
-                                inventory={inventory} 
-                                resellers={resellers} 
-                                user={user} 
-                                orderTypeFilter="retail" 
-                            />
-                        </TabsContent>
-                        <TabsContent value="dropship" className="mt-0">
-                            <DataTable 
-                                orders={orders} 
-                                selectedRows={selectedRows} 
-                                setSelectedRows={setSelectedRows} 
-                                expenses={expenses} 
-                                inventory={inventory} 
-                                resellers={resellers} 
-                                user={user} 
-                                orderTypeFilter="dropship" 
-                            />
-                        </TabsContent>
-                    </Tabs>
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                        <FraudReportSection />
-                    </div>
+        <div className="flex flex-col gap-6">
+            <Tabs defaultValue="retail">
+                <div className="flex items-center justify-between mb-4">
+                    <TabsList className="w-full grid grid-cols-2 bg-muted/30 border p-1 rounded-xl gap-1">
+                        <TabsTrigger value="retail" className="rounded-lg">Retail</TabsTrigger>
+                        <TabsTrigger value="dropship" className="rounded-lg">DROPX</TabsTrigger>
+                    </TabsList>
                 </div>
-            </TabsContent>
+                <TabsContent value="retail" className="mt-0">
+                    <DataTable 
+                        orders={orders} 
+                        selectedRows={selectedRows} 
+                        setSelectedRows={setSelectedRows} 
+                        expenses={expenses} 
+                        inventory={inventory} 
+                        resellers={resellers} 
+                        user={user} 
+                        orderTypeFilter="retail" 
+                    />
+                </TabsContent>
+                <TabsContent value="dropship" className="mt-0">
+                    <DataTable 
+                        orders={orders} 
+                        selectedRows={selectedRows} 
+                        setSelectedRows={setSelectedRows} 
+                        expenses={expenses} 
+                        inventory={inventory} 
+                        resellers={resellers} 
+                        user={user} 
+                        orderTypeFilter="dropship" 
+                    />
+                </TabsContent>
+            </Tabs>
+            
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <FraudReportSection />
+            </div>
+        </div>
 
-            <TabsContent value="expense" className="mt-0">
-                <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
-            </TabsContent>
-
-            <TabsContent value="inventory" className="mt-0">
-                <InventorySection inventory={inventory} setInventory={setInventory} />
-            </TabsContent>
-
-            <TabsContent value="cashflow" className="mt-0">
-                <CashFlowSection transactions={cashTransactions} />
-            </TabsContent>
-        </Tabs>
-
-        {/* Predictive Analytics */}
         <div className="mt-8 border-t border-primary/10 pt-10">
             <div className="mb-8">
-                <h3 className="text-3xl font-black tracking-tighter text-primary">Market Intelligence</h3>
+                <h3 className="text-3xl font-black tracking-tighter text-primary uppercase">Market Intelligence</h3>
                 <p className="text-muted-foreground">Sales velocity and performance analytics.</p>
             </div>
             <AnalyticsSection orders={orders} inventory={inventory} />

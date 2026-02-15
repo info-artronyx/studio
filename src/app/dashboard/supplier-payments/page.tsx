@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -291,6 +292,7 @@ export default function SupplierPaymentsPage() {
                                     <RechartsBarChart data={supplierFinancials.slice(0, 10)}>
                                         <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                                         <YAxis tick={{ fontSize: 10 }} />
+                                        <ChartTooltip />
                                         <Tooltip />
                                         <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                         <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />

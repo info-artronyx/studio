@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -86,25 +87,37 @@ export default function DashboardPage({ user }: { user: User | null }) {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-24">
+        {/* Top Intelligence Grid: Optimized for Desktop Density */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2"><TaskManager tasks={tasks} isDashboardWidget /></div>
-            <DashboardCashFlow transactions={cashTransactions} />
+            <div className="lg:col-span-2">
+                <TaskManager tasks={tasks} isDashboardWidget />
+            </div>
+            <div className="h-full">
+                <DashboardCashFlow transactions={cashTransactions} />
+            </div>
         </div>
+
+        {/* Global Summary Carousel */}
         <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="hidden sm:inline-flex bg-muted/50 border mb-4">
-                <TabsTrigger value="orders">Orders</TabsTrigger>
-                <TabsTrigger value="expense">Expense</TabsTrigger>
-                <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                <TabsTrigger value="cashflow">Cashflow</TabsTrigger>
+            <TabsList className="hidden sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1">
+                <TabsTrigger value="orders" className="rounded-lg px-8">Order Manifest</TabsTrigger>
+                <TabsTrigger value="expense" className="rounded-lg px-8">Operating Expense</TabsTrigger>
+                <TabsTrigger value="inventory" className="rounded-lg px-8">Stock Ledger</TabsTrigger>
+                <TabsTrigger value="cashflow" className="rounded-lg px-8">Capital Flow</TabsTrigger>
             </TabsList>
             
             <TabsContent value="orders" className="space-y-6 mt-0">
                 <div className="flex flex-col gap-6">
                     <Tabs defaultValue="retail">
-                        <TabsList className="bg-muted/30"><TabsTrigger value="retail">Retail Orders</TabsTrigger><TabsTrigger value="dropship">Dropship</TabsTrigger></TabsList>
-                        <TabsContent value="retail" className="mt-4">
+                        <div className="flex items-center justify-between mb-4">
+                            <TabsList className="bg-muted/30 border p-1 rounded-xl">
+                                <TabsTrigger value="retail" className="rounded-lg">Retail Stream</TabsTrigger>
+                                <TabsTrigger value="dropship" className="rounded-lg">Dropship Stream</TabsTrigger>
+                            </TabsList>
+                        </div>
+                        <TabsContent value="retail" className="mt-0">
                             <DataTable 
                                 orders={orders} 
                                 selectedRows={selectedRows} 
@@ -116,7 +129,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
                                 orderTypeFilter="retail" 
                             />
                         </TabsContent>
-                        <TabsContent value="dropship" className="mt-4">
+                        <TabsContent value="dropship" className="mt-0">
                             <DataTable 
                                 orders={orders} 
                                 selectedRows={selectedRows} 
@@ -129,7 +142,9 @@ export default function DashboardPage({ user }: { user: User | null }) {
                             />
                         </TabsContent>
                     </Tabs>
-                    <FraudReportSection />
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                        <FraudReportSection />
+                    </div>
                 </div>
             </TabsContent>
 
@@ -146,9 +161,12 @@ export default function DashboardPage({ user }: { user: User | null }) {
             </TabsContent>
         </Tabs>
 
-        {/* Analytics Section at the bottom */}
-        <div className="mt-8 border-t pt-8">
-            <h3 className="text-xl font-bold tracking-tight mb-6">Business Intelligence</h3>
+        {/* Predictive Analytics & Market Intelligence */}
+        <div className="mt-8 border-t border-primary/10 pt-10">
+            <div className="mb-8">
+                <h3 className="text-3xl font-black tracking-tighter text-primary">Market Intelligence</h3>
+                <p className="text-muted-foreground">AI-driven performance metrics and sales velocity analytics.</p>
+            </div>
             <AnalyticsSection orders={orders} inventory={inventory} />
         </div>
     </div>

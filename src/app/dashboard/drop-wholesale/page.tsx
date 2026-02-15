@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, Expense, InventoryItem, User, Reseller, Task, DropshipperWithdrawal, CombinedReseller } from '@/types';
@@ -464,32 +465,34 @@ export default function DropshipPage() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent>
-                                                <DropdownMenuItem asChild>
-                                                    <Link href={`/d?impersonate=${ds.userId}`}>
-                                                        <Eye className="mr-2 h-4 w-4"/> See Dashboard
-                                                    </Link>
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
-                                                    <Edit className="mr-2 h-4 w-4" /> Edit Profile
-                                                </DropdownMenuItem>
-                                                 <DropdownMenuItem onClick={() => setWithdrawalReseller(ds)}>
-                                                    <HandCoins className="mr-2 h-4 w-4" /> Record Withdrawal
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => copyAppLink(ds)}>
-                                                    <Copy className="mr-2 h-4 w-4"/> Copy App Link
-                                                </DropdownMenuItem>
-                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
-                                                    <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                 <AlertDialogTrigger asChild>
-                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}>
-                                                        <Trash2 className="mr-2 h-4 w-4"/> Delete Dropshipper
+                                            <DropdownMenuPortal>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/d?impersonate=${ds.userId}`}>
+                                                            <Eye className="mr-2 h-4 w-4"/> See Dashboard
+                                                        </Link>
                                                     </DropdownMenuItem>
-                                                 </AlertDialogTrigger>
-                                            </DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => setIsEditingProfile(ds)}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => setWithdrawalReseller(ds)}>
+                                                        <HandCoins className="mr-2 h-4 w-4" /> Record Withdrawal
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => copyAppLink(ds)}>
+                                                        <Copy className="mr-2 h-4 w-4"/> Copy App Link
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem onClick={() => setEditingNotice({reseller: ds, notice: ds.notice || ''})}>
+                                                        <MessageSquare className="mr-2 h-4 w-4" /> Edit Notice
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}>
+                                                            <Trash2 className="mr-2 h-4 w-4"/> Delete Dropshipper
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                </DropdownMenuContent>
+                                            </DropdownMenuPortal>
                                         </DropdownMenu>
                                          <AlertDialogContent>
                                             <AlertDialogHeader>

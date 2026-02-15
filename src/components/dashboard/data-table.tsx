@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -359,7 +358,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             
-            // Shorten product list for brief display
             const productList = (order.items || []).map(item => {
                 const nameWords = item.name.split(' ');
                 return nameWords.length > 3 ? `${nameWords.slice(0, 3).join(' ')}...` : item.name;
@@ -455,137 +453,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
-    const renderViewOrderDialog = () => {
-        if (!viewOrderData) return null;
-        const subtotal = viewOrderData.items.reduce((s, i) => s + (i.price * i.quantity), 0);
-        const total = subtotal + (viewOrderData.deliveryCost || 0) + (viewOrderData.codCharge || 0) - (viewOrderData.advancePayment || 0);
-        
-        return (
-            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent className="max-w-xl rounded-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold flex items-center gap-2">
-                            <FileText className="h-6 w-6 text-primary" />
-                            Order Details: #{viewOrderData.invoiceId}
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-6 py-4 text-sm">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="p-4 bg-muted/30 rounded-xl border">
-                                <p className="text-[10px] font-black uppercase text-primary/60 mb-2">Customer Profile</p>
-                                <p className="font-bold text-sm">{viewOrderData.customerName}</p>
-                                <p className="text-xs opacity-70">{viewOrderData.customerContact}</p>
-                                <p className="text-[11px] mt-2">{viewOrderData.customerAddress}</p>
-                            </div>
-                            <div className="p-4 bg-muted/30 rounded-xl border">
-                                <p className="text-[10px] font-black uppercase text-primary/60 mb-2">Logistics State</p>
-                                <p className="text-xs font-black">{viewOrderData.deliveryStatus}</p>
-                                <p className="text-[11px] font-bold">Courier: {viewOrderData.courier || 'PENDING'}</p>
-                            </div>
-                        </div>
-                        <div className="p-4 bg-slate-950 text-white rounded-xl">
-                            <div className="space-y-2 text-xs">
-                                <div className="flex justify-between"><span>Subtotal</span><span>৳{subtotal.toLocaleString()}</span></div>
-                                <div className="flex justify-between"><span>Transit Fee</span><span>+ ৳{viewOrderData.deliveryCost.toLocaleString()}</span></div>
-                                <Separator className="bg-white/10 my-2" />
-                                <div className="flex justify-between text-xl font-black">
-                                    <span>Total Payable</span>
-                                    <span>৳{total.toLocaleString()}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Dismiss</Button>
-                        <Button onClick={() => {
-                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nTotal: ৳${total.toLocaleString()}`;
-                            navigator.clipboard.writeText(details);
-                            toast({ title: 'Order Details Copied' });
-                        }}>Copy Info</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        );
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        if(status === 'all') return 'bg-primary text-primary-foreground';
+        const { solidColor } = getStatusInfo(status as DeliveryStatus);
+        return `${solidColor} text-white`;
     };
-
-    const renderEditDialog = () => (
-        <Dialog open={!!editingRowId} onOpenChange={(open) => !open && !isSaving && handleCancel()}>
-            <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
-                <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold tracking-tight">{currentRowData?.id && currentRowData?.id !== 'new_order' ? 'Edit Order' : 'New Order'}</DialogTitle>
-                    <DialogDescription>Invoice Protocol: #{currentRowData?.invoiceId}</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-6 py-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5"><Label>Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                        <div className="space-y-1.5"><Label>Phone</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                        <div className="md:col-span-2 space-y-1.5"><Label>Full Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
-                        <div className="space-y-1.5">
-                            <Label>Status</Label>
-                            <Select value={currentRowData?.deliveryStatus} onValueChange={(val: any) => handleChange('deliveryStatus', val)}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Processing">Processing</SelectItem>
-                                    <SelectItem value="Confirmed">Confirmed</SelectItem>
-                                    <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                    <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                    <SelectItem value="Delivered">Delivered</SelectItem>
-                                    <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                    <SelectItem value="Returned">Returned</SelectItem>
-                                    <SelectItem value="Walk-in Customer">Walk-in Customer</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    <Separator />
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Item List</Label>
-                            <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="h-4 w-4 mr-2" /> Add Item</Button>
-                        </div>
-                        {currentRowData?.items?.map((item) => (
-                            <div key={item.id} className="grid grid-cols-12 gap-3 items-start p-4 rounded-xl bg-muted/20 border">
-                                <div className="col-span-12 lg:col-span-4 space-y-2">
-                                    <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name} />
-                                </div>
-                                <div className="col-span-4 lg:col-span-1 space-y-1">
-                                    <Label className="text-[10px] uppercase">Qty</Label>
-                                    <Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8" />
-                                </div>
-                                <div className="col-span-4 lg:col-span-2 space-y-1">
-                                    <Label className="text-[10px] uppercase">Price</Label>
-                                    <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8" />
-                                </div>
-                                <div className="col-span-4 lg:col-span-2 space-y-1">
-                                    <Label className="text-[10px] uppercase">Buy</Label>
-                                    <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8" />
-                                </div>
-                                <div className="col-span-6 lg:col-span-2 space-y-1">
-                                    <Label className="text-[10px] uppercase">Supplier</Label>
-                                    <Select value={item.supplierName || ''} onValueChange={(v) => handleItemChange(item.id, 'supplierName', v)}>
-                                        <SelectTrigger className="h-8"><SelectValue placeholder="Select" /></SelectTrigger>
-                                        <SelectContent>
-                                            {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="col-span-2 lg:col-span-1 flex items-end justify-end">
-                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="h-8 w-8 text-destructive" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={handleCancel} disabled={isSaving}>Discard</Button>
-                    <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Save Order
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
 
     const isAdminView = user?.role !== 'dropshipper';
 
@@ -604,13 +477,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'fraudCheck', label: '', icon: ShieldAlert },
         { key: 'smsStatus', label: '', icon: MessageSquare },
     ];
-
-    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
-        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
-        if(status === 'all') return 'bg-primary text-primary-foreground';
-        const { solidColor } = getStatusInfo(status as DeliveryStatus);
-        return `${solidColor} text-white`;
-    };
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {
@@ -777,7 +643,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         
                         <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto scrollbar-hide">
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
-                            {['Unapproved', 'Processing', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                            {['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned'].map(s => (
                                 <Button key={s} className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s === 'Assigned to Delivery Man' ? 'Assigned' : s}</Button>
                             ))}
                         </div>

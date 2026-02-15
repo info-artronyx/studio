@@ -544,11 +544,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const fc = order.fraudCheck;
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
+            const indicator = fc.indicator || 'neutral';
+            const successRate = fc.successRate || 0;
             return (
                 <Popover>
                     <PopoverTrigger asChild>
-                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer shadow-sm hover:scale-105 transition-transform", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                            {fc.successRate.toFixed(0)}%
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer shadow-sm hover:scale-105 transition-transform", indicator === 'green' ? 'bg-green-500' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                            {successRate.toFixed(0)}%
                         </div>
                     </PopoverTrigger>
                     <PopoverContent className="bg-slate-950 text-white border-slate-800 p-4 rounded-xl shadow-2xl w-56" align="center">
@@ -556,14 +558,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-2 mb-1">Logistics Record</p>
                             <div className="flex justify-between items-center bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
                                 <span className="text-[10px] font-bold text-emerald-400">SUCCESS</span>
-                                <span className="text-sm font-black text-emerald-400">{fc.successfulParcelCount}</span>
+                                <span className="text-sm font-black text-emerald-400">{fc.successfulParcelCount || 0}</span>
                             </div>
                             <div className="flex justify-between items-center bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
                                 <span className="text-[10px] font-bold text-rose-400">CANCELLED</span>
-                                <span className="text-sm font-black text-rose-400">{fc.totalParcelCount - fc.successfulParcelCount}</span>
+                                <span className="text-sm font-black text-rose-400">{(fc.totalParcelCount || 0) - (fc.successfulParcelCount || 0)}</span>
                             </div>
                             <p className="text-center font-black text-xs pt-1 tracking-tighter">
-                                {fc.totalParcelCount} / {fc.successfulParcelCount} Delivered
+                                {fc.totalParcelCount || 0} / {fc.successfulParcelCount || 0} Delivered
                             </p>
                         </div>
                     </PopoverContent>

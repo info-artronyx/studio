@@ -1,3 +1,4 @@
+
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 
-const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
+const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Confirmed', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Cancelled', 'Returned'];
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
@@ -55,6 +56,7 @@ export default function IntegrationsPage() {
                 Processing: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
                 Confirmed: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। ধন্যবাদ, {{brand}}।',
                 'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ধন্যবাদ, {{brand}}।',
+                'Assigned to Delivery Man': 'প্রিয় {{name}}, আপনার অর্ডারটি ডেলিভারির জন্য অ্যাসাইন করা হয়েছে। ধন্যবাদ, {{brand}}।',
                 Delivered: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি ডেলিভারি হয়েছে। ধন্যবাদ, {{brand}}।',
                 Cancelled: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। ধন্যবাদ, {{brand}}।',
                 Returned: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি রিটার্ন হয়েছে। ধন্যবাদ, {{brand}}।'
@@ -135,11 +137,6 @@ export default function IntegrationsPage() {
         }));
     };
     
-    const toggleSecretVisibility = (key: string) => {
-        setShowSecrets(prev => ({ ...prev, [key]: !prev[key] }));
-    };
-
-
     const handleSave = async (service: keyof typeof integrations) => {
         setLoading(prev => ({ ...prev, [service]: true }));
         try {
@@ -165,14 +162,8 @@ export default function IntegrationsPage() {
         toast({ title: "Copied!", description: `${service} protocol copied.` });
     }
 
-    const generateRandomToken = (service: keyof typeof integrations, field: string) => {
-        const token = crypto.randomBytes(24).toString('hex');
-        handleInputChange(service, field, token);
-        toast({ title: "Token Generated", description: "Save to apply changes." });
-    };
-
     return (
-        <div className="space-y-6">
+        <div className="p-4 sm:p-8 pt-6 space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Global Integrations</CardTitle>

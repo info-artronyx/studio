@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -30,30 +31,29 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         });
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
-        // Redefined Pending: Only Processing, Sent to Courier, and Assigned to Delivery Man
         const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
-        const monthlySales = delivered.reduce((sum, o) => sum + o.sellPrice, 0);
-        const monthlyCOGS = delivered.reduce((sum, o) => sum + (o.purchasePrice || 0), 0);
+        const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
+        const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
         const grossProfit = monthlySales - monthlyCOGS;
         
-        const pendingValue = pending.reduce((sum, o) => sum + o.sellPrice, 0);
+        const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
 
         const monthlyExpenses = expenses.filter(e => {
             const d = new Date(e.date);
             return d >= monthStart && d <= monthEnd;
         });
-        const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + e.amount, 0);
+        const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         
         const netProfit = grossProfit - totalExpensesAmount;
 
         const expenseGroups = monthlyExpenses.reduce((acc, curr) => {
             const cat = curr.category || 'Other';
-            acc[cat] = (acc[cat] || 0) + curr.amount;
+            acc[cat] = (acc[cat] || 0) + (Number(curr.amount) || 0);
             return acc;
         }, {} as Record<string, number>);
 
-        const totalAllTimeSales = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer').reduce((sum, o) => sum + o.sellPrice, 0);
+        const totalAllTimeSales = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
 
         return {
             sales: monthlySales,
@@ -76,7 +76,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             <div className="z-10 flex flex-col justify-center">
                 <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
                 <div className="text-xl font-black tracking-tighter leading-tight">
-                    {isCurrency ? `৳${value.toLocaleString()}` : value}
+                    {isCurrency ? `৳${(Number(value) || 0).toLocaleString()}` : value}
                 </div>
             </div>
             <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">

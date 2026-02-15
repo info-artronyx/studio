@@ -10,9 +10,9 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, ImageIcon, Loader2, MinusCircle, Search, FileText, TrendingUp, TrendingDown, Wallet, Zap, Layers, CheckCircle2 } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, Banknote, CreditCard, Smartphone, Link2, MoreHorizontal, Trash2, Edit, Save, XCircle, TrendingUp, Loader2, MinusCircle, Search, FileText } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
   AlertDialog,
@@ -60,9 +60,6 @@ export default function SupplierPaymentsPage() {
     const [financialsSearch, setFinancialsSearch] = useState('');
     const [stockHistorySearch, setStockHistorySearch] = useState('');
     const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
-
-    const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
-    const [currentPaymentData, setCurrentPaymentData] = useState<Partial<SupplierPayment> | null>(null);
 
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);

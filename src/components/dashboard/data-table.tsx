@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -107,7 +106,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
     const [isScannerOpen, setIsScannerOpen] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-    const [customers, setCustomers] = useState<Customer[]>([]);
     const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
     const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
@@ -120,8 +118,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
-    
-    // Bulk SMS states
     const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
     const [bulkSmsMessage, setBulkSmsMessage] = useState('');
     const [isSendingSms, setIsSendingSms] = useState(false);
@@ -139,10 +135,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
-            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
-        });
-        return () => { unsubSuppliers(); unsubCustomers(); };
+        return () => { unsubSuppliers(); };
     }, []);
 
     const processedOrders = useMemo(() => {

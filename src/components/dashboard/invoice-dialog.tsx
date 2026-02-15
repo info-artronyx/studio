@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -144,15 +143,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
-            // Anti-distortion viewport lock
-            const captureWidth = 794; 
-
             const canvas = await html2canvas(invoiceElement, { 
                 scale: 3, 
                 useCORS: true, 
                 backgroundColor: '#ffffff',
                 logging: false,
-                windowWidth: captureWidth
+                windowWidth: 794 // Locked viewport for anti-distortion
             });
 
             const pdfSize = targetFormat === 'pos' ? [80, 200] : targetFormat;
@@ -192,7 +188,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <div className="bg-white text-black p-4 w-[80mm] mx-auto font-mono text-[10pt] leading-tight border border-dashed border-gray-300">
             <div className="text-center mb-4">
                 <h2 className="text-2xl font-black uppercase tracking-tighter">{storeName}</h2>
-                {!isDropshipOrder && <p className="text-[8pt] font-medium tracking-tighter">+880 1615923340</p>}
                 <p className="text-[8pt] border-y border-black py-1 my-2">PROTOCOL ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4">
@@ -237,7 +232,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="space-y-2">
                     <div className={cn(
                         "text-5xl font-black flex items-center leading-none tracking-tighter",
-                        isDropshipOrder ? "font-sans" : "font-gebola lowercase"
+                        isDropshipOrder ? "font-sans" : "font-gebola lowercase tracking-tighter"
                     )}>
                         <span className="text-[#0A0A0A]">{storeName}</span>
                         {!isDropshipOrder && <span className="text-[#D0021B] ml-1">.</span>}
@@ -288,7 +283,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <thead>
                         <tr className="bg-gray-50 text-[#0A0A0A] border-y border-gray-200">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[10%] text-center">LINE</th>
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">PROTOCOL ITEM</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">UNIT</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center">QTY</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">TOTAL</th>
@@ -299,7 +294,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                 <td className="py-5 px-4 text-sm font-light text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
-                                    <p className="font-light text-base leading-tight">{item.name}</p>
+                                    <p className="font-normal text-base leading-tight">{item.name}</p>
                                     {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-light tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
                                 <td className="py-5 px-4 text-right font-light text-sm">৳{item.price.toLocaleString()}</td>
@@ -317,7 +312,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <div className="p-1 bg-white border border-gray-200 rounded-lg shadow-sm">
                             <QRCodeSVG value={`https://wa.me/8801615923340?text=Order%20Help:%20${order.invoiceId}`} size={64} />
                         </div>
-                        <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Code</p>
+                        <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Help QR</p>
                     </div>
                     <div className="flex items-center gap-2 text-sm font-medium text-primary uppercase tracking-tighter">
                         <Globe className="h-4 w-4" />
@@ -349,7 +344,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                     )}
                     <div className="pt-4 border-t border-gray-200 flex justify-between items-baseline">
-                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Final Settlement</span>
+                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement</span>
                         <span className="text-2xl font-bold text-primary tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                     </div>
                 </div>

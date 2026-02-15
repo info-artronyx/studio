@@ -61,17 +61,82 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
     }, [initialOrder]);
     
+    const handlePrint = () => {
+        const printContent = invoiceRef.current;
+        if (!printContent || !order) return;
+
+        const printWindow = window.open('', '_blank', 'width=800,height=1000');
+        if (!printWindow) {
+            toast({ variant: "destructive", title: "Error", description: "Pop-up blocked! Please allow pop-ups to print." });
+            return;
+        }
+
+        // Clone the invoice and apply specific print styles
+        const html = `
+            <html>
+                <head>
+                    <title>Invoice - ${order.invoiceId}</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;700&family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+                    <style>
+                        @font-face {
+                            font-family: 'Gegola';
+                            src: url('/fonts/Gegola.woff2') format('woff2');
+                        }
+                        body { margin: 0; padding: 0; font-family: 'Poppins', 'Anek Bangla', sans-serif; }
+                        .print-container { width: 210mm; min-height: 297mm; margin: 0 auto; background: white; }
+                        @page { size: A4; margin: 0; }
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                    </style>
+                    <script src="https://cdn.tailwindcss.com"></script>
+                    <script>
+                        tailwind.config = {
+                            theme: {
+                                extend: {
+                                    fontFamily: {
+                                        sans: ['Poppins', 'Anek Bangla', 'sans-serif'],
+                                        gebola: ['Gegola', 'sans-serif'],
+                                        headline: ['Anek Bangla', 'sans-serif'],
+                                    }
+                                }
+                            }
+                        }
+                    </script>
+                </head>
+                <body>
+                    <div class="print-container">
+                        ${printContent.innerHTML}
+                    </div>
+                    <script>
+                        window.onload = () => {
+                            setTimeout(() => {
+                                window.print();
+                                window.close();
+                            }, 500);
+                        };
+                    </script>
+                </body>
+            </html>
+        `;
+
+        printWindow.document.write(html);
+        printWindow.document.close();
+    };
+
     const downloadPdf = async (pageSize: 'a4' | 'a5') => {
         setIsDownloading(true);
         const invoiceElement = invoiceRef.current;
-        if (!invoiceElement || !order) return;
+        if (!invoiceElement || !order) {
+            setIsDownloading(false);
+            return;
+        }
 
         try {
             const canvas = await html2canvas(invoiceElement, { 
-                scale: 3, 
+                scale: 2, 
                 useCORS: true, 
                 backgroundColor: '#ffffff',
-                logging: false
+                logging: false,
+                allowTaint: true
             });
             const pdf = new jsPDF('p', 'mm', pageSize);
             const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -81,11 +146,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             let imgHeight = pdfWidth / ratio;
             
             pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight);
-            pdf.save(`Invoice_ARTRONYX_${order.invoiceId}.pdf`);
+            pdf.save(`Invoice_artronyx_${order.invoiceId}.pdf`);
             toast({ title: "Success!", description: "Invoice downloaded successfully." });
         } catch (error) {
             console.error(error);
-            toast({ variant: "destructive", title: "Error", description: "PDF generation failed." });
+            toast({ variant: "destructive", title: "Error", description: "PDF generation failed. Try the Print option." });
         } finally {
             setIsDownloading(false);
         }
@@ -108,7 +173,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh]">
                 <DialogHeader className="p-6 bg-white border-b">
-                  <DialogTitle className="text-xl font-bold tracking-tighter font-sans uppercase">Artronyx Invoice manifest</DialogTitle>
+                  <DialogTitle className="text-xl font-bold tracking-tighter font-sans uppercase">Artronyx Invoice Manifest</DialogTitle>
                   <DialogDescription className="font-sans">2026 Visual Tech Standard - Order #{order.invoiceId}</DialogDescription>
                 </DialogHeader>
 
@@ -119,8 +184,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             {/* Header Section (60/40 Grid) */}
                             <header className="grid grid-cols-12 gap-8 mb-12 border-b border-[#E5E5E5] pb-8">
                                 <div className="col-span-7 space-y-4 text-left">
-                                    <div className="font-gebola text-4xl font-black tracking-tighter flex items-center">
-                                        <span className="text-[#0A0A0A]">ARTRONYX</span>
+                                    <div className="font-gebola text-4xl font-black tracking-tighter flex items-center lowercase">
+                                        <span className="text-[#0A0A0A]">artronyx</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
                                     <div className="text-[10pt] text-[#0A0A0A] space-y-1 font-medium font-sans">
@@ -238,16 +303,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 
                  <DialogFooter className="p-6 bg-white border-t flex gap-2 font-sans">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+                     <Button variant="outline" onClick={handlePrint}>
+                        <Printer className="mr-2 h-4 w-4" /> Print Invoice
+                     </Button>
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="default" disabled={isDownloading}>
-                                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ChevronDown className="mr-2 h-4 w-4" />}
-                                Export PDF
+                                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                                Export PDF <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="font-sans">
-                            <DropdownMenuItem onSelect={() => downloadPdf('a4')}>A4 Technical Print</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => downloadPdf('a5')}>A5 Manifest</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Technical Print</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Manifest</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </DialogFooter>

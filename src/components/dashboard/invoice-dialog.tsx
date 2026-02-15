@@ -1,10 +1,11 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Order, Reseller } from '@/types';
-import { Printer, Download, Loader2, Phone, Globe, MapPin, User, Hash, Package, CreditCard, ChevronDown, Tag, Receipt } from 'lucide-react';
+import { Printer, Download, Loader2, Phone, Globe, MapPin, User, Hash, Tag, Receipt } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -39,7 +40,8 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
                     displayValue: false,
                     height: 45,
                     width: 1.5,
-                    margin: 0
+                    margin: 0,
+                    background: "transparent"
                 });
             } catch (e) {
                 console.error('Barcode generation failed', e);
@@ -145,7 +147,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
-            const captureWidth = format === 'pos' ? 400 : 794; 
+            // Lock windowWidth to standard A4 width to prevent distortion on mobile
+            const captureWidth = 794; 
 
             const canvas = await html2canvas(invoiceElement, { 
                 scale: 3, 
@@ -165,7 +168,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             
             pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight, undefined, 'FAST');
             pdf.save(`Invoice_${order.invoiceId}_${targetFormat.toUpperCase()}.pdf`);
-            toast({ title: "Manifest Exported", description: `Digital protocol (${targetFormat.toUpperCase()}) saved.` });
+            toast({ title: "Protocol Exported", description: `Digital document (${targetFormat.toUpperCase()}) saved.` });
         } catch (error) {
             console.error(error);
             toast({ variant: "destructive", title: "Export Failed", description: "PDF generation failed. Use Print instead." });
@@ -236,46 +239,46 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <header className="flex justify-between items-start mb-4">
                 <div className="space-y-2">
                     <div className={cn(
-                        "text-5xl font-black flex items-center leading-none",
-                        isDropshipOrder ? "font-sans tracking-tight" : "font-gebola tracking-[0.15em] lowercase"
+                        "text-5xl font-black flex items-center leading-none tracking-tighter",
+                        isDropshipOrder ? "font-sans" : "font-gebola lowercase"
                     )}>
                         <span className="text-[#0A0A0A]">{storeName}</span>
                         {!isDropshipOrder && <span className="text-[#D0021B] ml-1">.</span>}
                     </div>
                     {!isDropshipOrder ? (
-                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans">
+                        <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
                             <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3.5 w-3.5" /> +880 1615923340</p>
                             <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> 346/A, Khulshi Town Center, Chittagong</p>
                         </div>
                     ) : reseller && (
-                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans">
+                        <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
                             <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3.5 w-3.5" /> {reseller.phone}</p>
                             <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> {reseller.address}</p>
                         </div>
                     )}
                 </div>
                 <div className="text-right space-y-1 pt-2 font-sans">
-                    <h1 className="text-3xl font-black text-[#0A0A0A] tracking-tighter uppercase leading-none">Protocol Manifest</h1>
+                    <h1 className="text-3xl font-light text-[#0A0A0A] tracking-tighter uppercase leading-none">Invoice Protocol</h1>
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest flex items-center justify-end gap-1"><Hash className="h-3.5 w-3.5" /> ID: {order.invoiceId}</p>
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
                 </div>
             </header>
 
-            <div className="h-[4px] w-full bg-[#D0021B] mb-8" />
+            <div className="h-[1px] w-full bg-gray-200 mb-8" />
 
             <section className="mb-10 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-3 text-left">
-                    <h3 className="text-[8pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1">Logistics Destination</h3>
-                    <div className="space-y-1.5">
-                        <p className="font-black text-[#0A0A0A] text-xl uppercase font-headline leading-tight flex items-center gap-3">
+                    <h3 className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em] mb-1">Logistics Destination</h3>
+                    <div className="space-y-1">
+                        <p className="font-bold text-[#0A0A0A] text-xl uppercase font-headline leading-tight flex items-center gap-3">
                             <User className="h-4 w-4 text-muted-foreground shrink-0" />
                             {order.customerName}
                         </p>
-                        <p className="text-[#0A0A0A] font-bold text-lg font-sans flex items-center gap-3">
+                        <p className="text-[#0A0A0A] font-medium text-lg font-sans flex items-center gap-3">
                             <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                             {order.customerContact}
                         </p>
-                        <p className="text-[#666] text-sm font-headline truncate max-w-[95%] flex items-center gap-3">
+                        <p className="text-[#666] text-sm font-light truncate max-w-[95%] flex items-center gap-3">
                             <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
                             {order.customerAddress}
                         </p>
@@ -283,9 +286,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
                 {consignmentId && (
                     <div className="text-left flex flex-col items-start gap-2 p-4 bg-muted/20 rounded-xl border border-border/50">
-                        <p className="text-[8pt] font-black text-[#BBB] uppercase tracking-[0.2em] flex items-center gap-2"><Tag className="h-3 w-3" /> Consignment</p>
+                        <p className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em] flex items-center gap-2"><Tag className="h-3 w-3" /> Consignment</p>
                         <Barcode text={consignmentId} />
-                        <p className="text-[10pt] font-black text-[#0A0A0A] tracking-tighter uppercase">SF-ID: {consignmentId}</p>
+                        <p className="text-[10pt] font-bold text-[#0A0A0A] tracking-tighter uppercase">SF-ID: {consignmentId}</p>
                     </div>
                 )}
             </section>
@@ -293,71 +296,71 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1 font-sans mt-4">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-[#F8D7DA] text-[#0A0A0A]">
-                            <th className="py-4 px-4 text-[9pt] font-black uppercase tracking-widest w-[10%] text-center">LINE</th>
-                            <th className="py-4 px-4 text-[9pt] font-black uppercase tracking-widest w-[50%]">MANIFEST ITEM</th>
-                            <th className="py-4 px-4 text-[9pt] font-black uppercase tracking-widest text-right">UNIT VAL</th>
-                            <th className="py-4 px-4 text-[9pt] font-black uppercase tracking-widest text-center">QTY</th>
-                            <th className="py-4 px-4 text-[9pt] font-black uppercase tracking-widest text-right">NET TOTAL</th>
+                        <tr className="bg-gray-50 text-[#0A0A0A] border-y border-gray-200">
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[10%] text-center">LINE</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">UNIT VAL</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center">QTY</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">NET TOTAL</th>
                         </tr>
                     </thead>
                     <tbody className="text-[#0A0A0A]">
                         {order.items.map((item, idx) => (
                             <tr key={idx} className="border-b border-[#F0F0F0]">
-                                <td className="py-5 px-4 text-sm font-bold text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
+                                <td className="py-5 px-4 text-sm font-medium text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
-                                    <p className="font-semibold text-base font-headline leading-tight">{item.name}</p>
-                                    {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-medium tracking-widest mt-1">VARIANT: {item.color}</p>}
+                                    <p className="font-medium text-base font-headline leading-tight">{item.name}</p>
+                                    {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-light tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
-                                <td className="py-5 px-4 text-right font-medium text-sm">৳{item.price.toLocaleString()}</td>
-                                <td className="py-5 px-4 text-center font-bold text-sm">{item.quantity}</td>
-                                <td className="py-5 px-4 text-right font-bold text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                <td className="py-5 px-4 text-right font-light text-sm">৳{item.price.toLocaleString()}</td>
+                                <td className="py-5 px-4 text-center font-medium text-sm">{item.quantity}</td>
+                                <td className="py-5 px-4 text-right font-medium text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </section>
 
-            <footer className="mt-12 pt-8 flex items-end justify-between font-sans border-t-2 border-[#0A0A0A]">
+            <footer className="mt-12 pt-8 flex items-end justify-between font-sans border-t border-gray-200">
                 <div className="flex flex-col items-start gap-4">
                     <div className="flex flex-col items-start gap-2">
                         <div className="p-1 bg-white border border-gray-200 rounded-lg shadow-sm">
                             <QRCodeSVG value={`https://wa.me/8801615923340?text=Help%20with%20Order%20${order.invoiceId}`} size={64} />
                         </div>
-                        <p className="text-[8pt] font-black uppercase tracking-widest text-[#BBB]">Support Protocol</p>
+                        <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Link</p>
                     </div>
-                    <div className="flex items-center gap-2 text-base font-black text-primary uppercase">
-                        <Globe className="h-5 w-5" />
+                    <div className="flex items-center gap-2 text-sm font-medium text-primary uppercase">
+                        <Globe className="h-4 w-4" />
                         www.artronyx.com
                     </div>
                 </div>
 
                 <div className="w-[320px] space-y-2.5">
-                    <div className="flex justify-between text-sm font-bold text-[#888]">
-                        <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Subtotal Flow</span>
+                    <div className="flex justify-between text-sm font-medium text-[#888]">
+                        <span>Subtotal</span>
                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>
                     </div>
                     {deliveryCost > 0 && (
-                        <div className="flex justify-between text-sm font-bold text-[#888]">
-                            <span>Logistics Transit Fee</span>
+                        <div className="flex justify-between text-sm font-medium text-[#888]">
+                            <span>Transit Fee</span>
                             <span className="text-[#0A0A0A]">৳{deliveryCost.toLocaleString()}</span>
                         </div>
                     )}
                     {discount > 0 && (
-                        <div className="flex justify-between text-sm font-bold text-[#D0021B]">
-                            <span>Discretionary Discount</span>
+                        <div className="flex justify-between text-sm font-medium text-[#D0021B]">
+                            <span>Discount</span>
                             <span>- ৳{discount.toLocaleString()}</span>
                         </div>
                     )}
                     {advancePaid > 0 && (
-                        <div className="flex justify-between text-sm font-bold text-[#D0021B]">
-                            <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Advance Credit</span>
+                        <div className="flex justify-between text-sm font-medium text-[#D0021B]">
+                            <span>Advance Credit</span>
                             <span>- ৳{advancePaid.toLocaleString()}</span>
                         </div>
                     )}
-                    <div className="pt-4 border-t-2 border-dotted border-[#CCC] flex justify-between items-baseline">
-                        <span className="text-xs font-black uppercase tracking-[0.2em] text-[#0A0A0A]">Payable Settlement</span>
-                        <span className="text-2xl font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                    <div className="pt-4 border-t border-gray-200 flex justify-between items-baseline">
+                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Payable Settlement</span>
+                        <span className="text-2xl font-bold text-primary tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                     </div>
                 </div>
             </footer>
@@ -371,7 +374,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                   <div>
                     <DialogTitle className="text-xl font-bold tracking-tighter uppercase flex items-center gap-2">
                         <Receipt className="h-5 w-5 text-primary" />
-                        Digital Protocol Manifest
+                        Invoice Protocol
                     </DialogTitle>
                     <DialogDescription className="font-sans">Order #{order.invoiceId} | Format: {format.toUpperCase()}</DialogDescription>
                   </div>
@@ -399,13 +402,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <DropdownMenuTrigger asChild>
                             <Button variant="default" disabled={isDownloading} className="flex-1 sm:flex-none">
                                 {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                                Export Manifest <ChevronDown className="ml-2 h-4 w-4" />
+                                Export PDF <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Vertical (Standard)</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Manual (Compact)</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>Thermal Slip (80mm)</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Vertical</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Manual</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>Thermal Slip</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </DialogFooter>

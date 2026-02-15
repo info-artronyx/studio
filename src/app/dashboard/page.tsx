@@ -87,7 +87,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-24">
-        {/* Top Intelligence Grid: Optimized for Desktop Density */}
+        {/* Top Intelligence Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
                 <TaskManager tasks={tasks} isDashboardWidget />
@@ -102,7 +102,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             <TabsList className="hidden sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1">
-                <TabsTrigger value="orders" className="rounded-lg px-8">Order Manifest</TabsTrigger>
+                <TabsTrigger value="orders" className="rounded-lg px-8">Order Hub</TabsTrigger>
                 <TabsTrigger value="expense" className="rounded-lg px-8">Operating Expense</TabsTrigger>
                 <TabsTrigger value="inventory" className="rounded-lg px-8">Stock Ledger</TabsTrigger>
                 <TabsTrigger value="cashflow" className="rounded-lg px-8">Capital Flow</TabsTrigger>
@@ -161,7 +161,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
             </TabsContent>
         </Tabs>
 
-        {/* Predictive Analytics & Market Intelligence */}
+        {/* Predictive Analytics */}
         <div className="mt-8 border-t border-primary/10 pt-10">
             <div className="mb-8">
                 <h3 className="text-3xl font-black tracking-tighter text-primary">Market Intelligence</h3>

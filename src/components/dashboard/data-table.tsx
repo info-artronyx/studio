@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
@@ -32,7 +33,7 @@ import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-xs p-2">Loading scanner...</p>,
+    loading: () => <p className="text-xs p-2">Initializing Scanner...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -197,11 +198,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
     };
     
-    const handleEdit = useCallback((order: Order) => {
+    const handleEdit = (order: Order) => {
         setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    }, []);
+    };
 
     const handleCancel = () => {
         setEditingRowId(null);
@@ -645,7 +646,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <Button variant="outline" onClick={handleCancel} disabled={isSaving}>Discard</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Save Manifest
+                        Save Protocol
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -658,7 +659,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <CardHeader className="pb-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
-                            <CardTitle className="text-xl font-bold">Order manifest</CardTitle>
+                            <CardTitle className="text-xl font-bold">Order Hub</CardTitle>
                             <CardDescription className="text-xs">Seamless tracking of your business lifecycle.</CardDescription>
                         </div>
                         <div className="flex gap-2">
@@ -675,7 +676,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2 duration-300">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
-                                <Button variant="outline" size="sm" onClick={() => handleSendBulkSms()} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
+                                <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
                                         <Button variant="destructive" size="sm" className="h-8 gap-1.5"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
@@ -697,7 +698,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="flex flex-col sm:flex-row gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Search manifest..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10 rounded-lg" />
+                                <Input placeholder="Search Hub..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10 rounded-lg" />
                             </div>
                         </div>
                         
@@ -791,7 +792,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Dispatch manifest</AlertDialogTitle>
+                        <AlertDialogTitle>Dispatch manifests</AlertDialogTitle>
                         <AlertDialogDescription>Send {selectedRows.length} orders to {selectedCourier}?</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

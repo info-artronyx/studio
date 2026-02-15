@@ -98,7 +98,7 @@ export default function DashboardLayout({
                 </div>
                 <div className="flex items-center gap-2">
                     <Package className="h-5 w-5 text-primary animate-pulse" />
-                    <p className="text-muted-foreground">Authenticating & Loading Dashboard...</p>
+                    <p className="text-muted-foreground">Authenticating & Loading Hub...</p>
                 </div>
             </div>
         </div>
@@ -113,7 +113,7 @@ export default function DashboardLayout({
   });
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={0}>
       <div className="flex min-h-screen w-full flex-col bg-background pb-20 sm:pb-0">
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-20 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">
           <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
@@ -121,7 +121,7 @@ export default function DashboardLayout({
               href="/dashboard"
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:h-9 md:w-9 md:text-base bg-primary shadow-lg shadow-primary/30"
             >
-               <span className="text-xl transition-all group-hover:scale-110">a.</span>
+               <span className="text-xl transition-all group-hover:scale-110 tracking-tighter">a.</span>
               <span className="sr-only">Artronyx Vision</span>
             </Link>
             {userNavItems.map((item) => (

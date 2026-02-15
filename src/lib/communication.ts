@@ -26,7 +26,7 @@ export async function sendWhatsAppMessage(order: Order) {
     return;
   }
 
-  const { apiKey, phoneId, vendor, accountSid, authToken, template } = whatsAppConfig;
+  const { apiKey, phoneId, vendor, accountSid, authToken, template, statusTemplates } = whatsAppConfig;
 
   if (vendor === 'twilio') {
       if (!accountSid || !authToken || !phoneId) {
@@ -47,7 +47,8 @@ export async function sendWhatsAppMessage(order: Order) {
   const productList = order.items.map(i => i.name).join(', ');
   const codAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : order.deliveryCost) - (order.advancePayment || 0);
 
-  let templateText = template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
+  // Use status-specific template if available, fallback to master template
+  let templateText = statusTemplates?.[order.deliveryStatus] || template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
 
   // Process placeholders
   templateText = templateText
@@ -57,6 +58,7 @@ export async function sendWhatsAppMessage(order: Order) {
     .replace(/{{status}}/g, order.deliveryStatus)
     .replace(/{{brand}}/g, brand)
     .replace(/{{cod_amount}}/g, String(codAmount))
+    .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
     .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
 
 

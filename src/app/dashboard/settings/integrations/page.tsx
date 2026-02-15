@@ -8,14 +8,16 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle, ShieldCheck, Smartphone } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle, ShieldCheck, Smartphone, Settings2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import crypto from 'crypto';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
 
+const STATUS_OPTIONS = ['Processing', 'Confirmed', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
 
 export default function IntegrationsPage() {
     const { toast } = useToast();
@@ -51,7 +53,16 @@ export default function IntegrationsPage() {
             accountSid: '',
             authToken: '',
             phoneId: '',
+            brandName: 'ARTRONYX',
             template: 'Hello {{name}},\nYour order #{{order_id}} containing {{product_list}} is now {{status}}.\n\nTrack your order here: {{tracking_link}}\n\nThank you for shopping with {{brand}}.\nPlease keep an unboxing video for any future support.',
+            statusTemplates: {
+                Processing: 'Hello {{name}}, your order #{{order_id}} is currently being packed. We will update you once it is handed over to courier. Thank you, {{brand}}.',
+                Confirmed: 'Hello {{name}}, your order #{{order_id}} has been confirmed successfully. Thank you for choosing {{brand}}.',
+                'Sent to Courier': 'Hello {{name}}, your order #{{order_id}} has been shipped! Track your parcel here: {{tracking_link}}. COD Amount: ৳{{cod_amount}}. Thank you, {{brand}}.',
+                Delivered: 'Hello {{name}}, your order #{{order_id}} has been delivered. We hope you enjoy your purchase! Thank you, {{brand}}.',
+                Cancelled: 'Hello {{name}}, your order #{{order_id}} has been cancelled. Please contact support if you have any questions. {{brand}}.',
+                Returned: 'Hello {{name}}, your order #{{order_id}} was returned. We will contact you shortly regarding the next steps. {{brand}}.'
+            }
         },
         sms: {
             enabled: false,
@@ -59,14 +70,15 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderId: '',
             brandName: 'ARTRONYX',
-            template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। কুরিয়ারে বুকিং হলে ট্র্যাকিং লিঙ্ক এসএমএস এ পাবেন। ক্যাশ কালেকশন: ৳{{cod_amount}}। ধন্যবাদ, {{brand}}।',
-        },
-        email: {
-            enabled: false,
-            provider: 'sendgrid',
-            apiKey: '',
-            senderEmail: '',
-            enableInvoice: true,
+            template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। কুরিয়ারে বুকিং হলে ট্র্যাকিং লিঙ্ক এসএমএস এ পাবেন। ক্যাশ কালেকশন: ৳{{cod_amount}}। ধন্যবাদ, {{brand}}।',
+            statusTemplates: {
+                Processing: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। কুরিয়ারে বুকিং হলে ট্র্যাকিং লিঙ্ক এসএমএস এ পাবেন। ক্যাশ কালেকশন: ৳{{cod_amount}}। ধন্যবাদ, {{brand}}।',
+                Confirmed: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। আমরা শীঘ্রই এটি ডেলিভারির ব্যবস্থা করছি। ধন্যবাদ, {{brand}}।',
+                'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ক্যাশ কালেকশন: ৳{{cod_amount}}। ধন্যবাদ, {{brand}}।',
+                Delivered: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি ডেলিভারি হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ, {{brand}}।',
+                Cancelled: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। কোনো জিজ্ঞাসা থাকলে কল করুন। ধন্যবাদ, {{brand}}।',
+                Returned: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি রিটার্ন হয়েছে। পণ্যটি ফেরত আসার পর পরবর্তী পদক্ষেপ নেওয়া হবে। ধন্যবাদ, {{brand}}।'
+            }
         },
         fraudchecker: {
             apiKey: '',
@@ -121,12 +133,25 @@ export default function IntegrationsPage() {
     }, [toast]);
 
 
-    const handleInputChange = (service: keyof typeof integrations, field: string, value: string | boolean | number) => {
+    const handleInputChange = (service: keyof typeof integrations, field: string, value: any) => {
         setIntegrations(prev => ({
             ...prev,
             [service]: {
                 ...prev[service],
                 [field]: value
+            }
+        }));
+    };
+
+    const handleStatusTemplateChange = (service: 'sms' | 'whatsapp', status: string, value: string) => {
+        setIntegrations(prev => ({
+            ...prev,
+            [service]: {
+                ...prev[service],
+                statusTemplates: {
+                    ...prev[service].statusTemplates,
+                    [status]: value
+                }
             }
         }));
     };
@@ -429,14 +454,35 @@ export default function IntegrationsPage() {
                                         </div>
                                     </div>
                                      <div className="space-y-2">
-                                        <Label htmlFor="sms-template">Default SMS Template</Label>
-                                        <Textarea id="sms-template" placeholder="Enter your SMS template" value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={4} />
+                                        <Label htmlFor="sms-template">Default SMS Template (Master)</Label>
+                                        <Textarea id="sms-template" placeholder="Enter your master SMS template" value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={4} />
                                     </div>
+
+                                    <Separator className="my-4" />
+                                    
+                                    <div className="space-y-4">
+                                        <h5 className="text-sm font-bold flex items-center gap-2"><Settings2 className="h-4 w-4" /> Status-Specific SMS Overrides</h5>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {STATUS_OPTIONS.map(status => (
+                                                <div key={status} className="space-y-2">
+                                                    <Label className="text-xs uppercase tracking-widest font-black opacity-60">{status} SMS</Label>
+                                                    <Textarea 
+                                                        placeholder={`Message for ${status} status...`} 
+                                                        value={integrations.sms.statusTemplates?.[status as keyof typeof integrations.sms.statusTemplates] || ''} 
+                                                        onChange={e => handleStatusTemplateChange('sms', status, e.target.value)}
+                                                        rows={3}
+                                                        className="text-xs"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
                                     <Alert>
                                         <Info className="h-4 w-4" />
                                         <AlertTitle>Placeholders</AlertTitle>
                                         <AlertDescription className="text-[10px] text-muted-foreground flex flex-wrap gap-x-2">
-                                            <code>{"{{name}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{product_list}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
+                                            <code>{"{{name}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{product_list}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
                                         </AlertDescription>
                                     </Alert>
                                     <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>
@@ -468,9 +514,30 @@ export default function IntegrationsPage() {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="wa-template">WhatsApp Message Template</Label>
-                                        <Textarea id="wa-template" placeholder="Enter your WhatsApp message body" value={integrations.whatsapp.template} onChange={(e) => handleInputChange('whatsapp', 'template', e.target.value)} rows={6} />
+                                        <Label htmlFor="wa-template">Default WhatsApp Message (Master)</Label>
+                                        <Textarea id="wa-template" placeholder="Enter your master WhatsApp template" value={integrations.whatsapp.template} onChange={(e) => handleInputChange('whatsapp', 'template', e.target.value)} rows={4} />
                                     </div>
+
+                                    <Separator className="my-4" />
+
+                                    <div className="space-y-4">
+                                        <h5 className="text-sm font-bold flex items-center gap-2"><Settings2 className="h-4 w-4" /> Status-Specific WhatsApp Overrides</h5>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {STATUS_OPTIONS.map(status => (
+                                                <div key={status} className="space-y-2">
+                                                    <Label className="text-xs uppercase tracking-widest font-black opacity-60">{status} WhatsApp</Label>
+                                                    <Textarea 
+                                                        placeholder={`WhatsApp for ${status} status...`} 
+                                                        value={integrations.whatsapp.statusTemplates?.[status as keyof typeof integrations.whatsapp.statusTemplates] || ''} 
+                                                        onChange={e => handleStatusTemplateChange('whatsapp', status, e.target.value)}
+                                                        rows={3}
+                                                        className="text-xs"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
                                     <Button onClick={() => handleSave('whatsapp')} disabled={loading['whatsapp']}>
                                       {loading['whatsapp'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                       Save WhatsApp Settings

@@ -361,7 +361,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setIsSendingSms(true);
         try {
             const smsConfig = await getIntegration('sms');
-            let template = smsConfig?.template || "প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।";
+            const status = order.deliveryStatus;
+            
+            // Try to find a status-specific template first, fallback to master template
+            let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।";
             
             // Replace placeholders for preview
             const productList = order.items.map(i => i.name).join(', ');
@@ -375,6 +378,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 .replace(/{{status}}/g, order.deliveryStatus)
                 .replace(/{{brand}}/g, brand)
                 .replace(/{{cod_amount}}/g, String(codAmount))
+                .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
                 .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
             
             setBulkSmsMessage(preview);
@@ -722,9 +726,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     setIsSendingSms(true);
                                     try {
                                         const smsConfig = await getIntegration('sms');
-                                        setBulkSmsMessage(smsConfig?.template || "প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
+                                        setBulkSmsMessage(smsConfig?.template || "প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
                                     } catch(e) {
-                                        setBulkSmsMessage("প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
+                                        setBulkSmsMessage("প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
                                     } finally {
                                         setIsSendingSms(false);
                                     }

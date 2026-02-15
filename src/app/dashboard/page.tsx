@@ -13,6 +13,7 @@ import TaskManager from '@/components/dashboard/task-manager';
 import InventorySection from '@/components/dashboard/inventory-section';
 import ExpensesSection from '@/components/dashboard/expenses-section';
 import CashFlowSection from '@/components/dashboard/cash-flow-section';
+import AnalyticsSection from '@/components/dashboard/analytics-section';
 import dynamic from 'next/dynamic';
 
 const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
@@ -36,17 +37,14 @@ export default function DashboardPage({ user }: { user: User | null }) {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   useEffect(() => {
-    // We use a single collection of unsubs to handle cleanup
     const unsubs: (() => void)[] = [];
 
     const setupListeners = () => {
-      // Prioritize primary data
       unsubs.push(onSnapshot(collection(db, 'orders'), snap => {
         setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)));
         setLoading(false);
       }));
 
-      // Listen to other collections
       const collections = [
         { name: 'expenses', setter: setExpenses },
         { name: 'cashTransactions', setter: setCashTransactions },
@@ -147,6 +145,12 @@ export default function DashboardPage({ user }: { user: User | null }) {
                 <CashFlowSection transactions={cashTransactions} />
             </TabsContent>
         </Tabs>
+
+        {/* Analytics Section at the bottom */}
+        <div className="mt-8 border-t pt-8">
+            <h3 className="text-xl font-bold tracking-tight mb-6">Business Intelligence</h3>
+            <AnalyticsSection orders={orders} inventory={inventory} />
+        </div>
     </div>
   );
 }

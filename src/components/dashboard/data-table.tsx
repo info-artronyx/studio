@@ -122,6 +122,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     
+    // Bulk SMS states
+    const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
+    const [bulkSmsMessage, setBulkSmsMessage] = useState('');
+    const [isSendingSms, setIsSendingSms] = useState(false);
+    
     useEffect(() => {
         if (searchParams.get('add-order') === 'true') {
             handleAddNew();
@@ -390,6 +395,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
+    const handleSendBulkSms = async () => {
+        if (!bulkSmsMessage.trim()) return;
+        setIsSendingSms(true);
+        try {
+            const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+            const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
+            
+            const response = await fetch('/api/bulk-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phones, message: bulkSmsMessage }),
+            });
+
+            if (response.ok) {
+                toast({ title: 'Bulk SMS Sent', description: `Messages sent to ${phones.length} customers.` });
+                setIsBulkSmsOpen(false);
+                setBulkSmsMessage('');
+                setSelectedRows([]);
+            } else {
+                toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not complete bulk SMS job.' });
+            }
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: 'Error', description: e.message });
+        } finally {
+            setIsSendingSms(false);
+        }
+    };
+
     const onBarcodeScanned = (barcode: string) => {
         setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode || item.sku === barcode);
@@ -621,7 +654,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <div className="p-4 bg-slate-950 text-white rounded-xl shadow-lg">
                             <div className="space-y-2 text-xs">
                                 <div className="flex justify-between opacity-60"><span>Subtotal Flow</span><span>৳{subtotal.toLocaleString()}</span></div>
-                                <div className="flex justify-between opacity-60"><span>Transit Protocol</span><span>+ ৳{viewOrderData.deliveryCost.toLocaleString()}</span></div>
+                                <div className="flex justify-between opacity-60"><span>Transit Fee</span><span>+ ৳{viewOrderData.deliveryCost.toLocaleString()}</span></div>
                                 {viewOrderData.advancePayment > 0 && <div className="flex justify-between text-emerald-400"><span>Advance Credit</span><span>- ৳{viewOrderData.advancePayment.toLocaleString()}</span></div>}
                                 <Separator className="bg-white/10 my-2" />
                                 <div className="flex justify-between items-baseline pt-1">
@@ -669,6 +702,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2 duration-300">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
+                                <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <Button variant="outline" size="sm" onClick={() => { /* Bulk Print logic */ }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -948,6 +982,32 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
+            
+            <Dialog open={isBulkSmsOpen} onOpenChange={setIsBulkSmsOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Broadcast Message</DialogTitle>
+                        <DialogDescription>Sending SMS to {selectedRows.length} selected order contacts.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-4">
+                        <Textarea 
+                            placeholder="Write your broadcast message here..." 
+                            value={bulkSmsMessage} 
+                            onChange={e => setBulkSmsMessage(e.target.value)} 
+                            rows={5}
+                        />
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Supports placeholders: {"{{name}}"}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsBulkSmsOpen(false)}>Cancel</Button>
+                        <Button onClick={handleSendBulkSms} disabled={isSendingSms || !bulkSmsMessage.trim()}>
+                            {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                            Execute Broadcast
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

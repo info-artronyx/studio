@@ -29,12 +29,12 @@ type InvoiceDialogProps = {
 };
 
 const Barcode: FC<{ text: string }> = ({ text }) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const svgRef = useRef<SVGSVGElement>(null);
 
     useEffect(() => {
-        if (canvasRef.current && text) {
+        if (svgRef.current && text) {
             try {
-                jsbarcode(canvasRef.current, text, {
+                jsbarcode(svgRef.current, text, {
                     format: 'CODE128',
                     displayValue: false,
                     height: 45,
@@ -47,7 +47,7 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
         }
     }, [text]);
 
-    return <canvas ref={canvasRef} className="block" style={{ display: 'block', height: '45px' }}/>;
+    return <svg ref={svgRef} className="block" style={{ height: '45px', width: 'auto' }}/>;
 };
 
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
@@ -88,7 +88,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             padding: 0; 
                             font-family: 'Poppins', 'Anek Bangla', sans-serif; 
                             letter-spacing: 0.02em;
-                            word-spacing: 0.15em;
                             background: white;
                         }
                         .print-container { 
@@ -146,7 +145,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
-            // Lock window width to ensure high-fidelity capture regardless of device screen size
             const captureWidth = format === 'pos' ? 400 : 794; 
 
             const canvas = await html2canvas(invoiceElement, { 
@@ -170,7 +168,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             toast({ title: "Manifest Exported", description: `Digital protocol (${targetFormat.toUpperCase()}) saved.` });
         } catch (error) {
             console.error(error);
-            toast({ variant: "destructive", title: "Export Failed", description: "PDF protocol generation crashed. Use Print instead." });
+            toast({ variant: "destructive", title: "Export Failed", description: "PDF generation failed. Use Print instead." });
         } finally {
             setIsDownloading(false);
         }
@@ -234,7 +232,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     );
 
     const renderStandardLayout = () => (
-        <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box', letterSpacing: '0.02em', wordSpacing: '0.15em' }}>
+        <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
             <header className="flex justify-between items-start mb-4">
                 <div className="space-y-2">
                     <div className={cn(
@@ -245,12 +243,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         {!isDropshipOrder && <span className="text-[#D0021B] ml-1">.</span>}
                     </div>
                     {!isDropshipOrder ? (
-                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal">
+                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans">
                             <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3.5 w-3.5" /> +880 1615923340</p>
                             <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> 346/A, Khulshi Town Center, Chittagong</p>
                         </div>
                     ) : reseller && (
-                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal">
+                        <div className="text-[10pt] text-[#555] space-y-0.5 font-medium font-sans">
                             <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3.5 w-3.5" /> {reseller.phone}</p>
                             <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> {reseller.address}</p>
                         </div>
@@ -308,12 +306,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                 <td className="py-5 px-4 text-sm font-bold text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
-                                    <p className="font-black text-base font-headline leading-tight">{item.name}</p>
-                                    {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-black tracking-widest mt-1">VARIANT: {item.color}</p>}
+                                    <p className="font-semibold text-base font-headline leading-tight">{item.name}</p>
+                                    {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-medium tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
-                                <td className="py-5 px-4 text-right font-bold text-sm">৳{item.price.toLocaleString()}</td>
-                                <td className="py-5 px-4 text-center font-black text-sm">{item.quantity}</td>
-                                <td className="py-5 px-4 text-right font-black text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                <td className="py-5 px-4 text-right font-medium text-sm">৳{item.price.toLocaleString()}</td>
+                                <td className="py-5 px-4 text-center font-bold text-sm">{item.quantity}</td>
+                                <td className="py-5 px-4 text-right font-bold text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -321,6 +319,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </section>
 
             <footer className="mt-12 pt-8 flex items-end justify-between font-sans border-t-2 border-[#0A0A0A]">
+                <div className="flex flex-col items-start gap-4">
+                    <div className="flex flex-col items-start gap-2">
+                        <div className="p-1 bg-white border border-gray-200 rounded-lg shadow-sm">
+                            <QRCodeSVG value={`https://wa.me/8801615923340?text=Help%20with%20Order%20${order.invoiceId}`} size={64} />
+                        </div>
+                        <p className="text-[8pt] font-black uppercase tracking-widest text-[#BBB]">Support Protocol</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-base font-black text-primary uppercase">
+                        <Globe className="h-5 w-5" />
+                        www.artronyx.com
+                    </div>
+                </div>
+
                 <div className="w-[320px] space-y-2.5">
                     <div className="flex justify-between text-sm font-bold text-[#888]">
                         <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Subtotal Flow</span>
@@ -348,17 +359,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <span className="text-xs font-black uppercase tracking-[0.2em] text-[#0A0A0A]">Payable Settlement</span>
                         <span className="text-2xl font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                     </div>
-                </div>
-                <div className="text-right">
-                    {!isDropshipOrder && (
-                        <div className="flex flex-col items-end gap-2">
-                            <p className="text-[8pt] font-black uppercase tracking-widest text-[#BBB]">Official Protocol</p>
-                            <div className="flex items-center gap-2 text-base font-black text-primary uppercase">
-                                <Globe className="h-5 w-5" />
-                                www.artronyx.com
-                            </div>
-                        </div>
-                    )}
                 </div>
             </footer>
         </div>

@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ArrowLeftRight } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Customer, Courier, SMSStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -450,19 +450,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const isAdminView = user?.role !== 'dropshipper';
 
     const adminHeaders = [
-        { key: 'date', label: 'Date', icon: Calendar, tooltip: 'Order creation date' },
-        { key: 'invoiceId', label: 'Inv', icon: Hash, tooltip: 'Unique Invoice ID' },
-        { key: 'customerName', label: 'Customer', icon: User, tooltip: 'Customer Name' },
-        { key: 'items', label: 'Items', icon: Package, tooltip: 'Order items manifest' },
-        { key: 'resellerInfo', label: 'Store', icon: User, tooltip: 'Dropshipper store source' },
-        { key: 'courierInfo', label: 'Track ID', icon: Truck, tooltip: 'Courier tracking information' },
-        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown, tooltip: 'Total purchase cost' },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp, tooltip: 'Total selling price' },
-        { key: 'deliveryCost', label: 'DC', icon: Truck, tooltip: 'Delivery charge' },
-        { key: 'profit', label: 'Gain', icon: DollarSign, tooltip: 'Net profit' },
-        { key: 'profitRatio', label: '%', icon: BadgePercent, tooltip: 'Profit percentage' },
-        { key: 'fraudCheck', label: '', icon: ShieldAlert, tooltip: 'Fraud record' },
-        { key: 'smsStatus', label: '', icon: MessageSquare, tooltip: 'SMS Status' },
+        { key: 'date', label: 'Date', icon: Calendar },
+        { key: 'invoiceId', label: 'Inv', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'items', label: 'Items', icon: Package },
+        { key: 'resellerInfo', label: 'Store', icon: User },
+        { key: 'courierInfo', label: 'Track ID', icon: Truck },
+        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: 'Gain', icon: DollarSign },
+        { key: 'profitRatio', label: '%', icon: BadgePercent },
+        { key: 'fraudCheck', label: '', icon: ShieldAlert },
+        { key: 'smsStatus', label: '', icon: MessageSquare },
     ];
 
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {

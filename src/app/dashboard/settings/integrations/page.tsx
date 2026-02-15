@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import { Textarea } from '@/components/ui/textarea';
@@ -50,10 +50,10 @@ export default function IntegrationsPage() {
             brandName: 'ARTRONYX',
             template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
             statusTemplates: {
-                Unapproved: 'Hi {{name}}, We’ve received your order for {{product_list}}. To confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340. We’re ready to process your order! Thanks for choosing {{brand}} ❤',
+                Unapproved: "Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤",
                 Processing: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} প্রসেসিং করা হচ্ছে। শীঘ্রই কুরিয়ারে পাঠানো হবে। ধন্যবাদ – {{brand}}',
                 Confirmed: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} কনফার্ম হয়েছে। প্রসেসিং শুরু হয়েছে। ধন্যবাদ – {{brand}}',
-                'Sent to Courier': 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং আইডি: {{tracking_code}}। ধন্যবাদ – {{brand}}',
+                'Sent to Courier': 'Dear {{name}},\nYour order is ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\nPayable Amount: ৳{{cod_amount}}\nThanks for being with us.\nhttps://artronyx.com/flash-sale/',
                 'Assigned to Delivery Man': 'প্রিয় {{name}}, আপনার পার্সেলটি কুরিয়ার হ্যান্ডওভার হয়েছে। শীঘ্রই যোগাযোগ করা হবে। – {{brand}}',
                 Delivered: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} সফলভাবে ডেলিভারি হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ – {{brand}}',
                 Cancelled: 'দুঃখিত {{name}}, অর্ডার {{order_id}} বাতিল হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। wa.me/8801615923340 – ধন্যবাদ {{brand}}',

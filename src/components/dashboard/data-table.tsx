@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, Factory } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Download, FileSpreadsheet, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, SMSStatus, Reseller, User as AppUser, WhatsAppStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import * as XLSX from 'xlsx';
@@ -100,9 +100,10 @@ type DataTableProps = {
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
+    const { toast } = useToast();
+    
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
-    const { toast } = useToast();
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
@@ -137,7 +138,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        return () => { unsubSuppliers(); };
+        return () => unsubSuppliers();
     }, []);
 
     const processedOrders = useMemo(() => {
@@ -203,11 +204,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         setEditingRowId(null);
         setCurrentRowData(null);
         setCustomProductFlags({});
-    };
-
-    const handleViewOrder = (order: Order) => {
-        setViewOrderData(order);
-        setIsViewOrderOpen(true);
     };
 
     const handleAddNew = async () => {
@@ -357,8 +353,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
             
-            // Explicit match for status templates
-            let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
+            let template = smsConfig?.statusTemplates?.[status];
+            
+            if (status === 'Unapproved') {
+                template = "Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.";
+            } else if (!template) {
+                template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
+            }
             
             const productList = (order.items || []).map(item => {
                 const nameWords = item.name.split(' ');
@@ -375,7 +376,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 .replace(/{{status}}/g, order.deliveryStatus)
                 .replace(/{{brand}}/g, brand)
                 .replace(/{{cod_amount}}/g, String(codAmount))
-                .replace(/{{tracking_code}}/g, order.trackingCode || 'N/A')
+                .replace(/{{tracking_code}}/g, order.trackingId || 'N/A')
                 .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
             
             setBulkSmsMessage(preview);
@@ -437,28 +438,84 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
-    const handleBulkPrint = () => {
-        if(selectedRows.length === 0) return;
-        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-        setInvoiceOrder(selectedOrders[0]); 
+    const renderEditDialog = () => {
+        if (!editingRowId) return null;
+        return (
+            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
+                            <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
+                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                            <div><Label>Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
+                            <div><Label>Status</Label>
+                                <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Unapproved">Unapproved</SelectItem>
+                                        <SelectItem value="Processing">Processing</SelectItem>
+                                        <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
+                                        <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
+                                        <SelectItem value="Delivered">Delivered</SelectItem>
+                                        <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                        <SelectItem value="Returned">Returned</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <Separator />
+                        <div>
+                            <Label className="mb-2 block font-bold">Order Items</Label>
+                            {currentRowData?.items?.map((item) => (
+                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-center">
+                                    <div className="col-span-5"><ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} /></div>
+                                    <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
+                                    <Input className="col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
+                                    <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}><X className="h-4 w-4" /></Button>
+                                </div>
+                            ))}
+                            <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
+                        <Button onClick={handleSave} disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save Changes</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
     };
 
-    const onBarcodeScanned = (barcode: string) => {
-        setIsScannerOpen(false);
-        const product = inventory.find(item => item.barcode === barcode || item.sku === barcode);
-        if (product) {
-            setSearchQuery(barcode);
-            toast({ title: "Product Found", description: `${product.name} matching barcode found.` });
-        } else {
-            toast({ variant: 'destructive', title: "Not Found", description: `No product matches barcode ${barcode}.` });
-        }
-    };
-
-    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
-        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
-        if(status === 'all') return 'bg-primary text-primary-foreground';
-        const { solidColor } = getStatusInfo(status as DeliveryStatus);
-        return `${solidColor} text-white`;
+    const renderViewOrderDialog = () => {
+        if (!viewOrderData) return null;
+        return (
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent>
+                    <DialogHeader><DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle></DialogHeader>
+                    <div className="space-y-2 py-4">
+                        <p><b>Customer:</b> {viewOrderData.customerName}</p>
+                        <p><b>Contact:</b> {viewOrderData.customerContact}</p>
+                        <p><b>Address:</b> {viewOrderData.customerAddress}</p>
+                        <Separator />
+                        <ul className="space-y-1">
+                            {viewOrderData.items.map((i, idx) => (
+                                <li key={idx} className="flex justify-between text-sm">
+                                    <span>{i.name} x {i.quantity}</span>
+                                    <span>৳{(i.price * i.quantity).toLocaleString()}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <Separator />
+                        <div className="flex justify-between font-bold"><span>Total:</span><span>৳{viewOrderData.sellPrice.toLocaleString()}</span></div>
+                    </div>
+                    <DialogFooter><Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button></DialogFooter>
+                </DialogContent>
+            </Dialog>
+        );
     };
 
     const isAdminView = user?.role !== 'dropshipper';
@@ -478,6 +535,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         { key: 'fraudCheck', label: '', icon: ShieldAlert },
         { key: 'smsStatus', label: '', icon: MessageSquare },
     ];
+
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        if(status === 'all') return 'bg-primary text-primary-foreground';
+        const { solidColor } = getStatusInfo(status as DeliveryStatus);
+        return `${solidColor} text-white`;
+    };
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {
@@ -568,86 +632,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return String((order as any)[field] || '');
     };
 
-    const renderEditDialog = () => {
-        if (!editingRowId) return null;
-        return (
-            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                            <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Customer Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
-                            <div><Label>Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} /></div>
-                            <div><Label>Status</Label>
-                                <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Unapproved">Unapproved</SelectItem>
-                                        <SelectItem value="Processing">Processing</SelectItem>
-                                        <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
-                                        <SelectItem value="Assigned to Delivery Man">Assigned to Delivery Man</SelectItem>
-                                        <SelectItem value="Delivered">Delivered</SelectItem>
-                                        <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                        <SelectItem value="Returned">Returned</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <Separator />
-                        <div>
-                            <Label className="mb-2 block font-bold">Order Items</Label>
-                            {currentRowData?.items?.map((item) => (
-                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-center">
-                                    <div className="col-span-5"><ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} /></div>
-                                    <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
-                                    <Input className="col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
-                                    <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}><X className="h-4 w-4" /></Button>
-                                </div>
-                            ))}
-                            <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
-                        <Button onClick={handleSave} disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save Changes</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        );
-    };
-
-    const renderViewOrderDialog = () => {
-        if (!viewOrderData) return null;
-        return (
-            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent>
-                    <DialogHeader><DialogTitle>Order Details: #{viewOrderData.invoiceId}</DialogTitle></DialogHeader>
-                    <div className="space-y-2 py-4">
-                        <p><b>Customer:</b> {viewOrderData.customerName}</p>
-                        <p><b>Contact:</b> {viewOrderData.customerContact}</p>
-                        <p><b>Address:</b> {viewOrderData.customerAddress}</p>
-                        <Separator />
-                        <ul className="space-y-1">
-                            {viewOrderData.items.map((i, idx) => (
-                                <li key={idx} className="flex justify-between text-sm">
-                                    <span>{i.name} x {i.quantity}</span>
-                                    <span>৳{(i.price * i.quantity).toLocaleString()}</span>
-                                </li>
-                            ))}
-                        </ul>
-                        <Separator />
-                        <div className="flex justify-between font-bold"><span>Total:</span><span>৳{viewOrderData.sellPrice.toLocaleString()}</span></div>
-                    </div>
-                    <DialogFooter><Button variant="outline" onClick={() => setIsViewOrderOpen(false)}>Close</Button></DialogFooter>
-                </DialogContent>
-            </Dialog>
-        );
-    };
-
     return (
         <TooltipProvider delayDuration={0}>
             <Card className="border-none shadow-none bg-card/50 backdrop-blur-sm w-full">
@@ -672,7 +656,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
                                 <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
-                                <Button variant="outline" size="sm" onClick={handleBulkPrint} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
+                                <Button variant="outline" size="sm" onClick={() => { if(selectedRows.length > 0) setInvoiceOrder(orders.find(o => o.id === selectedRows[0]) || null); }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto">Cancel</Button>
                             </div>
                         )}
@@ -753,7 +737,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                             {checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                             Check Fraud
                                                         </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleViewOrder(order)}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>

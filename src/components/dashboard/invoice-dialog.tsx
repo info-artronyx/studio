@@ -241,7 +241,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
-                    <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans" : "font-gebola lowercase")}>
+                    <div className={cn("text-5xl tracking-tight leading-none font-extralight", isDropshipOrder ? "font-sans" : "font-gebola lowercase")}>
                         <span className="text-[#0A0A0A]">{isDropshipOrder ? storeName : storeName.toLowerCase()}</span>
                         {!isDropshipOrder && <span className="text-primary font-bold">.</span>}
                     </div>

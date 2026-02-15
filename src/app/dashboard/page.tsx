@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Task, Reseller, User } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Reseller, User } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -59,7 +59,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
     };
 
     setupListeners();
-    return () => unsubs.forEach(unsub => unsub());
+    return () => unsubs.forEach(unsub => unsubs.forEach(u => u()));
   }, []);
 
   const handleTabChange = (value: string) => {

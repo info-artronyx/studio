@@ -354,7 +354,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
             
-            let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।";
+            let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             
             const productList = order.items.map(i => i.name).join(', ');
             const brand = smsConfig?.brandName || 'ARTRONYX';
@@ -444,7 +444,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'Inv', icon: Hash },
+        { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
         { key: 'items', label: 'Items', icon: Package },
         { key: 'resellerInfo', label: 'Store', icon: User },
@@ -534,7 +534,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                             <Separator />
                             <div className="space-y-1">
-                                <p className="text-[9px] text-muted-foreground">Total Parcels Recorded: <b>{fc.totalParcelCount}</b></p>
+                                <p className="text-[9px] text-muted-foreground">Total Parcels: <b>{fc.totalParcelCount}</b></p>
                                 <p className="text-[9px] text-muted-foreground">Last Checked: <b>{format(new Date(fc.lastCheckedAt), 'dd MMM, HH:mm')}</b></p>
                             </div>
                         </div>
@@ -734,7 +734,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                         
-                        <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 overflow-x-auto no-scrollbar border">
+                        <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border">
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
                             {['Unapproved', 'Processing', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
                                 <Button key={s} className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
@@ -824,7 +824,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Dispatch Protocols</AlertDialogTitle>
+                        <AlertDialogTitle>Dispatch Protocol</AlertDialogTitle>
                         <AlertDialogDescription>Send {selectedRows.length} orders to {selectedCourier}?</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -104,8 +105,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh]">
                 <DialogHeader className="p-6 bg-white border-b">
-                  <DialogTitle className="text-xl font-bold tracking-tighter">ARTRONYX INVOICE MANIFEST</DialogTitle>
-                  <DialogDescription>2026 Visual Tech Standard - Order #{order.invoiceId}</DialogDescription>
+                  <DialogTitle className="text-xl font-bold tracking-tighter font-sans">ARTRONYX INVOICE MANIFEST</DialogTitle>
+                  <DialogDescription className="font-sans">2026 Visual Tech Standard - Order #{order.invoiceId}</DialogDescription>
                 </DialogHeader>
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
@@ -115,17 +116,17 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             {/* Header Section (60/40 Grid) */}
                             <header className="grid grid-cols-12 gap-8 mb-12 border-b border-[#E5E5E5] pb-8">
                                 <div className="col-span-7 space-y-4 text-left">
-                                    <div className="font-['Inter'] text-4xl font-black tracking-tighter flex items-center">
+                                    <div className="font-gebola text-4xl font-black tracking-tighter flex items-center">
                                         <span className="text-[#0A0A0A]">ARTRONYX</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[10pt] text-[#0A0A0A] space-y-1 font-medium">
+                                    <div className="text-[10pt] text-[#0A0A0A] space-y-1 font-medium font-sans">
                                         <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#D0021B]" /> +880 1615923340</p>
                                         <p className="flex items-center gap-2"><Globe className="h-3.5 w-3.5 text-[#D0021B]" /> www.artronyx.com</p>
                                         <p className="flex items-center gap-2 text-[#888]"><MapPin className="h-3.5 w-3.5" /> Shop 346/A, Khulshi Town Center, Chittagong</p>
                                     </div>
                                 </div>
-                                <div className="col-span-5 text-right space-y-1 pt-2">
+                                <div className="col-span-5 text-right space-y-1 pt-2 font-sans">
                                     <h1 className="text-3xl font-black text-[#0A0A0A] tracking-tighter uppercase mb-2">Invoice</h1>
                                     <p className="text-[9pt] font-bold text-[#0A0A0A] opacity-60 uppercase tracking-widest">ID: {order.invoiceId}</p>
                                     <p className="text-[9pt] font-bold text-[#0A0A0A] opacity-60 uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
@@ -134,7 +135,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                             {/* Logistics Hub */}
                             {consignmentId && (
-                                <div className="absolute top-[160px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10 shadow-sm">
+                                <div className="absolute top-[160px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10 shadow-sm font-sans">
                                     <p className="text-[7pt] font-black text-[#D0021B] uppercase tracking-widest text-center mb-2">Fulfillment & Dispatch</p>
                                     <div className="bg-white p-2 flex items-center justify-center">
                                         <Barcode text={consignmentId} />
@@ -144,19 +145,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             )}
 
                             {/* Customer Profile */}
-                            <section className="mb-12 text-left">
+                            <section className="mb-12 text-left font-sans">
                                 <div className="max-w-[400px]">
                                     <h3 className="text-[8pt] font-black text-[#888] uppercase tracking-[0.2em] mb-3">Bill To</h3>
-                                    <div className="font-mono text-[11pt] space-y-1">
-                                        <p className="font-black text-[#0A0A0A] text-lg uppercase">{order.customerName}</p>
-                                        <p className="text-[#0A0A0A] leading-relaxed">{order.customerAddress}</p>
+                                    <div className="text-[11pt] space-y-1">
+                                        <p className="font-black text-[#0A0A0A] text-lg uppercase font-headline">{order.customerName}</p>
+                                        <p className="text-[#0A0A0A] leading-relaxed font-headline">{order.customerAddress}</p>
                                         <p className="text-[#0A0A0A] font-bold">{order.customerContact}</p>
                                     </div>
                                 </div>
                             </section>
 
                             {/* Cinematic Product Table */}
-                            <section className="flex-1">
+                            <section className="flex-1 font-sans">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="bg-[#0A0A0A] text-white">
@@ -170,7 +171,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         {order.items.map((item, idx) => (
                                             <tr key={idx} className={cn("border-b border-[#E5E5E5]", idx % 2 === 1 ? "bg-[#F9F9F9]" : "bg-white")}>
                                                 <td className="p-4">
-                                                    <p className="font-bold text-[10pt]">{item.name}</p>
+                                                    <p className="font-bold text-[10pt] font-headline">{item.name}</p>
                                                     {(item as any).serial_number && (
                                                         <p className="font-mono text-[7pt] text-[#D0021B] mt-1 font-bold uppercase tracking-tight">SN: {(item as any).serial_number}</p>
                                                     )}
@@ -185,7 +186,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </section>
 
                             {/* Financial Summary */}
-                            <section className="mt-12 flex justify-end">
+                            <section className="mt-12 flex justify-end font-sans">
                                 <div className="w-[320px] space-y-3">
                                     <div className="flex justify-between text-[10pt] font-bold text-[#888]">
                                         <span>Subtotal</span>
@@ -217,19 +218,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </section>
 
                             {/* Visual Anchor Footer */}
-                            <footer className="mt-auto pt-12 flex items-center justify-between">
+                            <footer className="mt-auto pt-12 flex items-center justify-between font-sans">
                                 <div className="w-[100px] h-[100px]">
                                     <QRCodeSVG value={`https://artronyx.com/check/${order.id}`} size={100} fgColor="#0A0A0A" />
                                 </div>
                                 <div className="bg-[#0A0A0A] text-white p-4 text-center flex-1 ml-8">
-                                    <p className="text-[8pt] font-bold uppercase tracking-[0.3em] opacity-90">Visualizing the Future with ARTRONYX — Precision Engineered</p>
+                                    <p className="text-[8pt] font-bold uppercase tracking-[0.3em] opacity-90 font-headline">Visualizing the Future with ARTRONYX — Precision Engineered</p>
                                 </div>
                             </footer>
                          </div>
                     </div>
                 </ScrollArea>
                 
-                 <DialogFooter className="p-6 bg-white border-t flex gap-2">
+                 <DialogFooter className="p-6 bg-white border-t flex gap-2 font-sans">
                      <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -238,7 +239,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 Export PDF
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" className="font-sans">
                             <DropdownMenuItem onSelect={() => downloadPdf('a4')}>A4 Technical Print</DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => downloadPdf('a5')}>A5 Manifest</DropdownMenuItem>
                         </DropdownMenuContent>

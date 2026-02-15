@@ -382,14 +382,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
         }
         if (field === 'items') {
-            return <span className="text-xs truncate max-w-[150px] block">{order.items.map(i => i.name).join(', ')}</span>;
+            const hasMore = order.items.length > 1;
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className="text-xs truncate max-w-[150px] cursor-help">
+                                <span>{order.items[0]?.name}</span>
+                                {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
+                            <ul className="space-y-1">
+                                {order.items.map((item, idx) => (
+                                    <li key={idx} className="text-[11px] flex items-center gap-2">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                        {item.name} (x{item.quantity})
+                                    </li>
+                                ))}
+                            </ul>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
             return (
                 <div className="flex flex-col text-[10px]">
                     <span className="font-bold text-primary">{order.trackingId || 'PENDING'}</span>
-                    <span className="text-muted-foreground">{order.courier}</span>
                 </div>
             );
         }

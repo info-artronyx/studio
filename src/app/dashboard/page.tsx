@@ -1,295 +1,66 @@
 
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import type { Order, Expense, CashTransaction, InventoryItem, UserRole, Supplier, User, Reseller, Task } from '@/types';
+import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Task, Reseller, User } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, limit } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { subDays, format, startOfMonth, endOfMonth, eachDayOfInterval } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
-import { BarChart, LineChart, Users, TrendingUp, PackageCheck, Hourglass, PackageX, DollarSign, Package } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ResponsiveContainer, BarChart as RechartsBarChart, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, Line, AreaChart, Area } from 'recharts';
-import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
-import AnalyticsSection from '@/components/dashboard/analytics-section';
-import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
-import dynamic from 'next/dynamic';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import Autoplay from "embla-carousel-autoplay";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
+import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 import TaskManager from '@/components/dashboard/task-manager';
-
+import dynamic from 'next/dynamic';
 
 const DataTable = dynamic(() => import('@/components/dashboard/data-table').then(mod => mod.DataTable), {
   loading: () => <Skeleton className="h-96 w-full" />,
   ssr: false
 });
-const InventorySection = dynamic(() => import('@/components/dashboard/inventory-section'), {
-  loading: () => <Skeleton className="h-96 w-full" />,
-  ssr: false
-});
-const ExpensesSection = dynamic(() => import('@/components/dashboard/expenses-section'), {
-  loading: () => <Skeleton className="h-96 w-full" />,
-  ssr: false
-});
-const CashFlowSection = dynamic(() => import('@/components/dashboard/cash-flow-section'), {
-  loading: () => <Skeleton className="h-96 w-full" />,
-  ssr: false
-});
 
-
-type DashboardPageProps = {
-  user: User | null;
-};
-
-export default function DashboardPage({ user }: DashboardPageProps) {
+export default function DashboardPage({ user }: { user: User | null }) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [supplierPayments, setSupplierPayments] = useState<any[]>([]);
   const [resellers, setResellers] = useState<Reseller[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [selectedDropshipRows, setSelectedDropshipRows] = useState<string[]>([]);
-  const router = useRouter();
-
 
   useEffect(() => {
     const unsubscribes = [
-      onSnapshot(collection(db, 'orders'), (snapshot) => {
-        setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
-        setLoading(false);
-      }),
-      onSnapshot(collection(db, 'expenses'), (snapshot) => {
-        setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
-      }),
-      onSnapshot(collection(db, 'cashTransactions'), (snapshot) => {
-        setCashTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CashTransaction)));
-      }),
-      onSnapshot(collection(db, 'inventory'), (snapshot) => {
-        setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
-      }),
-       onSnapshot(collection(db, 'suppliers'), (snapshot) => {
-        setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
-      }),
-      onSnapshot(collection(db, 'tasks'), (snapshot) => {
-        setTasks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Task)));
-      }),
-      onSnapshot(collection(db, 'supplierPayments'), (snapshot) => {
-        setSupplierPayments(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
-      }),
-       onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
-        setResellers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller)));
-      }),
+      onSnapshot(collection(db, 'orders'), snap => setOrders(snap.docs.map(d => ({id:d.id, ...d.data()} as Order)))),
+      onSnapshot(collection(db, 'expenses'), snap => setExpenses(snap.docs.map(d => ({id:d.id, ...d.data()} as Expense)))),
+      onSnapshot(collection(db, 'cashTransactions'), snap => setCashTransactions(snap.docs.map(d => ({id:d.id, ...d.data()} as CashTransaction)))),
+      onSnapshot(collection(db, 'inventory'), snap => setInventory(snap.docs.map(d => ({id:d.id, ...d.data()} as InventoryItem)))),
+      onSnapshot(collection(db, 'suppliers'), snap => setSuppliers(snap.docs.map(d => ({id:d.id, ...d.data()} as Supplier)))),
+      onSnapshot(collection(db, 'tasks'), snap => setTasks(snap.docs.map(d => ({id:d.id, ...d.data()} as Task)))),
+      onSnapshot(collection(db, 'dropshippers'), snap => setResellers(snap.docs.map(d => ({id:d.id, ...d.data()} as Reseller)))),
     ];
-
-    return () => unsubscribes.forEach(unsub => unsub());
+    setLoading(false);
+    return () => unsubscribes.forEach(u => u());
   }, []);
-  
-  const { monthlyOrders, monthlyExpenses, chartData, dropshipOrders, currentMonthDropshipOrders } = useMemo(() => {
-    const monthStart = startOfMonth(new Date());
-    const today = new Date();
 
-    const monthlyOrders = orders.filter(order => {
-        const orderDate = new Date(order.date);
-        return orderDate >= monthStart && orderDate <= today;
-    });
-
-    const monthlyExpenses = expenses.filter(expense => {
-        const expenseDate = new Date(expense.date);
-        return expenseDate >= monthStart && expenseDate <= today;
-    });
-
-    const dataByDay: { [key: string]: { date: string, sales: number, profit: number, expenses: number } } = {};
-
-    for (let i = 0; i < today.getDate(); i++) {
-        const day = new Date(monthStart);
-        day.setDate(monthStart.getDate() + i);
-        const formattedDate = format(day, 'MMM dd');
-        dataByDay[formattedDate] = { date: formattedDate, sales: 0, expenses: 0, profit: 0 };
-    }
-
-    monthlyOrders.forEach(order => {
-        if (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') {
-            const formattedDate = format(new Date(order.date), 'MMM dd');
-            if(dataByDay[formattedDate]) {
-                dataByDay[formattedDate].sales += order.sellPrice;
-                dataByDay[formattedDate].profit += order.profit;
-            }
-        }
-    });
-    
-    monthlyExpenses.forEach(expense => {
-        if(expense.category !== 'Supplier Payment') {
-                const date = format(new Date(expense.date), 'MMM dd');
-                if (dataByDay[date]) {
-                   dataByDay[date].profit -= expense.amount;
-                }
-            }
-    });
-    
-    const allDropshipOrders = orders.filter(o => o.type === 'dropship');
-
-    return { 
-        monthlyOrders, 
-        monthlyExpenses, 
-        chartData: Object.values(dataByDay), 
-        dropshipOrders: allDropshipOrders,
-        currentMonthDropshipOrders: allDropshipOrders.filter(order => {
-            const orderDate = new Date(order.date);
-            return orderDate >= monthStart && orderDate <= today;
-        }),
-    };
-  }, [orders, expenses]);
-
-  
-  const dropshipSummary = useMemo(() => {
-    const totalOrders = currentMonthDropshipOrders.length;
-    const totalValue = currentMonthDropshipOrders.reduce((sum, o) => sum + o.sellPrice, 0);
-    const deliveredCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Delivered').length;
-    const pendingCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Processing' || o.deliveryStatus === 'Sent to Courier').length;
-    const cancelledCount = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Cancelled' || o.deliveryStatus === 'Returned').length;
-    const totalArtronyxProfit = currentMonthDropshipOrders.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, o) => sum + (o.profit || 0), 0);
-    return { totalOrders, totalValue, deliveredCount, pendingCount, cancelledCount, totalArtronyxProfit };
-  }, [currentMonthDropshipOrders]);
-
-  
-  if (user?.role === 'dropshipper') {
-    router.replace('/d');
-    return null;
-  }
-  
-  if(loading) {
-    return (
-        <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
-            <Skeleton className="h-24 w-full mb-4" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <Skeleton className="h-64 w-full" />
-                <Skeleton className="h-64 w-full" />
-            </div>
-            <Skeleton className="h-96 w-full" />
-        </div>
-    )
-  }
-
-  const StatCard = ({ title, value, icon: Icon, isCurrency = true, count, small = false, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, small?: boolean, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className={cn("font-medium", small ? "text-sm" : "text-base")}>{title}</CardTitle>
-            <Icon className={cn("h-4 w-4 text-white/80")} />
-        </CardHeader>
-        <CardContent className="p-0">
-            <div className={cn("font-bold", small ? "text-2xl" : "text-3xl")}>
-                {isCurrency ? `৳${value.toLocaleString()}` : value}
-            </div>
-            {count !== undefined && <p className="text-xs text-white/70 mt-1">{count} orders</p>}
-        </CardContent>
-    </Card>
-  );
-  
+  if (loading) return <div className="p-8"><Skeleton className="h-20 w-full mb-4" /><Skeleton className="h-96 w-full" /></div>;
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-       <Tabs defaultValue="main" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="main">Main Dashboard</TabsTrigger>
-            <TabsTrigger value="dropship">Dropshop</TabsTrigger>
-          </TabsList>
-          <TabsContent value="main" className="space-y-4">
-              <main className="flex flex-1 flex-col gap-4 py-4">
-                    <div className="flex flex-col lg:flex-row gap-4">
-                        <div className="w-full lg:w-2/3 lg:order-1">
-                            <TaskManager tasks={tasks} isDashboardWidget={true} />
-                        </div>
-                        <div className="w-full lg:w-1/3 lg:order-2">
-                           <DashboardCashFlow transactions={cashTransactions} />
-                        </div>
-                    </div>
-                  <MonthlySummary orders={monthlyOrders} expenses={monthlyExpenses} inventory={inventory} suppliers={suppliers} />
-                    <FraudReportSection />
-                
-                    <div className="grid grid-cols-1 gap-4">
-                        <div className="space-y-4">
-                             <Tabs defaultValue="orders">
-                              <TabsList className="grid w-full h-auto grid-cols-2 md:grid-cols-4 md:w-full">
-                                <TabsTrigger value="orders">Orders</TabsTrigger>
-                                <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                                <TabsTrigger value="expenses">Expenses</TabsTrigger>
-                                <TabsTrigger value="cash-flow">Cash Flow</TabsTrigger>
-                              </TabsList>
-                              <TabsContent value="orders">
-                                <DataTable
-                                  orders={orders}
-                                  selectedRows={selectedRows}
-                                  setSelectedRows={setSelectedRows}
-                                  expenses={expenses}
-                                  inventory={inventory}
-                                  resellers={resellers}
-                                  user={user}
-                                  orderTypeFilter="retail"
-                                />
-                              </TabsContent>
-                              <TabsContent value="inventory">
-                                <InventorySection inventory={inventory} setInventory={setInventory} />
-                              </TabsContent>
-                              <TabsContent value="expenses">
-                                <ExpensesSection expenses={expenses} setExpenses={setExpenses} />
-                              </TabsContent>
-                              <TabsContent value="cash-flow">
-                                <CashFlowSection transactions={cashTransactions} />
-                              </TabsContent>
-                            </Tabs>
-
-                            <AnalyticsSection orders={orders} inventory={inventory} />
-                        </div>
-                    </div>
-              </main>
-          </TabsContent>
-           <TabsContent value="dropship" className="space-y-4">
-             <div className="rounded-2xl border-border/30 text-card-foreground transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 hover:-translate-y-1">
-                <Carousel
-                    opts={{ align: "start", loop: true }}
-                    plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}
-                    className="w-full"
-                >
-                    <CarouselContent className="md:-ml-2 p-1">
-                         <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Total Orders (This Month)" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} className="bg-gradient-to-br from-blue-500 to-blue-700" />
-                        </CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Delivered" value={dropshipSummary.deliveredCount} icon={PackageCheck} isCurrency={false} className="bg-gradient-to-br from-teal-500 to-teal-700" />
-                        </CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Pending" value={dropshipSummary.pendingCount} icon={Hourglass} isCurrency={false} className="bg-gradient-to-br from-cyan-500 to-cyan-700" />
-                        </CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Cancelled/Returned" value={dropshipSummary.cancelledCount} icon={PackageX} isCurrency={false} className="bg-gradient-to-br from-rose-500 to-rose-700" />
-                        </CarouselItem>
-                        <CarouselItem className="md:basis-1/2 lg:basis-1/4 md:pl-2">
-                            <StatCard title="Profit" value={dropshipSummary.totalArtronyxProfit} icon={DollarSign} className="bg-gradient-to-br from-green-500 to-green-700" />
-                        </CarouselItem>
-                    </CarouselContent>
-                </Carousel>
-              </div>
-            <DataTable
-                orders={dropshipOrders}
-                selectedRows={selectedDropshipRows}
-                setSelectedRows={setSelectedDropshipRows}
-                expenses={expenses}
-                inventory={inventory}
-                resellers={resellers}
-                orderTypeFilter="dropship"
-                user={user}
-            />
-          </TabsContent>
+    <div className="flex flex-col gap-6 p-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2"><TaskManager tasks={tasks} isDashboardWidget /></div>
+            <DashboardCashFlow transactions={cashTransactions} />
+        </div>
+        <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={suppliers} />
+        <Tabs defaultValue="retail">
+            <TabsList><TabsTrigger value="retail">Retail Orders</TabsTrigger><TabsTrigger value="dropship">Dropship</TabsTrigger></TabsList>
+            <TabsContent value="retail">
+                <DataTable orders={orders} selectedRows={selectedRows} setSelectedRows={setSelectedRows} expenses={expenses} inventory={inventory} resellers={resellers} user={user} orderTypeFilter="retail" />
+            </TabsContent>
+            <TabsContent value="dropship">
+                <DataTable orders={orders} selectedRows={selectedRows} setSelectedRows={setSelectedRows} expenses={expenses} inventory={inventory} resellers={resellers} user={user} orderTypeFilter="dropship" />
+            </TabsContent>
         </Tabs>
+        <FraudReportSection />
     </div>
   );
 }

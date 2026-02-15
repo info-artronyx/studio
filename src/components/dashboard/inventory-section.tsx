@@ -1,5 +1,3 @@
-
-
 'use client';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -22,6 +20,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { cn } from '@/lib/utils';
 import jsbarcode from 'jsbarcode';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import dynamic from 'next/dynamic';
+
+const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
+    ssr: false,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Scanner...</p>,
+});
 
 
 type InventorySectionProps = {
@@ -39,6 +43,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [searchQuery, setSearchQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'outOfStock' | 'dropship'>('all');
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const filteredInventory = useMemo(() => {
     let filtered = inventory;
@@ -340,6 +345,12 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         toast({ title: 'PDF Exported', description: `${selectedProducts.length} products have been exported to a price list.` });
     };
 
+    const onBarcodeScanned = (barcode: string) => {
+        setSearchQuery(barcode);
+        setIsScannerOpen(false);
+        toast({ title: "Scanner Success", description: `Filtering by scanned barcode: ${barcode}` });
+    };
+
 
   const renderCell = (item: InventoryItem, field: keyof InventoryItem) => {
     const isEditing = editingRowId === item.id;
@@ -422,15 +433,20 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         </div>
         <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex flex-col sm:flex-row items-center gap-4 flex-grow w-full">
-                <div className="relative flex-grow w-full sm:w-auto">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        placeholder="Search by product name, SKU, or barcode..."
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                        className="pl-8 w-full"
-                    />
+                <div className="relative flex-grow w-full sm:w-auto flex gap-2">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            placeholder="Search name, SKU, or barcode..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="pl-8 w-full"
+                        />
+                    </div>
+                    <Button variant="outline" size="icon" onClick={() => setIsScannerOpen(true)} className="shrink-0 bg-background/50">
+                        <Barcode className="h-4 w-4" />
+                    </Button>
                 </div>
                 <div className="flex items-center gap-1 rounded-md bg-muted p-1 flex-wrap">
                     <Button variant={stockFilter === 'all' ? 'secondary' : 'ghost'} size="sm" onClick={() => setStockFilter('all')} className="h-8 flex-shrink-0">All</Button>
@@ -547,6 +563,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             isOpen={!!productToPrint}
             onOpenChange={(open) => !open && setProductToPrint(null)}
             product={productToPrint}
+        />
+    )}
+    {isScannerOpen && (
+        <BarcodeScannerDialog
+            isOpen={isScannerOpen}
+            onOpenChange={setIsScannerOpen}
+            onScan={onBarcodeScanned}
         />
     )}
     </>

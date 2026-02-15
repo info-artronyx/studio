@@ -192,7 +192,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const renderPOSLayout = () => (
         <div className="bg-white text-black p-4 w-[80mm] mx-auto font-mono text-[10pt] leading-tight border border-dashed border-gray-300">
             <div className="text-center mb-4">
-                <h2 className="text-xl font-light uppercase tracking-widest">{storeName}</h2>
+                <h2 className="text-xl font-extralight uppercase tracking-normal">{storeName}</h2>
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4 font-normal">
@@ -200,7 +200,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p><b>PH:</b> {order.customerContact}</p>
                 <p className="text-[9pt]">{order.customerAddress}</p>
             </div>
-            <div className="bg-primary/50 text-white border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
+            <div className="bg-primary/50 text-black border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
                 <span>ITEM</span>
                 <span>QTY</span>
                 <span>TOTAL</span>
@@ -243,7 +243,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         {!isDropshipOrder && <span className="text-primary ml-1">.</span>}
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
-                        <p className="flex items-center gap-2 font-medium"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
+                        <p className="flex items-center gap-2 font-light"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
                         <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : '346/A, Khulshi Town Center, Chittagong'}</p>
                     </div>
                 </div>
@@ -299,12 +299,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <tr key={idx} className="border-b border-[#F0F0F0] font-light hover:bg-muted/10">
                                 <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
-                                    <p className="font-normal text-base leading-tight">{item.name}</p>
+                                    <p className="font-light text-base leading-tight">{item.name}</p>
                                     {item.color && <p className="text-[9pt] text-muted-foreground uppercase font-light tracking-widest mt-1">VARIANT: {item.color}</p>}
                                 </td>
                                 <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
                                 <td className="py-5 px-4 text-center text-sm">{item.quantity}</td>
-                                <td className="py-5 px-4 text-right font-normal text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                <td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -328,12 +328,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="w-[320px] space-y-3 font-light">
                     <div className="flex justify-between text-sm text-[#888]">
                         <span>Subtotal</span>
-                        <span className="text-[#0A0A0A] font-medium">৳{subtotal.toLocaleString()}</span>
+                        <span className="text-[#0A0A0A] font-light">৳{subtotal.toLocaleString()}</span>
                     </div>
                     {deliveryCost > 0 && (
                         <div className="flex justify-between text-sm text-[#888]">
                             <span>Transit Fee</span>
-                            <span className="text-[#0A0A0A] font-medium">৳{deliveryCost.toLocaleString()}</span>
+                            <span className="text-[#0A0A0A] font-light">৳{deliveryCost.toLocaleString()}</span>
                         </div>
                     )}
                     {discount > 0 && (

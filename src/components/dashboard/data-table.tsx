@@ -734,7 +734,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                         
-                        <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border">
+                        <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto scrollbar-hide">
                             <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
                             {['Unapproved', 'Processing', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
                                 <Button key={s} className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>

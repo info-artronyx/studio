@@ -463,17 +463,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const content = <span className="font-bold text-primary uppercase tracking-tighter">{order.trackingId || 'PENDING'}</span>;
+            const displayId = order.trackingId || 'PENDING';
+            const content = (
+                <span className={cn(
+                    "font-bold uppercase tracking-tighter text-[10px]",
+                    order.trackingUrl ? "text-primary hover:underline cursor-pointer" : "text-muted-foreground"
+                )}>
+                    {displayId}
+                </span>
+            );
+
             return (
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <div className="flex flex-col text-[10px] cursor-help">
+                        <div 
+                            className="flex flex-col cursor-help" 
+                            onClick={(e) => {
+                                if (order.trackingUrl) {
+                                    e.stopPropagation();
+                                    window.open(order.trackingUrl, '_blank');
+                                }
+                            }}
+                        >
                             {content}
                         </div>
                     </TooltipTrigger>
                     <TooltipContent className="bg-slate-900 text-white border-slate-800">
                         <p className="font-bold">Courier: {order.courier}</p>
-                        <p className="text-[10px] opacity-70">ID: {order.trackingId || 'Not assigned'}</p>
+                        <p className="text-[10px] opacity-70">ID: {displayId}</p>
+                        {order.trackingUrl && <p className="text-[9px] text-primary-foreground/70 mt-1 font-medium">Click to track parcel →</p>}
                     </TooltipContent>
                 </Tooltip>
             );

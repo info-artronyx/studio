@@ -399,19 +399,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const isAdminView = user?.role !== 'dropshipper';
 
     const adminHeaders = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'Inv', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Items', icon: Package },
-        { key: 'resellerInfo', label: 'Store', icon: User },
-        { key: 'courierInfo', label: 'Track ID', icon: Truck },
-        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Gain', icon: DollarSign },
-        { key: 'profitRatio', label: '%', icon: BadgePercent },
-        { key: 'fraudCheck', label: '', icon: ShieldAlert },
-        { key: 'smsStatus', label: '', icon: MessageSquare },
+        { key: 'date', label: 'Date', icon: Calendar, tooltip: 'Order creation date' },
+        { key: 'invoiceId', label: 'Inv', icon: Hash, tooltip: 'Unique Invoice ID' },
+        { key: 'customerName', label: 'Customer', icon: User, tooltip: 'Customer Name and basic profile' },
+        { key: 'items', label: 'Items', icon: Package, tooltip: 'List of products in this order' },
+        { key: 'resellerInfo', label: 'Store', icon: User, tooltip: 'Dropshipper store source' },
+        { key: 'courierInfo', label: 'Track ID', icon: Truck, tooltip: 'Courier tracking information' },
+        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown, tooltip: 'Total purchase cost' },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp, tooltip: 'Total selling price' },
+        { key: 'deliveryCost', label: 'DC', icon: Truck, tooltip: 'Delivery charge applied' },
+        { key: 'profit', label: 'Gain', icon: DollarSign, tooltip: 'Net profit from this order' },
+        { key: 'profitRatio', label: '%', icon: BadgePercent, tooltip: 'Profit percentage' },
+        { key: 'fraudCheck', label: '', icon: ShieldAlert, tooltip: 'Customer fraud/delivery record' },
+        { key: 'smsStatus', label: '', icon: MessageSquare, tooltip: 'SMS Notification Status' },
     ];
 
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
@@ -424,7 +424,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const renderCell = (order: Order, field: string) => {
         if (field === 'resellerInfo') {
             const reseller = resellers?.find(r => r.userId === order.resellerId);
-            return <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
+            const content = <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
+            if (!reseller) return content;
+            return (
+                <Tooltip>
+                    <TooltipTrigger asChild>{content}</TooltipTrigger>
+                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                        <p className="font-bold">{reseller.storeName}</p>
+                        <p className="text-[10px] opacity-70">UID: {reseller.userId}</p>
+                    </TooltipContent>
+                </Tooltip>
+            );
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;
@@ -442,7 +452,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {order.items.map((item, idx) => (
                                     <li key={idx} className="text-[11px] flex items-center gap-2">
                                         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                                        {item.name} (x{item.quantity})
+                                        {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
                                     </li>
                                 ))}
                             </ul>
@@ -453,10 +463,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
+            const content = <span className="font-bold text-primary uppercase tracking-tighter">{order.trackingId || 'PENDING'}</span>;
             return (
-                <div className="flex flex-col text-[10px]">
-                    <span className="font-bold text-primary uppercase tracking-tighter">{order.trackingId || 'PENDING'}</span>
-                </div>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <div className="flex flex-col text-[10px] cursor-help">
+                            {content}
+                        </div>
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                        <p className="font-bold">Courier: {order.courier}</p>
+                        <p className="text-[10px] opacity-70">ID: {order.trackingId || 'Not assigned'}</p>
+                    </TooltipContent>
+                </Tooltip>
             );
         }
         if (field === 'fraudCheck') {
@@ -464,14 +483,44 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
             return (
-                <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                    {fc.successRate.toFixed(0)}%
-                </div>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-help", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                            {fc.successRate.toFixed(0)}%
+                        </div>
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-slate-900 text-white border-slate-800 p-3">
+                        <div className="space-y-1.5 min-w-[140px]">
+                            <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-1 mb-1">Customer History</p>
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-emerald-400">Delivered</span>
+                                <span className="font-bold">{fc.successfulParcelCount}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-rose-400">Cancelled</span>
+                                <span className="font-bold">{fc.totalParcelCount - fc.successfulParcelCount}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-[10px] pt-1 opacity-60">
+                                <span>Total Parcels</span>
+                                <span>{fc.totalParcelCount}</span>
+                            </div>
+                        </div>
+                    </TooltipContent>
+                </Tooltip>
             );
         }
         if (field === 'smsStatus') {
             const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
-            return <div className={cn("h-2.5 w-2.5 rounded-full mx-auto", color)} />;
+            return (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <div className={cn("h-2.5 w-2.5 rounded-full mx-auto cursor-help", color)} />
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                        <p className="text-xs font-bold uppercase tracking-tighter">SMS: {order.smsStatus || 'Pending'}</p>
+                    </TooltipContent>
+                </Tooltip>
+            );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
             return `৳${Number((order as any)[field] || 0).toLocaleString()}`;
@@ -534,10 +583,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableHead className="w-[40px] pl-4"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => (
                                         <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
-                                            <div className="flex items-center gap-1.5">
-                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
-                                                {h.label}
-                                            </div>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <div className="flex items-center gap-1.5 cursor-help">
+                                                        {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
+                                                        {h.label}
+                                                    </div>
+                                                </TooltipTrigger>
+                                                <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                                                    <p>{h.tooltip}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
                                         </TableHead>
                                     ))}
                                     <TableHead className="text-right pr-4">Actions</TableHead>

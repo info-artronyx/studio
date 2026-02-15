@@ -356,21 +356,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
-    const handleSendSmsAction = async (order: Order) => {
-        toast({ title: 'Preparing SMS...' });
-        try {
-            await sendSms({
-                name: order.customerName,
-                phone: order.customerContact,
-                message: `Hello ${order.customerName}, your order #${order.invoiceId} is currently ${order.deliveryStatus}. Tracking: ${order.trackingId || 'N/A'}`
-            });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
-            toast({ title: 'SMS Sent Successfully' });
-        } catch (e) {
-            console.error(e);
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
-            toast({ variant: 'destructive', title: 'SMS Failed' });
-        }
+    const handleSendSmsAction = (order: Order) => {
+        setSelectedRows([order.id]);
+        setBulkSmsMessage(`Hello {{name}}, your order #${order.invoiceId} is currently ${order.deliveryStatus}. Tracking: ${order.trackingId || 'N/A'}`);
+        setIsBulkSmsOpen(true);
     };
 
     const handleSendToCourier = async () => {
@@ -705,7 +694,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2 duration-300">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
-                                <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
+                                <Button variant="outline" size="sm" onClick={() => { setBulkSmsMessage("Hello {{name}}, your order is being processed. Thank you for shopping with ARTRONYX."); setIsBulkSmsOpen(true); }} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <Button variant="outline" size="sm" onClick={() => { /* Bulk Print logic */ }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -806,7 +795,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                         <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                             <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>
-                                                                {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                                {checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
                                                                 Check Fraud
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleViewOrder(order); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
@@ -986,26 +975,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             
-            <Dialog open={isBulkSmsOpen} onOpenChange={setIsBulkSmsOpen}>
-                <DialogContent>
+            <Dialog open={isBulkSmsOpen} onOpenChange={(open) => { setIsBulkSmsOpen(open); if(!open) setBulkSmsMessage(''); }}>
+                <DialogContent className="rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Broadcast Message</DialogTitle>
-                        <DialogDescription>Sending SMS to {selectedRows.length} selected order contacts.</DialogDescription>
+                        <DialogTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> SMS Messenger Preview</DialogTitle>
+                        <DialogDescription>Draft your message for {selectedRows.length} recipient(s). Placeholders like {"{{name}}"} are supported.</DialogDescription>
                     </DialogHeader>
                     <div className="py-4 space-y-4">
                         <Textarea 
                             placeholder="Write your broadcast message here..." 
                             value={bulkSmsMessage} 
                             onChange={e => setBulkSmsMessage(e.target.value)} 
-                            rows={5}
+                            rows={6}
+                            className="rounded-xl border-primary/20 bg-muted/20"
                         />
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Supports placeholders: {"{{name}}"}</p>
+                        <div className="flex items-center gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
+                            <AlertCircle className="h-4 w-4 text-primary" />
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Tip: Personalize with {"{{name}}"}</p>
+                        </div>
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setIsBulkSmsOpen(false)}>Cancel</Button>
                         <Button onClick={handleSendBulkSms} disabled={isSendingSms || !bulkSmsMessage.trim()}>
                             {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                            Execute Broadcast
+                            Dispatch SMS
                         </Button>
                     </DialogFooter>
                 </DialogContent>

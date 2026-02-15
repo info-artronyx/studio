@@ -482,41 +482,43 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </div>
                             )}
                         </div>
-                        <Separator /><Label className="font-bold">Items & Individual Suppliers</Label>
+                        <Separator /><Label className="font-bold">Order Items</Label>
                         <div className="space-y-2">
                             {currentRowData?.items?.map((item) => (
-                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-start p-3 border rounded-xl bg-muted/20">
-                                    <div className="col-span-12 sm:col-span-4">
+                                <div key={item.id} className="grid grid-cols-12 gap-2 mb-2 items-center p-2 border rounded-xl bg-muted/20">
+                                    <div className="col-span-12 sm:col-span-6">
                                         {customProductFlags[item.id] ? (
-                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-9" />
+                                            <Input placeholder="Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-8 text-xs" />
                                         ) : (
                                             <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} />
                                         )}
                                         {!isDropshipperView && (
-                                            <div className="flex items-center space-x-2 mt-2">
+                                            <div className="flex items-center space-x-2 mt-1 px-1">
                                                 <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                <label htmlFor={`custom-product-${item.id}`} className="text-xs font-medium leading-none">New Product</label>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-[10px] font-medium">New</label>
                                             </div>
                                         )}
                                     </div>
-                                    <Input className="col-span-2" type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} />
-                                    <Input className="col-span-3 sm:col-span-2" type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} />
-                                    
-                                    {!isDropshipperView && (
-                                        <div className="col-span-12 sm:col-span-3 space-y-2">
-                                            <Input type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} />
-                                            <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
-                                                <SelectTrigger className="h-8 text-[10px]"><SelectValue placeholder="Supplier"/></SelectTrigger>
-                                                <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                    <Button className="col-span-1" variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                    <div className="col-span-12 sm:col-span-6 flex gap-1 items-center">
+                                        <div className="w-14"><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 px-1 text-center text-xs" /></div>
+                                        <div className="flex-1"><Input type="number" placeholder="Sell" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 px-1 text-xs" /></div>
+                                        {!isDropshipperView && <div className="flex-1"><Input type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 px-1 text-xs" /></div>}
+                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
                                 </div>
                             ))}
-                            <div className="flex gap-2">
-                                <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="mr-2 h-4 w-4" /> Add Item</Button>
-                                {!isDropshipperView && <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)}><Barcode className="mr-2 h-4 w-4" /> Scan Item</Button>}
+                            <div className="flex flex-wrap gap-2 items-center pt-2">
+                                <Button variant="outline" size="sm" onClick={handleAddItem} className="h-8"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Item</Button>
+                                {!isDropshipperView && <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)} className="h-8"><Barcode className="mr-1.5 h-3.5 w-3.5" /> Scan</Button>}
+                                
+                                {!isDropshipperView && (
+                                    <div className="flex-grow max-w-[200px]">
+                                        <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
+                                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select Supplier..."/></SelectTrigger>
+                                            <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <Separator />
@@ -583,7 +585,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <ul className="space-y-1">
                             {viewOrderData.items.map((i, idx) => (
                                 <li key={idx} className="flex justify-between text-sm">
-                                    <span>{i.name} x {i.quantity} ({i.supplierName || 'Stock'})</span>
+                                    <span>{i.name} x {i.quantity}</span>
                                     <span>৳{(i.price * i.quantity).toLocaleString()}</span>
                                 </li>
                             ))}
@@ -641,7 +643,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <ul className="space-y-2">
                             {order.items.map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-muted pb-1 last:border-0">
-                                    <div className="flex flex-col"><span className="font-medium pr-2">{item.name}</span><span className="text-[9px] opacity-60">Source: {item.supplierName || 'Stock'}</span></div><span className="text-muted-foreground">x{item.quantity}</span>
+                                    <div className="flex flex-col"><span className="font-medium pr-2">{item.name}</span></div><span className="text-muted-foreground">x{item.quantity}</span>
                                 </li>
                             ))}
                         </ul>

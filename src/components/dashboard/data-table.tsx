@@ -580,7 +580,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent className="max-w-md rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
-                    <div className={cn("h-24 w-full flex items-end p-6", statusInfo.color.split(' ')[0].replace('100', '500').replace('bg-', 'bg-'))}>
+                    <div className={cn("h-24 w-full flex items-end p-6", statusInfo.solidColor)}>
                         <div className="flex justify-between items-center w-full">
                             <div className="space-y-1">
                                 <p className="text-[10px] font-black uppercase tracking-widest text-white/70">Order Protocol</p>

@@ -2,85 +2,67 @@
 'use client';
 
 import React from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBag, Wallet, Box, TrendingUp, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function BottomNav() {
     const pathname = usePathname();
     const router = useRouter();
-    const searchParams = useSearchParams();
 
     const navItems = [
-        { label: 'Orders', icon: ShoppingBag, value: 'orders' },
-        { label: 'Expense', icon: Wallet, value: 'expense' },
-        { label: 'Add Order', icon: Plus, value: 'add', isCenter: true },
-        { label: 'Inventory', icon: Box, value: 'inventory' },
-        { label: 'Cashflow', icon: TrendingUp, value: 'cashflow' },
+        { label: 'Orders', icon: ShoppingBag, href: '/dashboard' },
+        { label: 'Expense', icon: Wallet, href: '/dashboard/expenses' },
+        { label: 'Add', icon: Plus, isCenter: true },
+        { label: 'Stock', icon: Box, href: '/dashboard/inventory' },
+        { label: 'Flow', icon: TrendingUp, href: '/dashboard/cashflow' },
     ];
-
-    const currentTab = searchParams.get('tab') || 'orders';
 
     const handleNavClick = (item: typeof navItems[0]) => {
         if (item.isCenter) {
-            const params = new URLSearchParams(window.location.search);
-            params.set('add-order', 'true');
-            router.push(`${pathname}?${params.toString()}`);
+            router.push('/dashboard?add-order=true');
             return;
         }
-        
-        const params = new URLSearchParams(window.location.search);
-        params.set('tab', item.value);
-        router.push(`${pathname}?${params.toString()}`);
+        if (item.href) {
+            router.push(item.href);
+        }
     };
 
     return (
-        <div className="fixed bottom-6 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none sm:hidden">
-            <TooltipProvider delayDuration={0}>
-                <nav className="pointer-events-auto flex items-center gap-2 p-2 bg-background/60 backdrop-blur-2xl border border-white/20 dark:border-primary/20 rounded-full shadow-[0_15px_35px_rgba(0,0,0,0.2)]">
-                    {navItems.map((item) => {
-                        const isActive = currentTab === item.value;
-                        
-                        if (item.isCenter) {
-                            return (
-                                <Tooltip key={item.label}>
-                                    <TooltipTrigger asChild>
-                                        <button
-                                            onClick={() => handleNavClick(item)}
-                                            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] transform active:scale-95 transition-all mx-1 border-4 border-background"
-                                        >
-                                            <item.icon className="h-8 w-8" />
-                                        </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="bg-primary text-white border-none mb-4 font-bold">
-                                        {item.label}
-                                    </TooltipContent>
-                                </Tooltip>
-                            );
-                        }
+        <nav className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-background/95 backdrop-blur-xl border-t flex items-center justify-around px-2 sm:hidden shadow-[0_-5px_25px_rgba(0,0,0,0.1)]">
+            {navItems.map((item) => {
+                const isActive = pathname === item.href;
+                
+                if (item.isCenter) {
+                    return (
+                        <div key={item.label} className="relative -top-4">
+                            <button
+                                onClick={() => handleNavClick(item)}
+                                className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-2xl shadow-primary/50 border-[6px] border-background active:scale-90 transition-all duration-200"
+                            >
+                                <item.icon className="h-7 w-7" />
+                            </button>
+                        </div>
+                    );
+                }
 
-                        return (
-                            <Tooltip key={item.label}>
-                                <TooltipTrigger asChild>
-                                    <button
-                                        onClick={() => handleNavClick(item)}
-                                        className={cn(
-                                            "flex items-center justify-center h-12 w-12 rounded-full transition-all duration-300",
-                                            isActive ? "text-primary bg-primary/10 shadow-inner" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                                        )}
-                                    >
-                                        <item.icon className={cn("h-6 w-6", isActive && "scale-110")} />
-                                    </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="bg-slate-900 text-white border-none mb-4 text-[10px] font-bold uppercase tracking-widest">
-                                    {item.label}
-                                </TooltipContent>
-                            </Tooltip>
-                        );
-                    })}
-                </nav>
-            </TooltipProvider>
-        </div>
+                return (
+                    <button
+                        key={item.label}
+                        onClick={() => handleNavClick(item)}
+                        className={cn(
+                            "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all duration-300 relative",
+                            isActive ? "text-primary" : "text-muted-foreground"
+                        )}
+                    >
+                        {isActive && (
+                            <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-primary rounded-b-full shadow-[0_0_10px_hsl(var(--primary))]" />
+                        )}
+                        <item.icon className={cn("h-5 w-5", isActive && "scale-110")} />
+                        <span className="text-[10px] font-black uppercase tracking-widest">{item.label}</span>
+                    </button>
+                );
+            })}
+        </nav>
     );
 }

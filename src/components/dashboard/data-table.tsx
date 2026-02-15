@@ -357,6 +357,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
             
+            // Explicit match for status templates
             let template = smsConfig?.statusTemplates?.[status] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             
             const productList = (order.items || []).map(item => {

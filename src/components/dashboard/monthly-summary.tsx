@@ -31,6 +31,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         });
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         
+        // Redefined Pending: Processing, Sent to Courier, Assigned to Delivery Man
         const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);

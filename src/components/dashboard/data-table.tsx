@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
@@ -30,7 +29,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import { sendSms } from '@/lib/communication';
+import { getIntegration } from '@/lib/integrations';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
@@ -356,10 +355,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
-    const handleSendSmsAction = (order: Order) => {
+    const handleSendSmsAction = async (order: Order) => {
         setSelectedRows([order.id]);
-        setBulkSmsMessage(`Hello {{name}}, your order #${order.invoiceId} is currently ${order.deliveryStatus}. Tracking: ${order.trackingId || 'N/A'}`);
         setIsBulkSmsOpen(true);
+        setIsSendingSms(true);
+        try {
+            const smsConfig = await getIntegration('sms');
+            let template = smsConfig?.template || "প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।";
+            
+            // Replace placeholders for preview
+            const productList = order.items.map(i => i.name).join(', ');
+            const brand = smsConfig?.brandName || 'ARTRONYX';
+            const codAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : order.deliveryCost) - (order.advancePayment || 0);
+
+            const preview = template
+                .replace(/{{name}}/g, order.customerName)
+                .replace(/{{order_id}}/g, String(order.invoiceId))
+                .replace(/{{product_list}}/g, productList)
+                .replace(/{{status}}/g, order.deliveryStatus)
+                .replace(/{{brand}}/g, brand)
+                .replace(/{{cod_amount}}/g, String(codAmount))
+                .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
+            
+            setBulkSmsMessage(preview);
+        } catch (e) {
+            setBulkSmsMessage(`Hello ${order.customerName}, your order #${order.invoiceId} is ${order.deliveryStatus}.`);
+        } finally {
+            setIsSendingSms(false);
+        }
     };
 
     const handleSendToCourier = async () => {
@@ -694,7 +717,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="flex flex-wrap items-center gap-2 p-2.5 bg-primary/5 rounded-xl border border-primary/20 animate-in slide-in-from-top-2 duration-300">
                                 <span className="text-xs font-bold px-3 py-1 bg-primary text-primary-foreground rounded-full mr-2">{selectedRows.length} Selected</span>
                                 <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5 bg-background"><Send className="h-3.5 w-3.5" /> Courier</Button>
-                                <Button variant="outline" size="sm" onClick={() => { setBulkSmsMessage("Hello {{name}}, your order is being processed. Thank you for shopping with ARTRONYX."); setIsBulkSmsOpen(true); }} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
+                                <Button variant="outline" size="sm" onClick={async () => { 
+                                    setIsBulkSmsOpen(true); 
+                                    setIsSendingSms(true);
+                                    try {
+                                        const smsConfig = await getIntegration('sms');
+                                        setBulkSmsMessage(smsConfig?.template || "প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
+                                    } catch(e) {
+                                        setBulkSmsMessage("প্রিয় কাস্টমার, আপনার অর্ডারটি প্রসেসিং করা হচ্ছে। ধন্যবাদ, ARTRONYX।");
+                                    } finally {
+                                        setIsSendingSms(false);
+                                    }
+                                }} className="h-8 gap-1.5 bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
                                 <Button variant="outline" size="sm" onClick={() => { /* Bulk Print logic */ }} className="h-8 gap-1.5 bg-background"><Printer className="h-3.5 w-3.5" /> Print</Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -991,7 +1025,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         />
                         <div className="flex items-center gap-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
                             <AlertCircle className="h-4 w-4 text-primary" />
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Tip: Personalize with {"{{name}}"}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-primary/80">Tip: Dynamic placeholders are automatically processed.</p>
                         </div>
                     </div>
                     <DialogFooter className="gap-2">

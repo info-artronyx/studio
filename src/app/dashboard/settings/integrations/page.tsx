@@ -1,5 +1,3 @@
-
-
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,7 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Copy, Info, Save, TestTube, ShoppingCart, Truck, MessageSquare, Banknote, BarChart2, Boxes, Loader2, RefreshCw, Eye, EyeOff, CheckCircle2, AlertTriangle, ShieldCheck, Smartphone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import crypto from 'crypto';
@@ -53,6 +51,7 @@ export default function IntegrationsPage() {
             accountSid: '',
             authToken: '',
             phoneId: '',
+            template: 'Hello {{name}},\nYour order #{{order_id}} containing {{product_list}} is now {{status}}.\n\nTrack your order here: {{tracking_link}}\n\nThank you for shopping with {{brand}}.\nPlease keep an unboxing video for any future support.',
         },
         sms: {
             enabled: false,
@@ -60,7 +59,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             senderId: '',
             brandName: 'ARTRONYX',
-            template: 'Dear {{name}}, Your order #{{order_id}} ({{product_list}}) is being prepared and will be picked up by the courier soon. Payable Amount: ৳{{cod_amount}}. Thanks, {{brand}}.',
+            template: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। কুরিয়ারে বুকিং হলে ট্র্যাকিং লিঙ্ক এসএমএস এ পাবেন। ক্যাশ কালেকশন: ৳{{cod_amount}}। ধন্যবাদ, {{brand}}।',
         },
         email: {
             enabled: false,
@@ -403,9 +402,10 @@ export default function IntegrationsPage() {
                                 </div>
                             </AccordionTrigger>
                              <AccordionContent className="p-6 space-y-6">
+                                {/* SMS Settings */}
                                 <div className="space-y-4 p-4 border rounded-lg">
                                     <div className="flex items-center justify-between">
-                                        <h4 className="text-lg font-semibold">BulkSMSBD</h4>
+                                        <h4 className="text-lg font-semibold flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary" /> SMS (BulkSMSBD)</h4>
                                         <div className="flex items-center gap-2">
                                             <Label htmlFor="sms-enabled" className="text-sm">Enable SMS</Label>
                                             <Switch id="sms-enabled" checked={integrations.sms.enabled} onCheckedChange={(checked) => handleInputChange('sms', 'enabled', checked)} />
@@ -429,24 +429,51 @@ export default function IntegrationsPage() {
                                         </div>
                                     </div>
                                      <div className="space-y-2">
-                                        <Label htmlFor="sms-template">Message Template</Label>
-                                        <Textarea id="sms-template" placeholder="Enter your SMS template" value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={5} />
+                                        <Label htmlFor="sms-template">Default SMS Template</Label>
+                                        <Textarea id="sms-template" placeholder="Enter your SMS template" value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={4} />
                                     </div>
                                     <Alert>
                                         <Info className="h-4 w-4" />
-                                        <AlertTitle>Available Variables</AlertTitle>
-                                        <AlertDescription className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
-                                            <code>{"{{name}}"}</code> <code>{"{{phone}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{product_list}}"}</code> <code>{"{{tracking_code}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
+                                        <AlertTitle>Placeholders</AlertTitle>
+                                        <AlertDescription className="text-[10px] text-muted-foreground flex flex-wrap gap-x-2">
+                                            <code>{"{{name}}"}</code> <code>{"{{order_id}}"}</code> <code>{"{{product_list}}"}</code> <code>{"{{tracking_link}}"}</code> <code>{"{{brand}}"}</code> <code>{"{{cod_amount}}"}</code> <code>{"{{status}}"}</code>
                                         </AlertDescription>
-                                    </Alert>
-                                    <Alert variant="destructive">
-                                        <AlertTriangle className="h-4 w-4" />
-                                        <AlertTitle>Warning</AlertTitle>
-                                        <AlertDescription>Do not remove variables like <code>{"{{tracking_link}}"}</code>, otherwise the SMS functionality may break.</AlertDescription>
                                     </Alert>
                                     <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>
                                       {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                       Save SMS Settings
+                                    </Button>
+                                </div>
+
+                                {/* WhatsApp Settings */}
+                                <div className="space-y-4 p-4 border rounded-lg">
+                                    <div className="flex items-center justify-between">
+                                        <h4 className="text-lg font-semibold flex items-center gap-2"><Smartphone className="h-5 w-5 text-emerald-500" /> WhatsApp Cloud API</h4>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="wa-enabled" className="text-sm">Enable WhatsApp</Label>
+                                            <Switch id="wa-enabled" checked={integrations.whatsapp.enabled} onCheckedChange={(checked) => handleInputChange('whatsapp', 'enabled', checked)} />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="wa-key">API Key / Token</Label>
+                                            <div className="flex items-center gap-2">
+                                                <Input id="wa-key" type={showSecrets['wa-key'] ? 'text' : 'password'} placeholder="Meta Graph API Token" value={integrations.whatsapp.apiKey} onChange={(e) => handleInputChange('whatsapp', 'apiKey', e.target.value)} />
+                                                <Button variant="outline" size="icon" onClick={() => toggleSecretVisibility('wa-key')}>{showSecrets['wa-key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
+                                            </div>
+                                        </div>
+                                         <div className="space-y-2">
+                                            <Label htmlFor="wa-phone-id">Phone Number ID</Label>
+                                            <Input id="wa-phone-id" placeholder="Meta Phone ID" value={integrations.whatsapp.phoneId} onChange={(e) => handleInputChange('whatsapp', 'phoneId', e.target.value)} />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="wa-template">WhatsApp Message Template</Label>
+                                        <Textarea id="wa-template" placeholder="Enter your WhatsApp message body" value={integrations.whatsapp.template} onChange={(e) => handleInputChange('whatsapp', 'template', e.target.value)} rows={6} />
+                                    </div>
+                                    <Button onClick={() => handleSave('whatsapp')} disabled={loading['whatsapp']}>
+                                      {loading['whatsapp'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                      Save WhatsApp Settings
                                     </Button>
                                 </div>
                              </AccordionContent>

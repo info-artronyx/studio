@@ -94,12 +94,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
         </div>
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-muted/50 border mb-4 rounded-xl p-1 gap-1">
-                <TabsTrigger value="orders" className="rounded-lg px-4 sm:px-8">Order Hub</TabsTrigger>
-                <TabsTrigger value="expense" className="rounded-lg px-4 sm:px-8">OpEx</TabsTrigger>
-                <TabsTrigger value="inventory" className="rounded-lg px-4 sm:px-8 hidden sm:inline-flex">Stock Ledger</TabsTrigger>
-                <TabsTrigger value="cashflow" className="rounded-lg px-4 sm:px-8 hidden sm:inline-flex">Capital Flow</TabsTrigger>
-            </TabsList>
+            {/* Redundant TabsList removed as requested. Navigation is handled by the bottom nav. */}
             
             <TabsContent value="orders" className="space-y-6 mt-0">
                 <div className="flex flex-col gap-6">

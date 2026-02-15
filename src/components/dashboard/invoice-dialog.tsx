@@ -236,8 +236,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <span className="text-primary font-bold">.</span>
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light font-sans">
-                        <p className="flex items-center gap-2 font-light"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
-                        <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : '346/A, Khulshi Town Center, Chittagong'}</p>
+                        <p className="flex items-center gap-2 font-light font-poppins lowercase"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
+                        <p className="flex items-center gap-2 font-poppins lowercase"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : '346/A, Khulshi Town Center, Chittagong'}</p>
                     </div>
                 </div>
                 <div className="text-right space-y-1 pt-2 font-sans">
@@ -312,7 +312,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </div>
                         <p className="text-[8pt] font-bold uppercase tracking-widest text-[#BBB]">Support Protocol</p>
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-light text-primary lowercase tracking-tighter font-poppins">
+                    <div className="flex items-center gap-2 text-sm font-light text-primary font-poppins lowercase tracking-tighter">
                         <Globe className="h-4 w-4" />
                         www.artronyx.com
                     </div>

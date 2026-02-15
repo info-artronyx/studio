@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -434,8 +433,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if(selectedRows.length === 0) return;
         toast({ title: "Invoices loading...", description: "Building high-fidelity documents." });
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-        setInvoiceOrder(selectedOrders[0]); // Just trigger the dialog for first one as a starting point, or we can improve this.
-        // For actual bulk print, we use the logic from earlier prompts to open a print window with all invoices.
+        setInvoiceOrder(selectedOrders[0]); 
     };
 
     const onBarcodeScanned = (barcode: string) => {
@@ -759,7 +757,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableHead className="w-[40px] pl-4"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => (
                                         <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
-                                            {h.label}
+                                            <div className="flex items-center gap-2">
+                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
+                                                {h.label}
+                                            </div>
                                         </TableHead>
                                     ))}
                                     <TableHead className="text-right pr-4">Actions</TableHead>

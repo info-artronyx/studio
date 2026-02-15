@@ -7,10 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, RefreshCw, Eye, EyeOff, ShieldCheck, Settings2 } from 'lucide-react';
+import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
-import crypto from 'crypto';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
@@ -54,11 +53,11 @@ export default function IntegrationsPage() {
                 Unapproved: 'Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.',
                 Processing: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি প্যাকেট করা হচ্ছে। ধন্যবাদ, {{brand}}।',
                 Confirmed: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। ধন্যবাদ, {{brand}}।',
-                'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং কোড: {{tracking_code}}। ট্র্যাকিং লিঙ্ক: {{tracking_link}}। ধন্যবাদ, {{brand}}।',
+                'Sent to Courier': 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি কুরিয়ারে বুকিং করা হয়েছে। ট্র্যাকিং আইডি: {{tracking_code}}। ট্র্যাকিং লিঙ্ক: {{tracking_link}}। ধন্যবাদ, {{brand}}।',
                 'Assigned to Delivery Man': 'প্রিয় {{name}}, আপনার অর্ডারটি ডেলিভারির জন্য অ্যাসাইন করা হয়েছে। ধন্যবাদ, {{brand}}।',
                 Delivered: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। ধন্যবাদ, {{brand}}।',
-                Cancelled: 'দুঃখিত {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। ধন্যবাদ, {{brand}}।',
-                Returned: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি রিটার্ন হয়েছে। ধন্যবাদ, {{brand}}।'
+                Cancelled: 'দুঃখিত {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি বাতিল করা হয়েছে। বিস্তারিত জানতে আমাদের কল করুন। ধন্যবাদ, {{brand}}।',
+                Returned: 'প্রিয় {{name}}, আপনার {{order_id}} নম্বর অর্ডারটি রিটার্ন হয়েছে। বিস্তারিত জানতে আমাদের কল করুন। ধন্যবাদ, {{brand}}।'
             } as Record<string, string>
         },
         fraudchecker: {

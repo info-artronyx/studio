@@ -3,7 +3,7 @@
 
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, PackageCheck, BarChart3, Zap } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier } from '@/types';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
@@ -30,8 +30,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             return d >= monthStart && d <= monthEnd;
         });
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
-        
-        // Redefined Pending: Processing, Sent to Courier, Assigned to Delivery Man
         const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
@@ -71,9 +69,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
     const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
         <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl", color)}>
-            <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12">
-                <Icon className="h-12 w-12" />
-            </div>
+            <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Icon className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
                 <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
                 <div className="text-xl font-black tracking-tighter leading-tight">
@@ -82,7 +78,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             </div>
             <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">
                 <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Activity</p>
-                <p className="text-[11px] font-bold leading-tight opacity-100 uppercase truncate">{sub}</p>
+                <p className="text-[11px] font-bold leading-tight uppercase truncate">{sub}</p>
             </div>
         </div>
     );
@@ -104,41 +100,27 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         {salesSlides.map((slide, idx) => (
-                            <CarouselItem key={idx}>
-                                <SlideItem {...slide} />
-                            </CarouselItem>
+                            <CarouselItem key={idx}><SlideItem {...slide} /></CarouselItem>
                         ))}
                     </CarouselContent>
                 </Carousel>
             </Card>
-
             <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 4500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         {profitSlides.map((slide, idx) => (
-                            <CarouselItem key={idx}>
-                                <SlideItem {...slide} />
-                            </CarouselItem>
+                            <CarouselItem key={idx}><SlideItem {...slide} /></CarouselItem>
                         ))}
                     </CarouselContent>
                 </Carousel>
             </Card>
-
             <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
-                        <CarouselItem>
-                            <SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} sub="Operational" color="bg-gradient-to-br from-rose-600 to-rose-800" />
-                        </CarouselItem>
-                        {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
-                            <CarouselItem key={idx}>
-                                <SlideItem label={group.name} value={group.value} icon={Wallet} sub="Categorized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" />
-                            </CarouselItem>
-                        )) : (
-                            <CarouselItem>
-                                <SlideItem label="OpEx Clear" value={0} icon={Wallet} sub="Optimized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" />
-                            </CarouselItem>
-                        )}
+                        <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} sub="Operational" color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
+                        {summaryData.expenseGroups.map((group, idx) => (
+                            <CarouselItem key={idx}><SlideItem label={group.name} value={group.value} icon={Wallet} sub="Categorized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" /></CarouselItem>
+                        ))}
                     </CarouselContent>
                 </Carousel>
             </Card>

@@ -4,9 +4,8 @@
 import React, { FC, useRef, useState, useEffect, useMemo } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 import type { Order, Reseller } from '@/types';
-import { Printer, Download, Loader2, FileText, ChevronDown, Package } from 'lucide-react';
+import { Printer, Download, Loader2, Phone, FileText, MapPin, Globe, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -16,10 +15,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuPortal,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
@@ -75,7 +70,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         if (!invoiceElement || !order) return;
 
         try {
-            const canvas = await html2canvas(invoiceElement, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+            const canvas = await html2canvas(invoiceElement, { 
+                scale: 3, 
+                useCORS: true, 
+                backgroundColor: '#ffffff',
+                logging: false
+            });
             const pdf = new jsPDF('p', 'mm', pageSize);
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const canvasWidth = canvas.width;
@@ -99,22 +99,24 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
     const deliveryCost = order.deliveryCost || 0;
     const codCharge = order.codCharge || 0;
-    const total = subtotal + deliveryCost + codCharge - (order.advancePayment || 0);
-    const consignmentId = order.trackingId || (order as any).consignment_id;
+    const advancePaid = order.advancePayment || 0;
+    const discount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const grandTotal = subtotal + deliveryCost + codCharge - advancePaid - discount;
+    const consignmentId = order.trackingId || order.trackingCode;
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl w-full p-0 border-0 flex flex-col h-[95vh] sm:h-[90vh]">
                 <DialogHeader className="p-6 bg-white border-b">
                   <DialogTitle className="text-xl font-bold tracking-tighter">ARTRONYX INVOICE MANIFEST</DialogTitle>
-                  <DialogDescription>Technical document for Order #{order.invoiceId}</DialogDescription>
+                  <DialogDescription>2026 Visual Tech Standard - Order #{order.invoiceId}</DialogDescription>
                 </DialogHeader>
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[20mm] font-sans leading-normal relative flex flex-col overflow-hidden" style={{ gridTemplateRows: 'auto 1fr auto' }}>
+                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[20mm] font-sans leading-normal relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
                             
-                            {/* Header Section */}
+                            {/* Header Section (60/40 Grid) */}
                             <header className="grid grid-cols-12 gap-8 mb-12 border-b border-[#E5E5E5] pb-8">
                                 <div className="col-span-7 space-y-4">
                                     <div className="font-['Inter'] text-4xl font-black tracking-tighter flex items-center">
@@ -122,9 +124,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
                                     <div className="text-[10pt] text-[#0A0A0A] space-y-1 font-medium">
-                                        <p className="flex items-center gap-2"><Phone className="h-3 w-3 text-[#D0021B]" /> +880 1615923340</p>
-                                        <p className="flex items-center gap-2"><FileText className="h-3 w-3 text-[#D0021B]" /> www.artronyx.com</p>
-                                        <p className="flex items-center gap-2 opacity-70">Shop 346/A, Khulshi Town Center, Chittagong</p>
+                                        <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#D0021B]" /> +880 1615923340</p>
+                                        <p className="flex items-center gap-2"><Globe className="h-3.5 w-3.5 text-[#D0021B]" /> www.artronyx.com</p>
+                                        <p className="flex items-center gap-2 text-[#888]"><MapPin className="h-3.5 w-3.5" /> Shop 346/A, Khulshi Town Center, Chittagong</p>
                                     </div>
                                 </div>
                                 <div className="col-span-5 text-right space-y-1 pt-2">
@@ -134,11 +136,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </header>
 
-                            {/* Logistics Hub */}
+                            {/* Logistics Hub (Top Right quadrant below header) */}
                             {consignmentId && (
-                                <div className="absolute top-[140px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10">
+                                <div className="absolute top-[160px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10 shadow-sm">
                                     <p className="text-[7pt] font-black text-[#D0021B] uppercase tracking-widest text-center mb-2">Fulfillment & Dispatch</p>
-                                    <div className="bg-white p-2">
+                                    <div className="bg-white p-2 flex items-center justify-center">
                                         <Barcode text={consignmentId} />
                                     </div>
                                     <p className="text-[9pt] font-black text-[#0A0A0A] text-center mt-2 tracking-tighter">ID: {consignmentId}</p>
@@ -147,9 +149,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                             {/* Customer Profile */}
                             <section className="mb-12">
-                                <div className="max-w-[300px]">
+                                <div className="max-w-[400px]">
                                     <h3 className="text-[8pt] font-black text-[#888] uppercase tracking-[0.2em] mb-3">Bill To</h3>
-                                    <div className="font-['Courier_New'] text-[11pt] space-y-1">
+                                    <div className="font-mono text-[11pt] space-y-1">
                                         <p className="font-black text-[#0A0A0A] text-lg uppercase">{order.customerName}</p>
                                         <p className="text-[#0A0A0A] leading-relaxed">{order.customerAddress}</p>
                                         <p className="text-[#0A0A0A] font-bold">{order.customerContact}</p>
@@ -157,24 +159,24 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </section>
 
-                            {/* Product Table */}
+                            {/* Cinematic Product Table */}
                             <section className="flex-1">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
                                         <tr className="bg-[#0A0A0A] text-white">
-                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest w-[55%]">Model / Serial No.</th>
+                                            <th className="p-4 text-[9pt] font-black uppercase tracking-widest w-[55%]">Item Description</th>
                                             <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-right">Unit Price</th>
                                             <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-center">Qty</th>
                                             <th className="p-4 text-[9pt] font-black uppercase tracking-widest text-right">Total</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="text-[#0A0A0A] [&_tr:nth-child(even)]:bg-[#F9F9F9]">
+                                    <tbody className="text-[#0A0A0A]">
                                         {order.items.map((item, idx) => (
-                                            <tr key={idx} className="border-b border-[#E5E5E5]">
+                                            <tr key={idx} className={cn("border-b border-[#E5E5E5]", idx % 2 === 1 ? "bg-[#F9F9F9]" : "bg-white")}>
                                                 <td className="p-4">
                                                     <p className="font-bold text-[10pt]">{item.name}</p>
                                                     {(item as any).serial_number && (
-                                                        <p className="font-mono text-[7pt] text-[#D0021B] mt-1 font-bold">SN: {(item as any).serial_number}</p>
+                                                        <p className="font-mono text-[7pt] text-[#D0021B] mt-1 font-bold uppercase tracking-tight">SN: {(item as any).serial_number}</p>
                                                     )}
                                                 </td>
                                                 <td className="p-4 text-right font-medium text-[10pt]">৳{item.price.toLocaleString()}</td>
@@ -188,7 +190,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                             {/* Financial Summary */}
                             <section className="mt-12 flex justify-end">
-                                <div className="w-[280px] space-y-3">
+                                <div className="w-[320px] space-y-3">
                                     <div className="flex justify-between text-[10pt] font-bold text-[#888]">
                                         <span>Subtotal</span>
                                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>
@@ -199,29 +201,29 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <span className="text-[#0A0A0A]">৳{deliveryCost.toLocaleString()}</span>
                                         </div>
                                     )}
-                                    {codCharge > 0 && (
-                                        <div className="flex justify-between text-[10pt] font-bold text-[#888]">
-                                            <span>COD (1%)</span>
-                                            <span className="text-[#0A0A0A]">৳{codCharge.toLocaleString()}</span>
+                                    {discount > 0 && (
+                                        <div className="flex justify-between text-[10pt] font-bold text-[#D0021B]">
+                                            <span>Discount</span>
+                                            <span>- ৳{discount.toLocaleString()}</span>
                                         </div>
                                     )}
-                                    {(order.advancePayment || 0) > 0 && (
+                                    {advancePaid > 0 && (
                                         <div className="flex justify-between text-[10pt] font-bold text-[#D0021B]">
                                             <span>Advance Paid</span>
-                                            <span>- ৳{(order.advancePayment || 0).toLocaleString()}</span>
+                                            <span>- ৳{advancePaid.toLocaleString()}</span>
                                         </div>
                                     )}
                                     <div className="pt-4 border-t-2 border-[#0A0A0A] flex justify-between items-baseline">
                                         <span className="text-[10pt] font-black uppercase tracking-widest text-[#0A0A0A]">Grand Total</span>
-                                        <span className="text-[24pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{total.toLocaleString()}</span>
+                                        <span className="text-[28pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </section>
 
-                            {/* Footer Anchor */}
+                            {/* Visual Anchor Footer */}
                             <footer className="mt-auto pt-12">
                                 <div className="bg-[#0A0A0A] text-white p-4 text-center">
-                                    <p className="text-[8pt] font-bold uppercase tracking-[0.3em]">Visualizing the Future with ARTRONYX — Precision Engineered</p>
+                                    <p className="text-[8pt] font-bold uppercase tracking-[0.3em] opacity-90">Visualizing the Future with ARTRONYX — Precision Engineered</p>
                                 </div>
                             </footer>
                          </div>
@@ -237,7 +239,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 Export PDF
                             </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent>
+                        <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => downloadPdf('a4')}>A4 Technical Print</DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => downloadPdf('a5')}>A5 Manifest</DropdownMenuItem>
                         </DropdownMenuContent>

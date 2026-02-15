@@ -8,17 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, Factory, User, Phone, Mail, MapPin, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, ChevronDown, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, Factory, User, Phone, Mail, MapPin, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Label } from '@/components/ui/label';
-import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -64,6 +58,17 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
 };
 
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    expenses: Expense[];
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
+
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
@@ -78,7 +83,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
-    const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>({ from: subDays(new Date(), 7), to: new Date() });
+    const [dateRangeFilter, setDateRangeFilter] = useState<{from: Date | undefined, to: Date | undefined}>({ from: subDays(new Date(), 7), to: new Date() });
     const [isCheckingFraud, setIsCheckingFraud] = useState<string | null>(null);
 
     useEffect(() => {
@@ -149,9 +154,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         toast({ title: 'Preparing SMS...' });
         try {
             await sendSms({ name: order.customerName, phone: order.customerContact, message: `Order #${order.invoiceId} update: ${order.deliveryStatus}` });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent Successfully' });
-        } catch (e) { toast({ variant: 'destructive', title: 'SMS Failed' }); }
+        } catch (e) { 
+            console.error(e);
+            toast({ variant: 'destructive', title: 'SMS Failed' }); 
+        }
+    };
+
+    const onBarcodeScanned = (barcode: string) => {
+        setIsScannerOpen(false);
+        setSearchQuery(barcode);
+        toast({ title: "Barcode Scanned", description: `Searching for: ${barcode}` });
     };
 
     const renderCell = (order: Order, field: string) => {
@@ -166,8 +180,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return (
                 <TooltipProvider>
                     <Tooltip>
-                        <TooltipTrigger className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold", fc.indicator === 'green' ? 'bg-green-500 text-white' : 'bg-red-500 text-white')}>
-                            {fc.successRate.toFixed(0)}%
+                        <TooltipTrigger asChild>
+                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold cursor-help", fc.indicator === 'green' ? 'bg-green-500 text-white' : 'bg-red-500 text-white')}>
+                                {fc.successRate.toFixed(0)}%
+                            </div>
                         </TooltipTrigger>
                         <TooltipContent>
                             <p>{fc.successfulParcelCount} Delivered / {fc.totalParcelCount} Total</p>
@@ -188,24 +204,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         <TooltipProvider>
             <Card className="border-none shadow-none">
                 <CardHeader className="px-0">
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <CardTitle>Order Ledger</CardTitle>
-                        <Button onClick={() => setIsScannerOpen(true)} variant="outline"><Barcode className="mr-2 h-4 w-4" /> Scan</Button>
+                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="w-full sm:w-auto">
+                            <Barcode className="mr-2 h-4 w-4" /> Scan Barcode
+                        </Button>
                     </div>
                 </CardHeader>
                 <CardContent className="px-0">
-                    <div className="flex gap-2 mb-4">
-                        <Input placeholder="Search orders..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="max-w-xs" />
+                    <div className="flex flex-col sm:flex-row gap-2 mb-4">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="Search invoice, customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
+                        </div>
                         <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
-                            <SelectTrigger className="w-[180px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                            <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Status" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
+                                <SelectItem value="Cancelled">Cancelled</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="rounded-md border">
+                    <div className="rounded-md border overflow-x-auto">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -213,7 +235,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <TableHead>Customer</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Fraud</TableHead>
-                                    <TableHead>SMS</TableHead>
+                                    <TableHead className="text-center">SMS</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -221,7 +243,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 {filteredOrders.map(o => (
                                     <TableRow key={o.id}>
                                         <TableCell className="font-bold">#{o.invoiceId}</TableCell>
-                                        <TableCell>{o.customerName}</TableCell>
+                                        <TableCell>
+                                            <div className="flex flex-col">
+                                                <span className="font-medium text-sm">{o.customerName}</span>
+                                                <span className="text-[10px] text-muted-foreground">{o.customerContact}</span>
+                                            </div>
+                                        </TableCell>
                                         <TableCell>{renderCell(o, 'deliveryStatus')}</TableCell>
                                         <TableCell>{renderCell(o, 'fraudCheck')}</TableCell>
                                         <TableCell>{renderCell(o, 'smsStatus')}</TableCell>
@@ -232,12 +259,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuPortal>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onClick={() => handleEdit(o)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleCheckFraud(o)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => setInvoiceOrder(o)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleSendSms(o)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleEdit(o)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleCheckFraud(o)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(o)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleSendSms(o)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onClick={() => handleDelete(o.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleDelete(o.id)} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenuPortal>
                                             </DropdownMenu>
@@ -254,4 +281,3 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
-export default DataTable;

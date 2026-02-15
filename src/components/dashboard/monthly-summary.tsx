@@ -3,13 +3,9 @@
 
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Package, UserCheck, PackageCheck, Hourglass, Zap } from 'lucide-react';
+import { TrendingUp, DollarSign, Package, Zap } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier } from '@/types';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import { cn } from '@/lib/utils';
-import { Carousel, CarouselContent, CarouselItem } from '../ui/carousel';
-import Autoplay from "embla-carousel-autoplay"
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 type MonthlySummaryProps = {
     orders: Order[];

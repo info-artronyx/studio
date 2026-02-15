@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -59,7 +58,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     <div className="text-2xl font-bold">{summary.count}</div>
                     <p className="text-xs text-muted-foreground">Delivered this month</p>
                 </CardContent>
-            </Card>
+            </div>
         </div>
     );
 }

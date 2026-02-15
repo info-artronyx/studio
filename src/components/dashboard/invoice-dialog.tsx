@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect, useMemo } from 'react';
@@ -11,12 +10,14 @@ import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '../ui/scroll-area';
 import jsbarcode from 'jsbarcode';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { cn } from '@/lib/utils';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -52,11 +53,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     const [order, setOrder] = useState<Order | null>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
-
-    const reseller = useMemo(() => {
-        if (!initialOrder?.resellerId) return null;
-        return resellers.find(r => r.userId === initialOrder.resellerId);
-    }, [initialOrder, resellers]);
 
     useEffect(() => {
         if (initialOrder) {
@@ -118,7 +114,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             
                             {/* Header Section (60/40 Grid) */}
                             <header className="grid grid-cols-12 gap-8 mb-12 border-b border-[#E5E5E5] pb-8">
-                                <div className="col-span-7 space-y-4">
+                                <div className="col-span-7 space-y-4 text-left">
                                     <div className="font-['Inter'] text-4xl font-black tracking-tighter flex items-center">
                                         <span className="text-[#0A0A0A]">ARTRONYX</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
@@ -136,7 +132,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </div>
                             </header>
 
-                            {/* Logistics Hub (Top Right quadrant below header) */}
+                            {/* Logistics Hub */}
                             {consignmentId && (
                                 <div className="absolute top-[160px] right-[20mm] border border-[#D0021B] p-4 w-[220px] bg-white z-10 shadow-sm">
                                     <p className="text-[7pt] font-black text-[#D0021B] uppercase tracking-widest text-center mb-2">Fulfillment & Dispatch</p>
@@ -148,7 +144,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             )}
 
                             {/* Customer Profile */}
-                            <section className="mb-12">
+                            <section className="mb-12 text-left">
                                 <div className="max-w-[400px]">
                                     <h3 className="text-[8pt] font-black text-[#888] uppercase tracking-[0.2em] mb-3">Bill To</h3>
                                     <div className="font-mono text-[11pt] space-y-1">
@@ -221,8 +217,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </section>
 
                             {/* Visual Anchor Footer */}
-                            <footer className="mt-auto pt-12">
-                                <div className="bg-[#0A0A0A] text-white p-4 text-center">
+                            <footer className="mt-auto pt-12 flex items-center justify-between">
+                                <div className="w-[100px] h-[100px]">
+                                    <QRCodeSVG value={`https://artronyx.com/check/${order.id}`} size={100} fgColor="#0A0A0A" />
+                                </div>
+                                <div className="bg-[#0A0A0A] text-white p-4 text-center flex-1 ml-8">
                                     <p className="text-[8pt] font-bold uppercase tracking-[0.3em] opacity-90">Visualizing the Future with ARTRONYX — Precision Engineered</p>
                                 </div>
                             </footer>

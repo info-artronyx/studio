@@ -1,9 +1,8 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, PackageCheck, BarChart3, PieChart, Zap } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, PackageCheck, BarChart3, Zap } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier } from '@/types';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
@@ -18,14 +17,17 @@ type MonthlySummaryProps = {
 };
 
 export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
-    const plugin = React.useRef(Autoplay({ delay: 3500, stopOnInteraction: false }));
+    const plugin = React.useRef(Autoplay({ delay: 4000, stopOnInteraction: false }));
 
     const summaryData = useMemo(() => {
         const now = new Date();
         const monthStart = startOfMonth(now);
         const monthEnd = endOfMonth(now);
 
-        const monthlyOrders = orders.filter(o => new Date(o.date) >= monthStart && new Date(o.date) <= monthEnd);
+        const monthlyOrders = orders.filter(o => {
+            const d = new Date(o.date);
+            return d >= monthStart && d <= monthEnd;
+        });
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
         const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man', 'Unapproved'].includes(o.deliveryStatus));
         
@@ -33,7 +35,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (o.purchasePrice || 0), 0);
         const grossProfit = monthlySales - monthlyCOGS;
         
-        const monthlyExpenses = expenses.filter(e => new Date(e.date) >= monthStart && new Date(e.date) <= monthEnd);
+        const monthlyExpenses = expenses.filter(e => {
+            const d = new Date(e.date);
+            return d >= monthStart && d <= monthEnd;
+        });
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + e.amount, 0);
         
         const netProfit = grossProfit - totalExpensesAmount;
@@ -59,7 +64,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     }, [orders, expenses]);
 
     const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
-        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden", color)}>
+        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl", color)}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12">
                 <Icon className="h-12 w-12" />
             </div>
@@ -69,27 +74,27 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     {isCurrency ? `৳${value.toLocaleString()}` : value}
                 </div>
             </div>
-            <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[80px]">
-                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Status</p>
-                <p className="text-[11px] font-bold leading-tight opacity-100 uppercase">{sub}</p>
+            <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">
+                <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Activity</p>
+                <p className="text-[11px] font-bold leading-tight opacity-100 uppercase truncate">{sub}</p>
             </div>
         </div>
     );
 
     const salesSlides = [
-        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Orders`, color: 'bg-blue-600' },
-        { label: 'Pending Sales', value: summaryData.pendingCount * 5000, isCurrency: true, icon: Hourglass, sub: `${summaryData.pendingCount} Parcels`, color: 'bg-amber-500' },
-        { label: 'Total Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'All Time', color: 'bg-indigo-600' },
+        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Orders`, color: 'bg-gradient-to-br from-blue-600 to-blue-800' },
+        { label: 'Pending Cycle', value: summaryData.pendingCount * 5000, isCurrency: true, icon: Hourglass, sub: `${summaryData.pendingCount} Parcels`, color: 'bg-gradient-to-br from-amber-500 to-amber-700' },
+        { label: 'Total Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'Lifetime Flow', color: 'bg-gradient-to-br from-indigo-600 to-indigo-800' },
     ];
 
     const profitSlides = [
-        { label: 'Net Profit', value: summaryData.netProfit, icon: DollarSign, sub: 'Net Bottom', color: 'bg-primary' },
-        { label: 'Gross Profit', value: summaryData.grossProfit, icon: BarChart3, sub: 'Gross Pool', color: 'bg-slate-900' },
+        { label: 'Net Earnings', value: summaryData.netProfit, icon: DollarSign, sub: 'Bottom Line', color: 'bg-gradient-to-br from-emerald-600 to-emerald-800' },
+        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, sub: 'Equity Pool', color: 'bg-gradient-to-br from-slate-800 to-black' },
     ];
 
     return (
         <div className="grid gap-4 md:grid-cols-3 mb-6">
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         {salesSlides.map((slide, idx) => (
@@ -101,8 +106,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 </Carousel>
             </Card>
 
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
-                <Carousel plugins={[Autoplay({ delay: 4000, stopOnInteraction: false })]} className="w-full">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
+                <Carousel plugins={[Autoplay({ delay: 4500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         {profitSlides.map((slide, idx) => (
                             <CarouselItem key={idx}>
@@ -113,19 +118,19 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 </Carousel>
             </Card>
 
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
-                <Carousel plugins={[Autoplay({ delay: 3500, stopOnInteraction: false })]} className="w-full">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
+                <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem>
-                            <SlideItem label="Total Expenses" value={summaryData.totalExpenses} icon={Wallet} sub="Monthly Out" color="bg-rose-600" />
+                            <SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} sub="Operational" color="bg-gradient-to-br from-rose-600 to-rose-800" />
                         </CarouselItem>
                         {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
                             <CarouselItem key={idx}>
-                                <SlideItem label={group.name} value={group.value} icon={PieChart} sub="Spent" color="bg-slate-800" />
+                                <SlideItem label={group.name} value={group.value} icon={Wallet} sub="Categorized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" />
                             </CarouselItem>
                         )) : (
                             <CarouselItem>
-                                <SlideItem label="No Expenses" value={0} icon={PieChart} sub="Clean" color="bg-slate-800" />
+                                <SlideItem label="OpEx Clear" value={0} icon={Wallet} sub="Optimized" color="bg-gradient-to-br from-zinc-800 to-zinc-950" />
                             </CarouselItem>
                         )}
                     </CarouselContent>

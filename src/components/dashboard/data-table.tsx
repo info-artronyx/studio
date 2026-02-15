@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -35,7 +34,7 @@ import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p>Loading scanner...</p>,
+    loading: () => <p className="text-xs p-2">Loading scanner...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -137,8 +136,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return () => { unsubSuppliers(); unsubCustomers(); };
     }, []);
 
+    // Optimize filteredOrders memoization to prevent heavy recalculations on every render
+    const processedOrders = useMemo(() => {
+        return orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
+    }, [orders]);
+
     const filteredOrders = useMemo(() => {
-        let filtered = orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
+        let filtered = processedOrders;
         
         if (user?.role === 'dropshipper') {
              filtered = filtered.filter(order => order.resellerId === user.id);
@@ -166,12 +170,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             filtered = filtered.filter(order =>
                 String(order.invoiceId).toLowerCase().includes(q) ||
                 order.items.some(item => item.name.toLowerCase().includes(q)) ||
-                (order.customerName && order.customerName.toLowerCase().includes(q))
+                (order.customerName && order.customerName.toLowerCase().includes(q)) ||
+                (order.customerContact && order.customerContact.includes(q))
             );
         }
         
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [orders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user]);
+    }, [processedOrders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user]);
 
     const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
 
@@ -185,11 +190,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
     };
     
-    const handleEdit = (order: Order) => {
+    const handleEdit = useCallback((order: Order) => {
         setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
+    }, []);
 
     const handleCancel = () => {
         setEditingRowId(null);
@@ -438,59 +443,59 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     return (
         <TooltipProvider>
-            <Card>
-                <CardHeader>
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-sm">
+                <CardHeader className="pb-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div>
-                            <CardTitle>Order Management</CardTitle>
-                            <CardDescription>Track and manage sales lifecycle.</CardDescription>
+                            <CardTitle className="text-xl font-bold">Order Management</CardTitle>
+                            <CardDescription className="text-xs">Seamless tracking of your business lifecycle.</CardDescription>
                         </div>
-                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm">
+                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="bg-background/50">
                             <Barcode className="mr-2 h-4 w-4" /> Barcode Search
                         </Button>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-4 mb-4">
+                    <div className="space-y-4 mb-6">
                         <div className="flex flex-col sm:flex-row gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
+                                <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 bg-background/50 h-10" />
                             </div>
                             <Popover>
                                 <PopoverTrigger asChild>
-                                  <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal">
+                                  <Button variant={"outline"} className="w-full sm:w-auto justify-start text-left font-normal bg-background/50 h-10">
                                     <CalendarIcon className="mr-2 h-4 w-4" />
                                     {dateRangeFilter?.from ? format(dateRangeFilter.from, "LLL dd") : "Date Filter"}
                                   </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0" align="end">
-                                  <AppCalendar mode="range" selected={dateRangeFilter} onSelect={(r:any) => setDateRangeFilter(r)} />
+                                  <AppCalendar mode="range" selected={dateRangeFilter as any} onSelect={(r:any) => setDateRangeFilter(r)} />
                                 </PopoverContent>
                             </Popover>
                         </div>
                         
-                        <div className="flex items-center gap-2 rounded-md bg-muted p-1 overflow-x-auto no-scrollbar">
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
-                            <Button className={cn("h-8 flex-shrink-0 gap-1.5", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
+                        <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 overflow-x-auto no-scrollbar border">
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4" />All</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Unapproved'))} size="sm" onClick={() => setStatusFilter('Unapproved')}><ShieldQuestion className="h-4 w-4" />Unapproved</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Processing'))} size="sm" onClick={() => setStatusFilter('Processing')}><Hourglass className="h-4 w-4" />Processing</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Sent to Courier'))} size="sm" onClick={() => setStatusFilter('Sent to Courier')}><Send className="h-4 w-4" />Sent</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Delivered'))} size="sm" onClick={() => setStatusFilter('Delivered')}><PackageCheck className="h-4 w-4" />Delivered</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Cancelled'))} size="sm" onClick={() => setStatusFilter('Cancelled')}><PackageX className="h-4 w-4" />Cancelled</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Returned'))} size="sm" onClick={() => setStatusFilter('Returned')}><RotateCcw className="h-4 w-4" />Returned</Button>
+                            <Button className={cn("h-8 flex-shrink-0 gap-1.5 px-4 rounded-lg", getStatusFilterClass('Walk-in Customer'))} size="sm" onClick={() => setStatusFilter('Walk-in Customer')}><UserCheck className="h-4 w-4" />Walk-in</Button>
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-md border">
+                    <div className="overflow-x-auto rounded-xl border bg-background/30">
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-muted/50">
                                     <TableHead className="w-[40px]"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {adminHeaders.map(h => (
-                                        <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-tight py-3">
+                                        <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
                                             <div className="flex items-center gap-1.5">
-                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-muted-foreground" />}
+                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
                                                 {h.label}
                                             </div>
                                         </TableHead>
@@ -499,23 +504,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredOrders.map(order => {
+                                {filteredOrders.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={adminHeaders.length + 2} className="h-32 text-center text-muted-foreground">
+                                            No matching orders found.
+                                        </TableCell>
+                                    </TableRow>
+                                ) : filteredOrders.map(order => {
                                     const statusInfo = getStatusInfo(order.deliveryStatus);
                                     return (
-                                        <TableRow key={order.id} className={cn("transition-colors", statusInfo.rowColor)}>
+                                        <TableRow key={order.id} className={cn("transition-colors group", statusInfo.rowColor)}>
                                             <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
                                             {adminHeaders.map(h => (
-                                                <TableCell key={h.key} className="py-2 text-xs whitespace-nowrap truncate max-w-[120px]">
+                                                <TableCell key={h.key} className="py-3.5 text-xs whitespace-nowrap truncate max-w-[120px]">
                                                     {renderCell(order, h.key)}
                                                 </TableCell>
                                             ))}
                                             <TableCell className="text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"><MoreHorizontal className="h-4 w-4" /></Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuPortal>
-                                                        <DropdownMenuContent align="end" className="w-[180px]">
+                                                        <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                             <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleCheckFraud(order)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
@@ -538,39 +549,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             </Card>
 
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
                     <DialogHeader>
-                        <DialogTitle>{currentRowData?.id ? 'Edit Order' : 'Add New Order'}</DialogTitle>
-                        <DialogDescription>Invoice ID: {currentRowData?.invoiceId}</DialogDescription>
+                        <DialogTitle className="text-2xl font-bold tracking-tight">{currentRowData?.id ? 'Edit Transaction' : 'New Fulfillment'}</DialogTitle>
+                        <DialogDescription>ID Manifest: #{currentRowData?.invoiceId}</DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><Label>Customer Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} /></div>
-                            <div><Label>Customer Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} /></div>
-                            <div className="md:col-span-2"><Label>Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} /></div>
+                    <div className="grid gap-6 py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2"><Label>Legal Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-11 rounded-xl" /></div>
+                            <div className="space-y-2"><Label>Primary Contact</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-11 rounded-xl" /></div>
+                            <div className="md:col-span-2 space-y-2"><Label>Technical Address</Label><Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="h-11 rounded-xl" /></div>
                         </div>
                         <Separator />
-                        <div className="space-y-2">
-                            <Label>Order Items</Label>
+                        <div className="space-y-4">
+                            <Label className="text-lg font-bold uppercase tracking-widest text-primary">Logistics Items</Label>
                             {currentRowData?.items?.map((item) => (
-                                <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                                <div key={item.id} className="grid grid-cols-12 gap-3 items-center p-3 rounded-xl bg-muted/30 border">
                                     <div className="col-span-6">
                                         <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name} />
                                     </div>
-                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 col-span-2" />
-                                    <Input type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 col-span-3" />
-                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
+                                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9 col-span-2 rounded-lg" />
+                                    <Input type="number" placeholder="Rate" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9 col-span-3 rounded-lg" />
+                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} className="col-span-1 text-destructive" disabled={(currentRowData?.items?.length || 0) <= 1}><X className="h-4 w-4" /></Button>
                                 </div>
                             ))}
                         </div>
                         <Separator />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><Label>Delivery Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} /></div>
-                            <div><Label>Advance Payment</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} /></div>
-                            <div>
-                                <Label>Status</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div className="space-y-2"><Label>Transit Cost</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={(e) => handleChange('deliveryCost', e.target.value)} className="h-11 rounded-xl" /></div>
+                            <div className="space-y-2"><Label>Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={(e) => handleChange('advancePayment', e.target.value)} className="h-11 rounded-xl" /></div>
+                            <div className="space-y-2">
+                                <Label>Lifecycle Stage</Label>
                                 <Select value={currentRowData?.deliveryStatus} onValueChange={(val: any) => handleChange('deliveryStatus', val)}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Processing">Processing</SelectItem>
                                         <SelectItem value="Confirmed">Confirmed</SelectItem>
@@ -584,9 +595,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </div>
                         </div>
                     </div>
-                    <DialogFooter>
-                        <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
-                        <Button onClick={handleSave}>Save Order</Button>
+                    <DialogFooter className="gap-2">
+                        <Button variant="outline" onClick={handleCancel} className="h-11 px-8 rounded-xl">Discard</Button>
+                        <Button onClick={handleSave} className="h-11 px-8 rounded-xl shadow-lg shadow-primary/20">Commit Changes</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -594,14 +605,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent className="rounded-2xl">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Send to Courier</AlertDialogTitle>
-                        <AlertDialogDescription>Confirm sending {selectedRows.length} order(s) to {selectedCourier}.</AlertDialogDescription>
+                        <AlertDialogTitle>Dispatch Manifest</AlertDialogTitle>
+                        <AlertDialogDescription>Confirming the dispatch of {selectedRows.length} units to {selectedCourier}.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setSelectedRows([])}>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleSendToCourier}>Confirm</AlertDialogAction>
+                        <AlertDialogCancel onClick={() => setSelectedRows([])} className="rounded-xl">Abort</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleSendToCourier} className="rounded-xl">Execute Dispatch</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

@@ -606,7 +606,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return (
                 <Popover>
                     <PopoverTrigger asChild>
-                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:text-primary transition-colors flex items-center">
+                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:text-primary transition-colors flex items-center font-medium">
                             <span>{order.items[0]?.name}</span>
                             {hasMore && <span className="text-muted-foreground ml-1">+{order.items.length - 1}</span>}
                         </div>
@@ -646,7 +646,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return (
                 <Popover>
                     <PopoverTrigger asChild>
-                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer hover:opacity-80 transition-opacity", indicator === 'green' ? 'bg-green-50' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer hover:opacity-80 transition-opacity", indicator === 'green' ? 'bg-green-500' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
                             {fc.successRate.toFixed(0)}%
                         </div>
                     </PopoverTrigger>

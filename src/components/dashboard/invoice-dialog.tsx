@@ -153,7 +153,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 useCORS: true, 
                 backgroundColor: '#ffffff',
                 logging: false,
-                windowWidth: 794 // Lock viewport width for consistent layout
+                windowWidth: 794 
             });
 
             const pdfSize = targetFormat === 'pos' ? [80, 200] : targetFormat;
@@ -236,7 +236,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
                     <div className={cn(
-                        "text-5xl font-extralight flex items-center leading-none tracking-normal",
+                        "text-5xl font-extralight flex items-center leading-none",
                         isDropshipOrder ? "font-sans uppercase" : "font-gebola lowercase"
                     )}>
                         <span className="text-[#0A0A0A]">{storeName}</span>
@@ -258,7 +258,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
             <section className="mb-12 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-4 text-left">
-                    <h3 className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em] mb-1 font-sans">Ship To Protocol</h3>
+                    <h3 className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em] mb-1 font-sans">Ship To Profile</h3>
                     <div className="space-y-1">
                         <p className="font-semibold text-[#0A0A0A] text-xl uppercase font-sans leading-tight flex items-center gap-3">
                             <User className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -284,9 +284,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </section>
 
             <section className="flex-1 font-sans">
-                <table className="w-full text-left border-collapse">
+                <table className="w-full text-left border-collapse rounded-xl overflow-hidden shadow-sm">
                     <thead>
-                        <tr className="bg-primary/5 text-[#0A0A0A] border-y border-primary/20">
+                        <tr className="bg-primary text-white border-y border-primary/20">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[10%] text-center">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>
@@ -296,7 +296,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </thead>
                     <tbody className="text-[#0A0A0A]">
                         {order.items.map((item, idx) => (
-                            <tr key={idx} className="border-b border-[#F0F0F0] font-light">
+                            <tr key={idx} className="border-b border-[#F0F0F0] font-light hover:bg-muted/10">
                                 <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                 <td className="py-5 px-4">
                                     <p className="font-normal text-base leading-tight">{item.name}</p>
@@ -304,7 +304,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 </td>
                                 <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
                                 <td className="py-5 px-4 text-center text-sm">{item.quantity}</td>
-                                <td className="py-5 px-4 text-right font-medium text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
+                                <td className="py-5 px-4 text-right font-normal text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -344,7 +344,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     )}
                     {advancePaid > 0 && (
                         <div className="flex justify-between text-sm text-[#D0021B]">
-                            <span>Advance Credit</span>
+                            <span>Advance Paid</span>
                             <span>- ৳{advancePaid.toLocaleString()}</span>
                         </div>
                     )}
@@ -366,12 +366,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <Receipt className="h-5 w-5 text-primary" />
                         INVOICE
                     </DialogTitle>
-                    <DialogDescription className="font-sans">Order #{order.invoiceId} | Protocol: {format.toUpperCase()}</DialogDescription>
+                    <DialogDescription className="font-sans">Order #{order.invoiceId} | Target: {format.toUpperCase()}</DialogDescription>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant={format === 'a4' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a4')}>A4 Standard</Button>
                     <Button variant={format === 'a5' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a5')}>A5 Compact</Button>
-                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')}>Thermal POS</Button>
+                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')}>POS 80mm</Button>
                   </div>
                 </DialogHeader>
 
@@ -398,7 +398,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <DropdownMenuContent align="end" className="w-[200px]">
                             <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 Standard (High-res)</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 Compact (High-res)</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>Thermal POS (80mm)</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS 80mm (Thermal)</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </DialogFooter>

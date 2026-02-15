@@ -83,8 +83,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             margin: 0; 
                             padding: 0; 
                             font-family: 'Poppins', 'Anek Bangla', sans-serif; 
-                            letter-spacing: 0.01em;
-                            word-spacing: 0.05em;
+                            letter-spacing: 0.02em;
+                            word-spacing: 0.15em;
                         }
                         .print-container { width: 210mm; min-height: 297mm; margin: 0 auto; background: white; }
                         @page { size: A4; margin: 0; }
@@ -188,7 +188,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                 <ScrollArea className="flex-1 bg-[#F5F5F5] p-4 sm:p-12">
                      <div className="flex items-start justify-center">
-                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box', letterSpacing: '0.01em', wordSpacing: '0.05em' }}>
+                         <div ref={invoiceRef} className="bg-white shadow-2xl w-[210mm] min-h-[297mm] p-[10mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box', letterSpacing: '0.02em', wordSpacing: '0.15em' }}>
                             
                             <header className="flex justify-between items-start mb-2">
                                 <div className="space-y-2">
@@ -196,12 +196,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <span className="text-[#0A0A0A]">artronyx</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
-                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.05em' }}>
+                                    <div className="text-[9pt] text-[#555] space-y-0.5 font-medium font-sans tracking-normal" style={{ wordSpacing: '0.15em' }}>
                                         <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> +880 1615923340</p>
-                                        <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> Dhaka, Bangladesh</p>
+                                        <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> 346/A, Level 2, Khulshi Town Center, Khulshi 2, Chittagong</p>
                                     </div>
                                 </div>
-                                <div className="text-right space-y-1 pt-1 font-sans" style={{ wordSpacing: '0.05em' }}>
+                                <div className="text-right space-y-1 pt-1 font-sans" style={{ wordSpacing: '0.15em' }}>
                                     <h1 className="text-2xl font-black text-[#0A0A0A] tracking-tighter uppercase leading-none">Invoice</h1>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest flex items-center justify-end gap-1"><Hash className="h-3 w-3" /> ID: {order.invoiceId}</p>
                                     <p className="text-[8pt] font-bold text-[#888] uppercase tracking-widest">Date: {new Date(order.date).toLocaleDateString('en-CA')}</p>
@@ -210,7 +210,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
                             <div className="h-[3px] w-full bg-[#D0021B] mb-4" />
 
-                            <section className="mb-6 flex justify-between items-start font-sans" style={{ wordSpacing: '0.05em' }}>
+                            <section className="mb-6 flex justify-between items-start font-sans" style={{ wordSpacing: '0.15em' }}>
                                 <div className="w-[60%] space-y-1.5 text-left">
                                     <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1">Ship To</h3>
                                     <div className="space-y-1">
@@ -255,7 +255,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                                 <td className="py-3 px-3 text-[9pt] font-medium text-muted-foreground text-center">{idx + 1}</td>
                                                 <td className="py-3 px-3">
-                                                    <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight" style={{ wordSpacing: '0.05em' }}>{item.name}</p>
+                                                    <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight" style={{ wordSpacing: '0.15em' }}>{item.name}</p>
                                                     {item.color && <p className="text-[8pt] text-muted-foreground uppercase font-bold tracking-wider">Color: {item.color}</p>}
                                                 </td>
                                                 <td className="py-3 px-3 text-right font-medium text-[9pt] tracking-normal">৳{item.price.toLocaleString()}</td>
@@ -282,7 +282,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </div>
 
-                                <div className="w-[280px] space-y-1.5" style={{ wordSpacing: '0.05em' }}>
+                                <div className="w-[280px] space-y-1.5" style={{ wordSpacing: '0.15em' }}>
                                     <div className="flex justify-between text-[9pt] font-bold text-[#888] tracking-normal">
                                         <span className="flex items-center gap-1"><CreditCard className="h-3 w-3" /> Subtotal</span>
                                         <span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span>

@@ -516,16 +516,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="space-y-1.5 min-w-[140px]">
                                 <p className="font-black text-[10px] uppercase tracking-widest border-b border-white/10 pb-1 mb-1">Customer History</p>
                                 <div className="flex justify-between items-center text-xs">
-                                    <span className="text-emerald-400">Delivered</span>
-                                    <span className="font-bold">{fc.successfulParcelCount}</span>
+                                    <span className="text-emerald-400 font-bold">{fc.successfulParcelCount} / {fc.totalParcelCount} Delivered</span>
                                 </div>
-                                <div className="flex justify-between items-center text-xs">
+                                <div className="flex justify-between items-center text-xs opacity-70">
                                     <span className="text-rose-400">Cancelled</span>
                                     <span className="font-bold">{fc.totalParcelCount - fc.successfulParcelCount}</span>
-                                </div>
-                                <div className="flex justify-between items-center text-[10px] pt-1 opacity-60">
-                                    <span>Total Parcels</span>
-                                    <span>{fc.totalParcelCount}</span>
                                 </div>
                             </div>
                         </TooltipContent>

@@ -116,6 +116,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isParsingAddress, setIsParsingAddress] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     
     useEffect(() => {
         if (searchParams.get('add-order') === 'true') {
@@ -136,7 +138,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         return () => { unsubSuppliers(); unsubCustomers(); };
     }, []);
 
-    // Optimize filteredOrders memoization to prevent heavy recalculations on every render
     const processedOrders = useMemo(() => {
         return orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
     }, [orders]);
@@ -229,17 +230,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const handleSave = async () => {
         if (!currentRowData) return;
-        const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
-        const batch = writeBatch(db);
-        const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
-        
-        const { id, ...dataToSave } = finalData;
-        batch.set(doc(db, "orders", orderId), dataToSave);
-        await batch.commit();
-        
-        setEditingRowId(null);
-        setCurrentRowData(null);
-        toast({ title: "Success", description: "Order saved successfully." });
+        setIsSaving(true);
+        try {
+            const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
+            const batch = writeBatch(db);
+            const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
+            
+            const { id, ...dataToSave } = finalData;
+            batch.set(doc(db, "orders", orderId), dataToSave);
+            await batch.commit();
+            
+            setEditingRowId(null);
+            setCurrentRowData(null);
+            toast({ title: "Success", description: "Order saved successfully." });
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Save Failed', description: error.message });
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     const handleChange = (field: keyof Order, value: any) => {
@@ -330,18 +338,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     const handleSendToCourier = async () => {
-        const response = await fetch('/api/send-to-courier', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
-        });
-        const result = await response.json();
-        if (response.ok) {
-            toast({ title: 'Success', description: `${result.results.filter((r:any)=>r.success).length} orders sent to courier.` });
-            setIsCourierDialogOpen(false);
-            setSelectedRows([]);
-        } else {
-            toast({ variant: 'destructive', title: 'Error', description: result.error });
+        setIsSendingToCourier(true);
+        try {
+            const response = await fetch('/api/send-to-courier', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
+            });
+            const result = await response.json();
+            if (response.ok) {
+                toast({ title: 'Success', description: `${result.results.filter((r:any)=>r.success).length} orders sent to courier.` });
+                setIsCourierDialogOpen(false);
+                setSelectedRows([]);
+            } else {
+                toast({ variant: 'destructive', title: 'Error', description: result.error });
+            }
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Communication Error', description: error.message });
+        } finally {
+            setIsSendingToCourier(false);
         }
     };
 
@@ -528,7 +543,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                                     <DropdownMenuPortal>
                                                         <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
                                                             <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => handleCheckFraud(order)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>
+                                                                {checkingFraudId === order.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                                                                Check Fraud
+                                                            </DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
@@ -548,7 +566,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardContent>
             </Card>
 
-            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
+            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && !isSaving && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold tracking-tight">{currentRowData?.id ? 'Edit Transaction' : 'New Fulfillment'}</DialogTitle>
@@ -596,8 +614,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                     </div>
                     <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={handleCancel} className="h-11 px-8 rounded-xl">Discard</Button>
-                        <Button onClick={handleSave} className="h-11 px-8 rounded-xl shadow-lg shadow-primary/20">Commit Changes</Button>
+                        <Button variant="outline" onClick={handleCancel} className="h-11 px-8 rounded-xl" disabled={isSaving}>Discard</Button>
+                        <Button onClick={handleSave} className="h-11 px-8 rounded-xl shadow-lg shadow-primary/20" disabled={isSaving}>
+                            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            {isSaving ? 'Saving...' : 'Commit Changes'}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -611,8 +632,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <AlertDialogDescription>Confirming the dispatch of {selectedRows.length} units to {selectedCourier}.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setSelectedRows([])} className="rounded-xl">Abort</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleSendToCourier} className="rounded-xl">Execute Dispatch</AlertDialogAction>
+                        <AlertDialogCancel onClick={() => setSelectedRows([])} className="rounded-xl" disabled={isSendingToCourier}>Abort</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleSendToCourier} className="rounded-xl" disabled={isSendingToCourier}>
+                            {isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            {isSendingToCourier ? 'Sending...' : 'Execute Dispatch'}
+                        </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

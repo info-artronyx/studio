@@ -1,9 +1,8 @@
-
 'use client';
 
-import React, { useMemo, useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Package, Zap, Wallet, Hourglass, PackageCheck, BarChart3, PieChart } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Card } from '@/components/ui/card';
+import { TrendingUp, DollarSign, Wallet, Hourglass, PackageCheck, BarChart3, PieChart, Zap } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier } from '@/types';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
@@ -18,7 +17,7 @@ type MonthlySummaryProps = {
 };
 
 export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
-    const plugin = React.useRef(Autoplay({ delay: 3000, stopOnInteraction: false }));
+    const plugin = React.useRef(Autoplay({ delay: 3500, stopOnInteraction: false }));
 
     const summaryData = useMemo(() => {
         const now = new Date();
@@ -27,7 +26,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
         const monthlyOrders = orders.filter(o => new Date(o.date) >= monthStart && new Date(o.date) <= monthEnd);
         const delivered = monthlyOrders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
-        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
+        const pending = monthlyOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man', 'Unapproved'].includes(o.deliveryStatus));
         
         const monthlySales = delivered.reduce((sum, o) => sum + o.sellPrice, 0);
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (o.purchasePrice || 0), 0);
@@ -38,7 +37,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         
         const netProfit = grossProfit - totalExpensesAmount;
 
-        // Group expenses by category
         const expenseGroups = monthlyExpenses.reduce((acc, curr) => {
             const cat = curr.category || 'Other';
             acc[cat] = (acc[cat] || 0) + curr.amount;
@@ -59,94 +57,77 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         };
     }, [orders, expenses]);
 
+    const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
+        <div className={cn("p-4 h-[100px] text-white flex items-center justify-between transition-all relative overflow-hidden", color)}>
+            <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12">
+                <Icon className="h-12 w-12" />
+            </div>
+            <div className="z-10 flex flex-col justify-center">
+                <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
+                <div className="text-xl font-black tracking-tighter leading-tight">
+                    {isCurrency ? `৳${value.toLocaleString()}` : value}
+                </div>
+            </div>
+            <div className="z-10 text-right flex flex-col justify-center max-w-[40%]">
+                <Icon className="h-4 w-4 ml-auto mb-1 opacity-60" />
+                <p className="text-[10px] font-bold leading-tight opacity-90">{sub}</p>
+            </div>
+        </div>
+    );
+
     const salesSlides = [
-        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Delivered`, color: 'bg-blue-600' },
-        { label: 'Pending Orders', value: summaryData.pendingCount, isCount: true, icon: Hourglass, sub: 'Awaiting Action', color: 'bg-amber-500' },
-        { label: 'Online Delivered', value: summaryData.deliveredCount, isCount: true, icon: PackageCheck, sub: 'Successful Drops', color: 'bg-emerald-500' },
-        { label: 'Total Sales', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'All-time Revenue', color: 'bg-purple-600' },
+        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Delivered Orders`, color: 'bg-blue-600' },
+        { label: 'Pending Status', value: summaryData.pendingCount, isCurrency: false, icon: Hourglass, sub: 'Confirmed & Processing', color: 'bg-amber-500' },
+        { label: 'Successful Drops', value: summaryData.deliveredCount, isCurrency: false, icon: PackageCheck, sub: 'Sent to Customers', color: 'bg-emerald-500' },
+        { label: 'Life-time Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'Total Store Sales', color: 'bg-indigo-600' },
     ];
 
     const profitSlides = [
-        { label: 'Net Profit', value: summaryData.netProfit, icon: DollarSign, sub: 'After Expenses', color: 'bg-primary' },
+        { label: 'Net Profit', value: summaryData.netProfit, icon: DollarSign, sub: 'After All Expenses', color: 'bg-primary' },
         { label: 'Gross Profit', value: summaryData.grossProfit, icon: BarChart3, sub: 'Revenue - COGS', color: 'bg-slate-900' },
     ];
 
     return (
-        <div className="grid gap-6 md:grid-cols-3 mb-8">
-            {/* Sales Carousel */}
-            <Card className="overflow-hidden border-none shadow-xl bg-card">
+        <div className="grid gap-4 md:grid-cols-3 mb-6">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         {salesSlides.map((slide, idx) => (
                             <CarouselItem key={idx}>
-                                <div className={cn("p-6 h-full text-white transition-all", slide.color)}>
-                                    <div className="flex justify-between items-center mb-4">
-                                        <p className="text-xs font-bold uppercase tracking-widest opacity-80">{slide.label}</p>
-                                        <slide.icon className="h-5 w-5 opacity-60" />
-                                    </div>
-                                    <div className="text-3xl font-black tracking-tighter">
-                                        {slide.isCount ? slide.value : `৳${slide.value.toLocaleString()}`}
-                                    </div>
-                                    <p className="text-xs mt-2 opacity-70 font-medium">{slide.sub}</p>
-                                </div>
+                                <SlideItem {...slide} />
                             </CarouselItem>
                         ))}
                     </CarouselContent>
                 </Carousel>
             </Card>
 
-            {/* Profit Carousel */}
-            <Card className="overflow-hidden border-none shadow-xl bg-card">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
                 <Carousel plugins={[Autoplay({ delay: 4000, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         {profitSlides.map((slide, idx) => (
                             <CarouselItem key={idx}>
-                                <div className={cn("p-6 h-full text-white transition-all", slide.color)}>
-                                    <div className="flex justify-between items-center mb-4">
-                                        <p className="text-xs font-bold uppercase tracking-widest opacity-80">{slide.label}</p>
-                                        <slide.icon className="h-5 w-5 opacity-60" />
-                                    </div>
-                                    <div className="text-3xl font-black tracking-tighter">
-                                        ৳{slide.value.toLocaleString()}
-                                    </div>
-                                    <p className="text-xs mt-2 opacity-70 font-medium">{slide.sub}</p>
-                                </div>
+                                <SlideItem {...slide} />
                             </CarouselItem>
                         ))}
                     </CarouselContent>
                 </Carousel>
             </Card>
 
-            {/* Expense Carousel */}
-            <Card className="overflow-hidden border-none shadow-xl bg-card">
+            <Card className="overflow-hidden border-none shadow-lg rounded-xl">
                 <Carousel plugins={[Autoplay({ delay: 3500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem>
-                            <div className="p-6 h-full bg-rose-600 text-white">
-                                <div className="flex justify-between items-center mb-4">
-                                    <p className="text-xs font-bold uppercase tracking-widest opacity-80">Total Expenses</p>
-                                    <Wallet className="h-5 w-5 opacity-60" />
-                                </div>
-                                <div className="text-3xl font-black tracking-tighter">
-                                    ৳{summaryData.totalExpenses.toLocaleString()}
-                                </div>
-                                <p className="text-xs mt-2 opacity-70 font-medium">Monthly Outflow</p>
-                            </div>
+                            <SlideItem label="Total Expenses" value={summaryData.totalExpenses} icon={Wallet} sub="Monthly Business Outflow" color="bg-rose-600" />
                         </CarouselItem>
-                        {summaryData.expenseGroups.map((group, idx) => (
+                        {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
                             <CarouselItem key={idx}>
-                                <div className="p-6 h-full bg-slate-800 text-white">
-                                    <div className="flex justify-between items-center mb-4">
-                                        <p className="text-xs font-bold uppercase tracking-widest opacity-80">{group.name}</p>
-                                        <PieChart className="h-5 w-5 opacity-60" />
-                                    </div>
-                                    <div className="text-3xl font-black tracking-tighter">
-                                        ৳{group.value.toLocaleString()}
-                                    </div>
-                                    <p className="text-xs mt-2 opacity-70 font-medium">Category Breakdown</p>
-                                </div>
+                                <SlideItem label={group.name} value={group.value} icon={PieChart} sub="Category Breakdown" color="bg-slate-800" />
                             </CarouselItem>
-                        ))}
+                        )) : (
+                            <CarouselItem>
+                                <SlideItem label="Individual Expenses" value={0} icon={PieChart} sub="No category data" color="bg-slate-800" />
+                            </CarouselItem>
+                        )}
                     </CarouselContent>
                 </Carousel>
             </Card>

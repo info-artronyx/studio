@@ -7,13 +7,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, Factory, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Upload, Download, FileSpreadsheet, FileUp, Edit, ChevronDown, Search, Barcode, MessageSquareQuote, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, Radio, Percent, DollarSign, BadgePercent, Factory, Share2, User, Phone, Mail, MapPin, Filter, List, ListX, PackageCheck, Hourglass, PackageX, RotateCcw, X, BotMessageSquare, AlertTriangle, ShieldQuestion, UserCheck, HelpCircle, Send, Link2, MessageSquare, AlertCircle, Sparkles, Loader2, Copy, View, CalendarIcon, ShieldAlert, ExternalLink } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, CashTransaction, Customer, Courier, AdCampaign, WhatsAppStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, addDoc, deleteDoc, collection, writeBatch, onSnapshot, getDocs, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -53,7 +59,10 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
         }
     }
     
-    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 ? (orderProfit / sellTotal) * 100 : 0;
+    const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
+        ? (orderProfit / sellTotal) * 100 
+        : 0;
+    
     return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
 };
 
@@ -82,9 +91,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
-    const [dateRangeFilter, setDateRangeFilter] = useState<{from: Date | undefined, to: Date | undefined}>({ from: subDays(new Date(), 7), to: new Date() });
-    const [isCheckingFraud, setIsCheckingFraud] = useState<string | null>(null);
-
+    const [dateRangeFilter, setDateRangeFilter] = useState<{from: Date | undefined, to: Date | undefined}>({
+        from: subDays(new Date(), 7),
+        to: new Date(),
+    });
+    const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
+    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
+    
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
@@ -97,90 +110,161 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
 
     const filteredOrders = useMemo(() => {
         let filtered = orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
-        if (user?.role === 'dropshipper') filtered = filtered.filter(o => o.resellerId === user.id);
-        else if (orderTypeFilter) {
-            if (orderTypeFilter === 'retail') filtered = filtered.filter(o => !o.type || o.type === 'retail');
-            else filtered = filtered.filter(o => o.type === orderTypeFilter);
+        
+        if (user?.role === 'dropshipper') {
+             filtered = filtered.filter(order => order.resellerId === user.id);
+        } else if (orderTypeFilter) {
+            if (orderTypeFilter === 'retail') {
+                filtered = filtered.filter(order => !order.type || order.type === 'retail');
+            } else {
+                filtered = filtered.filter(order => order.type === orderTypeFilter);
+            }
         }
-        if (statusFilter !== 'all') filtered = filtered.filter(o => o.deliveryStatus === statusFilter);
+
+        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
+
         if (dateRangeFilter?.from) {
-            const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
-            toDate.setHours(23, 59, 59, 999);
-            filtered = filtered.filter(o => {
-                const d = new Date(o.date);
-                return d >= dateRangeFilter.from! && d <= toDate;
-            });
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= dateRangeFilter.from! && orderDate <= toDate;
+             });
         }
+
         if (searchQuery) {
             const q = searchQuery.toLowerCase();
-            filtered = filtered.filter(o => String(o.invoiceId).toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.customerContact.includes(q));
+            filtered = filtered.filter(order =>
+                String(order.invoiceId).toLowerCase().includes(q) ||
+                order.items.some(item => item.name.toLowerCase().includes(q)) ||
+                (order.customerName && order.customerName.toLowerCase().includes(q))
+            );
         }
+        
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [orders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user]);
 
+    const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) setSelectedRows(filteredOrders.map(o => o.id));
+        else setSelectedRows([]);
+    };
+
+    const handleRowSelect = (id: string, checked: boolean) => {
+        if (checked) setSelectedRows(prev => [...prev, id]);
+        else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+    };
+    
     const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
     };
 
-    const handleCancel = () => {
-        setEditingRowId(null);
-        setCurrentRowData(null);
-    };
-
     const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) return;
-        setIsCheckingFraud(order.id);
+        if (!order.customerContact) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Customer phone number is missing.' });
+            return;
+        }
+        setCheckingFraudId(order.id);
         try {
-            const res = await fetch('/api/check-fraud', {
+            const response = await fetch('/api/check-fraud', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
             });
-            const data = await res.json();
-            if (res.ok) await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
-            toast({ title: 'Fraud Check Complete' });
-        } catch (e) { toast({ variant: 'destructive', title: 'Check Failed' }); }
-        finally { setIsCheckingFraud(null); }
+            const data = await response.json();
+            if (response.ok) {
+                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
+                toast({ title: 'Success', description: 'Fraud check complete.' });
+            }
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Error', description: error.message });
+        } finally {
+            setCheckingFraudId(null);
+        }
     };
 
     const handleDelete = async (id: string) => {
-        await deleteDoc(doc(db, 'orders', id));
-        toast({ title: 'Order Deleted' });
+        await deleteDoc(doc(db, "orders", id));
+        toast({ variant: 'destructive', title: "Deleted", description: "Order has been removed." });
     };
 
-    const handleSendSms = async (order: Order) => {
+    const handleSendSmsAction = async (order: Order) => {
         toast({ title: 'Preparing SMS...' });
         try {
-            await sendSms({ name: order.customerName, phone: order.customerContact, message: `Order #${order.invoiceId} update: ${order.deliveryStatus}` });
+            await sendSms({
+                name: order.customerName,
+                phone: order.customerContact,
+                message: `Hello ${order.customerName}, your order #${order.invoiceId} is currently ${order.deliveryStatus}. Tracking: ${order.trackingId || 'N/A'}`
+            });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' as SMSStatus });
             toast({ title: 'SMS Sent Successfully' });
-        } catch (e) { 
+        } catch (e) {
             console.error(e);
-            toast({ variant: 'destructive', title: 'SMS Failed' }); 
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' as SMSStatus });
+            toast({ variant: 'destructive', title: 'SMS Failed' });
         }
     };
 
     const onBarcodeScanned = (barcode: string) => {
         setIsScannerOpen(false);
-        setSearchQuery(barcode);
-        toast({ title: "Barcode Scanned", description: `Searching for: ${barcode}` });
+        const product = inventory.find(item => item.barcode === barcode || item.sku === barcode);
+        if (product) {
+            setSearchQuery(barcode);
+            toast({ title: "Product Found", description: `${product.name} matching barcode found.` });
+        } else {
+            toast({ variant: 'destructive', title: "Not Found", description: `No product matches barcode ${barcode}.` });
+        }
+    };
+
+    const isAdminView = user?.role !== 'dropshipper';
+
+    const adminHeaders = [
+        { key: 'date', label: 'Date', icon: Calendar },
+        { key: 'invoiceId', label: 'Invoice', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'items', label: 'Product', icon: Package },
+        { key: 'resellerInfo', label: 'Reseller', icon: User },
+        { key: 'courierInfo', label: 'Courier', icon: Truck },
+        { key: 'supplierName', label: 'Supplier', icon: Factory },
+        { key: 'purchasePrice', label: 'Purchase', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: 'Profit', icon: DollarSign },
+        { key: 'profitRatio', label: 'Profit %', icon: BadgePercent },
+        { key: 'fraudCheck', label: 'Check', icon: ShieldAlert },
+        { key: 'smsStatus', label: 'SMS', icon: MessageSquare },
+    ];
+
+    const getStatusInfo = (status: DeliveryStatus) => {
+        switch (status) {
+            case 'Delivered': return { color: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300', icon: PackageCheck };
+            case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', icon: Hourglass };
+            case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', icon: PackageX };
+            case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', icon: RotateCcw };
+            default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', icon: Package };
+        }
     };
 
     const renderCell = (order: Order, field: string) => {
-        if (field === 'deliveryStatus') {
-            const status = order.deliveryStatus;
-            return <span className={cn("px-2 py-1 rounded-full text-[10px] font-bold uppercase", status === 'Delivered' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700')}>{status}</span>;
+        if (field === 'resellerInfo') {
+            const reseller = resellers?.find(r => r.userId === order.resellerId);
+            return <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
+        }
+        if (field === 'items') {
+            return <span className="text-xs truncate max-w-[150px] block">{order.items.map(i => i.name).join(', ')}</span>;
         }
         if (field === 'fraudCheck') {
             const fc = order.fraudCheck;
-            if (isCheckingFraud === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
-            if (!fc) return <span className="text-muted-foreground">-</span>;
+            if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
+            if (!fc) return '-';
             return (
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold cursor-help", fc.indicator === 'green' ? 'bg-green-500 text-white' : 'bg-red-500 text-white')}>
+                            <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
                                 {fc.successRate.toFixed(0)}%
                             </div>
                         </TooltipTrigger>
@@ -192,29 +276,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             );
         }
         if (field === 'smsStatus') {
-            const s = order.smsStatus;
-            const color = s === 'Sent' ? 'bg-green-500' : s === 'Failed' ? 'bg-red-500' : 'bg-muted';
+            const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
             return <div className={cn("h-2.5 w-2.5 rounded-full mx-auto", color)} />;
         }
-        return String((order as any)[field] || '-');
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
+            return `৳${Number((order as any)[field] || 0).toLocaleString()}`;
+        }
+        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(1)}%`;
+        if (field === 'date') return new Date(order.date).toLocaleDateString('en-CA');
+        return String((order as any)[field] || '');
     };
 
     return (
         <TooltipProvider>
-            <Card className="border-none shadow-none">
-                <CardHeader className="px-0">
+            <Card>
+                <CardHeader>
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <CardTitle>Order Ledger</CardTitle>
-                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="w-full sm:w-auto">
-                            <Barcode className="mr-2 h-4 w-4" /> Scan Barcode
+                        <div>
+                            <CardTitle>Order Management</CardTitle>
+                            <CardDescription>Track and manage sales lifecycle.</CardDescription>
+                        </div>
+                        <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm">
+                            <Barcode className="mr-2 h-4 w-4" /> Barcode Search
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent className="px-0">
+                <CardContent>
                     <div className="flex flex-col sm:flex-row gap-2 mb-4">
                         <div className="relative flex-1">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="Search invoice, customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
+                            <Input placeholder="Search invoice or customer..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8" />
                         </div>
                         <Select value={statusFilter} onValueChange={(v: any) => setStatusFilter(v)}>
                             <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -226,44 +317,37 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="rounded-md border overflow-x-auto">
+                    <div className="overflow-x-auto rounded-md border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Invoice</TableHead>
-                                    <TableHead>Customer</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Fraud</TableHead>
-                                    <TableHead className="text-center">SMS</TableHead>
+                                    <TableHead className="w-[40px]"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
+                                    {adminHeaders.map(h => <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-tight">{h.label}</TableHead>)}
                                     <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredOrders.map(o => (
-                                    <TableRow key={o.id}>
-                                        <TableCell className="font-bold">#{o.invoiceId}</TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium text-sm">{o.customerName}</span>
-                                                <span className="text-[10px] text-muted-foreground">{o.customerContact}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{renderCell(o, 'deliveryStatus')}</TableCell>
-                                        <TableCell>{renderCell(o, 'fraudCheck')}</TableCell>
-                                        <TableCell>{renderCell(o, 'smsStatus')}</TableCell>
+                                {filteredOrders.map(order => (
+                                    <TableRow key={order.id}>
+                                        <TableCell><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} /></TableCell>
+                                        {adminHeaders.map(h => <TableCell key={h.key} className="py-2">{renderCell(order, h.key)}</TableCell>)}
                                         <TableCell className="text-right">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuPortal>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onSelect={() => handleEdit(o)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => handleCheckFraud(o)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(o)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => handleSendSms(o)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
+                                                    <DropdownMenuContent align="end" className="w-[180px]">
+                                                        <DropdownMenuLabel>Manage Order</DropdownMenuLabel>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onSelect={() => handleDelete(o.id)} className="text-red-600 focus:text-red-600"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit Details</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleCheckFraud(order)}><ShieldAlert className="mr-2 h-4 w-4" /> Check Fraud</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Send Courier</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Generate Invoice</DropdownMenuItem>
+                                                        <DropdownMenuItem onSelect={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete Order</DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenuPortal>
                                             </DropdownMenu>

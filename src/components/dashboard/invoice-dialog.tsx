@@ -200,7 +200,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p><b>PH:</b> {order.customerContact}</p>
                 <p className="text-[9pt]">{order.customerAddress}</p>
             </div>
-            <div className="bg-primary/5 border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
+            <div className="bg-primary/50 text-white border-b border-black mb-2 pb-1 flex justify-between font-bold text-[8pt] px-1">
                 <span>ITEM</span>
                 <span>QTY</span>
                 <span>TOTAL</span>
@@ -216,7 +216,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <div className="flex justify-between"><span>SUBTOTAL</span><span>{subtotal.toLocaleString()}</span></div>
                 {deliveryCost > 0 && <div className="flex justify-between"><span>TRANSIT</span><span>{deliveryCost.toLocaleString()}</span></div>}
                 {advancePaid > 0 && <div className="flex justify-between"><span>ADVANCE</span><span>-{advancePaid.toLocaleString()}</span></div>}
-                <div className="flex justify-between font-semibold text-[11pt] pt-1 border-t border-black">
+                <div className="flex justify-between font-medium text-[11pt] pt-1 border-t border-black">
                     <span>TOTAL</span>
                     <span>৳{grandTotal.toLocaleString()}</span>
                 </div>
@@ -236,7 +236,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
                     <div className={cn(
-                        "text-5xl font-extralight flex items-center leading-none",
+                        "text-5xl font-extralight flex items-center leading-none tracking-normal",
                         isDropshipOrder ? "font-sans uppercase" : "font-gebola lowercase"
                     )}>
                         <span className="text-[#0A0A0A]">{storeName}</span>
@@ -286,7 +286,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1 font-sans">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden shadow-sm">
                     <thead>
-                        <tr className="bg-primary text-white border-y border-primary/20">
+                        <tr className="bg-primary/50 text-[#0A0A0A] border-y border-primary/20">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[10%] text-center">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>

@@ -128,13 +128,22 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         }
 
         try {
+            // Precision Capture: Set fixed width to prevent distortion
+            const originalWidth = invoiceElement.style.width;
+            invoiceElement.style.width = '210mm'; 
+
             const canvas = await html2canvas(invoiceElement, { 
-                scale: 2, 
+                scale: 3, 
                 useCORS: true, 
                 backgroundColor: '#ffffff',
                 logging: false,
-                allowTaint: true
+                allowTaint: true,
+                windowWidth: 794 // 210mm at 96 DPI
             });
+
+            // Revert style
+            invoiceElement.style.width = originalWidth;
+
             const pdf = new jsPDF('p', 'mm', pageSize);
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const canvasWidth = canvas.width;
@@ -142,7 +151,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             const ratio = canvasWidth / canvasHeight;
             let imgHeight = pdfWidth / ratio;
             
-            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight);
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, imgHeight, undefined, 'FAST');
             pdf.save(`Invoice_artronyx_${order.invoiceId}.pdf`);
             toast({ title: "Success!", description: "Invoice downloaded successfully." });
         } catch (error) {
@@ -204,7 +213,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                 <div className="w-[60%] space-y-1 text-left">
                                     <h3 className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] mb-1 flex items-center gap-1"><User className="h-2.5 w-2.5" /> Ship To</h3>
                                     <div className="space-y-0.5">
-                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline tracking-normal">{order.customerName}</p>
+                                        <p className="font-black text-[#0A0A0A] text-base uppercase font-headline tracking-normal leading-tight">{order.customerName}</p>
                                         <p className="text-[#0A0A0A] font-bold text-[10pt] font-sans tracking-normal flex items-center gap-2"><Phone className="h-3 w-3 text-muted-foreground" /> {order.customerContact}</p>
                                         <p className="text-[#666] text-[9pt] font-headline tracking-normal truncate max-w-full flex items-center gap-2">
                                             <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
@@ -240,7 +249,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             <tr key={idx} className="border-b border-[#F0F0F0]">
                                                 <td className="py-4 px-3 text-[9pt] font-medium text-muted-foreground">{idx + 1}</td>
                                                 <td className="py-4 px-3">
-                                                    <p className="font-bold text-[10pt] font-headline tracking-normal">{item.name}</p>
+                                                    <p className="font-bold text-[10pt] font-headline tracking-normal leading-tight">{item.name}</p>
                                                     {item.color && <p className="text-[8pt] text-muted-foreground uppercase font-bold tracking-wider">Color: {item.color}</p>}
                                                 </td>
                                                 <td className="py-4 px-3 text-right font-medium text-[9pt] tracking-normal">৳{item.price.toLocaleString()}</td>
@@ -296,7 +305,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     )}
                                     <div className="pt-3 border-t border-[#0A0A0A] flex justify-between items-baseline">
                                         <span className="text-[10pt] font-black uppercase tracking-widest text-[#0A0A0A]">Payable</span>
-                                        <span className="text-[20pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                                        <span className="text-[16pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </footer>

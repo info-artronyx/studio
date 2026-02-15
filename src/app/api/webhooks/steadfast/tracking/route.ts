@@ -1,4 +1,3 @@
-
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -29,7 +28,7 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
         case 'pending':
             return 'Processing';
         case 'shipped':
-            return 'Sent to Courier';
+            return 'Booked';
         default:
             return null; 
     }

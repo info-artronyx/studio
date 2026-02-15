@@ -1,4 +1,3 @@
-
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -107,7 +106,7 @@ export async function POST(req: NextRequest) {
         const courierResponse = await sendToSteadfast(order, config.apiKey, config.secretKey, reseller?.storeName);
 
         const updatedOrderData: Partial<Order> = {
-          deliveryStatus: 'Sent to Courier',
+          deliveryStatus: 'Booked',
           courier: 'Steadfast',
           trackingId: String(courierResponse.trackingId),
           trackingCode: courierResponse.trackingCode, 
@@ -127,7 +126,7 @@ export async function POST(req: NextRequest) {
 
             const brandName = reseller?.storeName || smsConfig?.brandName || 'ARTRONYX';
             const productList = (order.items || []).map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-            const templateText = smsConfig?.statusTemplates?.['Sent to Courier'] || smsConfig?.template || '';
+            const templateText = smsConfig?.statusTemplates?.['Booked'] || smsConfig?.template || '';
             
             const message = templateText
                 .replace(/{{name}}/g, order.customerName)

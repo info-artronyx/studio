@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,9 +17,9 @@ export default function NotificationSettingsPage() {
     const [settings, setSettings] = useState<NotificationSettings>({
         newOrder: { email: false, push: true, whatsapp: false },
         statusUpdate: {
-            Confirmed: { email: false, push: true, whatsapp: true },
             Processing: { email: false, push: true, whatsapp: true },
-            RiderAssigned: { email: false, push: true, whatsapp: true },
+            Booked: { email: false, push: true, whatsapp: true },
+            SentToCourier: { email: false, push: true, whatsapp: true },
             Delivered: { email: true, push: true, whatsapp: true },
             Cancelled: { email: true, push: true, whatsapp: true },
             Returned: { email: true, push: true, whatsapp: true },

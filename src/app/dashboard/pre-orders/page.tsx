@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useState, useMemo, useEffect } from 'react';
@@ -14,8 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
   DropdownMenuPortal,
+  DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, Search, Package, User, Hash, ChevronsRight, Trash2, X, Filter, PlusCircle, CheckCircle, Hourglass, Edit, FileText, Bot, XCircle } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
@@ -201,7 +200,7 @@ export default function PreOrdersPage() {
             sellPrice: preOrder.price * preOrder.qty,
             deliveryCost: 0,
             advancePayment: preOrder.advancePayment || 0,
-            deliveryStatus: 'Confirmed', // Changed from Processing to Confirmed
+            deliveryStatus: 'Processing',
             codCharge: 0,
             profit: 0,
             profitRatio: 0,

@@ -72,7 +72,6 @@ const getStatusInfo = (status: DeliveryStatus) => {
         case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-300', solidColor: 'bg-purple-600', icon: UserCheck, rowColor: 'bg-green-500/5' };
         case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
         case 'Booked': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-300', solidColor: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
-        case 'Confirmed': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300', solidColor: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
         case 'Sent to Courier': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/20 dark:text-teal-300', solidColor: 'bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
         case 'Cancelled': return { color: 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300', solidColor: 'bg-red-600', icon: PackageX, rowColor: 'bg-red-500/5' };
         case 'Returned': return { color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300', solidColor: 'bg-yellow-500', icon: RotateCcw, rowColor: 'bg-red-500/5' };
@@ -510,7 +509,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phones, message: bulkSmsMessage }),
             });
-            const result = await response.json();
             if (response.ok) {
                 const batch = writeBatch(db);
                 selectedRows.forEach(id => batch.update(doc(db, 'orders', id), { smsStatus: 'Sent' as SMSStatus }));
@@ -596,7 +594,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <SelectContent>
                                 <SelectItem value="Unapproved">Unapproved</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
-                                <SelectItem value="Confirmed">Confirmed</SelectItem>
                                 <SelectItem value="Booked">Booked</SelectItem>
                                 <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                 <SelectItem value="Delivered">Delivered</SelectItem>
@@ -653,7 +650,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <SelectContent>
                                             <SelectItem value="Unapproved">Unapproved</SelectItem>
                                             <SelectItem value="Processing">Processing</SelectItem>
-                                            <SelectItem value="Confirmed">Confirmed</SelectItem>
                                             <SelectItem value="Booked">Booked</SelectItem>
                                             <SelectItem value="Sent to Courier">Sent to Courier</SelectItem>
                                             <SelectItem value="Delivered">Delivered</SelectItem>
@@ -757,7 +753,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
         
-        // Correct Settlement Logic: Items Total (Net) + (If not deducted ? Delivery Cost : 0) - Advance
         const netItemsTotal = viewOrderData.items.reduce((sum, item) => sum + (item.quantity * item.price) - (item.discount || 0), 0);
         const totalToCollect = netItemsTotal + (viewOrderData.deductDeliveryCost ? 0 : (Number(viewOrderData.deliveryCost) || 0)) - (Number(viewOrderData.advancePayment) || 0);
         
@@ -946,7 +941,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'smsStatus') {
             const status = order.smsStatus || 'Pending';
-            // Dot turns green on 'Sent', red on 'Failed', slate on 'Pending'
             const color = status === 'Sent' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.8)]' : status === 'Failed' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]' : 'bg-slate-300';
             return (
                 <TooltipProvider>
@@ -1012,8 +1006,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         </div>
                         <div className="flex items-center gap-2 rounded-xl bg-muted/30 p-1.5 border overflow-x-auto">
                             <Button className={cn("h-8 flex-shrink-0 px-4 rounded-lg", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}><List className="h-4 w-4 mr-1.5" />All</Button>
-                            {['Unapproved', 'Processing', 'Confirmed', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
-                                <Button key={s} className={cn("h-8 flex-shrink-0 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s === 'Assigned to Delivery Man' ? 'Assigned' : s}</Button>
+                            {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
+                                <Button key={s} className={cn("h-8 flex-shrink-0 px-4 rounded-lg", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
                             ))}
                         </div>
                     </div>

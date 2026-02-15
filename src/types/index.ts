@@ -10,7 +10,7 @@ export type OrderItem = {
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Booked' | 'Failed' | 'Sent to Courier' | 'Confirmed' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Booked' | 'Failed' | 'Sent to Courier' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)';
 
 export type Courier = 'Steadfast';
 export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
@@ -275,9 +275,9 @@ export type NotificationPreferences = {
 export type NotificationSettings = {
     newOrder: NotificationPreferences;
     statusUpdate: {
-        Confirmed: NotificationPreferences;
         Processing: NotificationPreferences;
-        RiderAssigned: NotificationPreferences;
+        Booked: NotificationPreferences;
+        SentToCourier: NotificationPreferences;
         Delivered: NotificationPreferences;
         Cancelled: NotificationPreferences;
         Returned: NotificationPreferences;

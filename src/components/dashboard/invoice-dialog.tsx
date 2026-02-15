@@ -18,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { cn } from '@/lib/utils';
 
 type InvoiceDialogProps = {
     isOpen: boolean;
@@ -197,7 +198,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             
                             <header className="flex justify-between items-start mb-2">
                                 <div className="space-y-2">
-                                    <div className="font-gebola text-4xl font-black tracking-[0.15em] flex items-center lowercase leading-none">
+                                    <div className={cn(
+                                        "text-4xl font-black flex items-center leading-none",
+                                        isDropshipOrder ? "font-sans tracking-tight" : "font-gebola tracking-[0.15em] lowercase"
+                                    )}>
                                         <span className="text-[#0A0A0A]">{storeName}</span>
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>

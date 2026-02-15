@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -33,7 +33,7 @@ import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-xs p-2">Initializing Scanner...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Scanner...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -481,10 +481,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'items') {
             const hasMore = order.items.length > 1;
             return (
-                <div className="text-xs truncate max-w-[150px]">
-                    <span>{order.items[0]?.name}</span>
-                    {hasMore && <span className="text-muted-foreground ml-1">+{order.items.length - 1}</span>}
-                </div>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:text-primary transition-colors flex items-center">
+                            <span>{order.items[0]?.name}</span>
+                            {hasMore && <span className="text-muted-foreground ml-1">+{order.items.length - 1}</span>}
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-3 rounded-xl shadow-2xl">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mb-2">Item List</p>
+                        <ul className="space-y-2">
+                            {order.items.map((item, idx) => (
+                                <li key={idx} className="text-xs flex justify-between border-b border-muted pb-1 last:border-0">
+                                    <span className="font-medium pr-2">{item.name}</span>
+                                    <span className="text-muted-foreground">x{item.quantity}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </PopoverContent>
+                </Popover>
             );
         }
         if (field === 'courierInfo') {
@@ -504,10 +519,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
             if (!fc) return '-';
             const indicator = fc.indicator || 'neutral';
+            
             return (
-                <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center", indicator === 'green' ? 'bg-green-500' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                    {fc.successRate.toFixed(0)}%
-                </div>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer hover:opacity-80 transition-opacity", indicator === 'green' ? 'bg-green-500' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                            {fc.successRate.toFixed(0)}%
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-4 rounded-xl shadow-2xl">
+                        <div className="space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Logistics History</p>
+                            <div className="grid grid-cols-2 gap-2 text-center">
+                                <div className="p-2 bg-green-500/10 rounded-lg">
+                                    <p className="text-[10px] font-bold text-green-600">DELIVERED</p>
+                                    <p className="text-lg font-black text-green-700">{fc.successfulParcelCount}</p>
+                                </div>
+                                <div className="p-2 bg-red-500/10 rounded-lg">
+                                    <p className="text-[10px] font-bold text-red-600">CANCELLED</p>
+                                    <p className="text-lg font-black text-red-700">{fc.totalParcelCount - fc.successfulParcelCount}</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div className="space-y-1">
+                                <p className="text-[9px] text-muted-foreground">Total Parcels Recorded: <b>{fc.totalParcelCount}</b></p>
+                                <p className="text-[9px] text-muted-foreground">Last Checked: <b>{format(new Date(fc.lastCheckedAt), 'dd MMM, HH:mm')}</b></p>
+                            </div>
+                        </div>
+                    </PopoverContent>
+                </Popover>
             );
         }
         if (field === 'smsStatus') {
@@ -606,7 +646,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <Separator />
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Order Items</Label>
+                            <Label className="text-xs font-bold uppercase tracking-widest text-primary/60">Item List</Label>
                             <Button variant="outline" size="sm" onClick={handleAddItem}><PlusCircle className="h-4 w-4 mr-2" /> Add Item</Button>
                         </div>
                         {currentRowData?.items?.map((item) => (
@@ -684,10 +724,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Execute Deletion?</AlertDialogTitle>
-                                            <AlertDialogDescription>Remove {selectedRows.length} selected orders from the manifest?</AlertDialogDescription>
+                                            <AlertDialogDescription>Remove {selectedRows.length} selected orders from the hub?</AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
-                                            <AlertDialogCancel>Abort</AlertDialogCancel>
+                                            <AlertDialogCancel onClick={() => setSelectedRows([])}>Abort</AlertDialogCancel>
                                             <AlertDialogAction onClick={() => { /* Bulk Delete logic */ }}>Execute</AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
@@ -792,7 +832,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Dispatch manifests</AlertDialogTitle>
+                        <AlertDialogTitle>Dispatch Protocols</AlertDialogTitle>
                         <AlertDialogDescription>Send {selectedRows.length} orders to {selectedCourier}?</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

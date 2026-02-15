@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo } from 'react';
@@ -58,7 +59,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     }, [orders, expenses]);
 
     const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
-        <div className={cn("p-4 h-[100px] text-white flex items-center justify-between transition-all relative overflow-hidden", color)}>
+        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden", color)}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12">
                 <Icon className="h-12 w-12" />
             </div>
@@ -68,23 +69,22 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     {isCurrency ? `৳${value.toLocaleString()}` : value}
                 </div>
             </div>
-            <div className="z-10 text-right flex flex-col justify-center max-w-[40%]">
-                <Icon className="h-4 w-4 ml-auto mb-1 opacity-60" />
-                <p className="text-[10px] font-bold leading-tight opacity-90">{sub}</p>
+            <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[80px]">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Status</p>
+                <p className="text-[11px] font-bold leading-tight opacity-100 uppercase">{sub}</p>
             </div>
         </div>
     );
 
     const salesSlides = [
-        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Delivered Orders`, color: 'bg-blue-600' },
-        { label: 'Pending Status', value: summaryData.pendingCount, isCurrency: false, icon: Hourglass, sub: 'Confirmed & Processing', color: 'bg-amber-500' },
-        { label: 'Successful Drops', value: summaryData.deliveredCount, isCurrency: false, icon: PackageCheck, sub: 'Sent to Customers', color: 'bg-emerald-500' },
-        { label: 'Life-time Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'Total Store Sales', color: 'bg-indigo-600' },
+        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, sub: `${summaryData.deliveredCount} Orders`, color: 'bg-blue-600' },
+        { label: 'Pending Sales', value: summaryData.pendingCount * 5000, isCurrency: true, icon: Hourglass, sub: `${summaryData.pendingCount} Parcels`, color: 'bg-amber-500' },
+        { label: 'Total Revenue', value: summaryData.totalAllTimeSales, icon: Zap, sub: 'All Time', color: 'bg-indigo-600' },
     ];
 
     const profitSlides = [
-        { label: 'Net Profit', value: summaryData.netProfit, icon: DollarSign, sub: 'After All Expenses', color: 'bg-primary' },
-        { label: 'Gross Profit', value: summaryData.grossProfit, icon: BarChart3, sub: 'Revenue - COGS', color: 'bg-slate-900' },
+        { label: 'Net Profit', value: summaryData.netProfit, icon: DollarSign, sub: 'Net Bottom', color: 'bg-primary' },
+        { label: 'Gross Profit', value: summaryData.grossProfit, icon: BarChart3, sub: 'Gross Pool', color: 'bg-slate-900' },
     ];
 
     return (
@@ -117,15 +117,15 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                 <Carousel plugins={[Autoplay({ delay: 3500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem>
-                            <SlideItem label="Total Expenses" value={summaryData.totalExpenses} icon={Wallet} sub="Monthly Business Outflow" color="bg-rose-600" />
+                            <SlideItem label="Total Expenses" value={summaryData.totalExpenses} icon={Wallet} sub="Monthly Out" color="bg-rose-600" />
                         </CarouselItem>
                         {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
                             <CarouselItem key={idx}>
-                                <SlideItem label={group.name} value={group.value} icon={PieChart} sub="Category Breakdown" color="bg-slate-800" />
+                                <SlideItem label={group.name} value={group.value} icon={PieChart} sub="Spent" color="bg-slate-800" />
                             </CarouselItem>
                         )) : (
                             <CarouselItem>
-                                <SlideItem label="Individual Expenses" value={0} icon={PieChart} sub="No category data" color="bg-slate-800" />
+                                <SlideItem label="No Expenses" value={0} icon={PieChart} sub="Clean" color="bg-slate-800" />
                             </CarouselItem>
                         )}
                     </CarouselContent>

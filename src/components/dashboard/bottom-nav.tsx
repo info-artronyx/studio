@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -47,12 +48,12 @@ export default function BottomNav() {
                                     <TooltipTrigger asChild>
                                         <button
                                             onClick={() => handleNavClick(item)}
-                                            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 transform active:scale-90 transition-all mx-1 border-4 border-background"
+                                            className="flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)] transform active:scale-95 transition-all mx-1 border-4 border-background"
                                         >
                                             <item.icon className="h-8 w-8" />
                                         </button>
                                     </TooltipTrigger>
-                                    <TooltipContent side="top" className="bg-primary text-white border-none mb-2">
+                                    <TooltipContent side="top" className="bg-primary text-white border-none mb-4 font-bold">
                                         {item.label}
                                     </TooltipContent>
                                 </Tooltip>
@@ -72,7 +73,7 @@ export default function BottomNav() {
                                         <item.icon className={cn("h-6 w-6", isActive && "scale-110")} />
                                     </button>
                                 </TooltipTrigger>
-                                <TooltipContent side="top" className="bg-slate-900 text-white border-none mb-2 text-[10px] font-bold uppercase tracking-widest">
+                                <TooltipContent side="top" className="bg-slate-900 text-white border-none mb-4 text-[10px] font-bold uppercase tracking-widest">
                                     {item.label}
                                 </TooltipContent>
                             </Tooltip>

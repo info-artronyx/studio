@@ -31,7 +31,7 @@ import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Scanner...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary">Initializing Scanner...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -500,9 +500,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         )}
                                     </div>
                                     <div className="col-span-12 sm:col-span-6 flex gap-1 items-center">
-                                        <div className="w-14"><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 px-1 text-center text-xs" /></div>
-                                        <div className="flex-1"><Input type="number" placeholder="Sell" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 px-1 text-xs" /></div>
-                                        {!isDropshipperView && <div className="flex-1"><Input type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 px-1 text-xs" /></div>}
+                                        <div className="w-14"><Input type="number" placeholder="Qty" title="Quantity" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-8 px-1 text-center text-xs" /></div>
+                                        <div className="flex-1"><Input type="number" placeholder="Sell" title="Sell Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-8 px-1 text-xs" /></div>
+                                        {!isDropshipperView && <div className="flex-1"><Input type="number" placeholder="Buy" title="Purchase Price" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-8 px-1 text-xs" /></div>}
+                                        {!isDropshipperView && (
+                                            <div className="flex-grow">
+                                                <Select value={item.supplierName || ''} onValueChange={val => handleItemChange(item.id, 'supplierName', val)}>
+                                                    <SelectTrigger className="h-8 text-[10px] px-1"><SelectValue placeholder="Supplier"/></SelectTrigger>
+                                                    <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            </div>
+                                        )}
                                         <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 </div>
@@ -510,15 +518,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                             <div className="flex flex-wrap gap-2 items-center pt-2">
                                 <Button variant="outline" size="sm" onClick={handleAddItem} className="h-8"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Item</Button>
                                 {!isDropshipperView && <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)} className="h-8"><Barcode className="mr-1.5 h-3.5 w-3.5" /> Scan</Button>}
-                                
-                                {!isDropshipperView && (
-                                    <div className="flex-grow max-w-[200px]">
-                                        <Select value={currentRowData?.supplierName || ''} onValueChange={val => handleChange('supplierName', val)}>
-                                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select Supplier..."/></SelectTrigger>
-                                            <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
                             </div>
                         </div>
                         <Separator />

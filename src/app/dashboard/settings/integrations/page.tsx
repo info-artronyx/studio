@@ -52,7 +52,7 @@ export default function IntegrationsPage() {
                 Unapproved: "Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤",
                 Processing: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} প্রসেসিং করা হচ্ছে। শীঘ্রই কুরিয়ারে পাঠানো হবে। ধন্যবাদ – {{brand}}',
                 Confirmed: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} কনফার্ম হয়েছে। প্রসেসিং শুরু হয়েছে। ধন্যবাদ – {{brand}}',
-                'Sent to Courier': 'Dear {{name}},\nYour order is ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\nPayable Amount: ৳{{cod_amount}}\nThanks for being with us.\nhttps://artronyx.com/flash-sale/',
+                'Sent to Courier': "Dear {{name}},\nYour order is ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\nPayable Amount: ৳{{cod_amount}}\nThanks for being with us.\nhttps://artronyx.com/flash-sale/",
                 'Assigned to Delivery Man': 'প্রিয় {{name}}, আপনার পার্সেলটি কুরিয়ার হ্যান্ডওভার হয়েছে। শীঘ্রই যোগাযোগ করা হবে। – {{brand}}',
                 Delivered: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} সফলভাবে ডেলিভারি হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ – {{brand}}',
                 Cancelled: 'দুঃখিত {{name}}, অর্ডার {{order_id}} বাতিল হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। wa.me/8801615923340 – ধন্যবাদ {{brand}}',

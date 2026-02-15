@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -78,16 +79,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <html>
                 <head>
                     <title>Invoice - ${order.invoiceId}</title>
-                    <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@300;400;700&family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet">
+                    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet">
                     <style>
-                        @font-face {
-                            font-family: 'Gegola';
-                            src: url('/fonts/Gegola.woff2') format('woff2');
-                        }
                         body { 
                             margin: 0; 
                             padding: 0; 
-                            font-family: 'Poppins', 'Anek Bangla', sans-serif; 
+                            font-family: 'Poppins', sans-serif; 
                             background: white;
                         }
                         .print-container { 
@@ -111,8 +108,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         }
                                     },
                                     fontFamily: {
-                                        sans: ['Poppins', 'Anek Bangla', 'sans-serif'],
-                                        gebola: ['Gegola', 'sans-serif'],
+                                        sans: ['Poppins', 'sans-serif'],
                                     }
                                 }
                             }
@@ -235,10 +231,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans leading-relaxed relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
             <header className="flex justify-between items-start mb-6">
                 <div className="space-y-2">
-                    <div className={cn(
-                        "text-5xl font-extralight flex items-center leading-none tracking-normal",
-                        isDropshipOrder ? "font-sans uppercase" : "font-gebola lowercase"
-                    )}>
+                    <div className="text-5xl font-extralight flex items-center leading-none tracking-normal">
                         <span className="text-[#0A0A0A]">{storeName}</span>
                         {!isDropshipOrder && <span className="text-primary ml-1">.</span>}
                     </div>
@@ -254,7 +247,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            <div className="h-[4px] w-full bg-primary/80 mb-10" />
+            <div className="h-[2px] w-full bg-primary/20 mb-10" />
 
             <section className="mb-12 flex justify-between items-start font-sans">
                 <div className="w-[60%] space-y-4 text-left">

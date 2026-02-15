@@ -126,9 +126,8 @@ export default function SupplierPaymentsPage() {
             financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType };
         });
 
-        // 2. Accumulate all-time purchases from the 'orders' collection (Item-level attribution)
+        // 2. Accumulate Credit Purchases from Orders (Item-level attribution)
         const excludedStatuses = ['Cancelled', 'Returned', 'Failed', 'Cancelled (Pending Verification)'];
-        
         orders.forEach(order => {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
                 (order.items || []).forEach(item => {
@@ -136,6 +135,7 @@ export default function SupplierPaymentsPage() {
                         const trimmedName = item.supplierName.trim().toLowerCase();
                         const supplier = suppliers.find(s => s.name.trim().toLowerCase() === trimmedName);
                         if (supplier && financials[supplier.id]) {
+                            // These are UNPAID purchases (Credit)
                             financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
                         }
                     }
@@ -143,27 +143,24 @@ export default function SupplierPaymentsPage() {
             }
         });
 
-        // 3. Accumulate all-time purchases from 'purchaseReceipts'
+        // 3. Accumulate Stock Purchases from 'purchaseReceipts' (Always PAID)
         purchaseReceipts.forEach(receipt => {
             if (receipt.supplierId && financials[receipt.supplierId] && receipt.status === 'confirmed') {
                 const receiptTotal = (receipt.items || []).reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
+                // Added to Due (Purchase) and Paid simultaneously because stock intake is immediate cash outflow
                 financials[receipt.supplierId].totalDue += receiptTotal;
-                
-                // If the receipt was paid via cash/immediate payment, add to totalPaid
-                if (receipt.paymentStatus === 'paid') {
-                    financials[receipt.supplierId].totalPaid += receiptTotal;
-                }
+                financials[receipt.supplierId].totalPaid += receiptTotal;
             }
         });
 
-        // 4. Accumulate all manual payments from the 'payments' collection
+        // 4. Accumulate all manual payments
         payments.forEach(payment => {
             if (financials[payment.supplierId]) {
                 financials[payment.supplierId].totalPaid += payment.amount;
             }
         });
         
-        // 5. Calculate final balance for all suppliers
+        // 5. Calculate final balance
         Object.keys(financials).forEach(id => {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
@@ -307,7 +304,7 @@ export default function SupplierPaymentsPage() {
             date: paymentData.date.split('T')[0],
             amount: paymentData.amount,
             type: 'supplier_payment',
-            memo: `Payment to ${supplier.name}`,
+            memo: `Settlement to ${supplier.name}`,
             supplierId: supplier.id,
             expenseId: paymentRef.id, 
         }
@@ -380,7 +377,7 @@ export default function SupplierPaymentsPage() {
             const newSupplierData = {
                 name: customNewSupplier.name,
                 contactNumber: customNewSupplier.contactNumber,
-                sourceType: 'B2B Credit/Debit' as const
+                sourceType: 'Wholesale' as const
             };
             batch.set(newSupplierRef, newSupplierData);
             finalSupplierId = newSupplierRef.id;
@@ -443,23 +440,22 @@ export default function SupplierPaymentsPage() {
             }
         }
         
-        // Only create cash transaction if it's marked as PAID
-        if (receiptData.paymentStatus === 'paid') {
-            const newCashTransactionData: Omit<CashTransaction, 'id'> = {
-                date: receiptData.date!,
-                amount: totalCost,
-                type: 'supplier_payment',
-                memo: `Stock purchase from ${finalSupplierName}. Receipt: ${finalReceiptId}`,
-                supplierId: finalSupplierId,
-                purchaseReceiptId: receiptRef.id,
-            };
-            batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
-        }
+        // Per requirement: All stock purchases are PAID immediately
+        const newCashTransactionData: Omit<CashTransaction, 'id'> = {
+            date: receiptData.date!,
+            amount: totalCost,
+            type: 'supplier_payment',
+            memo: `Stock purchase from ${finalSupplierName}. Receipt: ${finalReceiptId}`,
+            supplierId: finalSupplierId,
+            purchaseReceiptId: receiptRef.id,
+        };
+        batch.set(doc(collection(db, 'cashTransactions')), newCashTransactionData);
 
         batch.set(receiptRef, { 
             ...receiptData, 
             receiptId: finalReceiptId, 
             status: 'confirmed', 
+            paymentStatus: 'paid', // Hardcoded to paid
             createdBy: 'Admin', 
             createdAt: receiptData.createdAt || new Date().toISOString() 
         });
@@ -467,7 +463,7 @@ export default function SupplierPaymentsPage() {
 
         await batch.commit();
 
-        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. ${receiptData.paymentStatus === 'paid' ? `BDT ${totalCost.toLocaleString()} deducted from cash balance.` : `BDT ${totalCost.toLocaleString()} added to supplier's due.`}` });
+        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `Inventory updated. BDT ${totalCost.toLocaleString()} deducted from cash balance.` });
         
         setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
         setIsReceiveStockOpen(false);
@@ -536,7 +532,7 @@ export default function SupplierPaymentsPage() {
             const cashDocRef = cashDocs.docs[0].ref;
             batch.update(cashDocRef, {
                 amount: dataToUpdate.amount,
-                memo: `Payment to ${dataToUpdate.supplierName}`,
+                memo: `Settlement to ${dataToUpdate.supplierName}`,
                 date: new Date(dataToUpdate.date).toISOString().split('T')[0],
             });
         }
@@ -624,7 +620,7 @@ export default function SupplierPaymentsPage() {
                 <DialogHeader>
                     <DialogTitle>{editingReceipt ? 'Edit' : 'Receive'} New Stock</DialogTitle>
                     <DialogDescription>
-                        Record new inventory received from a supplier.
+                        Record new inventory received from a supplier. Per your policy, these are recorded as immediate cash payments.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
@@ -669,18 +665,11 @@ export default function SupplierPaymentsPage() {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Payment Status</Label>
+                            <Label>Payment Info</Label>
                             <div className="flex items-center gap-2 pt-2">
-                                <span className={cn("text-xs font-bold", (editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'paid' ? "text-primary" : "text-muted-foreground")}>Paid</span>
-                                <Switch 
-                                    checked={(editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'unpaid'}
-                                    onCheckedChange={(checked) => {
-                                        const status = checked ? 'unpaid' : 'paid';
-                                        if(editingReceipt) setEditingReceipt({...editingReceipt, paymentStatus: status});
-                                        else setNewReceipt(prev => ({...prev, paymentStatus: status}));
-                                    }}
-                                />
-                                <span className={cn("text-xs font-bold", (editingReceipt?.paymentStatus || newReceipt.paymentStatus) === 'unpaid' ? "text-destructive" : "text-muted-foreground")}>Unpaid (Add to Due)</span>
+                                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 uppercase tracking-widest text-[10px] py-1.5 font-bold px-4">
+                                    <CheckCircle2 className="h-3 w-3 mr-1.5" /> Always Paid
+                                </Badge>
                             </div>
                         </div>
                     </div>
@@ -782,7 +771,7 @@ export default function SupplierPaymentsPage() {
                 <div className="w-full overflow-x-auto pb-2">
                     <TabsList className="inline-flex h-12 items-center justify-start rounded-xl bg-muted/50 p-1 backdrop-blur-md border border-border/50 min-w-max">
                         <TabsTrigger value="financials" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Financials</TabsTrigger>
-                        <TabsTrigger value="receive-stock" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">History</TabsTrigger>
+                        <TabsTrigger value="receive-stock" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Stock History</TabsTrigger>
                         <TabsTrigger value="payments" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Payments</TabsTrigger>
                         <TabsTrigger value="suppliers" className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:shadow-lg">Directory</TabsTrigger>
                     </TabsList>
@@ -801,14 +790,14 @@ export default function SupplierPaymentsPage() {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                 <Layers className="h-5 w-5 text-primary"/>
-                                Purchase vs Payment Analytics
+                                Credit vs Settlement Metrics
                                 </CardTitle>
-                                <CardDescription>Comparison of total purchase debt and settled payments for major suppliers.</CardDescription>
+                                <CardDescription>Tracking cumulative item credits from orders and manual settlements.</CardDescription>
                             </CardHeader>
                             <CardContent className="h-[400px]">
                                 <ChartContainer config={{
-                                    totalDue: { label: "Purchase", color: "hsl(var(--destructive))", },
-                                    totalPaid: { label: "Paid", color: "hsl(var(--primary))", },
+                                    totalDue: { label: "Total Credit", color: "hsl(var(--destructive))", },
+                                    totalPaid: { label: "Settlements", color: "hsl(var(--primary))", },
                                     }} className="w-full h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <RechartsBarChart data={duesChartData} margin={{ top: 20, right: 20, left: 0, bottom: isMobile ? 60 : 5 }}>
@@ -830,8 +819,8 @@ export default function SupplierPaymentsPage() {
                                                 content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} 
                                             />
                                             <Legend wrapperStyle={{ paddingTop: '20px' }} />
-                                            <Bar dataKey="totalDue" name="Total Credit (Purchase)" fill="url(#barGradientPurchase)" radius={[4, 4, 0, 0]} />
-                                            <Bar dataKey="totalPaid" name="Total Debit (Settled)" fill="url(#barGradientPaid)" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="totalDue" name="Total Credit" fill="url(#barGradientPurchase)" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="totalPaid" name="Settled" fill="url(#barGradientPaid)" radius={[4, 4, 0, 0]} />
                                         </RechartsBarChart>
                                     </ResponsiveContainer>
                                     </ChartContainer>
@@ -891,7 +880,7 @@ export default function SupplierPaymentsPage() {
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
                                 <CardTitle>Market Liquidity Overview</CardTitle>
-                                <CardDescription>Net balance summary across all supplier entities based on all-time activity.</CardDescription>
+                                <CardDescription>Ledger balances based on manual settlements vs order-item costs.</CardDescription>
                             </div>
                             <div className="relative w-full max-w-xs">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -909,22 +898,28 @@ export default function SupplierPaymentsPage() {
                                     <TableHeader>
                                         <TableRow className="border-b-border/50 bg-muted/20">
                                             <TableHead className="uppercase text-[10px] font-bold tracking-widest">Supplier Entity</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Total Credit (Purchase)</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Total Debit (Settled)</TableHead>
-                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Current Ledger Balance</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Order Purchases (Credit)</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Stock Intakes (Paid)</TableHead>
+                                            <TableHead className="uppercase text-[10px] font-bold tracking-widest text-right">Settled Balance</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => (
+                                        {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => {
+                                            const receiptsTotal = purchaseReceipts
+                                                .filter(r => r.supplierId === s.id && r.status === 'confirmed')
+                                                .reduce((sum, r) => sum + r.items.reduce((iSum, i) => iSum + (i.purchasePrice * i.quantity), 0), 0);
+                                            const ordersTotal = s.totalDue - receiptsTotal;
+
+                                            return (
                                             <TableRow key={s.id} className="group hover:bg-primary/5 transition-colors border-b-border/30">
                                                 <TableCell className="py-4">
                                                     <div className="flex flex-col">
                                                         <span className="font-bold text-sm">{s.name}</span>
-                                                        <span className="text-[10px] uppercase text-muted-foreground font-semibold">{s.sourceType || 'Direct Source'}</span>
+                                                        <span className="text-[10px] uppercase text-muted-foreground font-semibold">{s.sourceType || 'Wholesale'}</span>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="text-right font-medium">৳{s.totalDue.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-medium">৳{s.totalPaid.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-medium text-rose-500">৳{ordersTotal.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-medium text-blue-500">৳{receiptsTotal.toLocaleString()}</TableCell>
                                                 <TableCell className="text-right">
                                                     <span className={cn(
                                                         "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold",
@@ -937,7 +932,7 @@ export default function SupplierPaymentsPage() {
                                                     </span>
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                        )})}
                                     </TableBody>
                                 </Table>
                             </div>
@@ -950,7 +945,7 @@ export default function SupplierPaymentsPage() {
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
                                 <CardTitle>Inventory Intake Journal</CardTitle>
-                                <CardDescription>Comprehensive log of stock arrival and valuation.</CardDescription>
+                                <CardDescription>Log of stock arrival. Per protocol, all inventory purchases are recorded as paid.</CardDescription>
                             </div>
                         </CardHeader>
                          <CardContent>
@@ -984,8 +979,8 @@ export default function SupplierPaymentsPage() {
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Event Date</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Source Entity</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Reference</TableHead>
-                                            <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Status</TableHead>
-                                            <TableHead className="font-bold text-[10px] uppercase tracking-tighter text-right">Value</TableHead>
+                                            <TableHead className="font-bold text-[10px] uppercase tracking-tighter">Payment Status</TableHead>
+                                            <TableHead className="font-bold text-[10px] uppercase tracking-tighter text-right">Purchase Value</TableHead>
                                             <TableHead className="font-bold text-[10px] uppercase tracking-tighter text-right">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -1010,11 +1005,8 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell className="font-bold">{supplier?.name || 'N/A'}</TableCell>
                                                 <TableCell className="font-mono text-[10px] text-primary">{receipt.receiptId}</TableCell>
                                                 <TableCell>
-                                                    <span className={cn(
-                                                        "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border",
-                                                        receipt.paymentStatus === 'paid' ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border-rose-500/20"
-                                                    )}>
-                                                        {receipt.paymentStatus || 'paid'}
+                                                    <span className="bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-[10px] uppercase font-bold px-3 py-1 rounded-full">
+                                                        PAID
                                                     </span>
                                                 </TableCell>
                                                 <TableCell className="text-right">
@@ -1061,7 +1053,7 @@ export default function SupplierPaymentsPage() {
                         <CardHeader className="flex flex-row items-center justify-between">
                             <div>
                                 <CardTitle>Settlement Audit Trail</CardTitle>
-                                <CardDescription>Traceable history of all capital outflows to suppliers.</CardDescription>
+                                <CardDescription>Traceable history of all manual capital outflows to suppliers.</CardDescription>
                             </div>
                             <div className="relative w-full max-w-xs">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

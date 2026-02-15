@@ -428,7 +428,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             if (!reseller) return content;
             return (
                 <Tooltip>
-                    <TooltipTrigger asChild>{content}</TooltipTrigger>
+                    <TooltipTrigger asChild><div className="cursor-pointer">{content}</div></TooltipTrigger>
                     <TooltipContent className="bg-slate-900 text-white border-slate-800">
                         <p className="font-bold">{reseller.storeName}</p>
                         <p className="text-[10px] opacity-70">UID: {reseller.userId}</p>
@@ -439,26 +439,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         if (field === 'items') {
             const hasMore = order.items.length > 1;
             return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className="text-xs truncate max-w-[150px] cursor-help">
-                                <span>{order.items[0]?.name}</span>
-                                {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
-                            <ul className="space-y-1">
-                                {order.items.map((item, idx) => (
-                                    <li key={idx} className="text-[11px] flex items-center gap-2">
-                                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                                        {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
-                                    </li>
-                                ))}
-                            </ul>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <div className="text-xs truncate max-w-[150px] cursor-pointer">
+                            <span>{order.items[0]?.name}</span>
+                            {hasMore && <span className="text-muted-foreground ml-1 font-medium text-[10px]">+{order.items.length - 1} more</span>}
+                        </div>
+                    </TooltipTrigger>
+                    <TooltipContent className="bg-slate-900 text-white p-3 rounded-lg border-slate-800">
+                        <ul className="space-y-1">
+                            {order.items.map((item, idx) => (
+                                <li key={idx} className="text-[11px] flex items-center gap-2">
+                                    <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                                    {item.name} {item.color ? `(${item.color})` : ''} (x{item.quantity})
+                                </li>
+                            ))}
+                        </ul>
+                    </TooltipContent>
+                </Tooltip>
             );
         }
         if (field === 'courierInfo') {
@@ -477,7 +475,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <div 
-                            className="flex flex-col cursor-help" 
+                            className="flex flex-col cursor-pointer" 
                             onClick={(e) => {
                                 if (order.trackingUrl) {
                                     e.stopPropagation();
@@ -503,7 +501,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return (
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-help", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer", fc.indicator === 'green' ? 'bg-green-500' : fc.indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
                             {fc.successRate.toFixed(0)}%
                         </div>
                     </TooltipTrigger>
@@ -532,7 +530,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             return (
                 <Tooltip>
                     <TooltipTrigger asChild>
-                        <div className={cn("h-2.5 w-2.5 rounded-full mx-auto cursor-help", color)} />
+                        <div className={cn("h-2.5 w-2.5 rounded-full mx-auto cursor-pointer", color)} />
                     </TooltipTrigger>
                     <TooltipContent className="bg-slate-900 text-white border-slate-800">
                         <p className="text-xs font-bold uppercase tracking-tighter">SMS: {order.smsStatus || 'Pending'}</p>
@@ -549,7 +547,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
     };
 
     return (
-        <TooltipProvider>
+        <TooltipProvider delayDuration={0}>
             <Card className="border-none shadow-none bg-card/50 backdrop-blur-sm w-full">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -564,6 +562,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6">
                     <div className="px-4 sm:px-0 space-y-4 mb-6">
+                        {selectedRows.length > 0 && isAdminView && (
+                            <div className="flex flex-col sm:flex-row items-center gap-2 justify-start flex-wrap p-2 bg-muted/50 rounded-xl border animate-in fade-in-0 zoom-in-95">
+                                <Button variant="outline" size="sm" onClick={() => { setSelectedRows([]); }} className="h-8">Clear ({selectedRows.length})</Button>
+                                <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 gap-1.5"><Send className="h-3.5 w-3.5" /> Courier</Button>
+                                <Button variant="outline" size="sm" onClick={() => { /* Bulk Print Logic */ }} className="h-8 gap-1.5"><Printer className="h-3.5 w-3.5" /> Print</Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm" className="h-8 gap-1.5"><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Bulk Delete</AlertDialogTitle>
+                                            <AlertDialogDescription>Remove {selectedRows.length} selected orders?</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => { /* Bulk Delete logic */ }}>Confirm</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        )}
                         <div className="flex flex-col sm:flex-row gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -603,7 +623,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                         <TableHead key={h.key} className="whitespace-nowrap text-[11px] font-bold uppercase tracking-widest py-4">
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
-                                                    <div className="flex items-center gap-1.5 cursor-help">
+                                                    <div className="flex items-center gap-1.5 cursor-pointer">
                                                         {h.icon && <h.icon className="h-3.5 w-3.5 text-primary/60" />}
                                                         {h.label}
                                                     </div>

@@ -1,3 +1,4 @@
+
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -36,11 +37,6 @@ export default function IntegrationsPage() {
             webhookUrl: '',
             webhookAuthToken: ''
         },
-        'steadfast-reseller': {
-            enabled: false,
-            apiKey: '',
-            secretKey: '',
-        },
         sms: {
             enabled: false,
             apiUrl: 'http://bulksmsbd.net/api/smsapi',
@@ -54,17 +50,12 @@ export default function IntegrationsPage() {
                 Booked: "Dear {{name}},\nYour order is ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\nPayable Amount: ৳{{cod_amount}}\nThanks for being with us.\nhttps://artronyx.com/flash-sale/",
                 'Sent to Courier': 'প্রিয় {{name}}, আপনার পার্সেলটি কুরিয়ার হ্যান্ডওভার হয়েছে। শীঘ্রই যোগাযোগ করা হবে। – {{brand}}',
                 Delivered: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} সফলভাবে ডেলিভারি হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ – {{brand}}',
-                Cancelled: 'দুঃখিত {{name}}, অর্ডার {{order_id}} বাতিল হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। wa.me/8801615923340 – ধন্যবাদ {{brand}}',
+                Cancelled: 'দুঃখিত {{name}}, আপনার অর্ডার {{order_id}} বাতিল করা হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। wa.me/8801615923340 – ধন্যবাদ {{brand}}',
                 Returned: 'প্রিয় {{name}}, অর্ডার {{order_id}} রিটার্ন হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। – {{brand}}'
             } as Record<string, string>
         },
         fraudchecker: {
             apiKey: '',
-        },
-        preorders: {
-            webhookUrl: '',
-            requestKey: '',
-            requestValue: '',
         }
     });
 
@@ -80,8 +71,8 @@ export default function IntegrationsPage() {
                 for (const key of integrationKeys) {
                     const data = await getIntegration(key);
                     if (data) {
-                        newIntegrationsState[key] = { 
-                            ...newIntegrationsState[key],
+                        newIntegrationsState[key as keyof typeof integrations] = { 
+                            ...newIntegrationsState[key as keyof typeof integrations],
                             ...data 
                         };
                     }
@@ -92,7 +83,6 @@ export default function IntegrationsPage() {
                     newIntegrationsState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
                     newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
                     newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
-                    newIntegrationsState.preorders.webhookUrl = `${origin}/api/webhook/preorders`;
                 }
 
                 setIntegrations(newIntegrationsState);

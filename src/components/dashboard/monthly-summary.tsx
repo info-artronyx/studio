@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo } from 'react';
@@ -38,8 +37,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const grossProfit = monthlySales - monthlyCOGS;
         
         const pendingValue = pending.reduce((sum, o) => {
-            const sellTotal = (o.items || []).reduce((s, item) => s + ((Number(item.price) || 0) * (item.quantity || 0)), 0);
-            return sum + sellTotal + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
+            return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
         }, 0);
 
         const monthlyExpenses = expenses.filter(e => {

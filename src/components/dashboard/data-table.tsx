@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -81,17 +80,6 @@ const getStatusInfo = (status: DeliveryStatus) => {
         case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', solidColor: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
         default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', solidColor: 'bg-gray-600', icon: Package, rowColor: '' };
     }
-};
-
-type DataTableProps = {
-    orders: Order[];
-    selectedRows: string[];
-    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    expenses: Expense[];
-    inventory: InventoryItem[];
-    resellers?: Reseller[];
-    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: AppUser | null;
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
@@ -372,7 +360,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             let template = smsConfig?.statusTemplates?.[effectiveStatus];
             
             if (status === 'Unapproved') {
-                template = "Hi {{name}}, your order for {{product_list}} is received. To confirm your order contact us on WhatsApp: https://wa.me/8801615923340. Thanks - {{brand}}.";
+                template = "Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
             } else if (!template) {
                 template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             }
@@ -434,12 +422,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phones, message: bulkSmsMessage }),
             });
+            
+            const result = await response.json();
+            
             if (response.ok) {
-                toast({ title: 'Bulk SMS Sent', description: `Messages sent to ${phones.length} customers.` });
+                const batch = writeBatch(db);
+                selectedRows.forEach(id => {
+                    batch.update(doc(db, 'orders', id), { 
+                        smsStatus: 'Sent' as SMSStatus,
+                        whatsAppStatus: 'Sent' as WhatsAppStatus 
+                    });
+                });
+                await batch.commit();
+                
+                toast({ title: 'Bulk SMS Sent', description: `Messages sent to ${result.successCount} customers.` });
                 setIsBulkSmsOpen(false);
                 setBulkSmsMessage('');
                 setSelectedRows([]);
             } else {
+                const batch = writeBatch(db);
+                selectedRows.forEach(id => {
+                    batch.update(doc(db, 'orders', id), { 
+                        smsStatus: 'Failed' as SMSStatus 
+                    });
+                });
+                await batch.commit();
                 toast({ variant: 'destructive', title: 'SMS Failed', description: 'Could not complete bulk SMS job.' });
             }
         } catch (e: any) {
@@ -744,12 +751,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
         if (field === 'smsStatus') {
             const status = order.smsStatus || 'Pending';
-            const color = status === 'Sent' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : status === 'Failed' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-slate-300';
+            const color = status === 'Sent' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.8)]' : status === 'Failed' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]' : 'bg-slate-300';
             return (
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <div className={cn("h-2.5 w-2.5 rounded-full mx-auto border border-white/20", color, status === 'Pending' && "animate-pulse")} />
+                            <div className={cn("h-2.5 w-2.5 rounded-full mx-auto border border-white/20 transition-all duration-500", color, status === 'Pending' && "animate-pulse")} />
                         </TooltipTrigger>
                         <TooltipContent className="bg-slate-900 text-white border-slate-800">
                             <p className="text-[10px] font-black uppercase tracking-widest">SMS: {status}</p>

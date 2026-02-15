@@ -440,120 +440,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
-    const isAdminView = user?.role !== 'dropshipper';
-
-    const adminHeaders = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'ID', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Items', icon: Package },
-        { key: 'resellerInfo', label: 'Store', icon: User },
-        { key: 'courierInfo', label: 'Track ID', icon: Truck },
-        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'DC', icon: Truck },
-        { key: 'profit', label: 'Gain', icon: DollarSign },
-        { key: 'profitRatio', label: '%', icon: BadgePercent },
-        { key: 'fraudCheck', label: '', icon: ShieldAlert },
-        { key: 'smsStatus', label: '', icon: MessageSquare },
-    ];
-
-    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
-        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
-        if(status === 'all') return 'bg-primary text-primary-foreground';
-        const { solidColor } = getStatusInfo(status as DeliveryStatus);
-        return `${solidColor} text-white`;
-    };
-
-    const renderCell = (order: Order, field: string) => {
-        if (field === 'resellerInfo') {
-            const reseller = resellers?.find(r => r.userId === order.resellerId);
-            return <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
-        }
-        if (field === 'items') {
-            const hasMore = order.items.length > 1;
-            return (
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:text-primary transition-colors flex items-center">
-                            <span>{order.items[0]?.name}</span>
-                            {hasMore && <span className="text-muted-foreground ml-1">+{order.items.length - 1}</span>}
-                        </div>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-3 rounded-xl shadow-2xl">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mb-2">Item List</p>
-                        <ul className="space-y-2">
-                            {order.items.map((item, idx) => (
-                                <li key={idx} className="text-xs flex justify-between border-b border-muted pb-1 last:border-0">
-                                    <span className="font-medium pr-2">{item.name}</span>
-                                    <span className="text-muted-foreground">x{item.quantity}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </PopoverContent>
-                </Popover>
-            );
-        }
-        if (field === 'courierInfo') {
-            if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
-            const displayId = order.trackingId || 'PENDING';
-            return (
-                <span className={cn(
-                    "font-bold uppercase tracking-tighter text-[10px]",
-                    order.trackingUrl ? "text-primary hover:underline cursor-pointer" : "text-muted-foreground"
-                )} onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}>
-                    {displayId}
-                </span>
-            );
-        }
-        if (field === 'fraudCheck') {
-            const fc = order.fraudCheck;
-            if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
-            if (!fc) return '-';
-            const indicator = fc.indicator || 'neutral';
-            
-            return (
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer hover:opacity-80 transition-opacity", indicator === 'green' ? 'bg-green-500' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
-                            {fc.successRate.toFixed(0)}%
-                        </div>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-4 rounded-xl shadow-2xl">
-                        <div className="space-y-3">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Logistics History</p>
-                            <div className="grid grid-cols-2 gap-2 text-center">
-                                <div className="p-2 bg-green-500/10 rounded-lg">
-                                    <p className="text-[10px] font-bold text-green-600">DELIVERED</p>
-                                    <p className="text-lg font-black text-green-700">{fc.successfulParcelCount}</p>
-                                </div>
-                                <div className="p-2 bg-red-500/10 rounded-lg">
-                                    <p className="text-[10px] font-bold text-red-600">CANCELLED</p>
-                                    <p className="text-lg font-black text-red-700">{fc.totalParcelCount - fc.successfulParcelCount}</p>
-                                </div>
-                            </div>
-                            <Separator />
-                            <div className="space-y-1">
-                                <p className="text-[9px] text-muted-foreground">Total Parcels: <b>{fc.totalParcelCount}</b></p>
-                                <p className="text-[9px] text-muted-foreground">Last Checked: <b>{format(new Date(fc.lastCheckedAt), 'dd MMM, HH:mm')}</b></p>
-                            </div>
-                        </div>
-                    </PopoverContent>
-                </Popover>
-            );
-        }
-        if (field === 'smsStatus') {
-            const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
-            return <div className={cn("h-2.5 w-2.5 rounded-full mx-auto", color)} />;
-        }
-        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
-            return `৳${Number((order as any)[field] || 0).toLocaleString()}`;
-        }
-        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(1)}%`;
-        if (field === 'date') return format(new Date(order.date), 'dd MMM');
-        return String((order as any)[field] || '');
-    };
-
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         const subtotal = viewOrderData.items.reduce((s, i) => s + (i.price * i.quantity), 0);
@@ -565,10 +451,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <DialogHeader>
                         <DialogTitle className="text-2xl font-bold flex items-center gap-2">
                             <FileText className="h-6 w-6 text-primary" />
-                            Order Protocol: #{viewOrderData.invoiceId}
+                            Order Details: #{viewOrderData.invoiceId}
                         </DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-6 py-4">
+                    <div className="space-y-6 py-4 text-sm">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="p-4 bg-muted/30 rounded-xl border">
                                 <p className="text-[10px] font-black uppercase text-primary/60 mb-2">Customer Profile</p>
@@ -599,8 +485,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                         <Button onClick={() => {
                             const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nTotal: ৳${total.toLocaleString()}`;
                             navigator.clipboard.writeText(details);
-                            toast({ title: 'Protocol Copied' });
-                        }}>Copy Manifest</Button>
+                            toast({ title: 'Order Details Copied' });
+                        }}>Copy Info</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -678,12 +564,126 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                     <Button variant="outline" onClick={handleCancel} disabled={isSaving}>Discard</Button>
                     <Button onClick={handleSave} disabled={isSaving}>
                         {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Save Protocol
+                        Save Order
                     </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
     );
+
+    const isAdminView = user?.role !== 'dropshipper';
+
+    const adminHeaders = [
+        { key: 'date', label: 'Date', icon: Calendar },
+        { key: 'invoiceId', label: 'ID', icon: Hash },
+        { key: 'customerName', label: 'Customer', icon: User },
+        { key: 'items', label: 'Items', icon: Package },
+        { key: 'resellerInfo', label: 'Store', icon: User },
+        { key: 'courierInfo', label: 'Track ID', icon: Truck },
+        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: 'Gain', icon: DollarSign },
+        { key: 'profitRatio', label: '%', icon: BadgePercent },
+        { key: 'fraudCheck', label: '', icon: ShieldAlert },
+        { key: 'smsStatus', label: '', icon: MessageSquare },
+    ];
+
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        if(status === 'all') return 'bg-primary text-primary-foreground';
+        const { solidColor } = getStatusInfo(status as DeliveryStatus);
+        return `${solidColor} text-white`;
+    };
+
+    const renderCell = (order: Order, field: string) => {
+        if (field === 'resellerInfo') {
+            const reseller = resellers?.find(r => r.userId === order.resellerId);
+            return <span className="text-xs">{reseller?.storeName || 'Store'}</span>;
+        }
+        if (field === 'items') {
+            const hasMore = order.items.length > 1;
+            return (
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className="text-xs truncate max-w-[150px] cursor-pointer hover:text-primary transition-colors flex items-center">
+                            <span>{order.items[0]?.name}</span>
+                            {hasMore && <span className="text-muted-foreground ml-1">+{order.items.length - 1}</span>}
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-3 rounded-xl shadow-2xl">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/60 mb-2">Item List</p>
+                        <ul className="space-y-2">
+                            {order.items.map((item, idx) => (
+                                <li key={idx} className="text-xs flex justify-between border-b border-muted pb-1 last:border-0">
+                                    <span className="font-medium pr-2">{item.name}</span>
+                                    <span className="text-muted-foreground">x{item.quantity}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </PopoverContent>
+                </Popover>
+            );
+        }
+        if (field === 'courierInfo') {
+            if (!order.courier) return <span className="text-xs text-muted-foreground">N/A</span>;
+            const displayId = order.trackingId || 'PENDING';
+            return (
+                <span className={cn(
+                    "font-bold uppercase tracking-tighter text-[10px]",
+                    order.trackingUrl ? "text-primary hover:underline cursor-pointer" : "text-muted-foreground"
+                )} onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}>
+                    {displayId}
+                </span>
+            );
+        }
+        if (field === 'fraudCheck') {
+            const fc = order.fraudCheck;
+            if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin" />;
+            if (!fc) return '-';
+            const indicator = fc.indicator || 'neutral';
+            
+            return (
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold text-white text-center cursor-pointer hover:opacity-80 transition-opacity", indicator === 'green' ? 'bg-green-50' : indicator === 'yellow' ? 'bg-yellow-500' : 'bg-red-500')}>
+                            {fc.successRate.toFixed(0)}%
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-4 rounded-xl shadow-2xl">
+                        <div className="space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">Logistics History</p>
+                            <div className="grid grid-cols-2 gap-2 text-center">
+                                <div className="p-2 bg-green-500/10 rounded-lg">
+                                    <p className="text-[10px] font-bold text-green-600">DELIVERED</p>
+                                    <p className="text-lg font-black text-green-700">{fc.successfulParcelCount}</p>
+                                </div>
+                                <div className="p-2 bg-red-500/10 rounded-lg">
+                                    <p className="text-[10px] font-bold text-red-600">CANCELLED</p>
+                                    <p className="text-lg font-black text-red-700">{fc.totalParcelCount - fc.successfulParcelCount}</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div className="space-y-1">
+                                <p className="text-[9px] text-muted-foreground">Total Parcels: <b>{fc.totalParcelCount}</b></p>
+                                <p className="text-[9px] text-muted-foreground">Last Checked: <b>{format(new Date(fc.lastCheckedAt), 'dd MMM, HH:mm')}</b></p>
+                            </div>
+                        </div>
+                    </PopoverContent>
+                </Popover>
+            );
+        }
+        if (field === 'smsStatus') {
+            const color = order.smsStatus === 'Sent' ? 'bg-green-500' : order.smsStatus === 'Failed' ? 'bg-red-500' : 'bg-muted';
+            return <div className={cn("h-2.5 w-2.5 rounded-full mx-auto", color)} />;
+        }
+        if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) {
+            return `৳${Number((order as any)[field] || 0).toLocaleString()}`;
+        }
+        if (field === 'profitRatio') return `${Number(order.profitRatio).toFixed(1)}%`;
+        if (field === 'date') return format(new Date(order.date), 'dd MMM');
+        return String((order as any)[field] || '');
+    };
 
     return (
         <TooltipProvider delayDuration={0}>

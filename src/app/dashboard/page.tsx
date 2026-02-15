@@ -59,7 +59,7 @@ export default function DashboardPage({ user }: { user: User | null }) {
     };
 
     setupListeners();
-    return () => unsubs.forEach(unsub => unsubs.forEach(u => u()));
+    return () => unsubs.forEach(unsub => unsub());
   }, []);
 
   const handleTabChange = (value: string) => {

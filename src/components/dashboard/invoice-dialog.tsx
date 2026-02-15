@@ -44,7 +44,7 @@ const Barcode: FC<{ text: string }> = ({ text }) => {
         }
     }, [text]);
 
-    return <canvas ref={canvasRef} className="mx-auto" style={{ display: 'block', height: '35px' }}/>;
+    return <canvas ref={canvasRef} className="block" style={{ display: 'block', height: '35px' }}/>;
 };
 
 export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrder, resellers = [] }: InvoiceDialogProps) {
@@ -185,7 +185,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                         <span className="text-[#D0021B] ml-1">.</span>
                                     </div>
                                     <div className="text-[9pt] text-[#555] space-y-1 font-medium font-sans tracking-normal">
-                                        <p className="flex items-center gap-2"><Phone className="h-3 w-3 text-primary" /> +880 1615923340</p>
+                                        <p className="flex items-center gap-2 text-primary font-bold"><Phone className="h-3 w-3" /> +880 1615923340</p>
                                         <p className="flex items-center gap-2"><MapPin className="h-3 w-3 text-primary" /> House #12, Road #04, Sector #01, Uttara, Dhaka</p>
                                     </div>
                                 </div>
@@ -213,9 +213,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     </div>
                                 </div>
                                 {consignmentId && (
-                                    <div className="text-right flex flex-col items-end gap-1">
+                                    <div className="text-left flex flex-col items-start gap-1">
                                         <p className="text-[7pt] font-black text-[#BBB] uppercase tracking-[0.2em] flex items-center gap-1"><Tag className="h-2.5 w-2.5" /> Consignment</p>
-                                        <div className="bg-white p-1 border border-[#EEE] inline-block">
+                                        <div className="inline-block">
                                             <Barcode text={consignmentId} />
                                         </div>
                                         <p className="text-[8pt] font-black text-[#0A0A0A] tracking-tighter uppercase">SF-ID: {consignmentId}</p>
@@ -296,7 +296,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                     )}
                                     <div className="pt-3 border-t border-[#0A0A0A] flex justify-between items-baseline">
                                         <span className="text-[10pt] font-black uppercase tracking-widest text-[#0A0A0A]">Payable</span>
-                                        <span className="text-[26pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
+                                        <span className="text-[20pt] font-black text-[#D0021B] tracking-tighter leading-none">৳{grandTotal.toLocaleString()}</span>
                                     </div>
                                 </div>
                             </footer>

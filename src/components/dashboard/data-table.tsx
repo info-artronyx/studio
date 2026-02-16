@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -80,17 +80,6 @@ const getStatusInfo = (status: DeliveryStatus) => {
         case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300', solidColor: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
         default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', solidColor: 'bg-gray-600', icon: Package, rowColor: '' };
     }
-};
-
-type DataTableProps = {
-    orders: Order[];
-    selectedRows: string[];
-    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    expenses: Expense[];
-    inventory: InventoryItem[];
-    resellers?: Reseller[];
-    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: AppUser | null;
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
@@ -649,126 +638,42 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </AlertDialogContent>
     );
 
-    const renderEditDialog = () => {
-        if (!editingRowId) return null;
-        const isDropshipperView = user?.role === 'dropshipper';
-        const currentReseller = resellers?.find(r => r.userId === currentRowData?.resellerId);
-
+    const renderViewOrderDialog = () => {
+        if (!viewOrderData) return null;
         return (
-            <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem]">
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent className="max-w-md rounded-2xl">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-black uppercase tracking-tighter">{currentRowData?.id ? 'Edit Order Protocol' : 'Initiate New Order'}</DialogTitle>
-                        <DialogDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Invoice ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}</DialogDescription>
+                        <DialogTitle>Order Record #{viewOrderData.invoiceId}</DialogTitle>
+                        <DialogDescription>Full itemization and coordinates.</DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-6 py-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="rounded-xl h-11" /></div>
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Terminal</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="rounded-xl h-11" /></div>
-                            <div className="md:col-span-2 space-y-2">
-                                <Label className="text-[10px] uppercase font-black opacity-60">Delivery Coordinates</Label>
-                                <Input value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-xl h-11" />
-                            </div>
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Entry Date</Label><Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="rounded-xl h-11" /></div>
-                            {!isDropshipperView && (
-                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Transmission Status</Label>
-                                    <Select value={currentRowData?.deliveryStatus} onValueChange={(val: DeliveryStatus) => handleChange('deliveryStatus', val)}>
-                                        <SelectTrigger className="rounded-xl h-11"><SelectValue /></SelectTrigger>
-                                        <SelectContent>
-                                            {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
+                    <div className="space-y-4 py-4 text-sm font-medium">
+                        <div className="p-4 bg-muted/30 rounded-xl space-y-2">
+                            <p className="flex justify-between"><span>Recipient:</span> <span>{viewOrderData.customerName}</span></p>
+                            <p className="flex justify-between"><span>Contact:</span> <span>{viewOrderData.customerContact}</span></p>
+                            <p className="flex flex-col gap-1"><span>Address:</span> <span className="text-muted-foreground font-normal">{viewOrderData.customerAddress}</span></p>
                         </div>
-                        <Separator />
-                        <div className="space-y-4">
-                            <Label className="text-[10px] uppercase font-black opacity-60">Manifest Items</Label>
-                            {currentRowData?.items?.map((item) => (
-                                <div key={item.id} className="grid grid-cols-12 gap-3 mb-2 items-center p-4 rounded-2xl bg-muted/20 border border-border/50 transition-all hover:border-primary/30">
-                                    <div className="col-span-12 lg:col-span-5 space-y-2">
-                                        {customProductFlags[item.id] ? (
-                                            <Input placeholder="Product Title" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-xl" />
-                                        ) : (
-                                            <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleProductSelect(item.id, p)} isDropshipOnly={isDropshipperView} />
-                                        )}
-                                        {!isDropshipperView && (
-                                            <div className="flex items-center space-x-2 px-1">
-                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                <label htmlFor={`custom-product-${item.id}`} className="text-[10px] font-black uppercase tracking-tighter text-primary">New Protocol</label>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="col-span-12 lg:col-span-7 grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
-                                        <div className="space-y-1"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 text-center rounded-xl font-bold" /></div>
-                                        <div className="space-y-1"><Label className="text-[9px] uppercase font-black opacity-40">Sell</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-bold" /></div>
-                                        {isDropshipperView ? (
-                                            <div className="space-y-1"><Label className="text-[9px] uppercase font-black opacity-40">Your Price</Label><Input type="number" value={item.priceToReseller || ''} disabled className="h-10 rounded-xl bg-primary/5 font-bold text-primary" /></div>
-                                        ) : (
-                                            <div className="space-y-1"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-bold" /></div>
-                                        )}
-                                        <div className="flex justify-end pb-1"><Button size="icon" variant="ghost" className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-xl" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1}><Trash2 className="h-4 w-4" /></Button></div>
-                                    </div>
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black uppercase opacity-40">Itemized Manifest</p>
+                            {viewOrderData.items.map((i, idx) => (
+                                <div key={idx} className="flex justify-between border-b pb-2">
+                                    <span>{i.name} {i.color ? `(${i.color})` : ''}</span>
+                                    <span>x{i.quantity} @ ৳{i.price.toLocaleString()}</span>
                                 </div>
                             ))}
-                            <div className="flex flex-wrap gap-2 items-center pt-2">
-                                <Button variant="outline" size="sm" onClick={handleAddItem} className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest border-dashed"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Append Item</Button>
-                                {!isDropshipperView && <Button variant="outline" size="sm" onClick={() => setIsScannerOpen(true)} className="rounded-xl h-9 text-[10px] font-black uppercase tracking-widest border-dashed"><Barcode className="mr-1.5 h-3.5 w-3.5" /> Sensor Scan</Button>}
-                            </div>
                         </div>
-                        <Separator />
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Payload</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', e.target.value)} className="h-11 rounded-xl" />
-                                <div className="flex items-center space-x-2 mt-2 px-1"><Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} /><label htmlFor="deduct-delivery" className="text-[10px] font-black uppercase tracking-tighter opacity-60">Deduct From Profit</label></div>
-                            </div>
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', e.target.value)} className="h-11 rounded-xl" />
-                                {isDropshipperView && <Button variant="secondary" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')} className="w-full mt-2 rounded-xl h-9 bg-pink-500 hover:bg-pink-600 text-white text-[9px] font-black uppercase tracking-widest"><ExternalLink className="mr-2 h-3 w-3" /> Execute bKash Transfer</Button>}
-                            </div>
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Internal Notes</Label><Textarea placeholder="Contextual data..." value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="h-11 min-h-[44px] rounded-xl" /></div>
-                        </div>
-                        <div className="flex flex-wrap gap-6 pt-4 border-t">
-                            <div className="flex items-center space-x-2"><Checkbox id="exchange-parcel" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} /><label htmlFor="exchange-parcel" className="text-sm font-black uppercase tracking-tighter text-primary">Logistics Exchange</label></div>
-                            {!isDropshipperView && (
-                                <div className="flex items-center space-x-2"><Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-charge" className="text-sm font-black uppercase tracking-tighter opacity-60">Apply 1% Settlement Fee</label></div>
-                            )}
+                        <div className="flex justify-between pt-2 border-t text-base font-black">
+                            <span>Settlement Total:</span>
+                            <span className="text-primary">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0)).toLocaleString()}</span>
                         </div>
                     </div>
-                    <DialogFooter className="bg-muted/30 p-6 -mx-6 -mb-6 border-t rounded-b-[2rem]">
-                        <Button variant="ghost" onClick={handleCancel} className="h-12 rounded-2xl uppercase text-[10px] font-black tracking-widest">Abort</Button>
-                        <Button onClick={handleSave} disabled={isSaving} className="h-12 px-10 rounded-2xl shadow-xl shadow-primary/20 uppercase text-[10px] font-black tracking-widest">{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Finalize Record</Button>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="w-full rounded-xl">Dismiss</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
         );
     };
-
-    const dropshipperHeaders = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'ID', icon: Hash },
-        { key: 'customerName', label: 'Recipient', icon: User },
-        { key: 'items', label: 'Manifest', icon: Package },
-        { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
-        { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-        { key: 'deliveryStatus', label: 'Protocol', icon: Activity },
-        { key: 'courierInfo', label: 'Courier', icon: Truck },
-    ];
-
-    const adminHeaders = [
-        { key: 'date', label: 'Date', icon: Calendar },
-        { key: 'invoiceId', label: 'ID', icon: Hash },
-        { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Manifest', icon: Package },
-        { key: 'resellerInfo', label: 'Store', icon: User },
-        { key: 'courierInfo', label: 'Track ID', icon: Truck },
-        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-        { key: 'profit', label: 'Net Gain', icon: DollarSign },
-        { key: 'profitRatio', label: '%', icon: BadgePercent },
-        { key: 'fraudCheck', label: '', icon: ShieldAlert },
-        { key: 'smsStatus', label: '', icon: MessageSquare },
-    ];
 
     const currentHeaders = user?.role === 'dropshipper' ? dropshipperHeaders : adminHeaders;
 
@@ -947,3 +852,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         </TooltipProvider>
     );
 }
+
+const dropshipperHeaders = [
+    { key: 'date', label: 'Date', icon: Calendar },
+    { key: 'invoiceId', label: 'ID', icon: Hash },
+    { key: 'customerName', label: 'Recipient', icon: User },
+    { key: 'items', label: 'Manifest', icon: Package },
+    { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
+    { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
+    { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+    { key: 'deliveryStatus', label: 'Protocol', icon: Activity },
+    { key: 'courierInfo', label: 'Courier', icon: Truck },
+];
+
+const adminHeaders = [
+    { key: 'date', label: 'Date', icon: Calendar },
+    { key: 'invoiceId', label: 'ID', icon: Hash },
+    { key: 'customerName', label: 'Customer', icon: User },
+    { key: 'items', label: 'Manifest', icon: Package },
+    { key: 'resellerInfo', label: 'Store', icon: User },
+    { key: 'courierInfo', label: 'Track ID', icon: Truck },
+    { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
+    { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+    { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+    { key: 'profit', label: 'Net Gain', icon: DollarSign },
+    { key: 'profitRatio', label: '%', icon: BadgePercent },
+    { key: 'fraudCheck', label: '', icon: ShieldAlert },
+    { key: 'smsStatus', label: '', icon: MessageSquare },
+];

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, Link2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -29,6 +30,7 @@ import { getIntegration } from '@/lib/integrations';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Badge } from '@/components/ui/badge';
 import { sendSms } from '@/lib/communication';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
@@ -799,7 +801,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 {order.fraudCheck.successRate.toFixed(0)}%
                             </div>
                         </TooltipTrigger>
-                        <TooltipContent className="bg-popover text-popover-foreground border shadow-xl p-3">
+                        <TooltipContent side="top" className="bg-popover text-popover-foreground border shadow-xl p-3 z-[100]">
                             <div className="space-y-1.5 text-xs">
                                 <p className="font-bold uppercase tracking-widest opacity-50 text-[9px]">Logistics Intel</p>
                                 <p className="flex justify-between gap-8"><span>Orders:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>

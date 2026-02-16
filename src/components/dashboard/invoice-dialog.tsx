@@ -106,7 +106,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </svg>
             </div>
 
-            <header className="flex justify-between items-stretch mb-10 relative z-10">
+            <header className="flex justify-between items-stretch mb-8 relative z-10">
                 <div className="space-y-2 flex-1">
                     <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans font-normal" : "font-gebola lowercase font-extralight")}>
                         <span className="text-[#0A0A0A]">{isDropshipOrder ? storeName : storeName.toLowerCase()}</span>
@@ -130,6 +130,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest">Date: {order.date}</p>
                 </div>
             </header>
+
+            {/* Horizontal Separator between Header and 2nd Section */}
+            <div className="w-full border-t border-dashed border-gray-200 mb-8 relative z-10" />
 
             <section className="mb-12 flex justify-between items-start relative z-10">
                 <div className="w-[60%] space-y-1">

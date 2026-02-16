@@ -432,14 +432,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const smsConfig = await getIntegration('sms');
             const status = order.deliveryStatus;
             const effectiveStatus = status === 'Walk-in Customer' ? 'Delivered' : status;
-            let template = smsConfig?.statusTemplates?.[effectiveStatus];
             
-            if (!template) {
-                if (effectiveStatus === 'Unapproved') {
-                    template = "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
-                } else {
-                    template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
-                }
+            // Hardcoded default for Unapproved as requested
+            let template = '';
+            if (effectiveStatus === 'Unapproved') {
+                template = "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
+            } else {
+                template = smsConfig?.statusTemplates?.[effectiveStatus] || smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
             }
             
             const productList = (order.items || []).map(item => {

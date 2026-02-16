@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, ShoppingCart, PackagePlus, UserPlus, Info, Check, Calendar as CalendarIcon, Tag, Wallet, Landmark } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, ShoppingCart, PackagePlus, UserPlus, Info, Check, Calendar as CalendarIcon, Tag, Wallet, Landmark, Save, XCircle, Pencil } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip, Cell } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -55,7 +55,7 @@ export default function SupplierPaymentsPage() {
     
     // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
-    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', notes: '', sourceType: 'Wholesale' });
+    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
     // State for Receive Stock
@@ -379,6 +379,42 @@ export default function SupplierPaymentsPage() {
         return suppliers.filter(s => s.name.toLowerCase().includes(q) || s.contactNumber?.includes(q));
     }, [suppliers, supplierSearch]);
 
+    const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
+        const isCurrentEditing = isEditingSupplier?.id === supplier.id;
+        const value = isCurrentEditing && isEditingSupplier ? isEditingSupplier[field] : supplier[field];
+
+        if (isCurrentEditing) {
+             if(field === 'sourceType') {
+                return (
+                    <Select value={value as string} onValueChange={(val: any) => setIsEditingSupplier({...isEditingSupplier!, sourceType: val})}>
+                        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Wholesale">Wholesale</SelectItem>
+                            <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
+                            <SelectItem value="Retail">Retail</SelectItem>
+                        </SelectContent>
+                    </Select>
+                )
+            }
+            if (field === 'notes') {
+                return <Textarea value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8 min-h-[40px] text-xs" />;
+            }
+            return <Input value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field as any]: e.target.value})} className="h-8 text-xs" />;
+        }
+        if (field === 'whatsappLink' && value) {
+            return (
+                <a href={value as string} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                    <Link2 className="h-4 w-4" />
+                    <span className="sr-only sm:not-sr-only">Open</span>
+                </a>
+            );
+        }
+        if(field === 'sourceType') {
+            return <span className="text-[10px] bg-muted text-muted-foreground px-2 py-0.5 rounded-full whitespace-nowrap">{value || 'N/A'}</span>
+        }
+        return <span className="text-xs">{value as string}</span>;
+    }
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -392,10 +428,10 @@ export default function SupplierPaymentsPage() {
             </div>
             
              <Tabs defaultValue="financials" className="space-y-8">
-                <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto">
-                    <TabsTrigger value="financials">Financials</TabsTrigger>
-                    <TabsTrigger value="receive-stock">Stock History</TabsTrigger>
-                    <TabsTrigger value="suppliers">Directory</TabsTrigger>
+                <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto flex flex-nowrap">
+                    <TabsTrigger value="financials" className="flex-1 sm:flex-none">Financials</TabsTrigger>
+                    <TabsTrigger value="receive-stock" className="flex-1 sm:flex-none">Stock History</TabsTrigger>
+                    <TabsTrigger value="suppliers" className="flex-1 sm:flex-none">Directory</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="financials" className="space-y-8">
@@ -434,12 +470,12 @@ export default function SupplierPaymentsPage() {
 
                 <TabsContent value="receive-stock">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-                        <CardHeader className="flex flex-row items-center justify-between">
+                        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle></div>
-                            <div className="relative w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search logs..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="pl-8 h-9" /></div>
+                            <div className="relative w-full sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search logs..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="pl-8 h-9" /></div>
                         </CardHeader>
-                        <CardContent>
-                            <Table>
+                        <CardContent className="p-0 sm:p-6 overflow-x-auto">
+                            <Table className="min-w-[600px]">
                                 <TableHeader>
                                     <TableRow className="bg-muted/30">
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Date</TableHead>
@@ -453,11 +489,11 @@ export default function SupplierPaymentsPage() {
                                 <TableBody>
                                     {filteredPurchaseReceipts.map(r => (
                                         <TableRow key={r.id} className="hover:bg-muted/20">
-                                            <TableCell className="text-xs">{r.date}</TableCell>
-                                            <TableCell className="font-bold">{suppliers.find(s=>s.id === r.supplierId)?.name}</TableCell>
-                                            <TableCell className="font-mono text-[10px] text-primary">{r.receiptId}</TableCell>
-                                            <TableCell><Badge className="bg-emerald-500/10 text-emerald-600 border-none">CONFIRMED</Badge></TableCell>
-                                            <TableCell className="text-right font-black">৳{r.items.reduce((s,i)=>s+(i.purchasePrice*i.quantity),0).toLocaleString()}</TableCell>
+                                            <TableCell className="text-[10px] sm:text-xs">{r.date}</TableCell>
+                                            <TableCell className="font-bold text-xs sm:text-sm">{suppliers.find(s=>s.id === r.supplierId)?.name}</TableCell>
+                                            <TableCell className="font-mono text-[9px] sm:text-[10px] text-primary">{r.receiptId}</TableCell>
+                                            <TableCell><Badge className="bg-emerald-500/10 text-emerald-600 border-none text-[9px] px-1.5 py-0.5">CONFIRMED</Badge></TableCell>
+                                            <TableCell className="text-right font-black text-xs sm:text-sm">৳{r.items.reduce((s,i)=>s+(i.purchasePrice*i.quantity),0).toLocaleString()}</TableCell>
                                             <TableCell className="text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -485,30 +521,57 @@ export default function SupplierPaymentsPage() {
 
                 <TabsContent value="suppliers">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-                        <CardHeader className="flex flex-row items-center justify-between">
+                        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Directory</CardTitle></div>
-                            <div className="relative w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search directory..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="pl-8 h-9" /></div>
+                            <div className="relative w-full sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search directory..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="pl-8 h-9" /></div>
                         </CardHeader>
-                        <CardContent>
-                            <Table>
+                        <CardContent className="p-0 sm:p-6 overflow-x-auto">
+                            <Table className="min-w-[800px]">
                                 <TableHeader>
                                     <TableRow className="bg-muted/30">
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Name</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Contact</TableHead>
-                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Balance</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Address</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Source</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Notes</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">WhatsApp</TableHead>
                                         <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {filteredSuppliers.map(s => {
-                                        const fin = supplierFinancials.find(f => f.id === s.id);
                                         return (
                                             <TableRow key={s.id}>
-                                                <TableCell className="font-bold">{s.name}</TableCell>
-                                                <TableCell className="text-xs">{s.contactNumber || 'N/A'}</TableCell>
-                                                <TableCell className={cn("text-xs font-bold", fin && fin.balance < 0 ? 'text-destructive' : 'text-emerald-600')}>৳{Math.abs(fin?.balance || 0).toLocaleString()} {fin && fin.balance < 0 ? 'Owed' : 'Credit'}</TableCell>
+                                                <TableCell className="font-bold py-4">{renderSupplierCell(s, 'name')}</TableCell>
+                                                <TableCell>{renderSupplierCell(s, 'contactNumber')}</TableCell>
+                                                <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'address')}</TableCell>
+                                                <TableCell>{renderSupplierCell(s, 'sourceType')}</TableCell>
+                                                <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'notes')}</TableCell>
+                                                <TableCell className="text-center">{renderSupplierCell(s, 'whatsappLink')}</TableCell>
                                                 <TableCell className="text-right">
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><Edit className="h-4 w-4" /></Button>
+                                                    {isEditingSupplier?.id === s.id ? (
+                                                        <div className="flex items-center gap-1 justify-end">
+                                                            <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                            <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                        </div>
+                                                    ) : (
+                                                        <AlertDialog>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem onClick={() => setIsEditingSupplier(s)}><Edit className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader><AlertDialogTitle>Remove Supplier?</AlertDialogTitle><AlertDialogDescription>This will delete the supplier profile. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                                                                <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveSupplier(s.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    )}
                                                 </TableCell>
                                             </TableRow>
                                         )
@@ -727,72 +790,4 @@ export default function SupplierPaymentsPage() {
             )}
         </div>
     );
-}
-
-const FinancialsSummaryTable = ({ supplierFinancials, financialsSearch, setFinancialsSearch }: any) => {
-    return (
-        <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-            <CardHeader>
-                <CardTitle>Supplier Financials Overview</CardTitle>
-                <CardDescription>Summary of total dues, payments, and outstanding balances.</CardDescription>
-            </CardHeader>
-            <CardContent className="relative max-h-96 overflow-auto">
-                <div className="mb-4">
-                    <div className="relative w-full sm:max-w-xs">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search by supplier name..."
-                            value={financialsSearch}
-                            onChange={(e) => setFinancialsSearch(e.target.value)}
-                            className="pl-8"
-                        />
-                    </div>
-                </div>
-                <div className="overflow-x-auto">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Supplier</TableHead>
-                                <TableHead>Source Type</TableHead>
-                                <TableHead className="text-right">Total Purchase</TableHead>
-                                <TableHead className="text-right">Total Paid</TableHead>
-                                <TableHead className="text-right font-bold">Balance</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {supplierFinancials.map((s: any) => (
-                                <TableRow key={s.id} className={s.balance < 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : s.balance > 0 ? "bg-green-50/50 hover:bg-green-50/80 dark:bg-green-900/20 dark:hover:bg-green-900/30" : ""}>
-                                    <TableCell className="font-medium">{s.name}</TableCell>
-                                    <TableCell><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{s.sourceType || 'N/A'}</span></TableCell>
-                                    <TableCell className="text-right">
-                                        <TooltipProvider>
-                                            <UITooltip>
-                                                <TooltipTrigger asChild>
-                                                    <span className="cursor-help underline decoration-dotted underline-offset-4">BDT {s.totalDue.toLocaleString()}</span>
-                                                </TooltipTrigger>
-                                                <TooltipContent className="bg-slate-900 text-white border-slate-800">
-                                                    <div className="space-y-1 text-xs p-1">
-                                                        <p className="flex justify-between gap-4"><span>Total Purchase:</span> <span>BDT {s.totalDue.toLocaleString()}</span></p>
-                                                        <p className="flex justify-between gap-4"><span>Total Paid:</span> <span>BDT {s.totalPaid.toLocaleString()}</span></p>
-                                                        <p className="flex justify-between gap-4 font-bold border-t border-white/10 pt-1 mt-1">
-                                                            <span>Actual Due:</span> 
-                                                            <span className={s.balance < 0 ? "text-red-400" : "text-green-400"}>
-                                                                BDT {Math.abs(s.balance).toLocaleString()}
-                                                            </span>
-                                                        </p>
-                                                    </div>
-                                                </TooltipContent>
-                                            </UITooltip>
-                                        </TooltipProvider>
-                                    </TableCell>
-                                    <TableCell className="text-right">BDT {s.totalPaid.toLocaleString()}</TableCell>
-                                    <TableCell className="text-right font-bold">{s.balance < 0 ? 'Owed: ' : 'Credit: '}BDT {Math.abs(s.balance).toLocaleString()}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            </CardContent>
-        </Card>
-    )
 }

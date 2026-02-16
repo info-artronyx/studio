@@ -39,6 +39,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { TooltipProvider, Tooltip as UITooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export default function SupplierPaymentsPage() {
     const searchParams = useSearchParams();
@@ -155,7 +156,7 @@ export default function SupplierPaymentsPage() {
 
         const allFinancials = Object.entries(financials)
             .map(([id, data]) => ({ id, ...data }))
-            .sort((a, b) => b.totalDue - a.totalDue); // Sort by volume (big suppliers first)
+            .sort((a, b) => b.totalDue - a.totalDue);
         
         if (!financialsSearch) return allFinancials;
         return allFinancials.filter(f => f.name.toLowerCase().includes(financialsSearch.toLowerCase()));
@@ -412,7 +413,17 @@ export default function SupplierPaymentsPage() {
                                 <RechartsBarChart data={supplierFinancials.slice(0, 15)}>
                                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                                     <YAxis tick={{ fontSize: 10 }} />
-                                    <Tooltip />
+                                    <Tooltip 
+                                        cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
+                                        content={<ChartTooltipContent 
+                                            formatter={(value, name, props) => {
+                                                const { totalDue, totalPaid, balance } = props.payload;
+                                                const actualDue = balance < 0 ? Math.abs(balance) : 0;
+                                                if (name === "Due") return [`Total: BDT ${totalDue.toLocaleString()}`, `Actual Due: BDT ${actualDue.toLocaleString()}`];
+                                                return [`BDT ${Number(value).toLocaleString()}`, name];
+                                            }}
+                                        />}
+                                    />
                                     <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                     <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                                 </RechartsBarChart>
@@ -716,4 +727,72 @@ export default function SupplierPaymentsPage() {
             )}
         </div>
     );
+}
+
+const FinancialsSummaryTable = ({ supplierFinancials, financialsSearch, setFinancialsSearch }: any) => {
+    return (
+        <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+            <CardHeader>
+                <CardTitle>Supplier Financials Overview</CardTitle>
+                <CardDescription>Summary of total dues, payments, and outstanding balances.</CardDescription>
+            </CardHeader>
+            <CardContent className="relative max-h-96 overflow-auto">
+                <div className="mb-4">
+                    <div className="relative w-full sm:max-w-xs">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by supplier name..."
+                            value={financialsSearch}
+                            onChange={(e) => setFinancialsSearch(e.target.value)}
+                            className="pl-8"
+                        />
+                    </div>
+                </div>
+                <div className="overflow-x-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Supplier</TableHead>
+                                <TableHead>Source Type</TableHead>
+                                <TableHead className="text-right">Total Purchase</TableHead>
+                                <TableHead className="text-right">Total Paid</TableHead>
+                                <TableHead className="text-right font-bold">Balance</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {supplierFinancials.map((s: any) => (
+                                <TableRow key={s.id} className={s.balance < 0 ? "bg-red-50/50 hover:bg-red-50/80 dark:bg-red-900/20 dark:hover:bg-red-900/30" : s.balance > 0 ? "bg-green-50/50 hover:bg-green-50/80 dark:bg-green-900/20 dark:hover:bg-green-900/30" : ""}>
+                                    <TableCell className="font-medium">{s.name}</TableCell>
+                                    <TableCell><span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{s.sourceType || 'N/A'}</span></TableCell>
+                                    <TableCell className="text-right">
+                                        <TooltipProvider>
+                                            <UITooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span className="cursor-help underline decoration-dotted underline-offset-4">BDT {s.totalDue.toLocaleString()}</span>
+                                                </TooltipTrigger>
+                                                <TooltipContent className="bg-slate-900 text-white border-slate-800">
+                                                    <div className="space-y-1 text-xs p-1">
+                                                        <p className="flex justify-between gap-4"><span>Total Purchase:</span> <span>BDT {s.totalDue.toLocaleString()}</span></p>
+                                                        <p className="flex justify-between gap-4"><span>Total Paid:</span> <span>BDT {s.totalPaid.toLocaleString()}</span></p>
+                                                        <p className="flex justify-between gap-4 font-bold border-t border-white/10 pt-1 mt-1">
+                                                            <span>Actual Due:</span> 
+                                                            <span className={s.balance < 0 ? "text-red-400" : "text-green-400"}>
+                                                                BDT {Math.abs(s.balance).toLocaleString()}
+                                                            </span>
+                                                        </p>
+                                                    </div>
+                                                </TooltipContent>
+                                            </UITooltip>
+                                        </TooltipProvider>
+                                    </TableCell>
+                                    <TableCell className="text-right">BDT {s.totalPaid.toLocaleString()}</TableCell>
+                                    <TableCell className="text-right font-bold">{s.balance < 0 ? 'Owed: ' : 'Credit: '}BDT {Math.abs(s.balance).toLocaleString()}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </CardContent>
+        </Card>
+    )
 }

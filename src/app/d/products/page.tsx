@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import DropshipperInventoryTable from '@/components/dashboard/dropshipper-inventory-table';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Box, Package } from 'lucide-react';
 
 export default function ProductsPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -24,18 +25,26 @@ export default function ProductsPage() {
 
   if (loading) {
       return (
-          <div className="p-4 sm:p-6 space-y-4">
-              <Skeleton className="h-10 w-1/4 mb-4" />
-              <Skeleton className="h-80 w-full" />
+          <div className="p-4 sm:p-6 space-y-6">
+              <Skeleton className="h-12 w-64 rounded-2xl" />
+              <Skeleton className="h-96 w-full rounded-3xl" />
           </div>
       );
   }
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="p-4 sm:p-6 space-y-6">
+      <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-primary/10">
+              <Box className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+              <h1 className="text-2xl font-black uppercase tracking-tighter">Dropship Inventory</h1>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Available Products</p>
+          </div>
+      </div>
+      
       <DropshipperInventoryTable inventory={inventory} />
     </div>
   );
 }
-
-    

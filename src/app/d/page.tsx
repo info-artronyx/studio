@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
@@ -8,24 +9,28 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight } from 'lucide-react';
+import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight, Package, ShoppingBag, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
-const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string }) => (
-    <Card className={cn("p-6 rounded-2xl h-full transition-all duration-300 hover:-translate-y-1 text-white", className)}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            <Icon className="h-4 w-4 text-white/80" />
+const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className, subValue }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string, subValue?: string }) => (
+    <Card className={cn("p-6 rounded-3xl h-full transition-all duration-500 hover:-translate-y-2 text-white border-none shadow-xl relative overflow-hidden group", className)}>
+        <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0 z-10">
+            <CardTitle className="text-[10px] font-black uppercase tracking-widest text-white/80">{title}</CardTitle>
+            <div className="p-2 rounded-xl bg-white/10 backdrop-blur-md">
+                <Icon className="h-4 w-4 text-white" />
+            </div>
         </CardHeader>
-        <CardContent className="p-0">
-            <div className="text-2xl font-bold">
+        <CardContent className="p-0 mt-4 z-10">
+            <div className="text-3xl font-black tracking-tighter">
                 {isCurrency ? `৳${value.toLocaleString()}` : value}
             </div>
-            {count !== undefined && <p className="text-xs text-white/70">{count} orders</p>}
-            {note && <p className="text-xs text-white/70 mt-1">{note}</p>}
+            {count !== undefined && <p className="text-[10px] font-bold uppercase tracking-tighter text-white/60 mt-1">{count} active orders</p>}
+            {subValue && <p className="text-[10px] font-bold uppercase tracking-tighter text-white/60 mt-1">{subValue}</p>}
+            {note && <p className="text-[9px] text-white/40 italic mt-2 font-medium">{note}</p>}
         </CardContent>
     </Card>
 );
@@ -60,7 +65,8 @@ function DropshipperDashboardPageContent() {
             ]);
     
             if (userDocSnap.exists()) {
-                setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+                const userData = { id: userDocSnap.id, ...userDocSnap.data() } as User;
+                setUser(userData);
             } else {
                  router.push('/');
             }
@@ -110,6 +116,8 @@ function DropshipperDashboardPageContent() {
       return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, cancelledCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0 };
     }
     const monthStart = new Date(new Date().setDate(1));
+    monthStart.setHours(0,0,0,0);
+
     const currentMonthOrders = orders.filter(order => new Date(order.date) >= monthStart);
     
     const allDeliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered');
@@ -122,14 +130,13 @@ function DropshipperDashboardPageContent() {
     const totalValue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0);
     const deliveredCount = deliveredOrdersThisMonth.length;
     
-    // Redefined Pending for Dropshippers: Processing, Sent to Courier, and Confirmed
-    const pendingCount = currentMonthOrders.filter(o => ['Processing', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man'].includes(o.deliveryStatus)).length;
+    const pendingCount = currentMonthOrders.filter(o => ['Processing', 'Booked', 'Sent to Courier', 'Confirmed', 'Assigned to Delivery Man'].includes(o.deliveryStatus)).length;
     const cancelledCount = currentMonthOrders.filter(o => ['Cancelled', 'Failed'].includes(o.deliveryStatus)).length;
     
     const monthlyResellerProfit = deliveredOrdersThisMonth.reduce((sum, order) => {
       const items = order.items || [];
-      const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
-      const resellerPriceTotal = items.reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+      const sellTotal = items.reduce((s, item) => s + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+      const resellerPriceTotal = items.reduce((s, item) => s + ((Number(item.priceToReseller) || 0) * (item.quantity || 0)), 0);
       return sum + (sellTotal - resellerPriceTotal);
     }, 0);
     
@@ -140,8 +147,9 @@ function DropshipperDashboardPageContent() {
     const returnedCount = returnedOrdersThisMonth.length;
     
     const totalEarnings = allDeliveredOrders.reduce((sum, order) => {
-        const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)), 0);
-        const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+        const items = order.items || [];
+        const sellTotal = items.reduce((s, item) => s + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+        const resellerPriceTotal = items.reduce((s, item) => s + ((Number(item.priceToReseller) || 0) * (item.quantity || 0)), 0);
         return sum + (sellTotal - resellerPriceTotal);
     }, 0);
     
@@ -165,137 +173,175 @@ function DropshipperDashboardPageContent() {
     { name: 'Returned', value: dropshipSummary.returnedCount },
   ].filter(item => item.value > 0);
 
-  const COLORS = ['#16a34a', '#f59e0b', '#ef4444', '#facc15'];
+  const COLORS = ['#10b981', '#3b82f6', '#f43f5e', '#f59e0b'];
 
   const recentOrders = orders.slice(0, 5);
 
 
   if (loading || !user || !reseller) {
      return (
-        <div className="flex min-h-screen w-full flex-col p-4 sm:p-6">
-            <Skeleton className="h-10 w-3/4 mb-2" />
-            <Skeleton className="h-4 w-1/2 mb-8" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
+        <div className="flex min-h-screen w-full flex-col p-4 sm:p-6 space-y-6">
+            <div className="space-y-2">
+                <Skeleton className="h-10 w-64" />
+                <Skeleton className="h-4 w-96" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <Skeleton className="h-32 w-full rounded-3xl" />
+                <Skeleton className="h-32 w-full rounded-3xl" />
+                <Skeleton className="h-32 w-full rounded-3xl" />
+                <Skeleton className="h-32 w-full rounded-3xl" />
             </div>
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                 <Skeleton className="h-80 w-full" />
-                 <Skeleton className="h-80 w-full" />
+                 <Skeleton className="h-80 w-full rounded-3xl" />
+                 <Skeleton className="h-80 w-full rounded-3xl" />
             </div>
-            <Skeleton className="h-96 w-full mt-8" />
         </div>
     )
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-       <main className="flex flex-1 flex-col gap-4 py-4">
-             <div className="mb-4">
-                <h2 className="text-2xl font-bold tracking-tight">Welcome to your Dashboard, {user?.name}! 👋</h2>
-                <p className="text-muted-foreground">Here's the business snapshot for <span className="font-bold bg-gradient-to-r from-primary to-amber-500 text-transparent bg-clip-text">{reseller?.storeName}</span>. Keep up the great work! ✨</p>
+    <div className="flex min-h-screen w-full flex-col font-sans">
+       <main className="flex flex-1 flex-col gap-6 py-6 px-4 md:px-0">
+             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1">
+                    <h2 className="text-3xl font-black tracking-tighter uppercase">Protocol Dashboard</h2>
+                    <p className="text-sm text-muted-foreground font-medium">Session Active for <span className="text-primary font-bold">{reseller?.storeName}</span></p>
+                </div>
+                <Button asChild className="rounded-xl shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">
+                    <Link href="/d/orders?add-order=true">
+                        <ShoppingBag className="mr-2 h-4 w-4" /> Create New Order
+                    </Link>
+                </Button>
             </div>
-             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Your Profit (This Month)" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-green-500 to-green-700" />
-                <StatCard title="Available Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-purple-500 to-purple-700" />
-                <StatCard title="Total Order Value" value={dropshipSummary.totalValue} icon={TrendingUp} count={dropshipSummary.totalOrders} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-blue-700" />
-                <StatCard title="Return Penalty (This Month)" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} count={dropshipSummary.returnedCount} note="200tk per return" className="bg-gradient-to-br from-amber-500 to-amber-700" />
+
+             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard 
+                    title="Available Balance" 
+                    value={dropshipSummary.currentBalance} 
+                    icon={HandCoins} 
+                    isCurrency={true} 
+                    className="bg-gradient-to-br from-teal-500 to-emerald-700" 
+                    note="Net earnings after penalties and withdrawals"
+                />
+                <StatCard 
+                    title="Monthly Gain" 
+                    value={dropshipSummary.monthlyResellerProfit} 
+                    icon={DollarSign} 
+                    isCurrency={true} 
+                    className="bg-gradient-to-br from-blue-500 to-indigo-700" 
+                    subValue={`${dropshipSummary.deliveredCount} Delivered`}
+                />
+                <StatCard 
+                    title="In Transit" 
+                    value={dropshipSummary.pendingCount} 
+                    icon={Clock} 
+                    className="bg-gradient-to-br from-amber-500 to-orange-700" 
+                    note="Parcels currently with courier"
+                />
+                <StatCard 
+                    title="Return Charges" 
+                    value={dropshipSummary.returnPenalty} 
+                    icon={AlertTriangle} 
+                    isCurrency={true} 
+                    className="bg-gradient-to-br from-rose-500 to-red-700" 
+                    note="200tk applied per return parcel"
+                />
             </div>
 
 
             {reseller?.notice && (
-                <Alert variant="destructive" className="mt-4">
-                    <Megaphone className="h-4 w-4" />
-                    <AlertTitle>Notice Board</AlertTitle>
-                    <AlertDescription>
+                <Alert variant="destructive" className="bg-primary/5 border-primary/20 rounded-2xl p-6 shadow-sm overflow-hidden relative">
+                    <div className="absolute right-0 top-0 h-full w-1 bg-primary opacity-20"></div>
+                    <Megaphone className="h-5 w-5 text-primary" />
+                    <AlertTitle className="text-sm font-black uppercase tracking-widest text-primary mb-2">Central Notification</AlertTitle>
+                    <AlertDescription className="text-sm leading-relaxed opacity-80">
                         {reseller.notice}
                     </AlertDescription>
                 </Alert>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                {statusChartData.length > 0 && (
-                    <Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4">
+                {statusChartData.length > 0 ? (
+                    <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <PieChartIcon className="h-5 w-5 text-primary" />
-                                This Month's Order Status
+                            <CardTitle className="flex items-center gap-3 text-lg font-black uppercase tracking-tighter">
+                                <div className="p-2 rounded-xl bg-primary/10">
+                                    <PieChartIcon className="h-5 w-5 text-primary" />
+                                </div>
+                                Order Cycle Analysis
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div style={{ width: '100%', height: 300 }}>
+                            <div className="h-[300px] w-full mt-4">
                                 <ResponsiveContainer>
                                     <PieChart>
-                                        <defs>
-                                        <linearGradient id="chart-gradient-1" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor={COLORS[0]} stopOpacity={1} />
-                                            <stop offset="100%" stopColor={COLORS[0]} stopOpacity={0.7} />
-                                        </linearGradient>
-                                        <linearGradient id="chart-gradient-2" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor={COLORS[1]} stopOpacity={1} />
-                                            <stop offset="100%" stopColor={COLORS[1]} stopOpacity={0.7} />
-                                        </linearGradient>
-                                        <linearGradient id="chart-gradient-3" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor={COLORS[2]} stopOpacity={1} />
-                                            <stop offset="100%" stopColor={COLORS[2]} stopOpacity={0.7} />
-                                        </linearGradient>
-                                        <linearGradient id="chart-gradient-4" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor={COLORS[3]} stopOpacity={1} />
-                                            <stop offset="100%" stopColor={COLORS[3]} stopOpacity={0.7} />
-                                        </linearGradient>
-                                        </defs>
                                         <Pie
                                             data={statusChartData}
                                             cx="50%"
                                             cy="50%"
-                                            labelLine={false}
+                                            innerRadius={70}
                                             outerRadius={100}
-                                            innerRadius={60}
-                                            fill="#8884d8"
+                                            paddingAngle={8}
                                             dataKey="value"
-                                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                                         >
                                             {statusChartData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={`url(#chart-gradient-${(index % COLORS.length) + 1})`} />
+                                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="outline-none" />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(value) => `${value} orders`} />
-                                        <Legend />
+                                        <Tooltip 
+                                            contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}
+                                            formatter={(value) => [`${value} Parcels`, 'Status']}
+                                        />
+                                        <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
                         </CardContent>
                     </Card>
+                ) : (
+                    <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl flex flex-col items-center justify-center p-12 text-center opacity-60">
+                        <ShoppingBag className="h-16 w-16 mb-4 text-muted-foreground" />
+                        <h3 className="text-xl font-black uppercase tracking-tighter">No Activity Yet</h3>
+                        <p className="text-sm mt-2">Start your first order to see performance metrics.</p>
+                    </Card>
                 )}
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Recent Orders</CardTitle>
-                        <CardDescription>
-                        You have placed {orders.length} orders in total.
-                        </CardDescription>
+
+                 <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <div className="space-y-1">
+                            <CardTitle className="text-lg font-black uppercase tracking-tighter">Latest Records</CardTitle>
+                            <CardDescription className="text-xs uppercase font-bold tracking-widest opacity-50">Recent History</CardDescription>
+                        </div>
+                        <Button variant="ghost" asChild className="h-8 text-[10px] uppercase font-black tracking-widest rounded-full px-4 border border-border">
+                            <Link href="/d/orders">View All</Link>
+                        </Button>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pt-4">
                         <div className="space-y-4">
-                            {recentOrders.map((order) => (
-                                <div key={order.id} className="flex items-center">
-                                    <div className="ml-4 space-y-1">
-                                        <p className="text-sm font-medium leading-none">Order #{order.invoiceId} - {order.customerName}</p>
-                                        <p className="text-sm text-muted-foreground">{order.items.map(i => i.name).join(', ')}</p>
+                            {recentOrders.length > 0 ? recentOrders.map((order) => {
+                                const status = getStatusInfo(order.deliveryStatus);
+                                return (
+                                    <div key={order.id} className="flex items-center p-4 rounded-2xl bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors cursor-pointer group">
+                                        <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", status.color)}>
+                                            <Package className="h-5 w-5" />
+                                        </div>
+                                        <div className="ml-4 space-y-0.5 flex-1 min-w-0">
+                                            <p className="text-sm font-black tracking-tight truncate">#{order.invoiceId} — {order.customerName}</p>
+                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{order.deliveryStatus}</p>
+                                        </div>
+                                        <div className="text-right ml-4">
+                                            <p className="text-sm font-black tracking-tighter">৳{order.sellPrice.toLocaleString()}</p>
+                                            <p className="text-[9px] text-muted-foreground font-medium">{new Date(order.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</p>
+                                        </div>
                                     </div>
-                                    <div className="ml-auto font-medium">৳{order.sellPrice.toLocaleString()}</div>
+                                )
+                            }) : (
+                                <div className="text-center py-12 text-muted-foreground italic">
+                                    No records available.
                                 </div>
-                            ))}
+                            )}
                         </div>
                     </CardContent>
-                    <div className="p-6 pt-0">
-                         <Button asChild className="w-full">
-                            <Link href="/d/orders">
-                                View All Orders <ChevronRight className="ml-2 h-4 w-4" />
-                            </Link>
-                        </Button>
-                    </div>
                 </Card>
             </div>
         </main>
@@ -303,9 +349,28 @@ function DropshipperDashboardPageContent() {
   );
 }
 
+const getStatusInfo = (status: string) => {
+    switch (status) {
+        case 'Delivered': return { color: 'bg-emerald-500/10 text-emerald-600' };
+        case 'Processing': return { color: 'bg-blue-500/10 text-blue-600' };
+        case 'Cancelled': return { color: 'bg-rose-500/10 text-rose-600' };
+        case 'Returned': return { color: 'bg-amber-500/10 text-amber-600' };
+        default: return { color: 'bg-slate-500/10 text-slate-600' };
+    }
+};
+
 export default function DropshipperDashboardPage() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><Package className="h-8 w-8 text-primary animate-pulse" /></div>}>
+    <Suspense fallback={
+        <div className="flex items-center justify-center min-h-screen bg-background">
+            <div className="flex flex-col items-center gap-4">
+                 <div className="font-gebola text-6xl">
+                    <span className="text-primary">a.</span>
+                </div>
+                <Package className="h-10 w-10 text-primary animate-pulse" />
+            </div>
+        </div>
+    }>
       <DropshipperDashboardPageContent />
     </Suspense>
   );

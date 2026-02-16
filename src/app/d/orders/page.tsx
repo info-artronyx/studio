@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, Suspense } from 'react';
 import type { Order, User, InventoryItem, Reseller } from '@/types';
@@ -5,8 +6,9 @@ import { db, auth } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, getDoc, doc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useSearchParams } from 'next/navigation';
-import DropshipperOrderTable from '@/components/dashboard/dropshipper-order-table';
+import { DataTable } from '@/components/dashboard/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ShoppingBag, Package } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +18,7 @@ function MyOrdersPageContent() {
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [resellers, setResellers] = useState<Reseller[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedRows, setSelectedRows] = useState<string[]>([]);
     const searchParams = useSearchParams();
     const impersonatedId = searchParams.get('impersonate');
 
@@ -52,7 +55,6 @@ function MyOrdersPageContent() {
 
     useEffect(() => {
         if (!user) {
-            // If user is null after initial check, stop loading.
             if(!loading) setLoading(false);
             return;
         };
@@ -73,21 +75,33 @@ function MyOrdersPageContent() {
 
     if (loading || !user) {
         return (
-            <div className="p-4 sm:p-6 space-y-4">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-64 w-full" />
+            <div className="p-4 sm:p-6 space-y-6">
+                <Skeleton className="h-12 w-full rounded-2xl" />
+                <Skeleton className="h-96 w-full rounded-3xl" />
             </div>
         );
     }
     
     return (
-        <div className="p-4 sm:p-6">
-            <h1 className="text-2xl font-bold mb-4">My Orders</h1>
-            <DropshipperOrderTable 
+        <div className="p-4 sm:p-6 space-y-6">
+            <div className="flex items-center gap-3">
+                <div className="p-3 rounded-2xl bg-primary/10">
+                    <ShoppingBag className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                    <h1 className="text-2xl font-black uppercase tracking-tighter">My Order Protocol</h1>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Tracking History</p>
+                </div>
+            </div>
+            
+            <DataTable 
                 orders={orders}
-                user={user}
+                selectedRows={selectedRows}
+                setSelectedRows={setSelectedRows}
+                expenses={[]}
                 inventory={inventory}
                 resellers={resellers}
+                user={user}
             />
         </div>
     );
@@ -96,9 +110,8 @@ function MyOrdersPageContent() {
 export default function MyOrdersPage() {
     return (
         <Suspense fallback={
-            <div className="p-4 sm:p-6 space-y-4">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-64 w-full" />
+            <div className="flex items-center justify-center min-h-screen">
+                <Package className="h-10 w-10 text-primary animate-pulse" />
             </div>
         }>
             <MyOrdersPageContent />

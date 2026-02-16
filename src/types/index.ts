@@ -14,7 +14,6 @@ export type OrderType = 'retail' | 'dropship' | 'wholesale';
 export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Booked' | 'Failed' | 'Sent to Courier' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)';
 
 export type Courier = 'Steadfast';
-export type WhatsAppStatus = 'Pending' | 'Sent' | 'Delivered' | 'Read' | 'Failed';
 export type SMSStatus = 'Pending' | 'Sent' | 'Failed';
 
 export type FraudCheckResult = {
@@ -69,7 +68,6 @@ export type Order = {
   trackingId?: string;
   trackingCode?: string; // New field for the actual tracking code
   trackingUrl?: string;
-  whatsAppStatus?: WhatsAppStatus;
   smsStatus?: SMSStatus;
   applyCodCharge?: boolean;
   fraudCheck?: FraudCheckResult;
@@ -180,7 +178,6 @@ export type Supplier = {
   name: string;
   contactNumber?: string;
   address?: string;
-  whatsappLink?: string;
   notes?: string;
   sourceType?: 'B2B Credit/Debit' | 'Wholesale' | 'Retail';
 };
@@ -264,7 +261,6 @@ export type Task = {
 export type NotificationPreferences = {
     email: boolean;
     push: boolean;
-    whatsapp: boolean;
 };
 
 export type NotificationSettings = {

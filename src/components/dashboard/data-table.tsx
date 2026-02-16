@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, BotMessageSquare } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction, Courier } from '@/types';
+import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -29,7 +29,7 @@ import { format, subDays } from 'date-fns';
 import { getIntegration } from '@/lib/integrations';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Badge } from '@/components/ui/badge';
-import { sendSms, sendWhatsAppMessage } from '@/lib/communication';
+import { sendSms } from '@/lib/communication';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
@@ -367,18 +367,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });
             toast({ variant: 'destructive', title: "SMS Transmission Failed", description: e.message });
-        }
-    };
-
-    const handleSendWhatsApp = async (order: Order) => {
-        toast({ title: "Routing WhatsApp", description: `Delivering status update to ${order.customerName}...` });
-        try {
-            await sendWhatsAppMessage(order);
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' });
-            toast({ title: "WhatsApp Message Delivered" });
-        } catch (e: any) {
-            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' });
-            toast({ variant: 'destructive', title: "WhatsApp Failed", description: e.message });
         }
     };
 
@@ -815,7 +803,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                 <>
                                                                     <DropdownMenuSeparator className="bg-muted my-2" />
                                                                     <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
-                                                                    <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><BotMessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send WhatsApp</DropdownMenuItem>
                                                                     <DropdownMenuSeparator className="bg-muted my-2" />
                                                                     <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
                                                                 </>

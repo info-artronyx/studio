@@ -7,7 +7,6 @@ import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone, ListChecks } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
@@ -22,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
@@ -60,7 +59,7 @@ function HeaderContent() {
                 const loggedInUser = { id: userDocSnap.id, ...userDocSnap.data() } as User;
                 
                 if (!loggedInUser.role) {
-                     router.push('/'); // Or a "not authorized" page
+                     router.push('/'); 
                      return;
                 }
                 
@@ -86,7 +85,6 @@ function HeaderContent() {
                     router.push('/dashboard');
                     return;
                 } else if (impersonatedId) {
-                    // A dropshipper cannot impersonate, clear the param.
                     router.push('/d');
                     return;
                 }
@@ -133,7 +131,6 @@ function HeaderContent() {
     { href: '/d/instructions', label: 'Instructions', icon: ListChecks },
     { href: '/d/payouts', label: 'Payouts', icon: HandCoins },
     { href: '/d/track', label: 'Track Order', icon: Truck },
-    { href: 'https://wa.me/8801615923340', label: 'Support', icon: Phone, isExternal: true },
   ];
 
   return (
@@ -170,8 +167,6 @@ function HeaderContent() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                target={item.isExternal ? '_blank' : undefined}
-                                rel={item.isExternal ? 'noopener noreferrer' : undefined}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className={cn("flex items-center gap-4 px-2.5", {
                                     "text-muted-foreground hover:text-foreground": pathname !== item.href && !pathname.startsWith(item.href + '/'),
@@ -205,8 +200,6 @@ function HeaderContent() {
                     <Link
                         key={item.href}
                         href={item.href}
-                        target={item.isExternal ? '_blank' : undefined}
-                        rel={item.isExternal ? 'noopener noreferrer' : undefined}
                         className={cn(
                             "text-sm font-medium transition-all duration-300 px-3 py-1.5 rounded-md", 
                             {
@@ -235,10 +228,6 @@ function HeaderContent() {
                       <DropdownMenuSeparator />
                       <DropdownMenuItem>
                           {headerUser?.email}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem asChild>
-                         <a href="https://wa.me/8801615923340" target="_blank" rel="noopener noreferrer">Support</a>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={handleLogout}>
@@ -282,5 +271,3 @@ export default function DropshipperLayout({
     </TooltipProvider>
   );
 }
-
-    

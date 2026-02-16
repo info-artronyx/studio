@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,8 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Bell, Smartphone, Mail, AlertTriangle } from 'lucide-react';
-import type { NotificationSettings, UserRole } from '@/types';
+import { Loader2, Save, Bell, Mail } from 'lucide-react';
+import type { NotificationSettings } from '@/types';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
@@ -15,14 +16,14 @@ const SETTINGS_DOC_ID = 'notificationSettings';
 
 export default function NotificationSettingsPage() {
     const [settings, setSettings] = useState<NotificationSettings>({
-        newOrder: { email: false, push: true, whatsapp: false },
+        newOrder: { email: false, push: true },
         statusUpdate: {
-            Processing: { email: false, push: true, whatsapp: true },
-            Booked: { email: false, push: true, whatsapp: true },
-            SentToCourier: { email: false, push: true, whatsapp: true },
-            Delivered: { email: true, push: true, whatsapp: true },
-            Cancelled: { email: true, push: true, whatsapp: true },
-            Returned: { email: true, push: true, whatsapp: true },
+            Processing: { email: false, push: true },
+            Booked: { email: false, push: true },
+            SentToCourier: { email: false, push: true },
+            Delivered: { email: true, push: true },
+            Cancelled: { email: true, push: true },
+            Returned: { email: true, push: true },
         },
     });
     const [loading, setLoading] = useState(true);
@@ -42,17 +43,15 @@ export default function NotificationSettingsPage() {
 
     const handleToggle = (
       event: keyof NotificationSettings | keyof NotificationSettings['statusUpdate'], 
-      type: 'email' | 'push' | 'whatsapp', 
+      type: 'email' | 'push', 
       value: boolean
     ) => {
         setSettings(prev => {
             const newSettings = { ...prev };
             if (event in newSettings.statusUpdate) {
-                // It's a status update event
                 const statusEvent = event as keyof NotificationSettings['statusUpdate'];
                 (newSettings.statusUpdate[statusEvent] as any)[type] = value;
             } else if (event === 'newOrder') {
-                // It's a new order event
                 (newSettings.newOrder as any)[type] = value;
             }
             return newSettings;
@@ -106,13 +105,6 @@ export default function NotificationSettingsPage() {
                         <Switch
                             checked={eventSettings.push}
                             onCheckedChange={(value) => handleToggle(eventKey, 'push', value)}
-                        />
-                    </div>
-                    <div className="flex items-center gap-2" title="WhatsApp Notification">
-                        <Smartphone className="h-5 w-5 text-muted-foreground" />
-                        <Switch
-                            checked={eventSettings.whatsapp}
-                            onCheckedChange={(value) => handleToggle(eventKey, 'whatsapp', value)}
                         />
                     </div>
                 </div>

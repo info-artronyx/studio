@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, DropdownMenuPortal } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, DropdownMenuPortal } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import {
@@ -53,7 +53,7 @@ export default function SupplierPaymentsPage() {
     const isMobile = useIsMobile();
     
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
-    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '', sourceType: 'Wholesale' });
+    const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
@@ -389,14 +389,6 @@ export default function SupplierPaymentsPage() {
             }
             return <Input value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field as any]: e.target.value})} className="h-8 text-xs" />;
         }
-        if (field === 'whatsappLink' && value) {
-            return (
-                <a href={value as string} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                    <Link2 className="h-4 w-4" />
-                    <span className="sr-only sm:not-sr-only">Open</span>
-                </a>
-            );
-        }
         if(field === 'sourceType') {
             return <span className="text-[10px] bg-muted text-muted-foreground px-2 py-0.5 rounded-full whitespace-nowrap">{value || 'N/A'}</span>
         }
@@ -593,7 +585,6 @@ export default function SupplierPaymentsPage() {
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Address</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Source</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Notes</TableHead>
-                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-center">WhatsApp</TableHead>
                                         <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -605,7 +596,6 @@ export default function SupplierPaymentsPage() {
                                             <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'address')}</TableCell>
                                             <TableCell>{renderSupplierCell(s, 'sourceType')}</TableCell>
                                             <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'notes')}</TableCell>
-                                            <TableCell className="text-center">{renderSupplierCell(s, 'whatsappLink')}</TableCell>
                                             <TableCell className="text-right">
                                                 {isEditingSupplier?.id === s.id ? (
                                                     <div className="flex items-center gap-1 justify-end">

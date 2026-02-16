@@ -5,10 +5,12 @@ import type { InventoryItem } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, View } from 'lucide-react';
+import { Search, View, ShoppingBag, ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/dialog';
+import { Badge } from '../ui/badge';
+import { cn } from '@/lib/utils';
 
 type DropshipperInventoryTableProps = {
   inventory: InventoryItem[];
@@ -40,58 +42,66 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Available Products</CardTitle>
-          <CardDescription>Browse all products available for dropshipping.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4">
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+      <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[2.5rem] overflow-hidden">
+        <CardHeader className="p-8 pb-0">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="space-y-1">
+                <CardTitle className="text-xl font-black uppercase tracking-tighter">Product Catalog</CardTitle>
+                <CardDescription className="text-xs uppercase font-bold tracking-widest opacity-50">Select items to list on your platform</CardDescription>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />
+                <Input
+                    placeholder="Find items..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 h-11 rounded-2xl bg-background/50 border-none shadow-inner"
+                />
+              </div>
           </div>
+        </CardHeader>
+        <CardContent className="p-0 sm:p-8">
           <div className="relative max-h-[70vh] overflow-auto">
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-card/80 backdrop-blur-sm">
-                <TableRow>
-                  <TableHead className="w-[80px]">Image</TableHead>
-                  <TableHead>Product Name</TableHead>
-                  <TableHead className="text-right">Sell Price</TableHead>
-                  <TableHead className="text-right">Drop Price</TableHead>
-                  <TableHead>Availability</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+              <TableHeader>
+                <TableRow className="bg-muted/20 hover:bg-muted/20 border-none">
+                  <TableHead className="w-[100px] pl-8 text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Preview</TableHead>
+                  <TableHead className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Details</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Retail Price</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.2em] opacity-40 text-primary">Your Price</TableHead>
+                  <TableHead className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Stock Status</TableHead>
+                  <TableHead className="text-right pr-8 text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredInventory.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <Image
-                        src={item.imageUrl || 'https://placehold.co/400x400.png'}
-                        alt={item.name}
-                        width={40}
-                        height={40}
-                        className="rounded-md object-cover"
-                      />
+                  <TableRow key={item.id} className="border-b border-border/30 group transition-colors hover:bg-muted/30">
+                    <TableCell className="pl-8 py-4">
+                      <div className="relative h-12 w-12 rounded-xl overflow-hidden shadow-md group-hover:scale-110 transition-transform">
+                        <Image
+                            src={item.imageUrl || 'https://placehold.co/400x400.png'}
+                            alt={item.name}
+                            fill
+                            className="object-cover"
+                        />
+                      </div>
                     </TableCell>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="text-right font-semibold">BDT {item.sellPrice.toLocaleString()}</TableCell>
-                    <TableCell className="text-right font-semibold text-primary">BDT {(item.priceToReseller || item.purchasePrice).toLocaleString()}</TableCell>
-                    <TableCell>
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${item.quantity > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                        {item.quantity > 0 ? 'In Stock' : 'Out of Stock'}
-                      </span>
+                    <TableCell className="py-4">
+                        <div className="flex flex-col">
+                            <span className="font-black text-sm tracking-tight">{item.name}</span>
+                            <span className="text-[9px] uppercase font-bold opacity-40 tracking-widest">SKU: {item.sku}</span>
+                        </div>
                     </TableCell>
-                    <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => handleViewClick(item)}>
-                            <View className="mr-2 h-4 w-4" /> View
+                    <TableCell className="text-right font-black tracking-tighter">৳{item.sellPrice.toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-black tracking-tighter text-primary text-base">৳{(item.priceToReseller || item.purchasePrice).toLocaleString()}</TableCell>
+                    <TableCell className="py-4">
+                      <Badge className={cn("rounded-lg border-none text-[9px] font-black uppercase tracking-widest", item.quantity > 0 ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600')}>
+                        {item.quantity > 0 ? `In Stock (${item.quantity})` : 'Out of Stock'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right pr-8 py-4">
+                        <Button variant="ghost" size="sm" onClick={() => handleViewClick(item)} className="h-9 rounded-xl font-black uppercase tracking-widest text-[9px] group-hover:bg-primary group-hover:text-white transition-all">
+                            Details <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
                         </Button>
                     </TableCell>
                   </TableRow>
@@ -104,38 +114,49 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
 
       {selectedProduct && (
         <Dialog open={!!selectedProduct} onOpenChange={() => setSelectedProduct(null)}>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>{selectedProduct.name}</DialogTitle>
-                    <DialogDescription>SKU: {selectedProduct.sku}</DialogDescription>
-                </DialogHeader>
-                <div className="py-4 space-y-4">
-                    <div className="flex justify-center">
-                        <Image src={selectedProduct.imageUrl || 'https://placehold.co/400x400.png'} alt={selectedProduct.name} width={200} height={200} className="rounded-lg object-cover" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div className="font-medium text-muted-foreground">Sell Price:</div>
-                        <div className="font-semibold text-right">BDT {selectedProduct.sellPrice.toLocaleString()}</div>
-
-                        <div className="font-medium text-muted-foreground">Your Price (Drop):</div>
-                        <div className="font-semibold text-right text-primary">BDT {(selectedProduct.priceToReseller || selectedProduct.purchasePrice).toLocaleString()}</div>
-
-                        <div className="font-medium text-muted-foreground">Availability:</div>
-                        <div className="text-right">
-                             <span className={`px-2 py-1 text-xs font-medium rounded-full ${selectedProduct.quantity > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {selectedProduct.quantity > 0 ? `${selectedProduct.quantity} In Stock` : 'Out of Stock'}
-                            </span>
+            <DialogContent className="sm:max-w-xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+                <div className="relative h-64 w-full">
+                    <Image src={selectedProduct.imageUrl || 'https://placehold.co/600x400.png'} alt={selectedProduct.name} fill className="object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-8">
+                        <div>
+                            <Badge className="bg-primary text-white font-black px-3 py-1 rounded-lg text-[10px] tracking-widest mb-3">DROPX EXCLUSIVE</Badge>
+                            <h2 className="text-3xl font-black text-white tracking-tighter uppercase">{selectedProduct.name}</h2>
                         </div>
                     </div>
+                </div>
+                <div className="p-8 space-y-6">
+                    <div className="grid grid-cols-2 gap-6">
+                        <div className="p-4 rounded-3xl bg-muted/30 border border-border/50">
+                            <p className="text-[10px] font-black uppercase opacity-40 tracking-widest mb-1">Standard Retail</p>
+                            <p className="text-2xl font-black tracking-tighter">৳{selectedProduct.sellPrice.toLocaleString()}</p>
+                        </div>
+                        <div className="p-4 rounded-3xl bg-primary/5 border border-primary/20">
+                            <p className="text-[10px] font-black uppercase text-primary tracking-widest mb-1">Your Drop Price</p>
+                            <p className="text-2xl font-black tracking-tighter text-primary">৳{(selectedProduct.priceToReseller || selectedProduct.purchasePrice).toLocaleString()}</p>
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase opacity-40 tracking-widest">Inventory Status</p>
+                        <div className="flex items-center justify-between p-4 bg-muted/20 rounded-2xl">
+                            <span className="font-bold text-sm">Units Available:</span>
+                            <Badge variant={selectedProduct.quantity > 0 ? 'default' : 'destructive'} className="font-black">
+                                {selectedProduct.quantity} ITEMS
+                            </Badge>
+                        </div>
+                    </div>
+
                      {selectedProduct.notes && (
-                        <div className="pt-4 border-t">
-                            <h4 className="font-medium mb-2">Description</h4>
-                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedProduct.notes}</p>
+                        <div className="space-y-2">
+                            <p className="text-[10px] font-black uppercase opacity-40 tracking-widest">Description</p>
+                            <p className="text-sm text-muted-foreground leading-relaxed font-medium bg-muted/10 p-4 rounded-2xl italic">
+                                "{selectedProduct.notes}"
+                            </p>
                         </div>
                     )}
                 </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setSelectedProduct(null)}>Close</Button>
+                <DialogFooter className="p-6 bg-muted/30 border-t">
+                    <Button variant="outline" onClick={() => setSelectedProduct(null)} className="w-full rounded-2xl font-black uppercase tracking-widest h-12">Close Catalog</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -143,5 +164,3 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
     </>
   );
 }
-
-    

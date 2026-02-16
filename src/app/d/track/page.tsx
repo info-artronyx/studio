@@ -5,11 +5,12 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, ShieldAlert, Loader2, RefreshCw } from 'lucide-react';
+import { Search, ShieldAlert, Loader2, RefreshCw, Truck, MapPin } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { FraudCheckResult } from '@/types';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function TrackOrderPage() {
@@ -56,9 +57,9 @@ export default function TrackOrderPage() {
 
     const getIndicatorInfo = (indicator?: 'green' | 'yellow' | 'red' | 'neutral') => {
         switch (indicator) {
-            case 'green': return { color: 'text-green-500', text: 'Excellent', bg: 'bg-green-500/10' };
-            case 'yellow': return { color: 'text-yellow-500', text: 'Good', bg: 'bg-yellow-500/10' };
-            case 'red': return { color: 'text-red-500', text: 'Poor', bg: 'bg-red-500/10' };
+            case 'green': return { color: 'text-green-500', text: 'Excellent Reliability', bg: 'bg-green-500/10' };
+            case 'yellow': return { color: 'text-yellow-500', text: 'Moderate Risk', bg: 'bg-yellow-500/10' };
+            case 'red': return { color: 'text-red-500', text: 'High Risk Alert', bg: 'bg-red-500/10' };
             default: return { color: 'text-muted-foreground', text: 'N/A', bg: 'bg-muted/30' };
         }
     }
@@ -69,131 +70,146 @@ export default function TrackOrderPage() {
     }, [report]);
 
     return (
-        <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-8">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Track Your Order</CardTitle>
-                    <CardDescription>Enter your Steadfast consignment ID to see the live status of your shipment.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex w-full max-w-sm items-center space-x-2">
-                        <Input 
-                            type="text" 
-                            placeholder="e.g., CN-12345678" 
-                            value={trackingId}
-                            onChange={(e) => setTrackingId(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && handleTrack()}
-                        />
-                        <Button onClick={handleTrack}>
-                            <Search className="mr-2 h-4 w-4" /> Track
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
+        <div className="p-4 sm:p-8 space-y-8 max-w-5xl mx-auto font-sans">
+            <div className="space-y-1 mb-8">
+                <h1 className="text-3xl font-black uppercase tracking-tighter">Tracking & Security</h1>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-[0.2em]">Monitor shipments and verify customer reliability</p>
+            </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-primary"/>
-                        Free Fraudchecker by DROPX
-                    </CardTitle>
-                    <CardDescription>Enter a customer's phone number to check their delivery success history.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <div className="relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-lg border bg-background/80 p-2 shadow-sm">
-                        <div className="flex w-full items-center gap-2">
-                            <Search className="h-5 w-5 text-muted-foreground ml-2"/>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+                    <CardHeader className="p-8">
+                        <div className="flex items-center gap-4 mb-2">
+                            <div className="p-3 rounded-2xl bg-primary/10">
+                                <Truck className="h-6 w-6 text-primary" />
+                            </div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight">Steadfast Tracker</CardTitle>
+                        </div>
+                        <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Real-time logistics monitoring</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-8 pt-0 space-y-6">
+                        <div className="relative group">
                             <Input 
-                                placeholder="Enter mobile number" 
+                                type="text" 
+                                placeholder="Consignment ID (e.g., CN-12345678)" 
+                                value={trackingId}
+                                onChange={(e) => setTrackingId(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleTrack()}
+                                className="h-14 pl-12 rounded-2xl bg-background/50 border-none shadow-inner text-sm font-bold"
+                            />
+                            <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground opacity-40" />
+                        </div>
+                        <Button onClick={handleTrack} className="w-full h-14 rounded-2xl font-black uppercase tracking-widest shadow-xl shadow-primary/20">
+                            <Search className="mr-2 h-5 w-5" /> Locate Parcel
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[2rem] overflow-hidden border-2 border-primary/10">
+                    <CardHeader className="p-8">
+                        <div className="flex items-center gap-4 mb-2">
+                            <div className="p-3 rounded-2xl bg-emerald-500/10">
+                                <ShieldAlert className="h-6 w-6 text-emerald-600" />
+                            </div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight">DROPX Fraud Shield</CardTitle>
+                        </div>
+                        <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Verify delivery success history</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-8 pt-0 space-y-6">
+                        <div className="relative">
+                            <Input 
+                                placeholder="Customer Mobile Number" 
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleFraudCheck()}
-                                className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                                className="h-14 pl-12 rounded-2xl bg-background/50 border-none shadow-inner text-sm font-bold"
                             />
-                            <Button onClick={() => handleFraudCheck()} disabled={isLoading} size="icon" className="flex-shrink-0 rounded-full">
-                                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                                <span className="sr-only">Search</span>
-                            </Button>
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground opacity-40" />
                         </div>
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px w-full bg-[linear-gradient(to_right,transparent,hsl(var(--primary)/0.5),transparent)] animate-border-beam"></div>
-                    </div>
+                        <Button onClick={() => handleFraudCheck()} disabled={isLoading} className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20">
+                            {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Search className="mr-2 h-5 w-5" />}
+                            Run Background Check
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
 
-                    {isLoading && (
-                        <div className="text-center p-8">
-                            <Loader2 className="h-8 w-8 mx-auto animate-spin text-primary" />
-                            <p className="mt-2 text-muted-foreground">Checking... Please wait.</p>
+            {report && report.status === 'completed' && (
+                <Card className={cn("border-none shadow-2xl rounded-[2.5rem] overflow-hidden transition-all duration-700 animate-in slide-in-from-bottom-10", getIndicatorInfo(report.indicator).bg)}>
+                    <CardHeader className="p-8 flex flex-row items-center justify-between border-b border-black/5">
+                        <div className="space-y-1">
+                            <CardTitle className="text-2xl font-black tracking-tighter uppercase">Intelligence Report: {phone}</CardTitle>
+                            <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1", getIndicatorInfo(report.indicator).color.replace('text-', 'bg-').split(' ')[0], "text-white")}>
+                                {getIndicatorInfo(report.indicator).text}
+                            </Badge>
                         </div>
-                    )}
-                    
-                     {report && report.status === 'completed' && (
-                        <Card className={cn("transition-colors duration-500", getIndicatorInfo(report.indicator).bg)}>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle>Report for {phone}</CardTitle>
-                                <Button variant="outline" size="sm" onClick={() => handleFraudCheck(true)} disabled={isLoading}>
-                                    <RefreshCw className="h-4 w-4 mr-2"/> Re-check
-                                </Button>
-                            </CardHeader>
-                            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="md:col-span-1 flex flex-col items-center justify-center text-center">
-                                    <div className="relative h-32 w-32">
-                                        <svg className="h-full w-full" viewBox="0 0 36 36">
-                                            <path
-                                                className="stroke-current text-muted/30"
-                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                                fill="none"
-                                                strokeWidth="3"
-                                            />
-                                            <path
-                                                className={cn("stroke-current", getIndicatorInfo(report.indicator).color)}
-                                                strokeLinecap="round"
-                                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                                fill="none"
-                                                strokeWidth="3"
-                                                strokeDasharray={`${report.successRate || 0}, 100`}
-                                            />
-                                        </svg>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                            <span className="text-2xl font-bold">{(report.successRate || 0).toFixed(1)}%</span>
-                                            <span className="text-xs text-muted-foreground">Success Rate</span>
-                                        </div>
-                                    </div>
-                                    <p className={cn("text-lg font-bold mt-2", getIndicatorInfo(report.indicator).color)}>{getIndicatorInfo(report.indicator).text}</p>
+                        <Button variant="outline" size="sm" onClick={() => handleFraudCheck(true)} disabled={isLoading} className="h-10 rounded-xl bg-white/20 border-none backdrop-blur-md font-black uppercase tracking-widest text-[9px]">
+                            <RefreshCw className="h-3.5 w-3.5 mr-2"/> Refresh Intel
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="p-8 grid grid-cols-1 lg:grid-cols-3 gap-12">
+                        <div className="flex flex-col items-center justify-center text-center space-y-4">
+                            <div className="relative h-48 w-48">
+                                <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
+                                    <circle cx="18" cy="18" r="16" fill="none" className="stroke-muted/20" strokeWidth="3" />
+                                    <circle 
+                                        cx="18" cy="18" r="16" fill="none" 
+                                        className={cn("stroke-current transition-all duration-1000", getIndicatorInfo(report.indicator).color)} 
+                                        strokeWidth="3" 
+                                        strokeDasharray={`${report.successRate || 0}, 100`} 
+                                        strokeLinecap="round"
+                                    />
+                                </svg>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span className="text-5xl font-black tracking-tighter">{(report.successRate || 0).toFixed(0)}%</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Success</span>
+                                </div>
                             </div>
-                            <div className="md:col-span-2 space-y-4">
-                                    <div className="grid grid-cols-3 gap-4 text-center">
-                                        <div><p className="text-sm text-muted-foreground">Total Parcels</p><p className="text-2xl font-bold">{report.totalParcelCount}</p></div>
-                                        <div><p className="text-sm text-muted-foreground">Delivered</p><p className="text-2xl font-bold text-green-600">{report.successfulParcelCount}</p></div>
-                                        <div><p className="text-sm text-muted-foreground">Cancelled</p><p className="text-2xl font-bold text-red-600">{totalCancelledParcels}</p></div>
-                                    </div>
-                                    <div className="max-h-48 overflow-y-auto">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Courier</TableHead>
-                                                    <TableHead className="text-center">Orders</TableHead>
-                                                    <TableHead className="text-center">Delivered</TableHead>
-                                                    <TableHead className="text-center">Cancelled</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {report.courierDetails && Object.entries(report.courierDetails).map(([name, data]) => (
-                                                    <TableRow key={name}>
-                                                        <TableCell className="font-medium">{name}</TableCell>
-                                                        <TableCell className="text-center">{data.total_parcels || 0}</TableCell>
-                                                        <TableCell className="text-center text-green-600">{data.total_delivered || 0}</TableCell>
-                                                        <TableCell className="text-center text-red-600">{data.total_cancel || 0}</TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
+                        </div>
+                        <div className="lg:col-span-2 space-y-8">
+                            <div className="grid grid-cols-3 gap-6">
+                                <div className="p-6 rounded-3xl bg-white/40 shadow-sm text-center">
+                                    <p className="text-[10px] font-black uppercase opacity-40 tracking-widest mb-1">Lifetime</p>
+                                    <p className="text-3xl font-black tracking-tighter">{report.totalParcelCount}</p>
+                                    <p className="text-[9px] font-bold uppercase opacity-60">Total Parcels</p>
+                                </div>
+                                <div className="p-6 rounded-3xl bg-emerald-500/10 shadow-sm text-center">
+                                    <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest mb-1">Delivered</p>
+                                    <p className="text-3xl font-black tracking-tighter text-emerald-600">{report.successfulParcelCount}</p>
+                                    <p className="text-[9px] font-bold uppercase opacity-60">Received</p>
+                                </div>
+                                <div className="p-6 rounded-3xl bg-rose-500/10 shadow-sm text-center">
+                                    <p className="text-[10px] font-black uppercase text-rose-600 tracking-widest mb-1">Returned</p>
+                                    <p className="text-3xl font-black tracking-tighter text-rose-600">{totalCancelledParcels}</p>
+                                    <p className="text-[9px] font-bold uppercase opacity-60">Cancelled</p>
+                                </div>
                             </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                </CardContent>
-            </Card>
+                            <div className="rounded-[2rem] overflow-hidden border border-black/5 bg-white/30">
+                                <Table>
+                                    <TableHeader className="bg-black/5">
+                                        <TableRow className="border-none">
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest py-4">Network</TableHead>
+                                            <TableHead className="text-center text-[10px] font-black uppercase tracking-widest">Total</TableHead>
+                                            <TableHead className="text-center text-[10px] font-black uppercase tracking-widest text-emerald-600">DLV</TableHead>
+                                            <TableHead className="text-center text-[10px] font-black uppercase tracking-widest text-rose-600">RTN</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {report.courierDetails && Object.entries(report.courierDetails).map(([name, data]) => (
+                                            <TableRow key={name} className="border-black/5 last:border-none">
+                                                <TableCell className="font-bold text-xs py-4">{name}</TableCell>
+                                                <TableCell className="text-center font-black">{data.total_parcels || 0}</TableCell>
+                                                <TableCell className="text-center font-black text-emerald-600">{data.total_delivered || 0}</TableCell>
+                                                <TableCell className="text-center font-black text-rose-600">{data.total_cancel || 0}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }
-

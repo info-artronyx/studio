@@ -72,7 +72,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
     if (!order) return null;
 
     const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const grandTotal = subtotal + (order.deliveryCost || 0) + (order.codCharge || 0) - (order.advancePayment || 0) - order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const netItemsTotal = subtotal - totalDiscount;
+    const effectiveDeliveryCost = order.deductDeliveryCost ? 0 : (Number(order.deliveryCost) || 0);
+    const grandTotal = netItemsTotal + effectiveDeliveryCost + (order.codCharge || 0) - (Number(order.advancePayment) || 0);
     const consignmentId = order.trackingId || order.trackingCode;
 
     const renderPOSLayout = () => (
@@ -82,11 +85,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4"><p><b>DEST:</b> {order.customerName}</p><p><b>PH:</b> {order.customerContact}</p><p className="text-[9pt]">{order.customerAddress}</p></div>
-            <div className="bg-primary/25 border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
+            <div className="bg-[#1A1A1A] text-primary border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
             {order.items.map((item, idx) => (<div key={idx} className="flex justify-between text-[9pt] mb-1 px-1"><span className="truncate flex-1 pr-2">{item.name}</span><span className="px-2">x{item.quantity}</span><span>{(item.price * item.quantity).toLocaleString()}</span></div>))}
             <div className="border-t border-black mt-4 pt-2 space-y-1 text-[9pt] px-1">
                 <div className="flex justify-between"><span>SUBTOTAL</span><span>{subtotal.toLocaleString()}</span></div>
-                <div className="flex justify-between font-medium text-[11pt] pt-1 border-t border-black"><span>TOTAL</span><span>৳{grandTotal.toLocaleString()}</span></div>
+                {totalDiscount > 0 && <div className="flex justify-between"><span>DISCOUNT</span><span>- {totalDiscount.toLocaleString()}</span></div>}
+                {!order.deductDeliveryCost && (order.deliveryCost || 0) > 0 && <div className="flex justify-between"><span>DELIVERY</span><span>+ {order.deliveryCost?.toLocaleString()}</span></div>}
+                {(order.advancePayment || 0) > 0 && <div className="flex justify-between"><span>PAID</span><span>- {order.advancePayment?.toLocaleString()}</span></div>}
+                <div className="flex justify-between font-medium text-[11pt] pt-1 border-t border-black"><span>TOTAL</span><span>৳{Math.round(grandTotal).toLocaleString()}</span></div>
             </div>
             {consignmentId && <div className="mt-6 flex flex-col items-center gap-1"><Barcode text={consignmentId} /><p className="text-[8pt] font-medium tracking-widest">SF-ID: {consignmentId}</p></div>}
         </div>
@@ -123,7 +129,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </section>
             <section className="flex-1">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden">
-                    <thead><tr className="bg-primary/25 text-[#0A0A0A] border-y border-primary/20"><th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th><th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th><th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th><th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center">QTY</th><th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">TOTAL</th></tr></thead>
+                    <thead>
+                        <tr className="bg-[#1A1A1A] text-primary border-y border-primary/20">
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center">QTY</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">TOTAL</th>
+                        </tr>
+                    </thead>
                     <tbody className="text-[#0A0A0A]">{order.items.map((item, idx) => (<tr key={idx} className="border-b border-[#F0F0F0] font-light"><td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td><td className="py-5 px-4"><p className="font-normal text-base leading-tight">{item.name}</p></td><td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td><td className="py-5 px-4 text-center text-sm">{item.quantity}</td><td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td></tr>))}</tbody>
                 </table>
             </section>
@@ -134,7 +148,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
                 <div className="w-[320px] space-y-3 font-light">
                     <div className="flex justify-between text-sm text-[#888]"><span>Subtotal</span><span className="text-[#0A0A0A]">৳{subtotal.toLocaleString()}</span></div>
-                    <div className="pt-4 border-t border-gray-200 flex justify-between items-baseline"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement</span><span className="text-3xl font-medium text-primary tracking-tighter">৳{grandTotal.toLocaleString()}</span></div>
+                    {totalDiscount > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Discount</span><span className="text-red-500">- ৳{totalDiscount.toLocaleString()}</span></div>}
+                    {!order.deductDeliveryCost && (order.deliveryCost || 0) > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Delivery Charge</span><span className="text-[#0A0A0A]">+ ৳{order.deliveryCost?.toLocaleString()}</span></div>}
+                    {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Advance Paid</span><span className="text-green-600">- ৳{order.advancePayment?.toLocaleString()}</span></div>}
+                    <div className="pt-4 border-t border-gray-200 flex justify-between items-baseline"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement</span><span className="text-3xl font-medium text-primary tracking-tighter">৳{Math.round(grandTotal).toLocaleString()}</span></div>
                 </div>
             </footer>
         </div>

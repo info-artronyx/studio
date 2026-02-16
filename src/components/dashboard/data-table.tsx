@@ -263,7 +263,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             batch.set(doc(db, "orders", orderId), dataToSave);
             await batch.commit();
             
-            // Automation: Auto-Fraud and Auto-SMS for new orders
             if (isNewOrder) {
                 handleCheckFraud(finalData);
                 handleSendSms(finalData);
@@ -610,7 +609,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
 
                     <div className="p-8 space-y-10">
-                        {/* Section 01: Recipient Identity */}
                         <section className="space-y-4">
                             <div className="flex items-center gap-2">
                                 <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 01</Badge>
@@ -628,7 +626,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                         <Separator className="opacity-50" />
 
-                        {/* Section 02: Order Items (Compact Layout) */}
                         <section className="space-y-6">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
@@ -639,7 +636,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="space-y-4">
                                 {currentRowData?.items?.map((item, idx) => (
                                     <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
-                                        {/* Line 1: Item Identification */}
                                         <div className="space-y-1.5">
                                             <div className="flex items-center justify-between mb-1">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Product Identification</Label>
@@ -653,7 +649,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
                                         </div>
 
-                                        {/* Line 2: Quantities & Financials */}
                                         <div className="grid grid-cols-3 gap-4">
                                             <div className="space-y-1.5">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Quantity</Label>
@@ -669,7 +664,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             </div>
                                         </div>
 
-                                        {/* Line 3: Variation & Source Control */}
                                         <div className="grid grid-cols-12 gap-4 items-end">
                                             <div className="col-span-5 space-y-1.5">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Source Supplier</Label>
@@ -696,7 +690,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                         <Separator className="opacity-50" />
 
-                        {/* Section 03: Cycle Parameters */}
                         <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 <div className="flex items-center gap-2">
@@ -966,12 +959,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     const statusInfo = getStatusInfo(order.deliveryStatus);
                                     return (
                                         <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40", statusInfo.rowColor)}>
-                                            <TableCell className="pl-8 py-5"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                                            {currentHeaders.map(h => (<TableCell key={h.key} className="py-5 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
-                                            <TableCell className="text-right pr-8">
+                                            <TableCell className="pl-8 py-2"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                                            {currentHeaders.map(h => (<TableCell key={h.key} className="py-2 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
+                                            <TableCell className="text-right pr-8 py-2">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-10 w-10 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all focus:ring-0 group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
+                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all focus:ring-0 group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
                                                             <MoreHorizontal className="h-5 w-5" />
                                                         </Button>
                                                     </DropdownMenuTrigger>

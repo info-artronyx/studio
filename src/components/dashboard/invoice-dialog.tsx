@@ -106,8 +106,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </svg>
             </div>
 
-            <header className="flex justify-between items-start mb-6 relative z-10">
-                <div className="space-y-2">
+            <header className="flex justify-between items-stretch mb-10 relative z-10">
+                <div className="space-y-2 flex-1">
                     <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans font-normal" : "font-gebola lowercase font-extralight")}>
                         <span className="text-[#0A0A0A]">{isDropshipOrder ? storeName : storeName.toLowerCase()}</span>
                         {!isDropshipOrder && <span className="text-primary font-bold">.</span>}
@@ -117,18 +117,19 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         <p className="flex items-center gap-2 lowercase"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : '346/A, Level 2, Khulshi Town Center, Khulshi 2, Chittagong.'}</p>
                     </div>
                 </div>
-                <div className="text-right space-y-1 pt-2">
+
+                {/* 60/40 Vertical Separator */}
+                <div className="mx-8 w-[3px] flex flex-col overflow-hidden rounded-full">
+                    <div className="h-[60%] bg-primary" />
+                    <div className="h-[40%] bg-[#262626]/10" />
+                </div>
+
+                <div className="text-right space-y-1 pt-2 flex-shrink-0">
                     <h1 className="text-5xl font-extralight text-[#0A0A0A] tracking-tighter uppercase leading-none">INVOICE</h1>
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest">ID: {order.invoiceId}</p>
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest">Date: {order.date}</p>
                 </div>
             </header>
-
-            {/* 60/40 Horizontal Separator */}
-            <div className="flex h-[3px] w-full mb-10 overflow-hidden rounded-full relative z-10">
-                <div className="w-[60%] bg-primary" />
-                <div className="w-[40%] bg-[#262626]/10" />
-            </div>
 
             <section className="mb-12 flex justify-between items-start relative z-10">
                 <div className="w-[60%] space-y-1">

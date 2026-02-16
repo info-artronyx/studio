@@ -125,7 +125,8 @@ export default function SupplierPaymentsPage() {
             if (!excludedStatuses.includes(order.deliveryStatus)) {
                 (order.items || []).forEach(item => {
                     if (item.supplierName) {
-                        const supplier = suppliers.find(s => s.name === item.supplierName);
+                        const supplierNameLower = item.supplierName.trim().toLowerCase();
+                        const supplier = suppliers.find(s => s.name.trim().toLowerCase() === supplierNameLower);
                         if (supplier && financials[supplier.id]) {
                             financials[supplier.id].totalDue += (item.purchasePrice || 0) * item.quantity;
                         }
@@ -152,7 +153,10 @@ export default function SupplierPaymentsPage() {
             financials[id].balance = financials[id].totalPaid - financials[id].totalDue;
         });
 
-        const allFinancials = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
+        const allFinancials = Object.entries(financials)
+            .map(([id, data]) => ({ id, ...data }))
+            .sort((a, b) => b.totalDue - a.totalDue); // Sort by volume (big suppliers first)
+        
         if (!financialsSearch) return allFinancials;
         return allFinancials.filter(f => f.name.toLowerCase().includes(financialsSearch.toLowerCase()));
     }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
@@ -327,6 +331,11 @@ export default function SupplierPaymentsPage() {
         else setNewReceipt({ ...newReceipt, items });
     };
 
+    const handleOpenEditReceipt = (receipt: PurchaseReceipt) => {
+        setEditingReceipt(JSON.parse(JSON.stringify(receipt)));
+        setIsReceiveStockOpen(true);
+    };
+
     const handleDeleteReceipt = async (receiptId: string) => {
         const receipt = purchaseReceipts.find(r => r.id === receiptId);
         if (!receipt) return;
@@ -400,7 +409,7 @@ export default function SupplierPaymentsPage() {
                         <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Ledger Overview</CardTitle></CardHeader>
                         <CardContent className="h-[350px]">
                             <ResponsiveContainer width="100%" height="100%">
-                                <RechartsBarChart data={supplierFinancials.slice(0, 10)}>
+                                <RechartsBarChart data={supplierFinancials.slice(0, 15)}>
                                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                                     <YAxis tick={{ fontSize: 10 }} />
                                     <Tooltip />

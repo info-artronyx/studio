@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck } from 'lucide-react';
+import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, Box } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,6 +36,11 @@ export default function IntegrationsPage() {
             secretKey: '',
             webhookUrl: '',
             webhookAuthToken: ''
+        },
+        'steadfast-reseller': {
+            enabled: false,
+            apiKey: '',
+            secretKey: '',
         },
         sms: {
             enabled: false,
@@ -145,7 +150,7 @@ export default function IntegrationsPage() {
             return;
         }
         navigator.clipboard.writeText(text);
-        toast({ title: "Copied!", description: `${service} protocol copied.` });
+        toast({ title: "Copied!", description: `${service} link copied.` });
     }
 
     return (
@@ -153,11 +158,11 @@ export default function IntegrationsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Global Integrations</CardTitle>
-                    <CardDescription>Configure external protocols for e-commerce, logistics, and communication.</CardDescription>
+                    <CardDescription>Configure external systems for e-commerce, logistics, and communication.</CardDescription>
                 </CardHeader>
             </Card>
 
-            <Accordion type="multiple" defaultValue={['ecommerce']} className="w-full space-y-4">
+            <Accordion type="multiple" defaultValue={['ecommerce', 'courier']} className="w-full space-y-4">
                 <Card>
                     <AccordionItem value="ecommerce" className="border-b-0">
                         <AccordionTrigger className="w-full p-6">
@@ -195,23 +200,49 @@ export default function IntegrationsPage() {
                                 <Truck className="h-5 w-5" />
                                 <div className="text-left">
                                     <h3 className="font-semibold">Logistics</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">Steadfast API configuration.</p>
+                                    <p className="text-sm text-muted-foreground font-normal">Steadfast API configurations.</p>
                                 </div>
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-6 space-y-6">
+                            {/* Main Steadfast */}
                             <div className="space-y-4 p-4 border rounded-lg">
                                 <div className="flex items-center justify-between">
-                                    <h4 className="text-lg font-semibold">Steadfast (Main)</h4>
+                                    <div className="space-y-0.5">
+                                        <h4 className="text-lg font-semibold">Steadfast (Main)</h4>
+                                        <p className="text-xs text-muted-foreground">For retail and internal orders.</p>
+                                    </div>
                                     <Switch checked={integrations.steadfast.enabled} onCheckedChange={(checked) => handleInputChange('steadfast', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} /></div>
                                     <div className="space-y-2"><Label>Secret Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} /></div>
                                 </div>
+                                <div className="space-y-2"><Label>Tracking Webhook</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')}><Copy className="h-4 w-4" /></Button></div></div>
                                 <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>
                                     {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    Save Steadfast
+                                    Save Main Steadfast
+                                </Button>
+                            </div>
+
+                            <Separator />
+
+                            {/* Reseller Steadfast */}
+                            <div className="space-y-4 p-4 border rounded-lg bg-primary/5 border-primary/20">
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-0.5">
+                                        <h4 className="text-lg font-semibold text-primary">Steadfast (Dropshop)</h4>
+                                        <p className="text-xs text-muted-foreground">For reseller and dropshipping orders.</p>
+                                    </div>
+                                    <Switch checked={integrations['steadfast-reseller'].enabled} onCheckedChange={(checked) => handleInputChange('steadfast-reseller', 'enabled', checked)} />
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2"><Label>Reseller API Key</Label><Input type="password" value={integrations['steadfast-reseller'].apiKey} onChange={(e) => handleInputChange('steadfast-reseller', 'apiKey', e.target.value)} /></div>
+                                    <div className="space-y-2"><Label>Reseller Secret Key</Label><Input type="password" value={integrations['steadfast-reseller'].secretKey} onChange={(e) => handleInputChange('steadfast-reseller', 'secretKey', e.target.value)} /></div>
+                                </div>
+                                <Button onClick={() => handleSave('steadfast-reseller')} disabled={loading['steadfast-reseller']} className="bg-primary hover:bg-primary/90">
+                                    {loading['steadfast-reseller'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                    Save Dropshop Steadfast
                                 </Button>
                             </div>
                         </AccordionContent>

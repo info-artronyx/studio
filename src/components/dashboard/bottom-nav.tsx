@@ -20,7 +20,15 @@ export default function BottomNav() {
 
     const handleNavClick = (item: typeof navItems[0]) => {
         if (item.isCenter) {
-            router.push('/dashboard?add-order=true');
+            if (pathname.includes('/expenses')) {
+                router.push('/dashboard/expenses?add-expense=true');
+            } else if (pathname.includes('/inventory')) {
+                router.push('/dashboard/inventory?add-product=true');
+            } else if (pathname.includes('/cashflow')) {
+                router.push('/dashboard/cashflow?add-transaction=true');
+            } else {
+                router.push('/dashboard?add-order=true');
+            }
             return;
         }
         if (item.href) {

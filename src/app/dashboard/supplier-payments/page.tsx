@@ -751,13 +751,7 @@ export default function SupplierPaymentsPage() {
                                                     )}
                                                 </div>
                                                 
-                                                <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                                                    {customProductFlags[index] && (
-                                                        <div className="space-y-1.5">
-                                                            <Label className="text-[9px] uppercase font-black opacity-40">SKU/ID</Label>
-                                                            <Input placeholder="Code" className="h-10 sm:h-11 bg-white text-xs font-mono" value={item.sku || ''} onChange={e => handleReceiptChange(index, 'sku', e.target.value)} />
-                                                        </div>
-                                                    )}
+                                                <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                                                     <div className="space-y-1.5">
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Quantity</Label>
                                                         <Input type="number" className="h-10 sm:h-11 bg-white font-bold text-center text-sm" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
@@ -769,16 +763,14 @@ export default function SupplierPaymentsPage() {
                                                             <Input type="number" className="h-10 sm:h-11 pl-7 bg-white font-bold text-sm" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
                                                         </div>
                                                     </div>
-                                                    {(customProductFlags[index] || !item.sellPrice) && (
-                                                        <div className="space-y-1.5">
+                                                    <div className="space-y-1.5 flex gap-2 items-end">
+                                                        <div className="flex-1">
                                                             <Label className="text-[9px] uppercase font-black opacity-40">Target Sell</Label>
                                                             <div className="relative">
                                                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] sm:text-xs font-bold opacity-40">৳</span>
                                                                 <Input type="number" className="h-10 sm:h-11 pl-7 bg-white font-bold text-sm" value={item.sellPrice || ''} onChange={e => handleReceiptChange(index, 'sellPrice', parseFloat(e.target.value) || 0)} />
                                                             </div>
                                                         </div>
-                                                    )}
-                                                    <div className="flex items-end justify-center pb-1">
                                                         <Button size="icon" variant="ghost" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl sm:rounded-2xl text-destructive hover:bg-destructive/10" onClick={() => handleRemoveReceiptItem(index)} disabled={((editingReceipt?.items || newReceipt.items)!.length || 0) <= 1}><MinusCircle className="h-4 w-4 sm:h-5 sm:w-5"/></Button>
                                                     </div>
                                                 </div>

@@ -27,8 +27,7 @@ export default function PurchaseReceiptDialog({ isOpen, onOpenChange, receipt, s
         const voucherElement = voucherRef.current;
         if (!voucherElement || !receipt) return;
 
-        const voucherId = receipt.receiptId || `#RCPT-UNKNOWN`;
-        const fileName = `PurchaseReceipt_${supplier?.name}_${receipt.date}.pdf`;
+        const fileName = `PurchaseReceipt_${supplier?.name || 'Supplier'}_${receipt.date}.pdf`;
 
         const canvas = await html2canvas(voucherElement, {
             scale: 2,
@@ -101,8 +100,7 @@ export default function PurchaseReceiptDialog({ isOpen, onOpenChange, receipt, s
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-gray-50">
-                                    <TableHead className="w-[50%] font-semibold text-gray-600">Product Name</TableHead>
-                                    <TableHead className="font-semibold text-gray-600">SKU</TableHead>
+                                    <TableHead className="w-[60%] font-semibold text-gray-600">Product Name</TableHead>
                                     <TableHead className="text-right font-semibold text-gray-600">Quantity</TableHead>
                                     <TableHead className="text-right font-semibold text-gray-600">Unit Price</TableHead>
                                     <TableHead className="text-right font-semibold text-gray-600">Total</TableHead>
@@ -112,7 +110,6 @@ export default function PurchaseReceiptDialog({ isOpen, onOpenChange, receipt, s
                                 {receipt.items.map((item, index) => (
                                     <TableRow key={index} className="border-b-gray-200">
                                         <TableCell>{item.name}</TableCell>
-                                        <TableCell>{item.sku}</TableCell>
                                         <TableCell className="text-right">{item.quantity}</TableCell>
                                         <TableCell className="text-right">৳{item.purchasePrice.toLocaleString()}</TableCell>
                                         <TableCell className="text-right">৳{(item.purchasePrice * item.quantity).toLocaleString()}</TableCell>

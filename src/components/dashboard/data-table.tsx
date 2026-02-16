@@ -360,7 +360,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 .replace(/{{brand}}/g, brand);
 
             await sendSms({ name: order.customerName, phone: order.customerContact, message });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
+            await updateDoc(doc(order.id ? db : db, 'orders', order.id), { smsStatus: 'Sent' });
             toast({ title: "SMS Sent Successfully" });
         } catch (e: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });

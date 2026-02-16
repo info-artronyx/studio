@@ -8,6 +8,7 @@ export type OrderItem = {
   priceToReseller?: number; // ARTRONYX's price to the dropshipper
   color?: string;
   supplierName?: string;
+  sku?: string;
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
@@ -322,7 +323,3 @@ export type CombinedReseller = Reseller & Partial<Pick<User, 'name' | 'email' | 
     totalWithdrawn: number;
     currentBalance: number;
 };
-
-
-// Deprecated types. Keep for reference, but new logic should use User and Reseller
-export type WholesaleClient = {};

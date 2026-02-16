@@ -57,17 +57,6 @@ export default function SupplierPaymentsPage() {
     const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
-    // State for new payment
-    const [newPayment, setNewPayment] = useState<Partial<Omit<SupplierPayment, 'id' | 'date' | 'supplierName'>> & { proofImage?: File | null }>({
-        supplierId: '',
-        amount: undefined,
-        method: 'Cash',
-    });
-    const proofImageInputRef = useRef<HTMLInputElement>(null);
-    const [financialsSearch, setFinancialsSearch] = useState('');
-    const [stockHistorySearch, setStockHistorySearch] = useState('');
-    const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
-
     // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);
@@ -85,6 +74,8 @@ export default function SupplierPaymentsPage() {
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
+    const [stockHistorySearch, setStockHistorySearch] = useState('');
+    const [financialsSearch, setFinancialsSearch] = useState('');
 
     useEffect(() => {
         if (searchParams.get('receive-stock') === 'true') {
@@ -225,7 +216,6 @@ export default function SupplierPaymentsPage() {
         let finalSupplierId = receiptData.supplierId || '';
         let finalSupplierName = suppliers.find(s => s.id === finalSupplierId)?.name || '';
 
-        // If editing, reverse old stock first
         if (editingReceipt && editingReceipt.id) {
             const oldReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
             if (oldReceipt) {
@@ -234,7 +224,7 @@ export default function SupplierPaymentsPage() {
                         const invRef = doc(db, 'inventory', item.productId);
                         const invDoc = await getDoc(invRef);
                         if (invDoc.exists()) {
-                            batch.update(invRef, { quantity: invDoc.data().quantity - item.quantity });
+                            batch.update(invRef, { quantity: Math.max(0, invDoc.data().quantity - item.quantity) });
                         }
                     }
                 }
@@ -453,7 +443,7 @@ export default function SupplierPaymentsPage() {
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end" className="w-40">
                                                         <DropdownMenuItem onClick={() => setReceiptToView(r)}><FileText className="mr-2 h-4 w-4" /> Voucher</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => { setEditingReceipt(r); setIsReceiveStockOpen(true); }}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => handleOpenEditReceipt(r)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
                                                         <DropdownMenuSeparator />
                                                         <AlertDialog>
                                                             <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></AlertDialogTrigger>
@@ -588,12 +578,9 @@ export default function SupplierPaymentsPage() {
                             <Separator className="opacity-50" />
 
                             <section className="space-y-4">
-                                <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-2">
-                                        <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge>
-                                        <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
-                                    </div>
-                                    <Button variant="outline" size="sm" onClick={handleAddReceiptItem} className="h-7 sm:h-8 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-widest border-primary/20"><PlusCircle className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" /> Add Row</Button>
+                                <div className="flex items-center gap-2 mb-4">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge>
+                                    <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
                                 </div>
 
                                 <div className="space-y-4 sm:space-y-6">
@@ -654,6 +641,9 @@ export default function SupplierPaymentsPage() {
                                             </div>
                                         </div>
                                     ))}
+                                </div>
+                                <div className="pt-4">
+                                    <Button variant="outline" size="sm" onClick={handleAddReceiptItem} className="w-full h-10 sm:h-12 rounded-xl sm:rounded-2xl text-[10px] sm:text-xs font-black uppercase tracking-widest border-primary/30 border-dashed hover:bg-primary/5 transition-colors"><PlusCircle className="mr-2 h-4 w-4 text-primary" /> Add More Product</Button>
                                 </div>
                             </section>
 

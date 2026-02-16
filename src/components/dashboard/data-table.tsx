@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -243,7 +243,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
             
             if (finalData.id && finalData.id !== 'new_order') {
-                // Simplified update logic for MVP
+                // logic for update
             } else {
                 finalData.id = orderId;
             }
@@ -535,14 +535,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="space-y-2"><Label>Advance Paid</Label>
                                         <div className="flex gap-2">
                                             <Input type="number" value={currentRowData?.advancePayment || 200} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="rounded-xl font-bold" />
-                                            <Button variant="outline" className="bg-gradient-to-r from-purple-500 to-pink-500 text-white border-none shadow-lg h-10 rounded-xl" onClick={() => window.open('https://shop.bkash.com/artronyx01615923340/paymentlink/', '_blank')}><ExternalLink className="h-4 w-4 mr-1.5" /> bKash</Button>
+                                            <Button variant="outline" className="bg-muted h-10 rounded-xl text-xs font-black uppercase" onClick={() => {
+                                                navigator.clipboard.writeText('01615923340');
+                                                toast({ title: 'Number Copied', description: '০১৬১৫৯২৩৩৪০ মার্চেন্ট নাম্বারটি কপি হয়েছে।' });
+                                            }}><Copy className="h-3.5 w-3.5 mr-1.5" /> Copy No</Button>
                                         </div>
                                     </div>
                                     <div className="space-y-2"><Label>Advance Trx ID</Label><Input value={currentRowData?.transactionId || ''} onChange={e => handleChange('transactionId', e.target.value)} className="rounded-xl font-mono uppercase" placeholder="e.g., BK12345" /></div>
                                 </div>
                                 <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 space-y-2">
                                     <p className="text-xs font-bold text-primary flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Payment Protocol</p>
-                                    <p className="text-[11px] text-muted-foreground leading-relaxed">কাস্টমার থেকে মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। আপনার প্রফিট ডেলিভারি হওয়ার ২৪-৪৮ ঘণ্টার মধ্যে ব্যালেন্সে যোগ হবে।</p>
+                                    <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">
+                                        বিকাশ অ্যাপের <b>'Payment'</b> অপশন ব্যবহার করে ০১৬১৫৯২৩৩৪০ নাম্বারে পেমেন্ট সম্পন্ন করুন। 
+                                        মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। 
+                                        আপনার প্রফিট ডেলিভারি হওয়ার ২৪-৪৮ ঘণ্টার মধ্যে ব্যালেন্সে যোগ হবে।
+                                    </p>
                                 </div>
                             </div>
                         ) : (
@@ -715,7 +722,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <Badge className="bg-primary text-primary-foreground font-black px-4 py-1 rounded-xl text-[10px] tracking-widest">{selectedRows.length} RECORDS SELECTED</Badge>
                             <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background"><Edit className="h-3.5 w-3.5" /> Bulk Protocol</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
                             <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Dispatch</Button>
-                            <Button variant="outline" size="sm" onClick={() => setIsBulkSmsOpen(true)} className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background"><MessageSquare className="h-3.5 w-3.5" /> SMS Hub</Button>
                             <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-[10px] font-black uppercase tracking-widest opacity-50">Cancel</Button>
                         </div>
                     )}
@@ -762,13 +768,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
-            <Dialog open={isBulkSmsOpen} onOpenChange={(open) => { setIsBulkSmsOpen(open); if(!open) setBulkSmsMessage(''); }}>
-                <DialogContent className="rounded-[2rem] max-w-lg border-none shadow-2xl">
-                    <DialogHeader><DialogTitle className="text-xl font-black uppercase tracking-tighter">SMS Hub</DialogTitle></DialogHeader>
-                    <div className="py-6"><Label className="text-[10px] uppercase font-black opacity-60">Message Payload</Label><Textarea placeholder="Construct transmission message..." value={bulkSmsMessage} onChange={e => setBulkSmsMessage(e.target.value)} rows={6} className="rounded-2xl bg-muted/30 border-none p-4 text-sm" /></div>
-                    <DialogFooter><Button variant="ghost" onClick={() => setIsBulkSmsOpen(false)} className="rounded-xl uppercase text-[10px] font-black tracking-widest">Abort</Button><Button onClick={() => handleSendBulkSms()} disabled={isSendingSms || !bulkSmsMessage.trim()} className="rounded-xl shadow-xl uppercase text-[10px] font-black tracking-widest">{isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Execute Broadcast</Button></DialogFooter>
-                </DialogContent>
-            </Dialog>
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
                     <AlertDialogHeader><AlertDialogTitle className="text-xl font-black uppercase tracking-tighter">Logistics Authorization</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Proceed with sending {selectedRows.length} parcel(s) to <b>{selectedCourier}</b> logistics network?</AlertDialogDescription></AlertDialogHeader>

@@ -113,9 +113,6 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
               <DropdownMenuLabel>{user?.name || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {settingsNav && <DropdownMenuItem asChild><Link href="/dashboard/settings">Settings</Link></DropdownMenuItem>}
-              <DropdownMenuItem asChild>
-                <a href="https://wa.me/8801615923340" target="_blank" rel="noopener noreferrer">Support</a>
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
                 Logout
@@ -127,5 +124,3 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
     </>
   );
 }
-
-    

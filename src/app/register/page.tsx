@@ -353,14 +353,11 @@ export default function RegisterPage() {
                 <AlertDialogDescription>
                     Your registration is now under review. We will notify you once your account has been approved.
                     <br/><br/>
-                    <strong className="text-primary">দ্রুত অ্যাপ্রুভালের জন্য এই পেইজের একটি স্ক্রিনশট নিয়ে আমাদের হোয়াটসঅ্যাপে পাঠান।</strong>
+                    <strong className="text-primary">আপনার আবেদনটি পর্যালোচনার জন্য জমা দেওয়া হয়েছে। আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব।</strong>
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="sm:justify-start gap-2">
-                 <Button asChild>
-                    <a href="https://wa.me/8801615923340" target="_blank" rel="noopener noreferrer">Send to WhatsApp</a>
-                </Button>
-                <Button variant="secondary" onClick={() => router.push('/')}>
+                <Button variant="secondary" onClick={() => router.push('/')} className="w-full">
                   Go to Login
                 </Button>
             </AlertDialogFooter>

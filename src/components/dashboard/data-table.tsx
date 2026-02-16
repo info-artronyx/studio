@@ -240,9 +240,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const batch = writeBatch(db);
             const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
             
-            if (finalData.id && finalData.id !== 'new_order') {
-                // update logic
-            } else {
+            if (!(finalData.id && finalData.id !== 'new_order')) {
                 finalData.id = orderId;
             }
 
@@ -705,7 +703,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const indicator = order.fraudCheck.indicator || 'neutral';
             return (
                 <TooltipProvider>
-                    <UITooltip>
+                    <Tooltip>
                         <TooltipTrigger asChild>
                             <div className={cn("px-2 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-lg cursor-help", indicator === 'green' ? 'bg-emerald-500' : indicator === 'yellow' ? 'bg-amber-500' : 'bg-rose-500')}>
                                 {order.fraudCheck.successRate.toFixed(0)}%
@@ -720,7 +718,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <p className="text-[10px] italic opacity-70">Last checked: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
                             </div>
                         </TooltipContent>
-                    </UITooltip>
+                    </Tooltip>
                 </TooltipProvider>
             );
         }

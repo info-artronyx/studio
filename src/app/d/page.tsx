@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, FraudCheckResult } from '@/types';
@@ -9,14 +8,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight, Package, ShoppingBag, Clock, ShieldAlert, Search, Loader2, RefreshCw } from 'lucide-react';
+import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, Package, ShoppingBag, Clock, ShieldAlert, Search, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className, subValue }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string, subValue?: string }) => (

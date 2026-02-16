@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
@@ -13,6 +14,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recha
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 

@@ -52,10 +52,12 @@ export default function SupplierPaymentsPage() {
     const { toast } = useToast();
     const isMobile = useIsMobile();
     
+    // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
+    // State for new payment
     const [newPayment, setNewPayment] = useState<Partial<Omit<SupplierPayment, 'id' | 'date' | 'supplierName'>> & { proofImage?: File | null }>({
         supplierId: '',
         amount: undefined,
@@ -66,6 +68,7 @@ export default function SupplierPaymentsPage() {
     const [stockHistorySearch, setStockHistorySearch] = useState('');
     const [searchedProduct, setSearchedProduct] = useState<InventoryItem | null>(null);
 
+    // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);
     const [newReceipt, setNewReceipt] = useState<Partial<PurchaseReceipt>>({
@@ -192,6 +195,25 @@ export default function SupplierPaymentsPage() {
         let finalSupplierId = receiptData.supplierId || '';
         let finalSupplierName = suppliers.find(s => s.id === finalSupplierId)?.name || '';
 
+        // If editing, reverse old stock first
+        if (editingReceipt && editingReceipt.id) {
+            const oldReceipt = purchaseReceipts.find(r => r.id === editingReceipt.id);
+            if (oldReceipt) {
+                for (const item of oldReceipt.items) {
+                    if (item.productId) {
+                        const invRef = doc(db, 'inventory', item.productId);
+                        const invDoc = await getDoc(invRef);
+                        if (invDoc.exists()) {
+                            batch.update(invRef, { quantity: invDoc.data().quantity - item.quantity });
+                        }
+                    }
+                }
+                const q = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", editingReceipt.id));
+                const cashDocs = await getDocs(q);
+                cashDocs.forEach(d => batch.delete(d.ref));
+            }
+        }
+
         if (isCustomSupplier) {
             const newSupplierRef = doc(collection(db, 'suppliers'));
             const newSupplierData = { name: customNewSupplier.name, contactNumber: customNewSupplier.contactNumber, sourceType: 'Wholesale' as const };
@@ -207,7 +229,6 @@ export default function SupplierPaymentsPage() {
             totalCost += (item.purchasePrice || 0) * (item.quantity || 0);
             
             if (customProductFlags[index]) {
-                // Create new inventory item
                 const newProductRef = doc(collection(db, 'inventory'));
                 const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
@@ -249,16 +270,17 @@ export default function SupplierPaymentsPage() {
             receiptId: finalReceiptId, 
             status: 'confirmed', 
             paymentStatus: 'paid', 
-            createdAt: new Date().toISOString(), 
+            createdAt: receiptData.createdAt || new Date().toISOString(), 
             createdBy: 'Admin' 
         });
         
         await batch.commit();
-        toast({ title: `Stock Received`, description: `BDT ${totalCost.toLocaleString()} deducted.` });
+        toast({ title: `Stock ${editingReceipt ? 'Updated' : 'Received'}`, description: `BDT ${totalCost.toLocaleString()} processed.` });
         setIsReceiveStockOpen(false);
         setIsSubmittingStock(false);
         setCustomProductFlags({});
         setIsAddingNewSupplier(false);
+        setEditingReceipt(null);
         setNewReceipt({
             supplierId: '',
             invoiceNo: '',
@@ -285,6 +307,29 @@ export default function SupplierPaymentsPage() {
         else setNewReceipt({ ...newReceipt, items });
     };
 
+    const handleDeleteReceipt = async (receiptId: string) => {
+        const receipt = purchaseReceipts.find(r => r.id === receiptId);
+        if (!receipt) return;
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'purchaseReceipts', receiptId));
+        
+        for (const item of receipt.items) {
+            if (item.productId) {
+                const invRef = doc(db, 'inventory', item.productId);
+                const invDoc = await getDoc(invRef);
+                if (invDoc.exists()) {
+                    batch.update(invRef, { quantity: Math.max(0, invDoc.data().quantity - item.quantity) });
+                }
+            }
+        }
+        const q = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
+        const cashDocs = await getDocs(q);
+        cashDocs.forEach(d => batch.delete(d.ref));
+        
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Deleted', description: 'Purchase record and stock reversed.' });
+    };
+
     const StatCard = ({ title, value, icon: Icon, gradient, glower }: { title: string, value: number, icon: any, gradient: string, glower: string }) => (
         <Card className={cn("border-none shadow-xl relative overflow-hidden group h-full", gradient)}>
             <div className={cn("absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl", glower)}></div>
@@ -298,6 +343,12 @@ export default function SupplierPaymentsPage() {
         </Card>
     );
 
+    const filteredSuppliers = useMemo(() => {
+        if (!supplierSearch) return suppliers;
+        const q = supplierSearch.toLowerCase();
+        return suppliers.filter(s => s.name.toLowerCase().includes(q) || s.contactNumber?.includes(q));
+    }, [suppliers, supplierSearch]);
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -305,7 +356,7 @@ export default function SupplierPaymentsPage() {
                     <h2 className="text-4xl font-extrabold tracking-tighter bg-gradient-to-r from-primary via-purple-500 to-blue-500 text-transparent bg-clip-text">Supplier Hub</h2>
                     <p className="text-muted-foreground mt-1 flex items-center gap-2">Logistics & Ledger Hub</p>
                 </div>
-                <Button variant="outline" className="shadow-lg hover:shadow-primary/20 transition-all border-primary/20" onClick={() => setIsReceiveStockOpen(true)}>
+                <Button variant="outline" className="shadow-lg hover:shadow-primary/20 transition-all border-primary/20" onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}>
                     <PlusCircle className="mr-2 h-4 w-4 text-primary" /> Receive Stock
                 </Button>
             </div>
@@ -314,7 +365,6 @@ export default function SupplierPaymentsPage() {
                 <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto">
                     <TabsTrigger value="financials">Financials</TabsTrigger>
                     <TabsTrigger value="receive-stock">Stock History</TabsTrigger>
-                    <TabsTrigger value="payments">Payments</TabsTrigger>
                     <TabsTrigger value="suppliers">Directory</TabsTrigger>
                 </TabsList>
                 
@@ -326,39 +376,20 @@ export default function SupplierPaymentsPage() {
                         <StatCard title="Total Settled" value={financialSummaryTotals.totalPaid} icon={HandCoins} gradient="bg-gradient-to-br from-purple-600 to-fuchsia-800" glower="bg-purple-400" />
                     </div>
 
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <Card className="lg:col-span-2 border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-                            <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Ledger Overview</CardTitle></CardHeader>
-                            <CardContent className="h-[350px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <RechartsBarChart data={supplierFinancials.slice(0, 10)}>
-                                        <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                                        <YAxis tick={{ fontSize: 10 }} />
-                                        <Tooltip />
-                                        <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                                        <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                                    </RechartsBarChart>
-                                </ResponsiveContainer>
-                            </CardContent>
-                        </Card>
-                        <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-                            <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Settlement</CardTitle></CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] uppercase font-black opacity-60">Vendor</Label>
-                                    <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
-                                        <SelectTrigger className="h-12"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
-                                        <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label className="text-[10px] uppercase font-black opacity-60">Settlement Amount</Label>
-                                    <Input type="number" placeholder="BDT 0.00" className="h-12 text-lg font-bold" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
-                                </div>
-                                <Button className="w-full h-12 text-sm font-black uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleRecordPayment}>Execute Settlement</Button>
-                            </CardContent>
-                        </Card>
-                    </div>
+                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+                        <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Ledger Overview</CardTitle></CardHeader>
+                        <CardContent className="h-[350px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <RechartsBarChart data={supplierFinancials.slice(0, 10)}>
+                                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                                    <YAxis tick={{ fontSize: 10 }} />
+                                    <Tooltip />
+                                    <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                    <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
                 </TabsContent>
 
                 <TabsContent value="receive-stock">
@@ -376,6 +407,7 @@ export default function SupplierPaymentsPage() {
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Protocol ID</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Status</TableHead>
                                         <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Investment</TableHead>
+                                        <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -385,9 +417,62 @@ export default function SupplierPaymentsPage() {
                                             <TableCell className="font-bold">{suppliers.find(s=>s.id === r.supplierId)?.name}</TableCell>
                                             <TableCell className="font-mono text-[10px] text-primary">{r.receiptId}</TableCell>
                                             <TableCell><Badge className="bg-emerald-500/10 text-emerald-600 border-none">CONFIRMED</Badge></TableCell>
-                                            <TableCell className="text-right font-black text-lg">৳{r.items.reduce((s,i)=>s+(i.purchasePrice*i.quantity),0).toLocaleString()}</TableCell>
+                                            <TableCell className="text-right font-black">৳{r.items.reduce((s,i)=>s+(i.purchasePrice*i.quantity),0).toLocaleString()}</TableCell>
+                                            <TableCell className="text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-40">
+                                                        <DropdownMenuItem onClick={() => setReceiptToView(r)}><FileText className="mr-2 h-4 w-4" /> Voucher</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => { setEditingReceipt(r); setIsReceiveStockOpen(true); }}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader><AlertDialogTitle>Reverse Entry?</AlertDialogTitle><AlertDialogDescription>This will delete the record and deduct the stock from inventory. This action is irreversible.</AlertDialogDescription></AlertDialogHeader>
+                                                                <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteReceipt(r.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
                                         </TableRow>
                                     ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="suppliers">
+                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Directory</CardTitle></div>
+                            <div className="relative w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search directory..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="pl-8 h-9" /></div>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow className="bg-muted/30">
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Name</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Contact</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Balance</TableHead>
+                                        <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {filteredSuppliers.map(s => {
+                                        const fin = supplierFinancials.find(f => f.id === s.id);
+                                        return (
+                                            <TableRow key={s.id}>
+                                                <TableCell className="font-bold">{s.name}</TableCell>
+                                                <TableCell className="text-xs">{s.contactNumber || 'N/A'}</TableCell>
+                                                <TableCell className={cn("text-xs font-bold", fin && fin.balance < 0 ? 'text-destructive' : 'text-emerald-600')}>৳{Math.abs(fin?.balance || 0).toLocaleString()} {fin && fin.balance < 0 ? 'Owed' : 'Credit'}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><Edit className="h-4 w-4" /></Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        )
+                                    })}
                                 </TableBody>
                             </Table>
                         </CardContent>
@@ -404,7 +489,7 @@ export default function SupplierPaymentsPage() {
                                     <PackagePlus className="h-6 w-6 text-white" />
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-2xl font-black tracking-tighter uppercase">Inventory Intake Protocol</DialogTitle>
+                                    <DialogTitle className="text-2xl font-black tracking-tighter uppercase">{editingReceipt ? 'Modify Intake' : 'Inventory Intake Protocol'}</DialogTitle>
                                     <DialogDescription className="text-white/70 font-medium">Record and confirm stock entry from suppliers.</DialogDescription>
                                 </div>
                             </div>
@@ -413,7 +498,6 @@ export default function SupplierPaymentsPage() {
                     
                     <ScrollArea className="max-h-[75vh] p-6">
                         <div className="space-y-8">
-                            {/* Vendor Information Section */}
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 mb-2">
                                     <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge>
@@ -464,7 +548,6 @@ export default function SupplierPaymentsPage() {
 
                             <Separator className="opacity-50" />
 
-                            {/* Manifest Section */}
                             <section className="space-y-4">
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-2">
@@ -545,7 +628,6 @@ export default function SupplierPaymentsPage() {
                                 </div>
                             </section>
 
-                            {/* Summary & Comments Section */}
                             <section className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-2">
@@ -553,7 +635,7 @@ export default function SupplierPaymentsPage() {
                                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Internal Notes</h3>
                                     </div>
                                     <Textarea 
-                                        placeholder="Add context about this intake... (e.g. Broken packaging handled, Extra units received)" 
+                                        placeholder="Add context about this intake..." 
                                         className="min-h-[120px] rounded-3xl bg-muted/30 border-none shadow-inner" 
                                         value={editingReceipt?.notes || newReceipt.notes || ''} 
                                         onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, notes: e.target.value}) : setNewReceipt(prev => ({...prev, notes: e.target.value}))} 
@@ -591,7 +673,7 @@ export default function SupplierPaymentsPage() {
                         <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-2xl uppercase text-[10px] font-black tracking-widest h-12">Cancel Protocol</Button>
                         <Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 rounded-2xl h-12 shadow-xl shadow-primary/20 font-black uppercase tracking-widest">
                             {isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
-                            Confirm & Intake
+                            {editingReceipt ? 'Update Entry' : 'Confirm & Intake'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

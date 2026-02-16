@@ -586,6 +586,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
         }
     };
 
+    const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
+        if (statusFilter !== status) return 'bg-muted text-muted-foreground hover:bg-muted/80';
+        if (status === 'all') return 'bg-primary text-primary-foreground shadow-lg shadow-primary/20';
+        
+        const info = getStatusInfo(status as DeliveryStatus);
+        return `${info.solidColor} text-white shadow-lg`;
+    };
+
     const renderBulkEditModal = () => (
         <AlertDialogContent>
             <AlertDialogHeader>

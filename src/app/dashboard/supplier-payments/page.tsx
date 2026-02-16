@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -465,14 +466,32 @@ export default function SupplierPaymentsPage() {
                                     <YAxis tick={{ fontSize: 10 }} />
                                     <ChartTooltip 
                                         cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
-                                        content={<ChartTooltipContent 
-                                            formatter={(value, name, props) => {
-                                                const { totalDue, totalPaid, balance } = props.payload;
-                                                const actualDue = balance < 0 ? Math.abs(balance) : 0;
-                                                if (name === "Due") return [`Total: BDT ${totalDue.toLocaleString()}`, `Actual Due: BDT ${actualDue.toLocaleString()}`];
-                                                return [`BDT ${Number(value).toLocaleString()}`, name];
-                                            }}
-                                        />}
+                                        content={({ active, payload }) => {
+                                            if (active && payload && payload.length) {
+                                                const data = payload[0].payload;
+                                                const actualDue = data.balance < 0 ? Math.abs(data.balance) : 0;
+                                                return (
+                                                    <div className="bg-background/95 backdrop-blur-md border border-border p-3 rounded-xl shadow-2xl space-y-1.5 text-[11px] min-w-[160px]">
+                                                        <p className="font-black uppercase tracking-widest text-primary mb-2 border-b pb-1 truncate">{data.name}</p>
+                                                        <div className="space-y-1">
+                                                            <p className="flex justify-between gap-4">
+                                                                <span className="text-muted-foreground">Total Purchase:</span>
+                                                                <span className="font-bold">৳{data.totalDue.toLocaleString()}</span>
+                                                            </p>
+                                                            <p className="flex justify-between gap-4">
+                                                                <span className="text-muted-foreground">Total Paid:</span>
+                                                                <span className="font-bold text-blue-500">৳{data.totalPaid.toLocaleString()}</span>
+                                                            </p>
+                                                            <p className="flex justify-between gap-4 pt-1 border-t border-dashed">
+                                                                <span className="text-muted-foreground">Actual Due:</span>
+                                                                <span className={cn("font-black", actualDue > 0 ? "text-destructive" : "text-emerald-600")}>৳{actualDue.toLocaleString()}</span>
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            }
+                                            return null;
+                                        }}
                                     />
                                     <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                     <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />

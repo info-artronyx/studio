@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -433,7 +433,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const status = order.deliveryStatus;
             const effectiveStatus = status === 'Walk-in Customer' ? 'Delivered' : status;
             
-            // Fixed template for Unapproved with order_id in brackets
             let template = '';
             if (effectiveStatus === 'Unapproved') {
                 template = "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
@@ -1036,15 +1035,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
                                             <TableCell className="text-right pr-4">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
-                                                        <DropdownMenuItem onClick={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        {user?.role !== 'dropshipper' && <DropdownMenuItem onClick={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>}
-                                                        <DropdownMenuItem onClick={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
-                                                        {user?.role !== 'dropshipper' && <DropdownMenuItem onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
-                                                        <DropdownMenuItem onClick={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
-                                                        <DropdownMenuSeparator /><DropdownMenuItem onClick={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
+                                                    <DropdownMenuPortal>
+                                                        <DropdownMenuContent align="end" className="w-[180px] bg-background/95 backdrop-blur-md">
+                                                            <DropdownMenuItem onSelect={() => handleEdit(order)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                            {user?.role !== 'dropshipper' && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id}>{checkingFraudId === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}Check Fraud</DropdownMenuItem>}
+                                                            <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }}><View className="mr-2 h-4 w-4" /> View Order</DropdownMenuItem>
+                                                            {user?.role !== 'dropshipper' && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}><Truck className="mr-2 h-4 w-4" /> Courier</DropdownMenuItem>}
+                                                            <DropdownMenuItem onSelect={() => setInvoiceOrder(order)}><FileText className="mr-2 h-4 w-4" /> Invoice</DropdownMenuItem>
+                                                            <DropdownMenuItem onSelect={() => handleSendSmsAction(order)}><MessageSquare className="mr-2 h-4 w-4" /> Send SMS</DropdownMenuItem>
+                                                            <DropdownMenuSeparator /><DropdownMenuItem onSelect={() => handleDelete(order.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenuPortal>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>

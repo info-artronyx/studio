@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -12,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, DropdownMenuPortal } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import {
@@ -52,19 +51,17 @@ export default function SupplierPaymentsPage() {
     const { toast } = useToast();
     const isMobile = useIsMobile();
     
-    // State for supplier management
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', whatsappLink: '', notes: '', sourceType: 'Wholesale' });
     const [supplierSearch, setSupplierSearch] = useState('');
 
-    // State for Receive Stock
     const [isReceiveStockOpen, setIsReceiveStockOpen] = useState(false);
     const [editingReceipt, setEditingReceipt] = useState<Partial<PurchaseReceipt> | null>(null);
     const [newReceipt, setNewReceipt] = useState<Partial<PurchaseReceipt>>({
         supplierId: '',
         invoiceNo: '',
         date: new Date().toISOString().split('T')[0],
-        items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
+        items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
         notes: '',
         status: 'draft',
         paymentStatus: 'paid'
@@ -112,6 +109,23 @@ export default function SupplierPaymentsPage() {
             unsubReceipts();
         };
     }, []);
+
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
 
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
@@ -188,23 +202,6 @@ export default function SupplierPaymentsPage() {
         return results;
     }, [purchaseReceipts, suppliers, stockHistorySearch]);
 
-    const handleAddReceiptItem = () => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => ({
-            ...prev!,
-            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
-        }));
-    };
-
-    const handleRemoveReceiptItem = (index: number) => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => {
-            const items = [...(prev!.items || [])];
-            items.splice(index, 1);
-            return { ...prev!, items };
-        });
-    };
-
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
         const isCustomSupplier = isAddingNewSupplier && customNewSupplier.name;
@@ -256,8 +253,8 @@ export default function SupplierPaymentsPage() {
                 const newProductRef = doc(collection(db, 'inventory'));
                 const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
-                    sku: item.sku || `CUSTOM-${Date.now()}`,
-                    barcode: item.sku || `BC-${Date.now()}`,
+                    sku: `CUSTOM-${Date.now()}`,
+                    barcode: `BC-${Date.now()}`,
                     quantity: item.quantity,
                     purchasePrice: item.purchasePrice,
                     sellPrice: item.sellPrice || 0,
@@ -309,7 +306,7 @@ export default function SupplierPaymentsPage() {
             supplierId: '',
             invoiceNo: '',
             date: new Date().toISOString().split('T')[0],
-            items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
+            items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
             notes: '',
             status: 'draft',
             paymentStatus: 'paid'
@@ -322,7 +319,7 @@ export default function SupplierPaymentsPage() {
         if (field === 'productId') {
             const product = inventory.find(p => p.id === value);
             if (product) {
-                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
+                items[index] = { ...items[index], productId: product.id, name: product.name, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
             }
         } else {
             items[index] = { ...items[index], [field]: value };
@@ -560,18 +557,20 @@ export default function SupplierPaymentsPage() {
                                             <TableCell className="text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-40">
-                                                        <DropdownMenuItem onClick={() => setReceiptToView(r)}><FileText className="mr-2 h-4 w-4" /> Voucher</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleOpenEditReceipt(r)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader><AlertDialogTitle>Reverse Entry?</AlertDialogTitle><AlertDialogDescription>This will delete the record and deduct the stock from inventory. This action is irreversible.</AlertDialogDescription></AlertDialogHeader>
-                                                                <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteReceipt(r.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    </DropdownMenuContent>
+                                                    <DropdownMenuPortal>
+                                                        <DropdownMenuContent align="end" className="w-40">
+                                                            <DropdownMenuItem onSelect={() => setReceiptToView(r)}><FileText className="mr-2 h-4 w-4" /> Voucher</DropdownMenuItem>
+                                                            <DropdownMenuItem onSelect={() => handleOpenEditReceipt(r)}><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <AlertDialog>
+                                                                <AlertDialogTrigger asChild><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem></AlertDialogTrigger>
+                                                                <AlertDialogContent>
+                                                                    <AlertDialogHeader><AlertDialogTitle>Reverse Entry?</AlertDialogTitle><AlertDialogDescription>This will delete the record and deduct the stock from inventory. This action is irreversible.</AlertDialogDescription></AlertDialogHeader>
+                                                                    <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteReceipt(r.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenuPortal>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
@@ -620,13 +619,15 @@ export default function SupplierPaymentsPage() {
                                                     <AlertDialog>
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem onClick={() => setIsEditingSupplier(s)}><Pencil className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
-                                                                <AlertDialogTrigger asChild>
-                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                                                                </AlertDialogTrigger>
-                                                            </DropdownMenuContent>
+                                                            <DropdownMenuPortal>
+                                                                <DropdownMenuContent align="end">
+                                                                    <DropdownMenuItem onSelect={() => setIsEditingSupplier(s)}><Pencil className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
+                                                                    <DropdownMenuSeparator />
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenuPortal>
                                                         </DropdownMenu>
                                                         <AlertDialogContent>
                                                             <AlertDialogHeader><AlertDialogTitle>Remove Supplier?</AlertDialogTitle><AlertDialogDescription>This will delete the supplier profile. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
@@ -648,7 +649,7 @@ export default function SupplierPaymentsPage() {
                 if(!open) {
                     setIsReceiveStockOpen(false);
                     setEditingReceipt(null);
-                    setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
+                    setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
                     setIsAddingNewSupplier(false);
                     setCustomNewSupplier({ name: '', contactNumber: '' });
                     setCustomProductFlags({});

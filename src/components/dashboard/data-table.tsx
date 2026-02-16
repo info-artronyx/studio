@@ -429,7 +429,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
-            const consignmentId = order.trackingId || (order as any).consignment_id;
+            const consignmentId = order.trackingId || order.trackingCode;
 
              return `
                 <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">

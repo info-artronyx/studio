@@ -1,3 +1,4 @@
+
 export type OrderItem = {
   id: string;
   name: string;
@@ -58,12 +59,6 @@ export type Order = {
   customerEmail?: string;
   customerId?: string;
   resellerId?: string;
-  recipientCity?: number;
-  recipientZone?: number;
-  recipientArea?: number;
-  recipientCityName?: string;
-  recipientZoneName?: string;
-  recipientAreaName?: string;
   distributedAdCost?: number;
   codCharge: number;
   profit: number; 

@@ -5,7 +5,7 @@ import React, { FC, useRef, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { Order, Reseller } from '@/types';
-import { Printer, Download, Loader2, Phone, Globe, MapPin, User, Hash, Tag, Receipt, ChevronDown } from 'lucide-react';
+import { Printer, Download, Loader2, Phone, Globe, MapPin, Receipt, ChevronDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { useToast } from '@/hooks/use-toast';
@@ -85,7 +85,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4"><p><b>DEST:</b> {order.customerName}</p><p><b>PH:</b> {order.customerContact}</p><p className="text-[9pt]">{order.customerAddress}</p></div>
-            <div className="bg-[#1A1A1A] text-primary border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
+            <div className="bg-[#262626] text-primary border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
             {order.items.map((item, idx) => (<div key={idx} className="flex justify-between text-[9pt] mb-1 px-1"><span className="truncate flex-1 pr-2">{item.name}</span><span className="px-2">x{item.quantity}</span><span>{(item.price * item.quantity).toLocaleString()}</span></div>))}
             <div className="border-t border-black mt-4 pt-2 space-y-1 text-[9pt] px-1">
                 <div className="flex justify-between"><span>SUBTOTAL</span><span>{subtotal.toLocaleString()}</span></div>
@@ -130,7 +130,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden">
                     <thead>
-                        <tr className="bg-[#1A1A1A] text-primary border-y border-primary/20">
+                        <tr className="bg-[#262626] text-primary border-y border-primary/20">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>

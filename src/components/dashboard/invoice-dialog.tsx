@@ -107,7 +107,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </div>
                     <div className="text-[10pt] text-[#555] space-y-0.5 font-light">
                         <p className="flex items-center gap-2 lowercase"><Phone className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.phone : '+880 1615923340'}</p>
-                        <p className="flex items-center gap-2 lowercase"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : 'Khulshi, Chittagong'}</p>
+                        <p className="flex items-center gap-2 lowercase"><MapPin className="h-3.5 w-3.5 text-primary" /> {isDropshipOrder ? reseller?.address : '346/A, Level 2, Khulshi Town Center, Khulshi 2, Chittagong.'}</p>
                     </div>
                 </div>
                 <div className="text-right space-y-1 pt-2">

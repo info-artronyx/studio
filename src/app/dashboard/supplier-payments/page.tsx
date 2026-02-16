@@ -520,39 +520,39 @@ export default function SupplierPaymentsPage() {
                     setCustomProductFlags({});
                 }
             }}>
-                <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
-                    <div className="bg-primary p-6 text-white">
+                <DialogContent className="max-w-[95vw] sm:max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-2xl sm:rounded-3xl">
+                    <div className="bg-primary p-4 sm:p-6 text-white">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
-                                <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md">
-                                    <PackagePlus className="h-6 w-6 text-white" />
+                                <div className="p-2 sm:p-3 bg-white/20 rounded-xl sm:rounded-2xl backdrop-blur-md">
+                                    <PackagePlus className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-2xl font-black tracking-tighter uppercase">{editingReceipt ? 'Modify Intake' : 'Inventory Intake Protocol'}</DialogTitle>
-                                    <DialogDescription className="text-white/70 font-medium">Record and confirm stock entry from suppliers.</DialogDescription>
+                                    <DialogTitle className="text-lg sm:text-2xl font-black tracking-tighter uppercase">{editingReceipt ? 'Modify Intake' : 'Inventory Intake Protocol'}</DialogTitle>
+                                    <DialogDescription className="text-white/70 text-xs sm:text-sm font-medium">Record and confirm stock entry from suppliers.</DialogDescription>
                                 </div>
                             </div>
                         </DialogHeader>
                     </div>
                     
-                    <ScrollArea className="max-h-[75vh] p-6">
-                        <div className="space-y-8">
+                    <ScrollArea className="max-h-[70vh] sm:max-h-[75vh]">
+                        <div className="p-4 sm:p-8 space-y-8 sm:space-y-10">
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 mb-2">
                                     <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge>
-                                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Vendor & Logistics</h3>
+                                    <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Vendor & Logistics</h3>
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                                     <div className="space-y-2">
                                         <Label className="text-[10px] uppercase font-black opacity-60">Source Supplier</Label>
                                         {isAddingNewSupplier ? (
-                                            <div className="space-y-3 p-4 border-2 border-dashed border-primary/30 rounded-2xl bg-primary/5">
-                                                <div className="flex items-center justify-between mb-2">
+                                            <div className="space-y-3 p-3 sm:p-4 border-2 border-dashed border-primary/30 rounded-xl sm:rounded-2xl bg-primary/5">
+                                                <div className="flex items-center justify-between mb-1 sm:mb-2">
                                                     <span className="text-[10px] font-black text-primary uppercase">New Supplier Entry</span>
                                                     <Button variant="ghost" size="sm" onClick={() => setIsAddingNewSupplier(false)} className="h-6 text-[10px] uppercase">Cancel</Button>
                                                 </div>
-                                                <Input placeholder="Supplier Name*" className="h-11 bg-white" value={customNewSupplier.name} onChange={e => setCustomNewSupplier({...customNewSupplier, name: e.target.value})} />
-                                                <Input placeholder="Contact Number" className="h-11 bg-white" value={customNewSupplier.contactNumber} onChange={e => setCustomNewSupplier({...customNewSupplier, contactNumber: e.target.value})} />
+                                                <Input placeholder="Supplier Name*" className="h-10 sm:h-11 bg-white" value={customNewSupplier.name} onChange={e => setCustomNewSupplier({...customNewSupplier, name: e.target.value})} />
+                                                <Input placeholder="Contact Number" className="h-10 sm:h-11 bg-white" value={customNewSupplier.contactNumber} onChange={e => setCustomNewSupplier({...customNewSupplier, contactNumber: e.target.value})} />
                                             </div>
                                         ) : (
                                             <div className="flex gap-2">
@@ -560,25 +560,25 @@ export default function SupplierPaymentsPage() {
                                                     onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} 
                                                     value={editingReceipt?.supplierId || newReceipt.supplierId}
                                                 >
-                                                    <SelectTrigger className="h-12 rounded-2xl"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
+                                                    <SelectTrigger className="h-10 sm:h-12 rounded-xl sm:rounded-2xl"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
                                                     <SelectContent>
                                                         {suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-dashed" onClick={() => setIsAddingNewSupplier(true)}><UserPlus className="h-5 w-5 text-primary" /></Button>
+                                                <Button variant="outline" size="icon" className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl border-dashed" onClick={() => setIsAddingNewSupplier(true)}><UserPlus className="h-4 w-4 sm:h-5 sm:w-5 text-primary" /></Button>
                                             </div>
                                         )}
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
                                         <div className="space-y-2">
                                             <Label className="text-[10px] uppercase font-black opacity-60">Reference No</Label>
-                                            <Input placeholder="#INV-000" className="h-12 rounded-2xl" value={editingReceipt?.invoiceNo || newReceipt.invoiceNo || ''} onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, invoiceNo: e.target.value}) : setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))} />
+                                            <Input placeholder="#INV-000" className="h-10 sm:h-12 rounded-xl sm:rounded-2xl" value={editingReceipt?.invoiceNo || newReceipt.invoiceNo || ''} onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, invoiceNo: e.target.value}) : setNewReceipt(prev => ({...prev, invoiceNo: e.target.value}))} />
                                         </div>
                                         <div className="space-y-2">
                                             <Label className="text-[10px] uppercase font-black opacity-60">Entry Date</Label>
                                             <div className="relative">
-                                                <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
-                                                <Input type="date" className="h-12 pl-10 rounded-2xl" value={editingReceipt?.date || newReceipt.date} onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, date: e.target.value}) : setNewReceipt(prev => ({...prev, date: e.target.value}))} />
+                                                <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 opacity-40" />
+                                                <Input type="date" className="h-10 sm:h-12 pl-9 sm:pl-10 rounded-xl sm:rounded-2xl" value={editingReceipt?.date || newReceipt.date} onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, date: e.target.value}) : setNewReceipt(prev => ({...prev, date: e.target.value}))} />
                                             </div>
                                         </div>
                                     </div>
@@ -591,16 +591,16 @@ export default function SupplierPaymentsPage() {
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-2">
                                         <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge>
-                                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
+                                        <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
                                     </div>
-                                    <Button variant="outline" size="sm" onClick={handleAddReceiptItem} className="h-8 rounded-full text-[10px] font-black uppercase tracking-widest border-primary/20"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Row</Button>
+                                    <Button variant="outline" size="sm" onClick={handleAddReceiptItem} className="h-7 sm:h-8 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-widest border-primary/20"><PlusCircle className="mr-1 h-3 w-3 sm:h-3.5 sm:w-3.5" /> Add Row</Button>
                                 </div>
 
-                                <div className="space-y-4">
+                                <div className="space-y-4 sm:space-y-6">
                                     {(editingReceipt?.items || newReceipt.items)?.map((item, index) => (
-                                        <div key={index} className="group relative p-4 rounded-3xl border-2 border-border/50 bg-muted/20 hover:border-primary/30 transition-all duration-300">
-                                            <div className="grid grid-cols-12 gap-4 items-start">
-                                                <div className="col-span-12 lg:col-span-5 space-y-3">
+                                        <div key={index} className="group relative p-3 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-border/50 bg-muted/20 hover:border-primary/30 transition-all duration-300">
+                                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                                                <div className="lg:col-span-5 space-y-2 sm:space-y-3">
                                                     <div className="flex items-center justify-between">
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Identify Protocol</Label>
                                                         <div className="flex items-center space-x-2">
@@ -610,45 +610,45 @@ export default function SupplierPaymentsPage() {
                                                                 onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [index]: !!c}))}
                                                                 className="h-3.5 w-3.5 border-primary data-[state=checked]:bg-primary"
                                                             />
-                                                            <label htmlFor={`custom-${index}`} className="text-[10px] font-black uppercase tracking-tighter text-primary">New Item</label>
+                                                            <label htmlFor={`custom-${index}`} className="text-[9px] sm:text-[10px] font-black uppercase tracking-tighter text-primary cursor-pointer">New Item</label>
                                                         </div>
                                                     </div>
                                                     {customProductFlags[index] ? (
-                                                        <Input placeholder="Full Product Title*" className="h-11 bg-white font-bold" value={item.name} onChange={e => handleReceiptChange(index, 'name', e.target.value)} />
+                                                        <Input placeholder="Full Product Title*" className="h-10 sm:h-11 bg-white font-bold text-sm" value={item.name} onChange={e => handleReceiptChange(index, 'name', e.target.value)} />
                                                     ) : (
                                                         <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleReceiptChange(index, 'productId', p.id)} />
                                                     )}
                                                 </div>
                                                 
-                                                <div className="col-span-12 lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                                                     {customProductFlags[index] && (
                                                         <div className="space-y-1.5">
                                                             <Label className="text-[9px] uppercase font-black opacity-40">SKU/ID</Label>
-                                                            <Input placeholder="Code" className="h-11 bg-white text-xs font-mono" value={item.sku || ''} onChange={e => handleReceiptChange(index, 'sku', e.target.value)} />
+                                                            <Input placeholder="Code" className="h-10 sm:h-11 bg-white text-xs font-mono" value={item.sku || ''} onChange={e => handleReceiptChange(index, 'sku', e.target.value)} />
                                                         </div>
                                                     )}
                                                     <div className="space-y-1.5">
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Quantity</Label>
-                                                        <Input type="number" className="h-11 bg-white font-bold text-center" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
+                                                        <Input type="number" className="h-10 sm:h-11 bg-white font-bold text-center text-sm" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} />
                                                     </div>
                                                     <div className="space-y-1.5">
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Purchase Price</Label>
                                                         <div className="relative">
-                                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold opacity-40">৳</span>
-                                                            <Input type="number" className="h-11 pl-7 bg-white font-bold" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
+                                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] sm:text-xs font-bold opacity-40">৳</span>
+                                                            <Input type="number" className="h-10 sm:h-11 pl-7 bg-white font-bold text-sm" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} />
                                                         </div>
                                                     </div>
                                                     {(customProductFlags[index] || !item.sellPrice) && (
                                                         <div className="space-y-1.5">
                                                             <Label className="text-[9px] uppercase font-black opacity-40">Target Sell</Label>
                                                             <div className="relative">
-                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold opacity-40">৳</span>
-                                                                <Input type="number" className="h-11 pl-7 bg-white font-bold" value={item.sellPrice || ''} onChange={e => handleReceiptChange(index, 'sellPrice', parseFloat(e.target.value) || 0)} />
+                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] sm:text-xs font-bold opacity-40">৳</span>
+                                                                <Input type="number" className="h-10 sm:h-11 pl-7 bg-white font-bold text-sm" value={item.sellPrice || ''} onChange={e => handleReceiptChange(index, 'sellPrice', parseFloat(e.target.value) || 0)} />
                                                             </div>
                                                         </div>
                                                     )}
                                                     <div className="flex items-end justify-center pb-1">
-                                                        <Button size="icon" variant="ghost" className="h-10 w-10 rounded-2xl text-destructive hover:bg-destructive/10" onClick={() => handleRemoveReceiptItem(index)} disabled={((editingReceipt?.items || newReceipt.items)!.length || 0) <= 1}><MinusCircle className="h-5 w-5"/></Button>
+                                                        <Button size="icon" variant="ghost" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl sm:rounded-2xl text-destructive hover:bg-destructive/10" onClick={() => handleRemoveReceiptItem(index)} disabled={((editingReceipt?.items || newReceipt.items)!.length || 0) <= 1}><MinusCircle className="h-4 w-4 sm:h-5 sm:w-5"/></Button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -657,39 +657,39 @@ export default function SupplierPaymentsPage() {
                                 </div>
                             </section>
 
-                            <section className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+                            <section className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 pt-4">
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-2">
                                         <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 03</Badge>
-                                        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Internal Notes</h3>
+                                        <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Internal Notes</h3>
                                     </div>
                                     <Textarea 
                                         placeholder="Add context about this intake..." 
-                                        className="min-h-[120px] rounded-3xl bg-muted/30 border-none shadow-inner" 
+                                        className="min-h-[100px] sm:min-h-[120px] rounded-2xl sm:rounded-3xl bg-muted/30 border-none shadow-inner p-4 text-sm" 
                                         value={editingReceipt?.notes || newReceipt.notes || ''} 
                                         onChange={e => editingReceipt ? setEditingReceipt({...editingReceipt, notes: e.target.value}) : setNewReceipt(prev => ({...prev, notes: e.target.value}))} 
                                     />
                                 </div>
-                                <div className="p-6 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between">
+                                <div className="p-5 sm:p-8 rounded-[2rem] sm:rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[180px]">
                                     <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
-                                    <div className="z-10">
-                                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4">Financial Payload</p>
-                                        <div className="space-y-3">
+                                    <div className="z-10 w-full">
+                                        <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4 sm:mb-6">Financial Payload</p>
+                                        <div className="space-y-3 sm:space-y-4">
                                             <div className="flex justify-between items-center text-xs opacity-60">
                                                 <span>Unit Total:</span>
-                                                <span className="font-bold">{(editingReceipt?.items || newReceipt.items)?.reduce((s,i)=>s+i.quantity, 0)} Items</span>
+                                                <span className="font-bold">{(editingReceipt?.items || newReceipt.items)?.reduce((s,i)=>s+(Number(i.quantity) || 0), 0)} Items</span>
                                             </div>
                                             <div className="flex justify-between items-center text-xs opacity-60">
                                                 <span>Status:</span>
-                                                <Badge className="bg-white/10 text-white border-none text-[9px]">PAID SETTLEMENT</Badge>
+                                                <Badge className="bg-white/10 text-white border-none text-[9px] px-2 py-0.5">PAID SETTLEMENT</Badge>
                                             </div>
                                             <Separator className="bg-white/10" />
-                                            <div className="flex justify-between items-end pt-2">
+                                            <div className="flex justify-between items-end pt-2 sm:pt-4">
                                                 <div>
                                                     <p className="text-[9px] font-black text-primary uppercase">Grand Investment</p>
                                                     <p className="text-[8px] text-white/30 italic">Immediate Cash Outflow</p>
                                                 </div>
-                                                <p className="text-4xl font-black tracking-tighter">৳{(editingReceipt?.items || newReceipt.items)?.reduce((s,i)=>s+(i.purchasePrice * i.quantity), 0).toLocaleString()}</p>
+                                                <p className="text-2xl sm:text-4xl font-black tracking-tighter">৳{(editingReceipt?.items || newReceipt.items)?.reduce((s,i)=>s+((Number(i.purchasePrice) || 0) * (Number(i.quantity) || 0)), 0).toLocaleString()}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -698,11 +698,11 @@ export default function SupplierPaymentsPage() {
                         </div>
                     </ScrollArea>
                     
-                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-2">
-                        <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-2xl uppercase text-[10px] font-black tracking-widest h-12">Cancel Protocol</Button>
-                        <Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 rounded-2xl h-12 shadow-xl shadow-primary/20 font-black uppercase tracking-widest">
-                            {isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
-                            {editingReceipt ? 'Update Entry' : 'Confirm & Intake'}
+                    <DialogFooter className="p-4 sm:p-6 bg-muted/30 border-t flex flex-row gap-3">
+                        <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-xl sm:rounded-2xl uppercase text-[9px] sm:text-[10px] font-black tracking-widest h-10 sm:h-12">Cancel</Button>
+                        <Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 rounded-xl sm:rounded-2xl h-10 sm:h-12 shadow-xl shadow-primary/20 font-black uppercase tracking-widest">
+                            {isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                            {editingReceipt ? 'Update' : 'Confirm'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

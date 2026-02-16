@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -10,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, Link2 } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -788,6 +787,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin opacity-40" />;
             if (!order.fraudCheck) return '-';
             const indicator = order.fraudCheck.indicator || 'neutral';
+            const cancelledCount = order.fraudCheck.totalParcelCount - order.fraudCheck.successfulParcelCount;
             return (
                 <Popover>
                     <PopoverTrigger asChild>
@@ -800,13 +800,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             {order.fraudCheck.successRate.toFixed(0)}%
                         </div>
                     </PopoverTrigger>
-                    <PopoverContent side="top" className="bg-popover text-popover-foreground border shadow-xl p-3 z-[100] rounded-2xl w-64">
-                        <div className="space-y-1.5 text-xs">
-                            <p className="font-bold uppercase tracking-widest opacity-50 text-[9px]">Logistics Intel</p>
-                            <p className="flex justify-between gap-8"><span>Orders:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>
-                            <p className="flex justify-between gap-8"><span>Received:</span> <span className="font-bold text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></p>
-                            <Separator className="my-1" />
-                            <p className="text-[10px] italic opacity-70">Last checked: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
+                    <PopoverContent side="top" className="bg-popover/90 backdrop-blur-xl text-popover-foreground border-none shadow-2xl p-4 z-[100] rounded-[1.5rem] w-64 animate-in fade-in zoom-in-95">
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between border-b border-border/30 pb-2">
+                                <p className="font-black uppercase tracking-widest opacity-50 text-[10px]">Logistics Intel</p>
+                                <Badge className={cn("text-[8px] font-black uppercase rounded-md border-none", indicator === 'green' ? "bg-emerald-500/20 text-emerald-600" : indicator === 'yellow' ? "bg-amber-500/20 text-amber-600" : "bg-rose-500/20 text-rose-600")}>{indicator}</Badge>
+                            </div>
+                            <div className="space-y-2 text-xs">
+                                <p className="flex justify-between items-center"><span>Total Parcels:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>
+                                <p className="flex justify-between items-center text-emerald-600"><span>Successful Received:</span> <span className="font-black">{order.fraudCheck.successfulParcelCount}</span></p>
+                                <p className="flex justify-between items-center text-rose-600"><span>Cancelled/Returned:</span> <span className="font-black">{cancelledCount}</span></p>
+                            </div>
+                            <Separator className="bg-border/30" />
+                            <p className="text-[9px] italic opacity-50 text-center">Last synced: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
                         </div>
                     </PopoverContent>
                 </Popover>
@@ -894,25 +900,27 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             {currentHeaders.map(h => (<TableCell key={h.key} className="py-5 text-sm whitespace-nowrap">{renderCell(order, h.key)}</TableCell>))}
                                             <TableCell className="text-right pr-6">
                                                 <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuPortal>
-                                                        <DropdownMenuContent align="end" className="w-[220px] rounded-2xl bg-card/95 backdrop-blur-xl border-none shadow-2xl p-2">
-                                                            <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit Order</DropdownMenuItem>
-                                                            {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Fraud Check</DropdownMenuItem>}
-                                                            <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight"><View className="mr-3 h-4 w-4 opacity-50" /> View Order</DropdownMenuItem>
-                                                            {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight"><Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch Parcel</DropdownMenuItem>}
-                                                            <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight"><FileText className="mr-3 h-4 w-4 opacity-50" /> View Invoice</DropdownMenuItem>
-                                                            
-                                                            {isAdmin && (
-                                                                <>
-                                                                    <DropdownMenuSeparator className="bg-muted my-2" />
-                                                                    <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
-                                                                    <DropdownMenuSeparator className="bg-muted my-2" />
-                                                                    <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
-                                                                </>
-                                                            )}
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenuPortal>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted focus:ring-0">
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-[220px] rounded-2xl bg-card/95 backdrop-blur-xl border-none shadow-2xl p-2 z-[150]">
+                                                        <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit Order</DropdownMenuItem>
+                                                        {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Fraud Check</DropdownMenuItem>}
+                                                        <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer"><View className="mr-3 h-4 w-4 opacity-50" /> View Order</DropdownMenuItem>
+                                                        {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer"><Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch Parcel</DropdownMenuItem>}
+                                                        <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer"><FileText className="mr-3 h-4 w-4 opacity-50" /> View Invoice</DropdownMenuItem>
+                                                        
+                                                        {isAdmin && (
+                                                            <>
+                                                                <DropdownMenuSeparator className="bg-muted my-2" />
+                                                                <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight cursor-pointer"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                <DropdownMenuSeparator className="bg-muted my-2" />
+                                                                <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-semibold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
+                                                            </>
+                                                        )}
+                                                    </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>

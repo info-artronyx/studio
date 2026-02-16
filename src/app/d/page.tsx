@@ -180,18 +180,18 @@ function DropshipperDashboardPageContent() {
 
   if (loading || !user || !reseller) {
      return (
-        <div className="flex min-h-screen w-full flex-col p-4 sm:p-6 space-y-6">
-            <div className="space-y-2">
+        <div (className)="flex min-h-screen w-full flex-col p-4 sm:p-6 space-y-6">
+            <div (className)="space-y-2">
                 <Skeleton className="h-10 w-64" />
                 <Skeleton className="h-4 w-96" />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div (className)="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Skeleton className="h-32 w-full rounded-3xl" />
                 <Skeleton className="h-32 w-full rounded-3xl" />
                 <Skeleton className="h-32 w-full rounded-3xl" />
                 <Skeleton className="h-32 w-full rounded-3xl" />
             </div>
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+             <div (className)="grid grid-cols-1 lg:grid-cols-2 gap-6">
                  <Skeleton className="h-80 w-full rounded-3xl" />
                  <Skeleton className="h-80 w-full rounded-3xl" />
             </div>
@@ -204,7 +204,7 @@ function DropshipperDashboardPageContent() {
        <main className="flex flex-1 flex-col gap-6 py-6 px-4 md:px-0">
              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
-                    <h2 className="text-3xl font-black tracking-tighter uppercase">Protocol Dashboard</h2>
+                    <h2 className="text-3xl font-black tracking-tighter uppercase">Order Dashboard</h2>
                     <p className="text-sm text-muted-foreground font-medium">Session Active for <span className="text-primary font-bold">{reseller?.storeName}</span></p>
                 </div>
                 <Button asChild className="rounded-xl shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">

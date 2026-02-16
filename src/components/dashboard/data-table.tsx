@@ -243,7 +243,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
             
             if (finalData.id && finalData.id !== 'new_order') {
-                // logic for update
+                // update logic
             } else {
                 finalData.id = orderId;
             }
@@ -402,7 +402,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const renderBulkEditModal = () => (
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>Bulk Edit Protocol</AlertDialogTitle>
+                <AlertDialogTitle>Bulk Edit</AlertDialogTitle>
                 <AlertDialogDescription>Apply changes to {selectedRows.length} selected orders.</AlertDialogDescription>
             </AlertDialogHeader>
             <div className="space-y-4 py-4">
@@ -460,7 +460,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <p className="flex flex-col gap-1"><span>Address:</span> <span className="text-muted-foreground font-normal">{viewOrderData.customerAddress}</span></p>
                         </div>
                         <div className="space-y-2">
-                            <p className="text-[10px] font-black uppercase opacity-40">Itemized Manifest</p>
+                            <p className="text-[10px] font-black uppercase opacity-40">Itemized Order</p>
                             {viewOrderData.items.map((i, idx) => (
                                 <div key={idx} className="flex justify-between border-b pb-2">
                                     <span>{i.name} {i.color ? `(${i.color})` : ''}</span>
@@ -490,7 +490,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem]">
                     <DialogHeader>
-                        <DialogTitle>{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Modify Protocol' : 'Initiate New Order'}</DialogTitle>
+                        <DialogTitle>{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Edit Order' : 'Create New Order'}</DialogTitle>
                         <DialogDescription>
                             ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}
                         </DialogDescription>
@@ -511,7 +511,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </div>
                                 <Separator />
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between"><Label className="font-black uppercase tracking-widest text-[10px] opacity-40">Itemized Manifest</Label><Button variant="outline" size="sm" onClick={handleAddItem} className="h-8 rounded-lg text-[10px] uppercase font-black tracking-widest"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Row</Button></div>
+                                    <div className="flex items-center justify-between"><Label className="font-black uppercase tracking-widest text-[10px] opacity-40">Order Items</Label><Button variant="outline" size="sm" onClick={handleAddItem} className="h-8 rounded-lg text-[10px] uppercase font-black tracking-widest"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Item</Button></div>
                                     <div className="space-y-3">
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 p-3 bg-muted/20 rounded-2xl border border-border/50">
@@ -544,7 +544,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="space-y-2"><Label>Advance Trx ID</Label><Input value={currentRowData?.transactionId || ''} onChange={e => handleChange('transactionId', e.target.value)} className="rounded-xl font-mono uppercase" placeholder="e.g., BK12345" /></div>
                                 </div>
                                 <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 space-y-2">
-                                    <p className="text-xs font-bold text-primary flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Payment Protocol</p>
+                                    <p className="text-xs font-bold text-primary flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Payment Instruction</p>
                                     <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">
                                         বিকাশ অ্যাপের <b>'Payment'</b> অপশন ব্যবহার করে ০১৬১৫৯২৩৩৪০ নাম্বারে পেমেন্ট সম্পন্ন করুন। 
                                         মিনিমাম ২০০ টাকা বা ফুল এডভান্স না নিলে অর্ডার কনফার্ম করা হবে না। 
@@ -561,7 +561,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </div>
                                 <Separator />
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between"><Label className="font-black uppercase tracking-widest text-[10px] opacity-40">Itemized Manifest</Label><Button variant="outline" size="sm" onClick={handleAddItem} className="h-8 rounded-lg text-[10px] uppercase font-black tracking-widest"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Row</Button></div>
+                                    <div className="flex items-center justify-between"><Label className="font-black uppercase tracking-widest text-[10px] opacity-40">Order Items</Label><Button variant="outline" size="sm" onClick={handleAddItem} className="h-8 rounded-lg text-[10px] uppercase font-black tracking-widest"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Item</Button></div>
                                     <div className="space-y-3">
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 p-3 bg-muted/20 rounded-2xl border border-border/50">
@@ -578,7 +578,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     <div className="space-y-2"><Label>Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="rounded-xl" /></div>
                                     <div className="space-y-2"><Label>Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="rounded-xl" /></div>
-                                    <div className="space-y-2"><Label>Protocol Status</Label>
+                                    <div className="space-y-2"><Label>Order Status</Label>
                                         <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
                                             <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
                                             <SelectContent><SelectItem value="Unapproved">Unapproved</SelectItem><SelectItem value="Processing">Processing</SelectItem><SelectItem value="Booked">Booked</SelectItem><SelectItem value="Delivered">Delivered</SelectItem><SelectItem value="Cancelled">Cancelled</SelectItem><SelectItem value="Returned">Returned</SelectItem></SelectContent>
@@ -590,7 +590,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
                     <DialogFooter className="gap-3">
                         <Button variant="ghost" onClick={handleCancel} className="rounded-xl uppercase text-[10px] font-black tracking-widest">Abort</Button>
-                        <Button onClick={handleSave} disabled={isSaving} className="rounded-xl h-11 px-8 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Entry</Button>
+                        <Button onClick={handleSave} disabled={isSaving} className="rounded-xl h-11 px-8 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Order</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -601,11 +601,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Recipient', icon: User },
-        { key: 'items', label: 'Manifest', icon: Package },
+        { key: 'items', label: 'Items', icon: Package },
         { key: 'priceToReseller', label: 'Your Price', icon: DollarSign },
         { key: 'sellPrice', label: 'Sell Price', icon: TrendingUp },
         { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-        { key: 'deliveryStatus', label: 'Protocol', icon: Activity },
+        { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Courier', icon: Truck },
     ];
 
@@ -613,7 +613,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Customer', icon: User },
-        { key: 'items', label: 'Manifest', icon: Package },
+        { key: 'items', label: 'Items', icon: Package },
         { key: 'resellerInfo', label: 'Store', icon: User },
         { key: 'courierInfo', label: 'Track ID', icon: Truck },
         { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
@@ -647,7 +647,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-64 p-4 rounded-2xl shadow-2xl border-none bg-card/95 backdrop-blur-xl">
-                        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-3">Manifest Itemization</p>
+                        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-3">Item Details</p>
                         <ul className="space-y-3">
                             {order.items.map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-muted pb-2 last:border-0 last:pb-0">
@@ -693,8 +693,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <CardHeader className="pb-6 p-8">
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
                         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                            <Button onClick={handleAddNew} size="sm" className="h-10 px-6 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Initiate Protocol</Button>
-                            {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-10 px-6 rounded-xl font-black uppercase tracking-widest text-[10px] bg-background/50"><Barcode className="mr-2 h-4 w-4" /> Sensor Scan</Button>}
+                            <Button onClick={handleAddNew} size="sm" className="h-10 px-6 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Create New Order</Button>
+                            {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-10 px-6 rounded-xl font-black uppercase tracking-widest text-[10px] bg-background/50"><Barcode className="mr-2 h-4 w-4" /> Barcode Scan</Button>}
                         </div>
                         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                             <div className="relative flex-1 lg:w-[300px]">
@@ -710,7 +710,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                     </div>
                     <div className="flex items-center gap-2 rounded-2xl bg-muted/30 p-1.5 border border-border/50 overflow-x-auto mt-4">
-                        <Button className={cn("h-8 flex-shrink-0 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>All Protocols</Button>
+                        <Button className={cn("h-8 flex-shrink-0 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>All Orders</Button>
                         {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
                             <Button key={s} className={cn("h-8 flex-shrink-0 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
                         ))}
@@ -720,7 +720,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     {selectedRows.length > 0 && isAdmin && (
                         <div className="flex flex-wrap items-center gap-3 p-4 bg-primary/5 rounded-[1.5rem] border border-primary/20 mb-6 mx-4 sm:mx-0 animate-in fade-in zoom-in-95">
                             <Badge className="bg-primary text-primary-foreground font-black px-4 py-1 rounded-xl text-[10px] tracking-widest">{selectedRows.length} RECORDS SELECTED</Badge>
-                            <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background"><Edit className="h-3.5 w-3.5" /> Bulk Protocol</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
+                            <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background"><Edit className="h-3.5 w-3.5" /> Bulk Edit</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
                             <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-9 rounded-xl gap-2 font-black uppercase text-[10px] tracking-widest bg-background" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Dispatch</Button>
                             <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-[10px] font-black uppercase tracking-widest opacity-50">Cancel</Button>
                         </div>
@@ -746,12 +746,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuPortal>
                                                         <DropdownMenuContent align="end" className="w-[200px] rounded-2xl bg-card/95 backdrop-blur-xl border-none shadow-2xl p-2">
-                                                            <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><Edit className="mr-3 h-4 w-4 opacity-50" /> Modify Protocol</DropdownMenuItem>
-                                                            {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Security Scan</DropdownMenuItem>}
+                                                            <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit Order</DropdownMenuItem>
+                                                            {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Fraud Check</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><View className="mr-3 h-4 w-4 opacity-50" /> Expand Record</DropdownMenuItem>
                                                             {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch Parcel</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><FileText className="mr-3 h-4 w-4 opacity-50" /> View Invoice</DropdownMenuItem>
-                                                            <DropdownMenuSeparator className="bg-muted my-2" /><DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Entry</DropdownMenuItem>
+                                                            <DropdownMenuSeparator className="bg-muted my-2" /><DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenuPortal>
                                                 </DropdownMenu>
@@ -770,7 +770,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
                 <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
-                    <AlertDialogHeader><AlertDialogTitle className="text-xl font-black uppercase tracking-tighter">Logistics Authorization</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Proceed with sending {selectedRows.length} parcel(s) to <b>{selectedCourier}</b> logistics network?</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogHeader><AlertDialogTitle className="text-xl font-black uppercase tracking-tighter">Logistics Approval</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Proceed with sending {selectedRows.length} parcel(s) to <b>{selectedCourier}</b> logistics network?</AlertDialogDescription></AlertDialogHeader>
                     <AlertDialogFooter className="pt-4 flex flex-row gap-3"><Button variant="ghost" onClick={() => setSelectedRows([])} disabled={isSendingToCourier} className="flex-1 h-12 rounded-xl uppercase text-[10px] font-black tracking-widest">Abort</Button><Button onClick={handleSendToCourier} disabled={isSendingToCourier} className="flex-1 h-12 rounded-xl shadow-xl shadow-primary/20 uppercase text-[10px] font-black tracking-widest">{isSendingToCourier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Authorize Dispatch</Button></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

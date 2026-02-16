@@ -25,7 +25,7 @@ export default function CashFlowPage() {
 
   return (
     <div className="p-4 sm:p-8 pt-6 space-y-6">
-      <h2 className="text-3xl font-black tracking-tighter uppercase text-primary">Cash Flow Protocol</h2>
+      <h2 className="text-3xl font-black tracking-tighter uppercase text-primary">Cash Flow Records</h2>
       <CashFlowSection transactions={transactions} />
     </div>
   );

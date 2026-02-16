@@ -83,7 +83,7 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </div>
-                    <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Protocol Active</span>
+                    <span className="text-[10px] text-white/40 uppercase font-black tracking-widest">Active</span>
                 </div>
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/10">
                     <Zap className="h-3 w-3 text-emerald-400 fill-emerald-400" />

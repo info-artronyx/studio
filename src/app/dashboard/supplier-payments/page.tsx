@@ -76,15 +76,6 @@ export default function SupplierPaymentsPage() {
     const [financialsSearch, setFinancialsSearch] = useState('');
 
     useEffect(() => {
-        if (searchParams.get('receive-stock') === 'true') {
-            setIsReceiveStockOpen(true);
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete('receive-stock');
-            router.replace(`?${params.toString()}`);
-        }
-    }, [searchParams, router]);
-
-    useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {
             setOrders(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order)));
             setLoading(false);
@@ -208,7 +199,7 @@ export default function SupplierPaymentsPage() {
         const isCustomSupplier = isAddingNewSupplier && customNewSupplier.name;
         
         if (!isCustomSupplier && !receiptData.supplierId) {
-            toast({ variant: 'destructive', title: 'Protocol Error', description: 'Select a supplier.' });
+            toast({ variant: 'destructive', title: 'Record Error', description: 'Select a supplier.' });
             return;
         }
         
@@ -355,19 +346,6 @@ export default function SupplierPaymentsPage() {
         
         await batch.commit();
         toast({ variant: 'destructive', title: 'Deleted', description: 'Purchase record and stock reversed.' });
-    };
-
-    const handleUpdateSupplier = async () => {
-        if (!isEditingSupplier) return;
-        const { id, ...dataToSave } = isEditingSupplier;
-        await setDoc(doc(db, 'suppliers', id), dataToSave);
-        toast({ title: 'Success', description: 'Supplier updated successfully.' });
-        setIsEditingSupplier(null);
-    };
-
-    const handleRemoveSupplier = async (supplierId: string) => {
-        await deleteDoc(doc(db, 'suppliers', supplierId));
-        toast({ variant: 'destructive', title: 'Supplier Removed', description: 'The supplier has been removed.' });
     };
 
     const StatCard = ({ title, value, icon: Icon, gradient, glower }: { title: string, value: number, icon: any, gradient: string, glower: string }) => (
@@ -523,7 +501,7 @@ export default function SupplierPaymentsPage() {
                                                         </TooltipTrigger>
                                                         <TooltipContent className="bg-popover text-popover-foreground border shadow-xl p-3">
                                                             <div className="space-y-1.5 text-xs">
-                                                                <p className="font-black uppercase tracking-widest opacity-50 text-[9px]">Protocol Details</p>
+                                                                <p className="font-black uppercase tracking-widest opacity-50 text-[9px]">Record Details</p>
                                                                 <p className="flex justify-between gap-8"><span>Invested:</span> <span className="font-bold">৳{s.totalDue.toLocaleString()}</span></p>
                                                                 <p className="flex justify-between gap-8"><span>Settled:</span> <span className="font-bold">৳{s.totalPaid.toLocaleString()}</span></p>
                                                                 <Separator className="my-1" />
@@ -559,7 +537,7 @@ export default function SupplierPaymentsPage() {
                                     <TableRow className="bg-muted/30">
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Date</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Supplier</TableHead>
-                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Protocol ID</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Record ID</TableHead>
                                         <TableHead className="text-[10px] font-black uppercase tracking-widest">Status</TableHead>
                                         <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Investment</TableHead>
                                         <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
@@ -639,7 +617,7 @@ export default function SupplierPaymentsPage() {
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                             <DropdownMenuPortal>
-                                                                <DropdownMenuContent align="end">
+                                                                <DropdownMenuContent align="end" className="w-40">
                                                                     <DropdownMenuItem onSelect={() => setIsEditingSupplier(s)}><Pencil className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
                                                                     <DropdownMenuSeparator />
                                                                     <AlertDialogTrigger asChild>
@@ -682,7 +660,7 @@ export default function SupplierPaymentsPage() {
                                     <PackagePlus className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-lg sm:text-2xl font-black tracking-tighter uppercase">{editingReceipt ? 'Modify Intake' : 'Inventory Intake Protocol'}</DialogTitle>
+                                    <DialogTitle className="text-lg sm:text-2xl font-black tracking-tighter uppercase">{editingReceipt ? 'Modify Intake' : 'Inventory Intake'}</DialogTitle>
                                     <DialogDescription className="text-white/70 text-xs sm:text-sm font-medium">Record and confirm stock entry from suppliers.</DialogDescription>
                                 </div>
                             </div>
@@ -744,7 +722,7 @@ export default function SupplierPaymentsPage() {
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 mb-4">
                                     <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge>
-                                    <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
+                                    <h3 className="text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Items</h3>
                                 </div>
 
                                 <div className="space-y-4 sm:space-y-6">
@@ -753,7 +731,7 @@ export default function SupplierPaymentsPage() {
                                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                                                 <div className="lg:col-span-5 space-y-2 sm:space-y-3">
                                                     <div className="flex items-center justify-between">
-                                                        <Label className="text-[9px] uppercase font-black opacity-40">Identify Protocol</Label>
+                                                        <Label className="text-[9px] uppercase font-black opacity-40">Identify Product</Label>
                                                         <div className="flex items-center space-x-2">
                                                             <Checkbox 
                                                                 id={`custom-${index}`} 
@@ -819,7 +797,7 @@ export default function SupplierPaymentsPage() {
                                 <div className="p-5 sm:p-8 rounded-[2rem] sm:rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[180px]">
                                     <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
                                     <div className="z-10 w-full">
-                                        <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4 sm:mb-6">Financial Payload</p>
+                                        <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-4 sm:mb-6">Financial Total</p>
                                         <div className="space-y-3 sm:space-y-4">
                                             <div className="flex justify-between items-center text-xs opacity-60">
                                                 <span>Unit Total:</span>

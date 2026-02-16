@@ -89,7 +89,7 @@ function MyOrdersPageContent() {
                     <ShoppingBag className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                    <h1 className="text-2xl font-black uppercase tracking-tighter">My Order Protocol</h1>
+                    <h1 className="text-2xl font-black uppercase tracking-tighter">My Orders</h1>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Tracking History</p>
                 </div>
             </div>

@@ -789,29 +789,27 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (!order.fraudCheck) return '-';
             const indicator = order.fraudCheck.indicator || 'neutral';
             return (
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <div className={cn(
-                                "px-2 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-lg cursor-help transition-all duration-300 hover:scale-110 backdrop-blur-md border border-white/20",
-                                indicator === 'green' ? 'bg-emerald-500/80 shadow-emerald-500/40' : 
-                                indicator === 'yellow' ? 'bg-amber-500/80 shadow-amber-500/40' : 
-                                'bg-rose-500/80 shadow-rose-500/40'
-                            )}>
-                                {order.fraudCheck.successRate.toFixed(0)}%
-                            </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="bg-popover text-popover-foreground border shadow-xl p-3 z-[100]">
-                            <div className="space-y-1.5 text-xs">
-                                <p className="font-bold uppercase tracking-widest opacity-50 text-[9px]">Logistics Intel</p>
-                                <p className="flex justify-between gap-8"><span>Orders:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>
-                                <p className="flex justify-between gap-8"><span>Received:</span> <span className="font-bold text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></p>
-                                <Separator className="my-1" />
-                                <p className="text-[10px] italic opacity-70">Last checked: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
-                            </div>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className={cn(
+                            "px-2 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-lg cursor-pointer transition-all duration-300 hover:scale-110 backdrop-blur-md border border-white/20",
+                            indicator === 'green' ? 'bg-emerald-500/80 shadow-emerald-500/40' : 
+                            indicator === 'yellow' ? 'bg-amber-500/80 shadow-amber-500/40' : 
+                            'bg-rose-500/80 shadow-rose-500/40'
+                        )}>
+                            {order.fraudCheck.successRate.toFixed(0)}%
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent side="top" className="bg-popover text-popover-foreground border shadow-xl p-3 z-[100] rounded-2xl w-64">
+                        <div className="space-y-1.5 text-xs">
+                            <p className="font-bold uppercase tracking-widest opacity-50 text-[9px]">Logistics Intel</p>
+                            <p className="flex justify-between gap-8"><span>Orders:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>
+                            <p className="flex justify-between gap-8"><span>Received:</span> <span className="font-bold text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></p>
+                            <Separator className="my-1" />
+                            <p className="text-[10px] italic opacity-70">Last checked: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
+                        </div>
+                    </PopoverContent>
+                </Popover>
             );
         }
         if (field === 'smsStatus') {

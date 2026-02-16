@@ -437,7 +437,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             
             if (!template) {
                 if (effectiveStatus === 'Unapproved') {
-                    template = "Hi {{name}}, We’ve received your order for {{product_list}}. To confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340. We’re ready to process your order! Thanks for choosing {{brand}} ❤";
+                    template = "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";
                 } else {
                     template = smsConfig?.template || "Hello {{name}}, your order #{{order_id}} is {{status}}.";
                 }

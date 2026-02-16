@@ -45,7 +45,7 @@ export default function IntegrationsPage() {
             brandName: 'ARTRONYX',
             template: 'Hi {{name}}, We’ve received your order for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤',
             statusTemplates: {
-                Unapproved: "Hi {{name}}, We’ve received your order for {{product_list}}. To confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340. We’re ready to process your order! Thanks for choosing {{brand}} ❤",
+                Unapproved: "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤",
                 Processing: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} প্রসেসিং করা হচ্ছে। শীঘ্রই কুরিয়ারে পাঠানো হবে। ধন্যবাদ – {{brand}}',
                 Booked: "Dear {{name}},\nYour order is ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\nPayable Amount: ৳{{cod_amount}}\nThanks for being with us.\nhttps://artronyx.com/flash-sale/",
                 'Sent to Courier': 'প্রিয় {{name}}, আপনার পার্সেলটি কুরিয়ার হ্যান্ডওভার হয়েছে। শীঘ্রই যোগাযোগ করা হবে। – {{brand}}',

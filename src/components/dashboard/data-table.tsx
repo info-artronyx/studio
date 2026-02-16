@@ -236,11 +236,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!currentRowData) return;
         setIsSaving(true);
         try {
+            const isNewOrder = !currentRowData.id || currentRowData.id === 'new_order';
             const finalData = { ...currentRowData, ...calculateDerivedFields(currentRowData) } as Order;
             const batch = writeBatch(db);
-            const orderId = finalData.id && finalData.id !== 'new_order' ? finalData.id : doc(collection(db, 'orders')).id;
+            const orderId = isNewOrder ? doc(collection(db, 'orders')).id : finalData.id;
             
-            if (!(finalData.id && finalData.id !== 'new_order')) {
+            if (isNewOrder) {
                 finalData.id = orderId;
             }
 
@@ -261,6 +262,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
             await batch.commit();
+            
+            // Automation: Auto-Fraud and Auto-SMS for new orders
+            if (isNewOrder) {
+                handleCheckFraud(finalData);
+                handleSendSms(finalData);
+            }
+
             setEditingRowId(null);
             setCurrentRowData(null);
             toast({ title: "Success", description: "Order saved successfully." });
@@ -331,18 +339,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const data = await response.json();
             if (response.ok) {
                 await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
-                toast({ title: 'Success' });
+                toast({ title: 'Fraud Check Done', description: 'Intel record updated successfully.' });
             }
+        } catch (e) {
+            console.error("Auto Fraud Check Failed", e);
         } finally {
             setCheckingFraudId(null);
         }
     };
 
     const handleSendSms = async (order: Order) => {
-        toast({ title: "Processing SMS", description: `Authorizing BulkSMSBD for ${order.customerName}...` });
         try {
             const smsConfig = await getIntegration('sms');
-            if (!smsConfig?.enabled) throw new Error("SMS integration disabled.");
+            if (!smsConfig?.enabled) return;
             
             const brand = smsConfig.brandName || 'ARTRONYX';
             const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
@@ -361,10 +370,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
             await sendSms({ name: order.customerName, phone: order.customerContact, message });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
-            toast({ title: "SMS Sent Successfully" });
+            toast({ title: "SMS Dispatched", description: `Notification sent to ${order.customerName}.` });
         } catch (e: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });
-            toast({ variant: 'destructive', title: "SMS Transmission Failed", description: e.message });
+            console.error("Auto SMS Failed", e);
         }
     };
 
@@ -854,7 +863,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin opacity-40" />;
             if (!order.fraudCheck) return <span className="opacity-10">-</span>;
             const indicator = order.fraudCheck.indicator || 'neutral';
-            const cancelledCount = order.fraudCheck.totalParcelCount - order.fraudCheck.successfulParcelCount;
+            const cancelledCount = (order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0);
             const indicatorConfig = {
                 green: { glow: 'shadow-emerald-500/40', bg: 'bg-emerald-500', text: 'text-emerald-600', badge: 'bg-emerald-500/20' },
                 yellow: { glow: 'shadow-amber-500/40', bg: 'bg-amber-500', text: 'text-amber-600', badge: 'bg-amber-500/20' },
@@ -983,13 +992,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                             <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-primary/10 focus:text-primary"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
                                                             {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-emerald-500/10 focus:text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-blue-500/10 focus:text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
-                                                            {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-cyan-500/10 focus:text-cyan-600"><Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch Parcel</DropdownMenuItem>}
+                                                            {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-cyan-500/10 focus:text-cyan-600"><Truck className="mr-3 h-4 w-4 opacity-50" /> Courier Entry</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-purple-500/10 focus:text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
                                                             
                                                             {isAdmin && (
                                                                 <>
                                                                     <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                    <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-amber-500/10 focus:text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Notify SMS</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-amber-500/10 focus:text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
                                                                     <DropdownMenuSeparator className="bg-border/30 my-2" />
                                                                     <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
                                                                 </>

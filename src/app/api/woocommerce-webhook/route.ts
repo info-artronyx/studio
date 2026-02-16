@@ -6,6 +6,8 @@ import crypto from 'crypto';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, query, where, getDocs, orderBy, limit, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
+import { checkSingleNumber } from '@/lib/fraud-checker';
+import { sendSms } from '@/lib/communication';
 
 
 async function verifySignature(req: NextRequest, secret: string | undefined): Promise<{isValid: boolean; body: any; error?: string}> {
@@ -87,6 +89,7 @@ async function autoCreateOrUpdateCustomer(orderData: { customerName: string, cus
 export async function POST(req: NextRequest) {
   try {
     const wooCommerceConfig = await getIntegration('woocommerce');
+    const smsConfig = await getIntegration('sms');
     const secret = wooCommerceConfig?.webhookSecret;
     const topic = req.headers.get('x-wc-webhook-topic');
     
@@ -202,11 +205,44 @@ export async function POST(req: NextRequest) {
 
     await batch.commit();
 
+    // --- AUTOMATION: Fraud Check & Auto SMS ---
+    if (customerContact) {
+        // 1. Trigger Fraud Check
+        try {
+            const fraudData = await checkSingleNumber(customerContact);
+            if (fraudData) {
+                await updateDoc(newOrderRef, { fraudCheck: fraudData });
+            }
+        } catch (e) { console.error("Webhook Auto Fraud Check Failed:", e); }
+
+        // 2. Trigger Auto SMS
+        if (smsConfig?.enabled) {
+            try {
+                const brand = smsConfig.brandName || 'ARTRONYX';
+                const productList = lineItems.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+                const codAmountToSms = sellPrice - advancePayment;
+                const template = smsConfig.statusTemplates?.['Unapproved'] || smsConfig.template || '';
+                
+                const message = template
+                    .replace(/{{name}}/g, customerName)
+                    .replace(/{{order_id}}/g, String(newInvoiceId))
+                    .replace(/{{product_list}}/g, productList)
+                    .replace(/{{cod_amount}}/g, String(Math.round(codAmountToSms)))
+                    .replace(/{{status}}/g, 'Unapproved')
+                    .replace(/{{brand}}/g, brand);
+
+                await sendSms({ name: customerName, phone: customerContact, message });
+                await updateDoc(newOrderRef, { smsStatus: 'Sent' });
+            } catch (e) {
+                await updateDoc(newOrderRef, { smsStatus: 'Failed' });
+                console.error("Webhook Auto SMS Failed:", e);
+            }
+        }
+    }
+
     return NextResponse.json({ message: 'Order received successfully', orderId: newOrderRef.id }, { status: 200 });
   } catch (error: any) {
     console.error('CRITICAL ERROR processing WooCommerce webhook:', error);
-    // Even if there's an error, we respond with 200 OK to prevent WooCommerce from retrying.
-    // The error is logged for manual debugging.
     return NextResponse.json({ error: 'Webhook processed with an error, but accepted.', details: error.message }, { status: 200 });
   }
 }

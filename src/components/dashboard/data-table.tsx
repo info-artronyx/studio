@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, BotMessageSquare } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, WhatsAppStatus, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -29,11 +29,12 @@ import { format, subDays } from 'date-fns';
 import { getIntegration } from '@/lib/integrations';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Badge } from '@/components/ui/badge';
+import { sendSms, sendWhatsAppMessage } from '@/lib/communication';
 import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary">Initializing Scanner...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary text-center">Initializing Hardware...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -336,6 +337,48 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
         } finally {
             setCheckingFraudId(null);
+        }
+    };
+
+    const handleSendSms = async (order: Order) => {
+        toast({ title: "Processing SMS", description: `Authorizing BulkSMSBD for ${order.customerName}...` });
+        try {
+            const smsConfig = await getIntegration('sms');
+            if (!smsConfig?.enabled) throw new Error("SMS integration disabled.");
+            
+            const brand = smsConfig.brandName || 'ARTRONYX';
+            const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+            let codAmount = order.sellPrice;
+            if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
+            codAmount -= (order.advancePayment || 0);
+
+            const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+            const message = template
+                .replace(/{{name}}/g, order.customerName)
+                .replace(/{{order_id}}/g, String(order.invoiceId))
+                .replace(/{{product_list}}/g, productList)
+                .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
+                .replace(/{{status}}/g, order.deliveryStatus)
+                .replace(/{{brand}}/g, brand);
+
+            await sendSms({ name: order.customerName, phone: order.customerContact, message });
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
+            toast({ title: "SMS Sent Successfully" });
+        } catch (e: any) {
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });
+            toast({ variant: 'destructive', title: "SMS Transmission Failed", description: e.message });
+        }
+    };
+
+    const handleSendWhatsApp = async (order: Order) => {
+        toast({ title: "Routing WhatsApp", description: `Delivering status update to ${order.customerName}...` });
+        try {
+            await sendWhatsAppMessage(order);
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Sent' });
+            toast({ title: "WhatsApp Message Delivered" });
+        } catch (e: any) {
+            await updateDoc(doc(db, 'orders', order.id), { whatsAppStatus: 'Failed' });
+            toast({ variant: 'destructive', title: "WhatsApp Failed", description: e.message });
         }
     };
 
@@ -672,7 +715,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (checkingFraudId === order.id) return <Loader2 className="h-4 w-4 animate-spin opacity-40" />;
             if (!order.fraudCheck) return '-';
             const indicator = order.fraudCheck.indicator || 'neutral';
-            return <div className={cn("px-2 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-lg", indicator === 'green' ? 'bg-emerald-500' : indicator === 'yellow' ? 'bg-amber-500' : 'bg-rose-500')}>{order.fraudCheck.successRate.toFixed(0)}%</div>;
+            return (
+                <TooltipProvider>
+                    <UITooltip>
+                        <TooltipTrigger asChild>
+                            <div className={cn("px-2 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-lg cursor-help", indicator === 'green' ? 'bg-emerald-500' : indicator === 'yellow' ? 'bg-amber-500' : 'bg-rose-500')}>
+                                {order.fraudCheck.successRate.toFixed(0)}%
+                            </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-popover text-popover-foreground border shadow-xl p-3">
+                            <div className="space-y-1.5 text-xs">
+                                <p className="font-black uppercase tracking-widest opacity-50 text-[9px]">Logistics Intel</p>
+                                <p className="flex justify-between gap-8"><span>Orders:</span> <span className="font-bold">{order.fraudCheck.totalParcelCount}</span></p>
+                                <p className="flex justify-between gap-8"><span>Received:</span> <span className="font-bold text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></p>
+                                <Separator className="my-1" />
+                                <p className="text-[10px] italic opacity-70">Last checked: {new Date(order.fraudCheck.lastCheckedAt).toLocaleDateString()}</p>
+                            </div>
+                        </TooltipContent>
+                    </UITooltip>
+                </TooltipProvider>
+            );
         }
         if (field === 'smsStatus') {
             const status = order.smsStatus || 'Pending';
@@ -742,13 +804,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                     <DropdownMenuPortal>
-                                                        <DropdownMenuContent align="end" className="w-[200px] rounded-2xl bg-card/95 backdrop-blur-xl border-none shadow-2xl p-2">
+                                                        <DropdownMenuContent align="end" className="w-[220px] rounded-2xl bg-card/95 backdrop-blur-xl border-none shadow-2xl p-2">
                                                             <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit Order</DropdownMenuItem>
                                                             {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Fraud Check</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><View className="mr-3 h-4 w-4 opacity-50" /> Expand Record</DropdownMenuItem>
                                                             {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch Parcel</DropdownMenuItem>}
                                                             <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><FileText className="mr-3 h-4 w-4 opacity-50" /> View Invoice</DropdownMenuItem>
-                                                            <DropdownMenuSeparator className="bg-muted my-2" /><DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
+                                                            
+                                                            {isAdmin && (
+                                                                <>
+                                                                    <DropdownMenuSeparator className="bg-muted my-2" />
+                                                                    <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => handleSendWhatsApp(order)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight"><BotMessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send WhatsApp</DropdownMenuItem>
+                                                                    <DropdownMenuSeparator className="bg-muted my-2" />
+                                                                    <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-10 font-bold text-xs uppercase tracking-tight text-destructive focus:text-destructive focus:bg-destructive/10"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete Order</DropdownMenuItem>
+                                                                </>
+                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenuPortal>
                                                 </DropdownMenu>

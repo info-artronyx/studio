@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, Link2, Settings2, Palette } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -117,6 +117,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    const [customers, setCustomers] = useState<Customer[]>([]);
     
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
@@ -124,12 +125,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
     useEffect(() => {
-        if (!isAdmin) return;
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        return () => unsubSuppliers();
-    }, [isAdmin]);
+        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
+            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
+        });
+        return () => {
+            unsubSuppliers();
+            unsubCustomers();
+        };
+    }, []);
     
     useEffect(() => {
         if (searchParams.get('add-order') === 'true') {
@@ -281,6 +287,24 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const handleChange = (field: keyof Order, value: any) => {
         if (!currentRowData) return;
         const updatedData = { ...currentRowData, [field]: value };
+
+        // Smart Auto-fill for repeat customers
+        if (field === 'customerContact') {
+            const cleanPhone = String(value).replace(/\D/g, '');
+            if (cleanPhone.length >= 10) {
+                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
+                if (repeatCustomer) {
+                    updatedData.customerName = repeatCustomer.name;
+                    updatedData.customerAddress = repeatCustomer.address;
+                    updatedData.customerEmail = repeatCustomer.email || '';
+                    toast({
+                        title: "Repeat Customer Identified",
+                        description: `Auto-filled details for ${repeatCustomer.name}`,
+                    });
+                }
+            }
+        }
+
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
@@ -520,7 +544,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="p-4 bg-muted/20 rounded-3xl border border-border/30 text-center">
                                         <p className="text-[9px] font-black uppercase opacity-40 mb-1">Status</p>
-                                        <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge>
+                                        <Badge className={cn("rounded-lg border-none text-[9px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge>
                                     </div>
                                     <div className="p-4 bg-muted/20 rounded-3xl border border-border/30 text-center">
                                         <p className="text-[9px] font-black uppercase opacity-40 mb-1">Network</p>
@@ -598,7 +622,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md">
                                     <Settings2 className="h-6 w-6 text-white" />
                                 </div>
-                                <div>
+                                / <div>
                                     <DialogTitle className="text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Order'}</DialogTitle>
                                     <DialogDescription className="text-white/70 text-xs font-bold uppercase tracking-widest">
                                         ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}

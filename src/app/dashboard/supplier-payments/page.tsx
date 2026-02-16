@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -180,6 +180,19 @@ export default function SupplierPaymentsPage() {
         return { totalOwed, totalAdvance, totalPurchase, totalPaid };
     }, [supplierFinancials]);
 
+    const filteredPurchaseReceipts = useMemo(() => {
+        let results = purchaseReceipts;
+        if (stockHistorySearch) {
+            const query = stockHistorySearch.toLowerCase();
+            results = results.filter(r => 
+                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
+                (r.receiptId?.toLowerCase().includes(query)) ||
+                (r.date.includes(query))
+            );
+        }
+        return results;
+    }, [purchaseReceipts, suppliers, stockHistorySearch]);
+
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
         const isCustomSupplier = isAddingNewSupplier && customNewSupplier.name;
@@ -232,7 +245,7 @@ export default function SupplierPaymentsPage() {
                 const newProductRef = doc(collection(db, 'inventory'));
                 const newProductData: Omit<InventoryItem, 'id'> = {
                     name: item.name,
-                    sku: item.sku || `SKU-${Date.now()}`,
+                    sku: item.sku || `CUSTOM-${Date.now()}`,
                     barcode: item.sku || `BC-${Date.now()}`,
                     quantity: item.quantity,
                     purchasePrice: item.purchasePrice,
@@ -554,10 +567,7 @@ export default function SupplierPaymentsPage() {
                                         <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge>
                                         <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Manifest Items</h3>
                                     </div>
-                                    <Button variant="outline" size="sm" onClick={() => {
-                                        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-                                        receiptUpdater(prev => ({ ...prev!, items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }] }));
-                                    }} className="h-8 rounded-full text-[10px] font-black uppercase tracking-widest border-primary/20"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Row</Button>
+                                    <Button variant="outline" size="sm" onClick={handleAddReceiptItem} className="h-8 rounded-full text-[10px] font-black uppercase tracking-widest border-primary/20"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Row</Button>
                                 </div>
 
                                 <div className="space-y-4">
@@ -612,14 +622,7 @@ export default function SupplierPaymentsPage() {
                                                         </div>
                                                     )}
                                                     <div className="flex items-end justify-center pb-1">
-                                                        <Button size="icon" variant="ghost" className="h-10 w-10 rounded-2xl text-destructive hover:bg-destructive/10" onClick={() => {
-                                                            const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-                                                            receiptUpdater(prev => {
-                                                                const items = [...(prev!.items || [])];
-                                                                items.splice(index, 1);
-                                                                return { ...prev!, items };
-                                                            });
-                                                        }} disabled={((editingReceipt?.items || newReceipt.items)!.length || 0) <= 1}><MinusCircle className="h-5 w-5"/></Button>
+                                                        <Button size="icon" variant="ghost" className="h-10 w-10 rounded-2xl text-destructive hover:bg-destructive/10" onClick={() => handleRemoveReceiptItem(index)} disabled={((editingReceipt?.items || newReceipt.items)!.length || 0) <= 1}><MinusCircle className="h-5 w-5"/></Button>
                                                     </div>
                                                 </div>
                                             </div>

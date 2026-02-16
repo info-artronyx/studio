@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, FraudCheckResult } from '@/types';
@@ -303,7 +304,6 @@ function DropshipperDashboardPageContent() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4">
-                {/* Fraud Shield Card */}
                 <Card className="rounded-[2.5rem] border-2 border-emerald-500/20 shadow-2xl bg-card/50 backdrop-blur-xl overflow-hidden relative">
                     <div className="absolute top-0 right-0 p-8 opacity-5">
                         <ShieldAlert className="h-32 w-32 text-emerald-500" />
@@ -340,7 +340,7 @@ function DropshipperDashboardPageContent() {
                         {fraudReport && (
                             <div className={cn("p-6 rounded-3xl border border-emerald-500/10 animate-in fade-in slide-in-from-bottom-4 duration-500", getIndicatorInfo(fraudReport.indicator).bg)}>
                                 <div className="flex items-center justify-between mb-4">
-                                    <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1", getIndicatorInfo(fraudReport.indicator).color.replace('text-', 'bg-').split(' ')[0], "text-white")}>
+                                    <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1 text-white", getIndicatorInfo(fraudReport.indicator).color.replace('text-', 'bg-').split(' ')[0])}>
                                         {getIndicatorInfo(fraudReport.indicator).text}
                                     </Badge>
                                     <span className="text-2xl font-black tracking-tighter">{(fraudReport.successRate || 0).toFixed(0)}%</span>

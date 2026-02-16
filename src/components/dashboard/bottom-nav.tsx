@@ -14,7 +14,7 @@ export default function BottomNav() {
         { label: 'Orders', icon: ShoppingBag, href: '/dashboard' },
         { label: 'Expense', icon: Wallet, href: '/dashboard/expenses' },
         { label: 'Add', icon: Plus, isCenter: true },
-        { label: 'Stock', icon: Box, href: '/dashboard/inventory' },
+        { label: 'Stock', icon: Box, href: '/dashboard/supplier-payments' },
         { label: 'Flow', icon: TrendingUp, href: '/dashboard/cashflow' },
     ];
 
@@ -26,6 +26,8 @@ export default function BottomNav() {
                 router.push('/dashboard/inventory?add-product=true');
             } else if (pathname.includes('/cashflow')) {
                 router.push('/dashboard/cashflow?add-transaction=true');
+            } else if (pathname.includes('/supplier-payments')) {
+                router.push('/dashboard/supplier-payments?receive-stock=true');
             } else {
                 router.push('/dashboard?add-order=true');
             }
@@ -39,7 +41,7 @@ export default function BottomNav() {
     return (
         <nav className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-background/95 backdrop-blur-xl border-t flex items-center justify-around px-2 sm:hidden shadow-[0_-5px_25px_rgba(0,0,0,0.1)]">
             {navItems.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href || ''));
                 
                 if (item.isCenter) {
                     return (

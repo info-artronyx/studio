@@ -1,5 +1,7 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2 } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -38,6 +40,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 export default function SupplierPaymentsPage() {
+    const searchParams = useSearchParams();
+    const router = useRouter();
     const [orders, setOrders] = useState<Order[]>([]);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [payments, setPayments] = useState<SupplierPayment[]>([]);
@@ -77,6 +81,15 @@ export default function SupplierPaymentsPage() {
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
+
+    useEffect(() => {
+        if (searchParams.get('receive-stock') === 'true') {
+            setIsReceiveStockOpen(true);
+            const params = new URLSearchParams(searchParams.toString());
+            params.delete('receive-stock');
+            router.replace(`?${params.toString()}`);
+        }
+    }, [searchParams, router]);
 
     useEffect(() => {
         const unsubOrders = onSnapshot(collection(db, 'orders'), (snapshot) => {

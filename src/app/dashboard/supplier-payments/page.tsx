@@ -183,15 +183,32 @@ export default function SupplierPaymentsPage() {
     const filteredPurchaseReceipts = useMemo(() => {
         let results = purchaseReceipts;
         if (stockHistorySearch) {
-            const query = stockHistorySearch.toLowerCase();
+            const queryStr = stockHistorySearch.toLowerCase();
             results = results.filter(r => 
-                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) ||
-                (r.receiptId?.toLowerCase().includes(query)) ||
-                (r.date.includes(query))
+                (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(queryStr)) ||
+                (r.receiptId?.toLowerCase().includes(queryStr)) ||
+                (r.date.includes(queryStr))
             );
         }
         return results;
     }, [purchaseReceipts, suppliers, stockHistorySearch]);
+
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
 
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
@@ -493,7 +510,16 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
             </Tabs>
 
-            <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
+            <Dialog open={isReceiveStockOpen} onOpenChange={(open) => {
+                if(!open) {
+                    setIsReceiveStockOpen(false);
+                    setEditingReceipt(null);
+                    setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft', paymentStatus: 'paid' });
+                    setIsAddingNewSupplier(false);
+                    setCustomNewSupplier({ name: '', contactNumber: '' });
+                    setCustomProductFlags({});
+                }
+            }}>
                 <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-3xl">
                     <div className="bg-primary p-6 text-white">
                         <DialogHeader>

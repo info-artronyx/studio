@@ -433,7 +433,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, expenses, inv
             const status = order.deliveryStatus;
             const effectiveStatus = status === 'Walk-in Customer' ? 'Delivered' : status;
             
-            // Hardcoded default for Unapproved as requested
+            // Fixed template for Unapproved with order_id in brackets
             let template = '';
             if (effectiveStatus === 'Unapproved') {
                 template = "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now on WhatsApp: wa.me/8801615923340\nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤";

@@ -70,17 +70,17 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
 const getStatusInfo = (status: DeliveryStatus | 'all') => {
     switch (status) {
-        case 'Delivered': return { color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400', border: 'border-emerald-500/30', solid: 'bg-emerald-600', icon: PackageCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Walk-in Customer': return { color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400', border: 'border-purple-500/30', solid: 'bg-purple-600', icon: UserCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Processing': return { color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400', border: 'border-blue-500/30', solid: 'bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
-        case 'Booked': return { color: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400', border: 'border-cyan-500/30', solid: 'bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
-        case 'Sent to Courier': return { color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400', border: 'border-teal-500/30', solid: 'bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
-        case 'Cancelled': return { color: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400', border: 'border-rose-500/30', solid: 'bg-rose-600', icon: PackageX, rowColor: 'bg-rose-500/5' };
-        case 'Returned': return { color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400', border: 'border-amber-500/30', solid: 'bg-amber-500', icon: RotateCcw, rowColor: 'bg-rose-500/5' };
-        case 'Failed': return { color: 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400', border: 'border-slate-500/30', solid: 'bg-slate-600', icon: AlertCircle, rowColor: 'bg-rose-500/5' };
-        case 'Unapproved': return { color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400', border: 'border-orange-500/30', solid: 'bg-orange-500', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
-        case 'all': return { color: 'bg-slate-900 text-white', border: 'border-slate-700', solid: 'bg-slate-900', icon: List, rowColor: '' };
-        default: return { color: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300', border: 'border-gray-300', solid: 'bg-gray-600', icon: Package, rowColor: '' };
+        case 'Delivered': return { color: 'bg-emerald-500 text-white', border: 'border-emerald-600', hover: 'hover:bg-emerald-600', icon: PackageCheck, rowColor: 'bg-emerald-500/5' };
+        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', border: 'border-purple-600', hover: 'hover:bg-purple-600', icon: UserCheck, rowColor: 'bg-emerald-500/5' };
+        case 'Processing': return { color: 'bg-blue-500 text-white', border: 'border-blue-600', hover: 'hover:bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+        case 'Booked': return { color: 'bg-cyan-500 text-white', border: 'border-cyan-600', hover: 'hover:bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
+        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', border: 'border-teal-600', hover: 'hover:bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
+        case 'Cancelled': return { color: 'bg-rose-500 text-white', border: 'border-rose-600', hover: 'hover:bg-rose-600', icon: PackageX, rowColor: 'bg-rose-500/5' };
+        case 'Returned': return { color: 'bg-amber-500 text-white', border: 'border-amber-600', hover: 'hover:bg-amber-600', icon: RotateCcw, rowColor: 'bg-rose-500/5' };
+        case 'Failed': return { color: 'bg-slate-600 text-white', border: 'border-slate-700', hover: 'hover:bg-slate-700', icon: AlertCircle, rowColor: 'bg-rose-500/5' };
+        case 'Unapproved': return { color: 'bg-orange-500 text-white', border: 'border-orange-600', hover: 'hover:bg-orange-600', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
+        case 'all': return { color: 'bg-slate-900 text-white', border: 'border-slate-800', hover: 'hover:bg-black', icon: List, rowColor: '' };
+        default: return { color: 'bg-gray-500 text-white', border: 'border-gray-600', hover: 'hover:bg-gray-600', icon: Package, rowColor: '' };
     }
 };
 
@@ -536,7 +536,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
         const info = getStatusInfo(status);
-        if (statusFilter !== status) return 'bg-background text-muted-foreground hover:bg-muted border border-border';
+        if (statusFilter !== status) return 'bg-white text-muted-foreground hover:bg-muted border border-border';
         return `${info.color} ${info.border} font-black shadow-lg`;
     };
 
@@ -973,7 +973,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'deliveryStatus') {
             const info = getStatusInfo(order.deliveryStatus);
             return (
-                <Badge className={cn("rounded-lg border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5", info.color)}>
+                <Badge className={cn("rounded-[5px] border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5", info.color)}>
                     {order.deliveryStatus}
                 </Badge>
             );
@@ -1000,7 +1000,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <Popover>
                     <PopoverTrigger asChild>
                         <div className={cn(
-                            "px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 hover:scale-110 backdrop-blur-md border border-white/20",
+                            "px-1 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 hover:scale-110 backdrop-blur-md border border-white/20",
                             config.bg, config.glow
                         )}>
                             {order.fraudCheck.successRate.toFixed(0)}%
@@ -1045,107 +1045,111 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     return (
         <TooltipProvider delayDuration={0}>
             <div className="space-y-4">
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-card/30 p-6 rounded-[5px] border border-border/50">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-card/30 p-4 rounded-[5px] border border-border/50">
                     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                        <Button onClick={handleAddNew} size="sm" className="h-10 px-8 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Create Order</Button>
-                        {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-10 px-8 rounded-2xl font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><Barcode className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
+                        <Button onClick={handleAddNew} size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Create Order</Button>
+                        {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><Barcode className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                         <div className="relative flex-1 lg:w-[320px]">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" />
-                            <Input placeholder="Trace cycle records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-10 rounded-2xl bg-background/50 border-none shadow-inner text-xs font-bold" />
+                            <Input placeholder="Trace cycle records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" />
                         </div>
                         <Popover>
                             <PopoverTrigger asChild>
-                                <Button variant="outline" className="h-10 px-5 bg-background/50 rounded-2xl border-none shadow-inner flex items-center gap-3 transition-all hover:bg-muted"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase tracking-[0.2em]">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button>
+                                <Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 transition-all hover:bg-muted"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase tracking-[0.2em]">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0 rounded-[2rem] overflow-hidden border-none shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent>
                         </Popover>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-[5px] bg-slate-900 p-1.5 border border-slate-800 shadow-2xl overflow-x-auto scrollbar-hide">
-                    <Button className={cn("h-9 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>Master Ledger</Button>
-                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
-                        <Button key={s} className={cn("h-9 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
-                    ))}
+                <div className="flex items-center gap-2 rounded-[5px] bg-slate-900 p-1 border border-slate-800 shadow-2xl overflow-x-auto scrollbar-hide">
+                    <Button className={cn("h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>Master Ledger</Button>
+                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
+                        const status = s as DeliveryStatus;
+                        return (
+                            <Button key={s} className={cn("h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all border border-transparent", getStatusFilterClass(status))} size="sm" onClick={() => setStatusFilter(status)}>{s}</Button>
+                        );
+                    })}
                 </div>
 
-                {selectedRows.length > 0 && isAdmin && (
-                    <div className="flex flex-wrap items-center gap-3 p-4 bg-slate-900/95 backdrop-blur-xl rounded-[5px] border border-primary/30 shadow-2xl animate-in slide-in-from-top-4 duration-500">
-                        <div className="flex items-center gap-2 border-r border-white/10 pr-4 mr-2">
-                            <Badge className="bg-primary text-primary-foreground font-black px-4 py-1.5 rounded-sm text-[10px] tracking-[0.2em]">{selectedRows.length} UNITS</Badge>
+                <div className="relative">
+                    {selectedRows.length > 0 && isAdmin && (
+                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-2 p-2 bg-slate-900/95 backdrop-blur-xl rounded-[5px] border border-primary/30 shadow-2xl animate-in slide-in-from-top-4 duration-500 mb-2">
+                            <Badge className="bg-primary text-primary-foreground font-black px-3 py-1 rounded-sm text-[10px] tracking-[0.2em]">{selectedRows.length} SELECTED</Badge>
+                            <div className="h-6 w-px bg-white/10 mx-1" />
+                            <Button variant="outline" size="sm" onClick={handleBulkPrint} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Printer className="h-3.5 w-3.5" /> Print</Button>
+                            <Button variant="outline" size="sm" onClick={handleBulkSms} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-amber-600 text-white border-none hover:bg-amber-700"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
+                            <Button variant="outline" size="sm" onClick={handleBulkFraudCheck} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-emerald-600 text-white border-none hover:bg-emerald-700"><ShieldAlert className="h-3.5 w-3.5" /> Intel</Button>
+                            <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-cyan-600 text-white border-none hover:bg-cyan-700"><Truck className="h-3.5 w-3.5" /> Dispatch</Button>
+                            <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Edit className="h-3.5 w-3.5" /> Edit</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-[9px] font-black uppercase tracking-widest text-white/40 hover:text-white">Clear</Button>
                         </div>
-                        <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-9 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Edit className="h-3.5 w-3.5" /> Refine</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
-                        <Button variant="default" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-9 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-cyan-600 text-white hover:bg-cyan-700 shadow-lg shadow-cyan-500/20" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Dispatch</Button>
-                        <Button variant="secondary" size="sm" onClick={handleBulkSms} className="h-9 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-amber-600 text-white hover:bg-amber-700"><MessageSquare className="h-3.5 w-3.5" /> Notify</Button>
-                        <Button variant="outline" size="sm" onClick={handleBulkPrint} className="h-9 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Printer className="h-3.5 w-3.5" /> Bulk Print</Button>
-                        <Button variant="outline" size="sm" onClick={handleBulkFraudCheck} className="h-9 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"><ShieldAlert className="h-3.5 w-3.5" /> Verify Intel</Button>
-                        <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-[9px] font-black uppercase tracking-widest text-white/40 hover:text-white">Reset Buffer</Button>
-                    </div>
-                )}
+                    )}
 
-                <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                    <CardContent className="p-0">
-                        <div className="overflow-x-auto">
-                            <Table className="w-full">
-                                <TableHeader>
-                                    <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
-                                        <TableHead className="w-[50px] pl-8"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary" /></TableHead>
-                                        {currentHeaders.map(h => (
-                                            <TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-3 text-white/60">
-                                                <div className="flex items-center gap-2">
-                                                    {h.icon && <h.icon className="h-3 w-3 text-primary" />}
-                                                    {h.label}
-                                                </div>
-                                            </TableHead>
-                                        ))}
-                                        <TableHead className="text-right pr-8 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {filteredOrders.map(order => {
-                                        const statusInfo = getStatusInfo(order.deliveryStatus);
-                                        return (
-                                            <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40", statusInfo.rowColor)}>
-                                                <TableCell className="pl-8 py-1.5"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                                                {currentHeaders.map(h => (<TableCell key={h.key} className="py-1.5 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
-                                                <TableCell className="text-right pr-8 py-1.5">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all focus:ring-0 group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuPortal>
-                                                            <DropdownMenuContent align="end" className="w-[240px] rounded-2xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[200] animate-in fade-in zoom-in-95">
-                                                                <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.3em] opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
-                                                                <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-primary/10 focus:text-primary"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
-                                                                {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-emerald-500/10 focus:text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
-                                                                <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-blue-500/10 focus:text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
-                                                                {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-cyan-500/10 focus:text-cyan-600"><Truck className="mr-3 h-4 w-4 opacity-50" /> Courier Entry</DropdownMenuItem>}
-                                                                <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-purple-500/10 focus:text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
-                                                                
-                                                                {isAdmin && (
-                                                                    <>
-                                                                        <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                        <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-amber-500/10 focus:text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
-                                                                        <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                        <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
-                                                                    </>
-                                                                )}
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenuPortal>
-                                                    </DropdownMenu>
-                                                </TableCell>
-                                            </TableRow>
-                                        );
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
+                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                        <CardContent className="p-0">
+                            <div className="overflow-x-auto">
+                                <Table className="w-full">
+                                    <TableHeader>
+                                        <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
+                                            <TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary" /></TableHead>
+                                            {currentHeaders.map(h => (
+                                                <TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-2 text-white/60">
+                                                    <div className="flex items-center gap-2">
+                                                        {h.icon && <h.icon className="h-3 w-3 text-primary" />}
+                                                        {h.label}
+                                                    </div>
+                                                </TableHead>
+                                            ))}
+                                            <TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredOrders.map(order => {
+                                            const statusInfo = getStatusInfo(order.deliveryStatus);
+                                            return (
+                                                <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40", statusInfo.rowColor)}>
+                                                    <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
+                                                    <TableCell className="text-right pr-8 py-1">
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 hover:text-primary transition-all focus:ring-0 group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuPortal>
+                                                                <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[200] animate-in fade-in zoom-in-95">
+                                                                    <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.3em] opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
+                                                                    <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-primary/10 focus:text-primary"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
+                                                                    {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-emerald-500/10 focus:text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
+                                                                    <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-blue-500/10 focus:text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
+                                                                    {isAdmin && <DropdownMenuItem onSelect={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-cyan-500/10 focus:text-cyan-600"><Truck className="mr-3 h-4 w-4 opacity-50" /> Courier Entry</DropdownMenuItem>}
+                                                                    <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-purple-500/10 focus:text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
+                                                                    
+                                                                    {isAdmin && (
+                                                                        <>
+                                                                            <DropdownMenuSeparator className="bg-border/30 my-1" />
+                                                                            <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-amber-500/10 focus:text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                            <DropdownMenuSeparator className="bg-border/30 my-1" />
+                                                                            <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase tracking-widest text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                        </>
+                                                                    )}
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenuPortal>
+                                                        </DropdownMenu>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
 
             {renderEditDialog()}
@@ -1153,7 +1157,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
+                <AlertDialogContent className="rounded-2xl border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
                     <AlertDialogHeader>
                         <div className="h-16 w-16 rounded-3xl bg-primary/10 flex items-center justify-center mb-4"><Truck className="h-8 w-8 text-primary" /></div>
                         <AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Logistics Authorization</AlertDialogTitle>

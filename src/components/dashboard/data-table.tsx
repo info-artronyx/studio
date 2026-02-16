@@ -612,10 +612,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="space-y-3">
                                         {currentRowData?.items?.map((item) => (
                                             <div key={item.id} className="grid grid-cols-12 gap-2 p-3 bg-muted/20 rounded-2xl border border-border/50">
-                                                <div className="col-span-12 md:col-span-5"><ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} /></div>
-                                                <div className="col-span-4 md:col-span-2"><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9 rounded-lg" /></div>
+                                                <div className="col-span-12 md:col-span-4"><ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} /></div>
+                                                <div className="col-span-4 md:col-span-1"><Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-9 rounded-lg" /></div>
                                                 <div className="col-span-4 md:col-span-2"><Input type="number" placeholder="Price" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-9 rounded-lg" /></div>
                                                 <div className="col-span-4 md:col-span-2"><Input type="number" placeholder="Buy" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-9 rounded-lg" /></div>
+                                                <div className="col-span-12 md:col-span-2">
+                                                    <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}>
+                                                        <SelectTrigger className="h-9 rounded-lg"><SelectValue placeholder="Supplier"/></SelectTrigger>
+                                                        <SelectContent>
+                                                            {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
                                                 <div className="col-span-12 md:col-span-1 flex justify-end"><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive"><X className="h-4 w-4" /></Button></div>
                                             </div>
                                         ))}
@@ -631,7 +639,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             <SelectContent><SelectItem value="Unapproved">Unapproved</SelectItem><SelectItem value="Processing">Processing</SelectItem><SelectItem value="Booked">Booked</SelectItem><SelectItem value="Delivered">Delivered</SelectItem><SelectItem value="Cancelled">Cancelled</SelectItem><SelectItem value="Returned">Returned</SelectItem></SelectContent>
                                         </Select>
                                     </div>
+                                    <div className="flex items-center space-x-2 pt-8">
+                                        <Checkbox id="is-exchange" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} />
+                                        <label htmlFor="is-exchange" className="text-sm font-medium">Is Exchange</label>
+                                    </div>
+                                    <div className="flex items-center space-x-2 pt-8">
+                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} />
+                                        <label htmlFor="cod-charge" className="text-sm font-medium">Apply 1% COD Charge</label>
+                                    </div>
                                 </div>
+                                <div className="space-y-2"><Label>Notes</Label><Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="rounded-xl min-h-[80px]" /></div>
                             </div>
                         )}
                     </div>
@@ -808,10 +825,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="overflow-x-auto">
                         <Table className="w-full">
                             <TableHeader>
-                                <TableRow className="bg-muted/20 hover:bg-muted/20 border-none">
+                                <TableRow className="bg-muted hover:bg-muted border-none">
                                     <TableHead className="w-[50px] pl-6"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
-                                    {currentHeaders.map(h => (<TableHead key={h.key} className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.2em] py-5 opacity-40"><div className="flex items-center gap-2">{h.label}</div></TableHead>))}
-                                    <TableHead className="text-right pr-6 opacity-40 text-[10px] font-bold uppercase tracking-widest">Actions</TableHead>
+                                    {currentHeaders.map(h => (
+                                        <TableHead key={h.key} className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.2em] py-5 text-muted-foreground">
+                                            <div className="flex items-center gap-2">
+                                                {h.icon && <h.icon className="h-3 w-3" />}
+                                                {h.label}
+                                            </div>
+                                        </TableHead>
+                                    ))}
+                                    <TableHead className="text-right pr-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

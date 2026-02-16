@@ -578,7 +578,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     };
 
     const renderBulkEditModal = () => (
-        <AlertDialogContent className="rounded-2xl border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
             <AlertDialogHeader>
                 <AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Bulk Cycle Refinement</AlertDialogTitle>
                 <AlertDialogDescription className="text-sm font-medium">Apply global changes to {selectedRows.length} selected units.</AlertDialogDescription>
@@ -732,7 +732,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto rounded-3xl p-0 border-none shadow-2xl">
+                <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto rounded-[2.5rem] p-0 border-none shadow-2xl">
                     <div className="bg-primary p-6 text-white sticky top-0 z-20">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
@@ -869,7 +869,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </div>
                             </div>
 
-                            <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
+                            <div className="p-8 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
                                 <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
                                 <div className="z-10">
                                     <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-6">Settlement Summary</p>
@@ -979,8 +979,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             );
         }
         if (field === 'courierInfo') {
-            if (!order.courier) return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
-            return <span className="font-black uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{order.trackingId || 'PENDING'}</span>;
+            if (order.trackingId) {
+                return <span className="font-black uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{order.trackingId}</span>;
+            }
+            if (isAdmin) {
+                return (
+                    <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }}
+                        className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-black text-[8px] uppercase hover:bg-primary hover:text-white transition-all"
+                    >
+                        <Send className="mr-1 h-2.5 w-2.5" /> Dispatch
+                    </Button>
+                );
+            }
+            return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
         }
         if (field === 'fraudCheck') {
             if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;

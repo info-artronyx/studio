@@ -1,7 +1,7 @@
 
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
-import type { Order, User, Reseller, DropshipperWithdrawal } from '@/types';
+import type { Order, User, Reseller, DropshipperWithdrawal, FraudCheckResult } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, query, where, doc, getDoc } from 'firebase/firestore';
@@ -9,11 +9,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight, Package, ShoppingBag, Clock } from 'lucide-react';
+import { DollarSign, TrendingUp, AlertTriangle, PieChart as PieChartIcon, HandCoins, Megaphone, ChevronRight, Package, ShoppingBag, Clock, ShieldAlert, Search, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useToast } from '@/hooks/use-toast';
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, note, className, subValue }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, note?: string, className?: string, subValue?: string }) => (
     <Card className={cn("p-6 rounded-3xl h-full transition-all duration-500 hover:-translate-y-2 text-white border-none shadow-xl relative overflow-hidden group", className)}>
@@ -41,9 +45,16 @@ function DropshipperDashboardPageContent() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [withdrawals, setWithdrawals] = useState<DropshipperWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Fraud Shield State
+  const [fraudPhone, setFraudPhone] = useState('');
+  const [isFraudLoading, setIsFraudLoading] = useState(false);
+  const [fraudReport, setFraudReport] = useState<FraudCheckResult | null>(null);
+  
   const searchParams = useSearchParams();
   const impersonatedId = searchParams.get('impersonate');
   const router = useRouter();
+  const { toast } = useToast();
 
 
   useEffect(() => {
@@ -111,6 +122,33 @@ function DropshipperDashboardPageContent() {
     };
   }, [user?.id]);
 
+  const handleFraudCheck = async (forceRefresh = false) => {
+    if (!fraudPhone) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please enter a phone number.' });
+        return;
+    }
+    setIsFraudLoading(true);
+    setFraudReport(null); 
+
+    try {
+        const response = await fetch('/api/check-fraud', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: `dashboard_check_${Date.now()}`, phone: fraudPhone, forceRefresh }),
+        });
+        const data: FraudCheckResult = await response.json();
+
+        if (!response.ok) {
+            throw new Error((data as any).error || 'Failed to fetch report.');
+        }
+         setFraudReport(data);
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    } finally {
+        setIsFraudLoading(false);
+    }
+};
+
   const dropshipSummary = useMemo(() => {
     if (!orders || !reseller) {
       return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, cancelledCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0 };
@@ -175,8 +213,14 @@ function DropshipperDashboardPageContent() {
 
   const COLORS = ['#10b981', '#3b82f6', '#f43f5e', '#f59e0b'];
 
-  const recentOrders = orders.slice(0, 5);
-
+  const getIndicatorInfo = (indicator?: 'green' | 'yellow' | 'red' | 'neutral') => {
+    switch (indicator) {
+        case 'green': return { color: 'text-green-500', text: 'Excellent Reliability', bg: 'bg-green-500/10' };
+        case 'yellow': return { color: 'text-yellow-500', text: 'Moderate Risk', bg: 'bg-yellow-500/10' };
+        case 'red': return { color: 'text-red-500', text: 'High Risk Alert', bg: 'bg-red-500/10' };
+        default: return { color: 'text-muted-foreground', text: 'N/A', bg: 'bg-muted/30' };
+    }
+  };
 
   if (loading || !user || !reseller) {
      return (
@@ -261,6 +305,67 @@ function DropshipperDashboardPageContent() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-4">
+                {/* Fraud Shield Card */}
+                <Card className="rounded-[2.5rem] border-2 border-emerald-500/20 shadow-2xl bg-card/50 backdrop-blur-xl overflow-hidden relative">
+                    <div className="absolute top-0 right-0 p-8 opacity-5">
+                        <ShieldAlert className="h-32 w-32 text-emerald-500" />
+                    </div>
+                    <CardHeader className="p-8">
+                        <div className="flex items-center gap-4 mb-2">
+                            <div className="p-3 rounded-2xl bg-emerald-500/10">
+                                <ShieldAlert className="h-6 w-6 text-emerald-600" />
+                            </div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight">DROPX Fraud Shield</CardTitle>
+                        </div>
+                        <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Verify delivery success history</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-8 pt-0 space-y-6">
+                        <div className="relative group">
+                            <Input 
+                                placeholder="Enter Customer Mobile Number" 
+                                value={fraudPhone}
+                                onChange={(e) => setFraudPhone(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleFraudCheck()}
+                                className="h-14 pl-12 rounded-2xl bg-background/50 border-none shadow-inner text-sm font-bold"
+                            />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground opacity-40 group-focus-within:text-emerald-500 group-focus-within:opacity-100 transition-all" />
+                        </div>
+                        <Button 
+                            onClick={() => handleFraudCheck()} 
+                            disabled={isFraudLoading} 
+                            className="w-full h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 transition-all active:scale-95"
+                        >
+                            {isFraudLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Search className="mr-2 h-5 w-5" />}
+                            Run Intelligence Check
+                        </Button>
+
+                        {fraudReport && (
+                            <div className={cn("p-6 rounded-3xl border border-emerald-500/10 animate-in fade-in slide-in-from-bottom-4 duration-500", getIndicatorInfo(fraudReport.indicator).bg)}>
+                                <div className="flex items-center justify-between mb-4">
+                                    <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1", getIndicatorInfo(fraudReport.indicator).color.replace('text-', 'bg-').split(' ')[0], "text-white")}>
+                                        {getIndicatorInfo(fraudReport.indicator).text}
+                                    </Badge>
+                                    <span className="text-2xl font-black tracking-tighter">{(fraudReport.successRate || 0).toFixed(0)}%</span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 text-center">
+                                    <div className="space-y-1">
+                                        <p className="text-[8px] font-black uppercase opacity-40">Total</p>
+                                        <p className="text-lg font-bold">{fraudReport.totalParcelCount}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-[8px] font-black uppercase text-emerald-600/60">Delivered</p>
+                                        <p className="text-lg font-bold text-emerald-600">{fraudReport.successfulParcelCount}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-[8px] font-black uppercase text-rose-600/60">Failed</p>
+                                        <p className="text-lg font-bold text-rose-600">{fraudReport.totalParcelCount - fraudReport.successfulParcelCount}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
                 {statusChartData.length > 0 ? (
                     <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl">
                         <CardHeader>
@@ -268,7 +373,7 @@ function DropshipperDashboardPageContent() {
                                 <div className="p-2 rounded-xl bg-primary/10">
                                     <PieChartIcon className="h-5 w-5 text-primary" />
                                 </div>
-                                Order Cycle Analysis
+                                Cycle Analysis
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
@@ -288,7 +393,7 @@ function DropshipperDashboardPageContent() {
                                                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="outline-none" />
                                             ))}
                                         </Pie>
-                                        <Tooltip 
+                                        <RechartsTooltip 
                                             contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)' }}
                                             formatter={(value) => [`${value} Parcels`, 'Status']}
                                         />
@@ -306,19 +411,19 @@ function DropshipperDashboardPageContent() {
                     </Card>
                 )}
 
-                 <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl">
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                 <Card className="rounded-[2.5rem] border-none shadow-2xl bg-card/50 backdrop-blur-xl lg:col-span-2">
+                    <CardHeader className="flex flex-row items-center justify-between pb-2 p-8">
                         <div className="space-y-1">
-                            <CardTitle className="text-lg font-black uppercase tracking-tighter">Latest Records</CardTitle>
-                            <CardDescription className="text-xs uppercase font-bold tracking-widest opacity-50">Recent History</CardDescription>
+                            <CardTitle className="text-lg font-black uppercase tracking-tighter">Recent Records</CardTitle>
+                            <CardDescription className="text-xs uppercase font-bold tracking-widest opacity-50">Latest order movements</CardDescription>
                         </div>
                         <Button variant="ghost" asChild className="h-8 text-[10px] uppercase font-black tracking-widest rounded-full px-4 border border-border">
-                            <Link href="/d/orders">View All</Link>
+                            <Link href="/d/orders">View Ledger</Link>
                         </Button>
                     </CardHeader>
-                    <CardContent className="pt-4">
-                        <div className="space-y-4">
-                            {recentOrders.length > 0 ? recentOrders.map((order) => {
+                    <CardContent className="px-8 pb-8 pt-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {orders.slice(0, 6).length > 0 ? orders.slice(0, 6).map((order) => {
                                 const status = getStatusInfo(order.deliveryStatus);
                                 return (
                                     <div key={order.id} className="flex items-center p-4 rounded-2xl bg-muted/30 border border-border/50 hover:bg-muted/50 transition-colors cursor-pointer group">
@@ -336,8 +441,8 @@ function DropshipperDashboardPageContent() {
                                     </div>
                                 )
                             }) : (
-                                <div className="text-center py-12 text-muted-foreground italic">
-                                    No records available.
+                                <div className="col-span-full text-center py-12 text-muted-foreground italic">
+                                    No records available in this cycle.
                                 </div>
                             )}
                         </div>

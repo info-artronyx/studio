@@ -12,10 +12,9 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, ShoppingCart, PackagePlus, UserPlus, Info, Check, Calendar as CalendarIcon, Tag, Wallet, Landmark, Save, XCircle, Pencil } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip as RechartsTooltip, Cell } from 'recharts';
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -360,6 +359,19 @@ export default function SupplierPaymentsPage() {
         toast({ variant: 'destructive', title: 'Deleted', description: 'Purchase record and stock reversed.' });
     };
 
+    const handleUpdateSupplier = async () => {
+        if (!isEditingSupplier) return;
+        const { id, ...dataToSave } = isEditingSupplier;
+        await setDoc(doc(db, 'suppliers', id), dataToSave);
+        toast({ title: 'Success', description: 'Supplier updated successfully.' });
+        setIsEditingSupplier(null);
+    };
+
+    const handleRemoveSupplier = async (supplierId: string) => {
+        await deleteDoc(doc(db, 'suppliers', supplierId));
+        toast({ variant: 'destructive', title: 'Supplier Removed', description: 'The supplier has been removed.' });
+    };
+
     const StatCard = ({ title, value, icon: Icon, gradient, glower }: { title: string, value: number, icon: any, gradient: string, glower: string }) => (
         <Card className={cn("border-none shadow-xl relative overflow-hidden group h-full", gradient)}>
             <div className={cn("absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl", glower)}></div>
@@ -415,6 +427,11 @@ export default function SupplierPaymentsPage() {
         return <span className="text-xs">{value as string}</span>;
     }
 
+    const chartConfig = {
+        totalDue: { label: "Due", color: "#ef4444" },
+        totalPaid: { label: "Paid", color: "#3b82f6" },
+    };
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -445,11 +462,11 @@ export default function SupplierPaymentsPage() {
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
                         <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Ledger Overview</CardTitle></CardHeader>
                         <CardContent className="h-[350px]">
-                            <ResponsiveContainer width="100%" height="100%">
+                            <ChartContainer config={chartConfig}>
                                 <RechartsBarChart data={supplierFinancials.slice(0, 15)}>
                                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                                     <YAxis tick={{ fontSize: 10 }} />
-                                    <RechartsTooltip 
+                                    <ChartTooltip 
                                         cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
                                         content={<ChartTooltipContent 
                                             formatter={(value, name, props) => {
@@ -463,7 +480,7 @@ export default function SupplierPaymentsPage() {
                                     <Bar dataKey="totalDue" name="Due" fill="#ef4444" radius={[4, 4, 0, 0]} />
                                     <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                                 </RechartsBarChart>
-                            </ResponsiveContainer>
+                            </ChartContainer>
                         </CardContent>
                     </Card>
 

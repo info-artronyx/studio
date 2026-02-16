@@ -110,24 +110,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     const renderStandardLayout = () => (
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
-            {/* Soft Abstract Background Elements */}
-            <div className="absolute top-0 right-0 w-[400px] h-[400px] opacity-[0.03] pointer-events-none -mr-20 -mt-20">
-                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-                    <path fill="#EF4444" d="M44.7,-76.4C58.3,-69.2,70.1,-59.1,79.6,-46.5C89.1,-33.9,96.3,-18.9,97.4,-3.5C98.5,11.9,93.5,27.7,85.2,42.1C76.9,56.5,65.3,69.5,51.3,77.4C37.3,85.3,20.9,88.1,4.8,87.3C-11.3,86.5,-27.3,82,-41.4,74.1C-55.5,66.2,-67.7,54.9,-76.1,41.2C-84.5,27.5,-89.1,11.4,-89.7,-5.1C-90.3,-21.6,-86.9,-38.5,-78.3,-52.2C-69.7,-65.9,-55.9,-76.4,-41.3,-83.1C-26.7,-89.8,-11.3,-92.7,2.3,-96.6C15.9,-100.5,31.1,-103.6,44.7,-76.4Z" transform="translate(100 100)" />
-                </svg>
-            </div>
-            <div className="absolute bottom-0 left-0 w-[350px] h-[350px] opacity-[0.02] pointer-events-none -ml-16 -mb-16">
-                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-                    <path fill="#262626" d="M38.1,-65.4C49.1,-58.3,57.6,-47.1,64.4,-35.1C71.3,-23.1,76.5,-10.3,76.8,2.7C77.1,15.7,72.5,28.9,64.6,40.3C56.7,51.7,45.5,61.3,32.8,66.8C20.1,72.3,5.9,73.7,-8.4,71.8C-22.7,69.9,-37.1,64.7,-49.4,55.6C-61.7,46.5,-71.9,33.5,-76.4,18.9C-80.9,4.3,-79.7,-11.9,-73.4,-25.8C-67.1,-39.7,-55.7,-51.3,-42.8,-57.6C-29.9,-63.9,-15.5,-64.9,-0.8,-63.5C13.9,-62.1,27.1,-72.5,38.1,-65.4Z" transform="translate(100 100)" />
-                </svg>
-            </div>
-            <div className="absolute top-1/2 left-1/2 w-[500px] h-[500px] opacity-[0.01] pointer-events-none -translate-x-1/2 -translate-y-1/2">
-                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="100" cy="100" r="80" fill="none" stroke="#EF4444" strokeWidth="0.5" strokeDasharray="4 4" />
-                    <circle cx="100" cy="100" r="60" fill="none" stroke="#262626" strokeWidth="0.5" strokeDasharray="2 2" />
-                </svg>
-            </div>
-
             <header className="flex justify-between items-stretch mb-8 relative z-10">
                 <div className="space-y-2 flex-1">
                     <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans font-normal" : "font-gebola lowercase font-extralight")}>
@@ -222,9 +204,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px]">POS</Button>
                   </div>
                 </DialogHeader>
-                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12">
-                    <div className="flex justify-center">
-                        <div ref={invoiceRef} className="shadow-2xl origin-top scale-[0.4] sm:scale-100">
+                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12 overflow-x-hidden">
+                    <div className="flex justify-center w-full min-h-full">
+                        <div ref={invoiceRef} className="shadow-2xl origin-top transition-transform duration-300 transform scale-[0.4] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
                             {format === 'pos' ? renderPOSLayout() : renderStandardLayout()}
                         </div>
                     </div>
@@ -240,10 +222,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuPortal>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS</DropdownMenuItem>
+                            <DropdownMenuContent align="end" className="rounded-xl">
+                                <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 (Standard)</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5 (Medium)</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS (80mm)</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenuPortal>
                      </DropdownMenu>

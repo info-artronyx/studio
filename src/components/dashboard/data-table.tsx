@@ -825,17 +825,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="overflow-x-auto">
                         <Table className="w-full">
                             <TableHeader>
-                                <TableRow className="bg-muted hover:bg-muted border-none">
+                                <TableRow className="bg-muted hover:bg-muted border-none text-muted-foreground">
                                     <TableHead className="w-[50px] pl-6"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {currentHeaders.map(h => (
-                                        <TableHead key={h.key} className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.2em] py-5 text-muted-foreground">
+                                        <TableHead key={h.key} className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.2em] py-5">
                                             <div className="flex items-center gap-2">
                                                 {h.icon && <h.icon className="h-3 w-3" />}
                                                 {h.label}
                                             </div>
                                         </TableHead>
                                     ))}
-                                    <TableHead className="text-right pr-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Actions</TableHead>
+                                    <TableHead className="text-right pr-6 text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

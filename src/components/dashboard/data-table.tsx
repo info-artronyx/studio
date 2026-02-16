@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, Link2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, Expense, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -85,7 +85,6 @@ type DataTableProps = {
     orders: Order[];
     selectedRows: string[];
     setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    expenses: Expense[];
     inventory: InventoryItem[];
     resellers?: Reseller[];
     orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
@@ -473,56 +472,104 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!viewOrderData) return null;
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent className="max-w-md rounded-[2rem] border-none shadow-2xl bg-card/95 backdrop-blur-xl">
-                    <DialogHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="p-2.5 rounded-2xl bg-primary/10">
-                                <Package className="h-5 w-5 text-primary" />
+                <DialogContent className="max-w-md rounded-[2.5rem] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
+                    <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 rounded-2xl bg-white/20 backdrop-blur-md">
+                                <Package className="h-6 w-6 text-white" />
                             </div>
                             <div>
-                                <DialogTitle className="text-xl font-black uppercase tracking-tight">Order Record #{viewOrderData.invoiceId}</DialogTitle>
-                                <DialogDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Logistics & Itemization</DialogDescription>
+                                <DialogTitle className="text-2xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle>
+                                <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription>
                             </div>
                         </div>
-                    </DialogHeader>
-                    <div className="space-y-6 py-4 text-sm">
-                        <div className="p-5 bg-muted/30 rounded-3xl space-y-3 border border-border/50">
-                            <p className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Recipient</span> <span className="font-bold text-sm">{viewOrderData.customerName}</span></p>
-                            <p className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Contact</span> <span className="font-mono text-sm">{viewOrderData.customerContact}</span></p>
-                            <div className="space-y-1.5">
-                                <span className="text-[10px] font-black uppercase opacity-40">Address</span> 
-                                <p className="text-muted-foreground leading-relaxed font-medium bg-background/50 p-3 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p>
-                            </div>
-                        </div>
-                        <div className="space-y-3">
-                            <p className="text-[10px] font-black uppercase opacity-40 tracking-widest px-1">Item Details</p>
-                            <div className="space-y-2">
-                                {viewOrderData.items.map((i, idx) => (
-                                    <div key={idx} className="flex justify-between items-center p-3 rounded-2xl bg-muted/20 border border-border/30">
-                                        <div className="flex flex-col">
-                                            <span className="font-bold tracking-tight">{i.name}</span>
-                                            {i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}
-                                        </div>
-                                        <span className="font-black text-xs text-primary bg-primary/10 px-2 py-1 rounded-lg">x{i.quantity}</span>
+                        <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white hover:bg-white/10 rounded-full"><X className="h-5 w-5"/></Button>
+                    </div>
+                    
+                    <ScrollArea className="max-h-[70vh]">
+                        <div className="p-6 space-y-8">
+                            <section className="space-y-4">
+                                <div className="flex items-center gap-2 px-1">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 01</Badge>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Recipient Info</span>
+                                </div>
+                                <div className="p-5 bg-muted/30 rounded-[2rem] space-y-4 border border-border/50 shadow-inner">
+                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client Name</span> <span className="font-black text-sm text-foreground">{viewOrderData.customerName}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Contact Dial</span> <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div>
+                                    <div className="space-y-2 pt-2 border-t border-border/30">
+                                        <span className="text-[10px] font-black uppercase opacity-40">Drop Destination</span> 
+                                        <p className="text-muted-foreground leading-relaxed font-bold text-xs bg-background/50 p-4 rounded-2xl border border-border/30 shadow-sm">{viewOrderData.customerAddress}</p>
                                     </div>
-                                ))}
-                            </div>
+                                </div>
+                            </section>
+
+                            <section className="space-y-4">
+                                <div className="flex items-center gap-2 px-1">
+                                    <Badge className="bg-emerald-500/10 text-emerald-600 border-none uppercase text-[9px] font-black tracking-widest">Section 02</Badge>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Logistic Intel</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-muted/20 rounded-3xl border border-border/30 text-center">
+                                        <p className="text-[9px] font-black uppercase opacity-40 mb-1">Status</p>
+                                        <Badge className={cn("rounded-lg border-none text-[10px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge>
+                                    </div>
+                                    <div className="p-4 bg-muted/20 rounded-3xl border border-border/30 text-center">
+                                        <p className="text-[9px] font-black uppercase opacity-40 mb-1">Network</p>
+                                        <span className="font-black text-xs uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span>
+                                    </div>
+                                    <div className="col-span-2 p-4 bg-emerald-500/5 rounded-3xl border border-emerald-500/20 text-center relative overflow-hidden">
+                                        <div className="absolute right-0 top-0 p-2 opacity-5"><ShieldAlert className="h-12 w-12 text-emerald-500" /></div>
+                                        <p className="text-[9px] font-black uppercase text-emerald-600/60 mb-1">Fraud Shield Intel</p>
+                                        <span className="text-lg font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}% Reliability` : 'Intelligence Pending'}</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="space-y-4">
+                                <div className="flex items-center gap-2 px-1">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 03</Badge>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Order Ledger</span>
+                                </div>
+                                <div className="space-y-2">
+                                    {viewOrderData.items.map((i, idx) => (
+                                        <div key={idx} className="flex justify-between items-center p-4 rounded-2xl bg-muted/20 border border-border/30 group hover:border-primary/30 transition-colors">
+                                            <div className="flex flex-col">
+                                                <span className="font-black tracking-tight text-sm uppercase">{i.name}</span>
+                                                {i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}
+                                            </div>
+                                            <div className="flex items-center gap-4">
+                                                <div className="text-right">
+                                                    <p className="text-[9px] font-bold opacity-40 uppercase">Total</p>
+                                                    <p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p>
+                                                </div>
+                                                <span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-xl">x{i.quantity}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
                         </div>
-                        <div className="flex justify-between items-center pt-4 border-t border-border/50">
-                            <span className="text-xs font-black uppercase tracking-widest opacity-40">Settlement Total</span>
-                            <span className="text-2xl font-black tracking-tighter text-primary">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0)).toLocaleString()}</span>
+                    </ScrollArea>
+
+                    <div className="p-6 bg-muted/30 border-t border-border/50">
+                        <div className="flex justify-between items-end mb-6">
+                            <div>
+                                <p className="text-[10px] font-black text-primary uppercase tracking-widest">Settlement Sum</p>
+                                <p className="text-[9px] text-muted-foreground font-bold italic">Inclusive of logistics</p>
+                            </div>
+                            <span className="text-4xl font-black tracking-tighter text-foreground drop-shadow-sm">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0)).toLocaleString()}</span>
+                        </div>
+                        <div className="flex gap-3">
+                            <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-2xl font-black uppercase tracking-widest h-12 text-[10px]">Dismiss</Button>
+                            <Button onClick={() => {
+                                const details = `Order Intel #${viewOrderData.invoiceId}\nRecipient: ${viewOrderData.customerName}\nDial: ${viewOrderData.customerContact}\nDrop: ${viewOrderData.customerAddress}\nPayload: ${viewOrderData.items.map(i => `${i.name} x${i.quantity}`).join(', ')}\nDue: ৳${(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0))}`;
+                                navigator.clipboard.writeText(details);
+                                toast({ title: 'Intel Copied', description: 'Records saved to buffer memory.' });
+                            }} className="flex-1 rounded-2xl font-black uppercase tracking-widest h-12 text-[10px] shadow-xl shadow-primary/20">
+                               <Copy className="mr-2 h-4 w-4" /> Copy Intel
+                            </Button>
                         </div>
                     </div>
-                    <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-2xl font-black uppercase tracking-widest h-12">Dismiss</Button>
-                        <Button onClick={() => {
-                            const details = `Order #${viewOrderData.invoiceId}\nCustomer: ${viewOrderData.customerName}\nPhone: ${viewOrderData.customerContact}\nAddress: ${viewOrderData.customerAddress}\nItems: ${viewOrderData.items.map(i => `${i.name} x${i.quantity}`).join(', ')}`;
-                            navigator.clipboard.writeText(details);
-                            toast({ title: 'Copied', description: 'Records saved to clipboard.' });
-                        }} className="flex-1 rounded-2xl font-black uppercase tracking-widest h-12 shadow-xl shadow-primary/20">
-                           <Copy className="mr-2 h-4 w-4" /> Copy Intel
-                        </Button>
-                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         );
@@ -825,17 +872,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="overflow-x-auto">
                         <Table className="w-full">
                             <TableHeader>
-                                <TableRow className="bg-muted hover:bg-muted border-none text-muted-foreground">
+                                <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
                                     <TableHead className="w-[50px] pl-6"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} /></TableHead>
                                     {currentHeaders.map(h => (
-                                        <TableHead key={h.key} className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.2em] py-5">
+                                        <TableHead key={h.key} className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.2em] py-5 text-white">
                                             <div className="flex items-center gap-2">
-                                                {h.icon && <h.icon className="h-3 w-3" />}
+                                                {h.icon && <h.icon className="h-3.5 w-3.5 text-primary" />}
                                                 {h.label}
                                             </div>
                                         </TableHead>
                                     ))}
-                                    <TableHead className="text-right pr-6 text-[10px] font-black uppercase tracking-widest">Actions</TableHead>
+                                    <TableHead className="text-right pr-6 text-[10px] font-black uppercase tracking-widest text-white">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>

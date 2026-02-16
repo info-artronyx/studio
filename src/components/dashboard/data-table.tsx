@@ -115,9 +115,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
-    const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
-    const [bulkSmsMessage, setBulkSmsMessage] = useState('');
-    const [isSendingSms, setIsSendingSms] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');

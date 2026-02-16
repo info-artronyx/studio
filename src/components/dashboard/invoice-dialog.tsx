@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '../ui/scroll-area';
 import jsbarcode from 'jsbarcode';
 import { QRCodeSVG } from 'qrcode.react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuPortal } from "@/components/ui/dropdown-menu"
 import { cn } from '@/lib/utils';
 
 type InvoiceFormat = 'a4' | 'a5' | 'pos';
@@ -85,7 +85,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </div>
             <div className="mb-4"><p><b>DEST:</b> {order.customerName}</p><p><b>PH:</b> {order.customerContact}</p><p className="text-[9pt]">{order.customerAddress}</p></div>
             <div className="bg-[#262626]/20 text-primary border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
-            {order.items.map((item, idx) => (<div key={idx} className="flex justify-between text-[9pt] mb-1 px-1"><span className="truncate flex-1 pr-2">{item.name}</span><span className="px-2">x{item.quantity}</span><span>{(item.price * item.quantity).toLocaleString()}</span></div>))}
+            {order.items.map((item, idx) => (
+                <div key={idx} className="flex justify-between text-[9pt] mb-1 px-1">
+                    <span className="truncate flex-1 pr-2">{item.name}</span>
+                    <span className="px-2">x{item.quantity}</span>
+                    <span>{(item.price * item.quantity).toLocaleString()}</span>
+                </div>
+            ))}
             <div className="border-t border-black mt-4 pt-2 space-y-1 text-[9pt] px-1">
                 <div className="flex justify-between"><span>SUBTOTAL</span><span>{subtotal.toLocaleString()}</span></div>
                 {totalDiscount > 0 && <div className="flex justify-between"><span>DISCOUNT</span><span>- {totalDiscount.toLocaleString()}</span></div>}
@@ -93,7 +99,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 {(order.advancePayment || 0) > 0 && <div className="flex justify-between"><span>PAID</span><span>- {order.advancePayment?.toLocaleString()}</span></div>}
                 <div className="flex justify-between font-medium text-[11pt] pt-1 border-t border-black"><span>TOTAL</span><span>৳{Math.round(grandTotal).toLocaleString()}</span></div>
             </div>
-            {consignmentId && <div className="mt-6 flex flex-col items-center gap-1"><Barcode text={consignmentId} /><p className="text-[8pt] font-medium tracking-widest">SF-ID: {consignmentId}</p></div>}
+            {consignmentId && (
+                <div className="mt-6 flex flex-col items-center gap-1">
+                    <Barcode text={consignmentId} />
+                    <p className="text-[8pt] font-medium tracking-widest">SF-ID: {consignmentId}</p>
+                </div>
+            )}
         </div>
     );
 
@@ -129,7 +140,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </div>
                 </div>
 
-                {/* 60/40 Vertical Separator */}
                 <div className="mx-8 w-[3px] flex flex-col overflow-hidden rounded-full">
                     <div className="h-[60%] bg-primary" />
                     <div className="h-[40%] bg-[#262626]/10" />
@@ -142,7 +152,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            {/* Thicker Pixelated Horizontal Separator */}
             <div className="w-full border-t-[5px] border-dashed border-red-900 mb-8 relative z-10" />
 
             <section className="mb-12 flex justify-between items-start relative z-10">
@@ -152,7 +161,13 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <p className="text-[#0A0A0A] font-medium text-lg">{order.customerContact}</p>
                     <p className="text-[#666] text-sm font-light truncate max-w-[95%]">{order.customerAddress}</p>
                 </div>
-                {consignmentId && <div className="text-left flex flex-col items-start gap-2 p-4 bg-muted/20 rounded-2xl border border-border/50"><p className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em]">Consignment</p><Barcode text={consignmentId} /><p className="text-[10pt] font-bold text-[#0A0A0A] tracking-tighter uppercase mx-auto">SF-ID: {consignmentId}</p></div>}
+                {consignmentId && (
+                    <div className="text-left flex flex-col items-start gap-2 p-4 bg-red-50 rounded-2xl border border-red-100 shadow-sm shadow-red-100/50 transition-colors duration-300">
+                        <p className="text-[8pt] font-bold text-primary/60 uppercase tracking-[0.2em]">Consignment</p>
+                        <Barcode text={consignmentId} />
+                        <p className="text-[10pt] font-bold text-[#0A0A0A] tracking-tighter uppercase mx-auto pt-1">SF-ID: {consignmentId}</p>
+                    </div>
+                )}
             </section>
 
             <section className="flex-1 relative z-10">
@@ -166,7 +181,17 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">TOTAL</th>
                         </tr>
                     </thead>
-                    <tbody className="text-[#0A0A0A]">{order.items.map((item, idx) => (<tr key={idx} className="border-b border-[#F0F0F0] font-light"><td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td><td className="py-5 px-4"><p className="font-normal text-base leading-tight">{item.name}</p></td><td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td><td className="py-5 px-4 text-center text-sm">{item.quantity}</td><td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td></tr>))}</tbody>
+                    <tbody className="text-[#0A0A0A]">
+                        {order.items.map((item, idx) => (
+                            <tr key={idx} className="border-b border-[#F0F0F0] font-light">
+                                <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
+                                <td className="py-5 px-4"><p className="font-normal text-base leading-tight">{item.name}</p></td>
+                                <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
+                                <td className="py-5 px-4 text-center text-sm">{item.quantity}</td>
+                                <td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td>
+                            </tr>
+                        ))}
+                    </tbody>
                 </table>
             </section>
 
@@ -197,11 +222,31 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px]">POS</Button>
                   </div>
                 </DialogHeader>
-                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12"><div className="flex justify-center"><div ref={invoiceRef} className="shadow-2xl origin-top scale-[0.4] sm:scale-100">{format === 'pos' ? renderPOSLayout() : renderStandardLayout()}</div></div></ScrollArea>
+                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12">
+                    <div className="flex justify-center">
+                        <div ref={invoiceRef} className="shadow-2xl origin-top scale-[0.4] sm:scale-100">
+                            {format === 'pos' ? renderPOSLayout() : renderStandardLayout()}
+                        </div>
+                    </div>
+                </ScrollArea>
                 <DialogFooter className="p-4 bg-white border-t flex gap-2">
                      <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">Dismiss</Button>
                      <Button variant="outline" onClick={handlePrint} className="flex-1"><Printer className="mr-2 h-4 w-4" /> Print</Button>
-                     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="default" disabled={isDownloading} className="flex-1">{isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Export <ChevronDown className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={() => downloadPdf('a4')}>A4</DropdownMenuItem><DropdownMenuItem onClick={() => downloadPdf('a5')}>A5</DropdownMenuItem><DropdownMenuItem onClick={() => downloadPdf('pos')}>POS</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="default" disabled={isDownloading} className="flex-1">
+                                {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                                Export <ChevronDown className="ml-2 h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuPortal>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('a5')}>A5</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenuPortal>
+                     </DropdownMenu>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

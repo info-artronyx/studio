@@ -99,7 +99,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     const renderStandardLayout = () => (
         <div className="bg-white w-[210mm] min-h-[297mm] p-[15mm] font-sans relative flex flex-col overflow-hidden" style={{ boxSizing: 'border-box' }}>
-            <header className="flex justify-between items-start mb-6">
+            {/* Soft Decorative Vector Background Element */}
+            <div className="absolute top-0 right-0 w-[350px] h-[350px] opacity-[0.03] pointer-events-none -mr-16 -mt-16">
+                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <path fill="#EF4444" d="M44.7,-76.4C58.3,-69.2,70.1,-59.1,79.6,-46.5C89.1,-33.9,96.3,-18.9,97.4,-3.5C98.5,11.9,93.5,27.7,85.2,42.1C76.9,56.5,65.3,69.5,51.3,77.4C37.3,85.3,20.9,88.1,4.8,87.3C-11.3,86.5,-27.3,82,-41.4,74.1C-55.5,66.2,-67.7,54.9,-76.1,41.2C-84.5,27.5,-89.1,11.4,-89.7,-5.1C-90.3,-21.6,-86.9,-38.5,-78.3,-52.2C-69.7,-65.9,-55.9,-76.4,-41.3,-83.1C-26.7,-89.8,-11.3,-92.7,2.3,-96.6C15.9,-100.5,31.1,-103.6,44.7,-76.4Z" transform="translate(100 100)" />
+                </svg>
+            </div>
+
+            <header className="flex justify-between items-start mb-6 relative z-10">
                 <div className="space-y-2">
                     <div className={cn("text-5xl tracking-tight leading-none", isDropshipOrder ? "font-sans font-normal" : "font-gebola lowercase font-extralight")}>
                         <span className="text-[#0A0A0A]">{isDropshipOrder ? storeName : storeName.toLowerCase()}</span>
@@ -116,8 +123,14 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <p className="text-[9pt] font-bold text-[#888] uppercase tracking-widest">Date: {order.date}</p>
                 </div>
             </header>
-            <div className="h-[3px] w-full bg-red-800 mb-10" />
-            <section className="mb-12 flex justify-between items-start">
+
+            {/* 60/40 Horizontal Separator */}
+            <div className="flex h-[3px] w-full mb-10 overflow-hidden rounded-full relative z-10">
+                <div className="w-[60%] bg-primary" />
+                <div className="w-[40%] bg-[#262626]/10" />
+            </div>
+
+            <section className="mb-12 flex justify-between items-start relative z-10">
                 <div className="w-[60%] space-y-1">
                     <h3 className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em] mb-1">Ship To</h3>
                     <p className="font-semibold text-[#0A0A0A] text-xl uppercase">{order.customerName}</p>
@@ -126,7 +139,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
                 {consignmentId && <div className="text-left flex flex-col items-start gap-2 p-4 bg-muted/20 rounded-2xl border border-border/50"><p className="text-[8pt] font-bold text-[#BBB] uppercase tracking-[0.2em]">Consignment</p><Barcode text={consignmentId} /><p className="text-[10pt] font-bold text-[#0A0A0A] tracking-tighter uppercase mx-auto">SF-ID: {consignmentId}</p></div>}
             </section>
-            <section className="flex-1">
+
+            <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden">
                     <thead>
                         <tr className="bg-[#262626]/20 text-primary border-y border-primary/20">
@@ -140,7 +154,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <tbody className="text-[#0A0A0A]">{order.items.map((item, idx) => (<tr key={idx} className="border-b border-[#F0F0F0] font-light"><td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td><td className="py-5 px-4"><p className="font-normal text-base leading-tight">{item.name}</p></td><td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td><td className="py-5 px-4 text-center text-sm">{item.quantity}</td><td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td></tr>))}</tbody>
                 </table>
             </section>
-            <footer className="mt-12 pt-8 flex items-end justify-between border-t border-gray-200">
+
+            <footer className="mt-12 pt-8 flex items-end justify-between border-t border-gray-200 relative z-10">
                 <div className="flex flex-col items-start gap-4">
                     <div className="p-1.5 bg-white border border-gray-200 rounded-xl"><QRCodeSVG value={`https://wa.me/8801615923340`} size={72} /></div>
                     <div className="flex items-center gap-2 text-sm font-light text-primary lowercase tracking-tighter font-sans"><Globe className="h-4 w-4" /> www.artronyx.com</div>

@@ -143,7 +143,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             </header>
 
             {/* Thicker Pixelated Horizontal Separator */}
-            <div className="w-full border-t-[4px] border-dashed border-gray-200 mb-8 relative z-10" />
+            <div className="w-full border-t-[5px] border-dashed border-red-900 mb-8 relative z-10" />
 
             <section className="mb-12 flex justify-between items-start relative z-10">
                 <div className="w-[60%] space-y-1">

@@ -205,9 +205,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px]">POS</Button>
                   </div>
                 </DialogHeader>
-                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12 overflow-x-hidden">
-                    <div className="flex justify-center w-full min-h-full">
-                        <div ref={invoiceRef} className="shadow-2xl origin-top transition-transform duration-300 transform scale-[0.4] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
+                <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12 overflow-x-hidden flex justify-center">
+                    <div className="flex justify-center w-full min-h-full items-start">
+                        <div ref={invoiceRef} className="shadow-2xl origin-top transition-transform duration-300 transform scale-[0.35] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
                             {format === 'pos' ? renderPOSLayout() : renderStandardLayout()}
                         </div>
                     </div>

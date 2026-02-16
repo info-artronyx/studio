@@ -35,7 +35,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             secretKey: '',
             webhookUrl: '',
-            webhookAuthToken: ''
+            webhookAuth_token: ''
         },
         'steadfast-reseller': {
             enabled: false,

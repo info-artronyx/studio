@@ -416,6 +416,110 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setSelectedRows([]);
     };
 
+    const handleBulkPrint = () => {
+        if (selectedRows.length === 0) return;
+        
+        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+        
+        const allInvoicesHtml = selectedOrders.map(order => {
+            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+            const totalAfterDiscount = subtotal - totalDiscount;
+            const deliveryCost = order.deductDeliveryCost ? 0 : (order.deliveryCost || 0);
+            const codCharge = order.codCharge || 0;
+            const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
+            const consignmentId = order.trackingId || (order as any).consignment_id;
+
+             return `
+                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
+                    <main style="flex: 1;">
+                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb;">
+                            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                                <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
+                                    <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
+                                </div>
+                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
+                            </div>
+                            <div style="text-align: right; line-height: 1.25;">
+                                <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
+                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
+                            </div>
+                        </header>
+                        
+                        <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;">
+                            <div>
+                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
+                                <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;">${order.customerName}</div>
+                                <div style="font-size: 0.75rem;">${order.customerContact}</div>
+                                <div style="font-size: 0.75rem; color: #4b5563;">${order.customerAddress}</div>
+                            </div>
+                            ${consignmentId ? `
+                                <div style="text-align: right;">
+                                    <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">Consignment ID</div>
+                                    <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;">${consignmentId}</div>
+                                </div>
+                            ` : ''}
+                        </section>
+
+                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-top: 3rem; margin-bottom: 2rem;">
+                            <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
+                                <thead style="text-align: left;">
+                                    <tr style="background-color: #f8d7da; color: black; border-bottom: 2px solid #ef4444;">
+                                        <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 8%;">SL</th>
+                                        <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 52%;">Product Name</th>
+                                        <th style="padding: 0.75rem; font-weight: 600; text-align: center; font-size: 0.75rem; width: 10%;">Qty</th>
+                                        <th style="padding: 0.75rem; font-weight: 600; text-align: right; font-size: 0.75rem; width: 15%;">Rate</th>
+                                        <th style="padding: 0.75rem; font-weight: 600; text-align: right; font-size: 0.75rem; width: 15%;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${order.items.map((item, index) => `
+                                        <tr style="border-bottom: 1px solid #e5e7eb;">
+                                            <td style="padding: 0.75rem; text-align: center; font-size: 0.75rem;">${index + 1}</td>
+                                            <td style="padding: 0.75rem; font-size: 0.75rem;">${item.name}</td>
+                                            <td style="padding: 0.75rem; text-align: center; font-size: 0.75rem;">${item.quantity}</td>
+                                            <td style="padding: 0.75rem; text-align: right; font-size: 0.75rem;">৳${item.price.toLocaleString()}</td>
+                                            <td style="padding: 0.75rem; text-align: right; font-weight: 500; font-size: 0.75rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </section>
+                    </main>
+
+                    <footer style="padding-top: 1rem; padding-bottom: 1rem; font-size: 0.75rem; line-height: 1rem;">
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
+                            <div style="color: #4b5563; font-style: italic;">
+                                <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
+                                <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600;">Signature</div>
+                            </div>
+                            <div style="line-height: 1.5; font-size: 0.875rem;">
+                                <div style="display: flex; justify-content: space-between;"><span>Subtotal</span><span>৳ ${subtotal.toLocaleString()}</span></div>
+                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Discount</span><span>- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
+                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Delivery</span><span>৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
+                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between;"><span>COD Charge</span><span>৳ ${codCharge.toLocaleString()}</span></div>` : ''}
+                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Paid</span><span>- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
+                                <hr style="margin: 0.5rem 0; border-color: #d1d5db;" />
+                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.125rem; color: #ef4444;"><span>Total</span><span>৳ ${Math.round(total).toLocaleString()}</span></div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            `;
+        }).join('');
+        
+        const printWindow = window.open('', '', 'height=1123,width=794');
+        if (!printWindow) return;
+
+        printWindow.document.write(`<html><head><title>Bulk Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @font-face {font-family: 'Gegola'; src: url('/fonts/Gegola.woff2') format('woff2'); font-weight: normal; font-style: normal;} @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.close();
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 500);
+    };
+
     const handleDelete = async (id: string) => {
         await deleteDoc(doc(db, "orders", id));
         toast({ variant: 'destructive', title: "Deleted" });
@@ -472,7 +576,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     };
 
     const renderBulkEditModal = () => (
-        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
+        <AlertDialogContent className="rounded-2xl border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
             <AlertDialogHeader>
                 <AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Bulk Cycle Refinement</AlertDialogTitle>
                 <AlertDialogDescription className="text-sm font-medium">Apply global changes to {selectedRows.length} selected units.</AlertDialogDescription>
@@ -626,7 +730,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
-                <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto rounded-[2.5rem] p-0 border-none shadow-2xl">
+                <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto rounded-3xl p-0 border-none shadow-2xl">
                     <div className="bg-primary p-6 text-white sticky top-0 z-20">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
@@ -763,7 +867,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </div>
                             </div>
 
-                            <div className="p-8 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
+                            <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
                                 <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
                                 <div className="z-10">
                                     <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-6">Settlement Summary</p>
@@ -938,7 +1042,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     return (
         <TooltipProvider delayDuration={0}>
             <div className="space-y-4">
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-card/30 p-6 rounded-[2.5rem] border border-border/50">
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-card/30 p-6 rounded-2xl border border-border/50">
                     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                         <Button onClick={handleAddNew} size="sm" className="h-10 px-8 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Create Order</Button>
                         {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-10 px-8 rounded-2xl font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><Barcode className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
@@ -957,30 +1061,31 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-[1.5rem] bg-slate-900 p-1.5 border border-slate-800 shadow-2xl overflow-x-auto">
-                    <Button className={cn("h-9 flex-shrink-0 px-6 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>Master Ledger</Button>
+                <div className="flex items-center gap-2 rounded-[1px] bg-slate-900 p-1.5 border border-slate-800 shadow-2xl overflow-x-auto scrollbar-hide">
+                    <Button className={cn("h-9 flex-shrink-0 px-6 rounded-[1px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>Master Ledger</Button>
                     {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
-                        <Button key={s} className={cn("h-9 flex-shrink-0 px-6 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
+                        <Button key={s} className={cn("h-9 flex-shrink-0 px-6 rounded-[1px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass(s as DeliveryStatus))} size="sm" onClick={() => setStatusFilter(s as DeliveryStatus)}>{s}</Button>
                     ))}
                 </div>
 
                 {selectedRows.length > 0 && isAdmin && (
-                    <div className="flex flex-wrap items-center gap-3 p-4 bg-primary/5 rounded-[2rem] border-2 border-primary/20 animate-in slide-in-from-top-4 duration-500">
+                    <div className="flex flex-wrap items-center gap-3 p-4 bg-primary/5 rounded-2xl border-2 border-primary/20 animate-in slide-in-from-top-4 duration-500">
                         <Badge className="bg-primary text-primary-foreground font-black px-4 py-1.5 rounded-xl text-[9px] tracking-[0.2em]">{selectedRows.length} UNITS SELECTED</Badge>
                         <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-9 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest bg-background border-primary/30"><Edit className="h-3.5 w-3.5" /> Refine</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
                         <Button variant="default" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-9 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest shadow-lg shadow-primary/20" disabled={isSendingToCourier}><Send className="h-3.5 w-3.5" /> Dispatch</Button>
                         <Button variant="secondary" size="sm" onClick={handleBulkSms} className="h-9 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest"><MessageSquare className="h-3.5 w-3.5" /> Notify</Button>
+                        <Button variant="outline" size="sm" onClick={handleBulkPrint} className="h-9 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest"><Printer className="h-3.5 w-3.5" /> Bulk Print</Button>
                         <Button variant="outline" size="sm" onClick={handleBulkFraudCheck} className="h-9 rounded-xl gap-2 font-black uppercase text-[9px] tracking-widest border-emerald-500/30 text-emerald-600"><ShieldAlert className="h-3.5 w-3.5" /> Verify Intel</Button>
                         <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-[9px] font-black uppercase tracking-widest opacity-40 hover:opacity-100">Reset Buffer</Button>
                     </div>
                 )}
 
-                <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[2.5rem] overflow-hidden">
+                <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-2xl overflow-hidden">
                     <CardContent className="p-0">
                         <div className="overflow-x-auto">
                             <Table className="w-full">
                                 <TableHeader>
-                                    <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
+                                    <TableRow className="bg-slate-900 hover:bg-slate-900 border-none rounded-[1px]">
                                         <TableHead className="w-[50px] pl-8"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary" /></TableHead>
                                         {currentHeaders.map(h => (
                                             <TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-3 text-white/60">
@@ -1008,7 +1113,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuPortal>
-                                                            <DropdownMenuContent align="end" className="w-[240px] rounded-[1.5rem] bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[200] animate-in fade-in zoom-in-95">
+                                                            <DropdownMenuContent align="end" className="w-[240px] rounded-2xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[200] animate-in fade-in zoom-in-95">
                                                                 <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.3em] opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
                                                                 <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-primary/10 focus:text-primary"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
                                                                 {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-xl h-11 font-black text-[10px] uppercase tracking-widest cursor-pointer focus:bg-emerald-500/10 focus:text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
@@ -1043,7 +1148,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
+                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
                     <AlertDialogHeader>
                         <div className="h-16 w-16 rounded-3xl bg-primary/10 flex items-center justify-center mb-4"><Truck className="h-8 w-8 text-primary" /></div>
                         <AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Logistics Authorization</AlertDialogTitle>

@@ -14,7 +14,7 @@ import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, get
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
 import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Link2, ShoppingCart, PackagePlus, UserPlus, Info, Check, Calendar as CalendarIcon, Tag, Wallet, Landmark, Save, XCircle, Pencil } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip, Cell } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Tooltip as RechartsTooltip, Cell } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
   AlertDialog,
@@ -449,7 +449,7 @@ export default function SupplierPaymentsPage() {
                                 <RechartsBarChart data={supplierFinancials.slice(0, 15)}>
                                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
                                     <YAxis tick={{ fontSize: 10 }} />
-                                    <Tooltip 
+                                    <RechartsTooltip 
                                         cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
                                         content={<ChartTooltipContent 
                                             formatter={(value, name, props) => {
@@ -464,6 +464,52 @@ export default function SupplierPaymentsPage() {
                                     <Bar dataKey="totalPaid" name="Paid" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                                 </RechartsBarChart>
                             </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+                        <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Financial Directory</CardTitle></CardHeader>
+                        <CardContent className="p-0 sm:p-6 overflow-x-auto">
+                            <Table className="min-w-[600px]">
+                                <TableHeader>
+                                    <TableRow className="bg-muted/30">
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest">Supplier</TableHead>
+                                        <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Total Purchase</TableHead>
+                                        <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Settled</TableHead>
+                                        <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Balance</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {supplierFinancials.map(s => (
+                                        <TableRow key={s.id} className="hover:bg-muted/20">
+                                            <TableCell className="font-bold py-4">
+                                                <TooltipProvider>
+                                                    <UITooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <span className="cursor-help border-b border-dotted border-muted-foreground/50">{s.name}</span>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent className="bg-popover text-popover-foreground border shadow-xl p-3">
+                                                            <div className="space-y-1.5 text-xs">
+                                                                <p className="font-black uppercase tracking-widest opacity-50 text-[9px]">Protocol Details</p>
+                                                                <p className="flex justify-between gap-8"><span>Invested:</span> <span className="font-bold">৳{s.totalDue.toLocaleString()}</span></p>
+                                                                <p className="flex justify-between gap-8"><span>Settled:</span> <span className="font-bold">৳{s.totalPaid.toLocaleString()}</span></p>
+                                                                <Separator className="my-1" />
+                                                                <p className={cn("flex justify-between gap-8 font-black", s.balance < 0 ? "text-destructive" : "text-emerald-600")}>
+                                                                    <span>{s.balance < 0 ? "Outstanding Due:" : "Advance Credit:"}</span> 
+                                                                    <span>৳{Math.abs(s.balance).toLocaleString()}</span>
+                                                                </p>
+                                                            </div>
+                                                        </TooltipContent>
+                                                    </UITooltip>
+                                                </TooltipProvider>
+                                            </TableCell>
+                                            <TableCell className="text-right text-xs">৳{s.totalDue.toLocaleString()}</TableCell>
+                                            <TableCell className="text-right text-xs">৳{s.totalPaid.toLocaleString()}</TableCell>
+                                            <TableCell className={cn("text-right font-black text-xs", s.balance < 0 ? "text-destructive" : "text-emerald-600")}>৳{Math.abs(s.balance).toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -539,43 +585,41 @@ export default function SupplierPaymentsPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {filteredSuppliers.map(s => {
-                                        return (
-                                            <TableRow key={s.id}>
-                                                <TableCell className="font-bold py-4">{renderSupplierCell(s, 'name')}</TableCell>
-                                                <TableCell>{renderSupplierCell(s, 'contactNumber')}</TableCell>
-                                                <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'address')}</TableCell>
-                                                <TableCell>{renderSupplierCell(s, 'sourceType')}</TableCell>
-                                                <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'notes')}</TableCell>
-                                                <TableCell className="text-center">{renderSupplierCell(s, 'whatsappLink')}</TableCell>
-                                                <TableCell className="text-right">
-                                                    {isEditingSupplier?.id === s.id ? (
-                                                        <div className="flex items-center gap-1 justify-end">
-                                                            <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
-                                                            <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
-                                                        </div>
-                                                    ) : (
-                                                        <AlertDialog>
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                                <DropdownMenuContent align="end">
-                                                                    <DropdownMenuItem onClick={() => setIsEditingSupplier(s)}><Edit className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
-                                                                    <DropdownMenuSeparator />
-                                                                    <AlertDialogTrigger asChild>
-                                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                                                                    </AlertDialogTrigger>
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader><AlertDialogTitle>Remove Supplier?</AlertDialogTitle><AlertDialogDescription>This will delete the supplier profile. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-                                                                <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveSupplier(s.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
-                                        )
-                                    })}
+                                    {filteredSuppliers.map(s => (
+                                        <TableRow key={s.id}>
+                                            <TableCell className="font-bold py-4">{renderSupplierCell(s, 'name')}</TableCell>
+                                            <TableCell>{renderSupplierCell(s, 'contactNumber')}</TableCell>
+                                            <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'address')}</TableCell>
+                                            <TableCell>{renderSupplierCell(s, 'sourceType')}</TableCell>
+                                            <TableCell className="max-w-[150px] truncate">{renderSupplierCell(s, 'notes')}</TableCell>
+                                            <TableCell className="text-center">{renderSupplierCell(s, 'whatsappLink')}</TableCell>
+                                            <TableCell className="text-right">
+                                                {isEditingSupplier?.id === s.id ? (
+                                                    <div className="flex items-center gap-1 justify-end">
+                                                        <Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-green-600" /></Button>
+                                                        <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-red-600" /></Button>
+                                                    </div>
+                                                ) : (
+                                                    <AlertDialog>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end">
+                                                                <DropdownMenuItem onClick={() => setIsEditingSupplier(s)}><Pencil className="mr-2 h-4 w-4" /> Edit Profile</DropdownMenuItem>
+                                                                <DropdownMenuSeparator />
+                                                                <AlertDialogTrigger asChild>
+                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={e => e.preventDefault()}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                                                                </AlertDialogTrigger>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader><AlertDialogTitle>Remove Supplier?</AlertDialogTitle><AlertDialogDescription>This will delete the supplier profile. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                                                            <AlertDialogFooter><AlertDialogCancel>Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveSupplier(s.id)} className="bg-destructive hover:bg-destructive/90">Confirm Delete</AlertDialogAction></AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
                                 </TableBody>
                             </Table>
                         </CardContent>

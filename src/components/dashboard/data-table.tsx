@@ -504,7 +504,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkPrint = () => {
         if (selectedRows.length === 0) return;
+        
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+        
         const allInvoicesHtml = selectedOrders.map(order => {
             const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
             const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
@@ -513,81 +515,88 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (order.advancePayment || 0);
             const consignmentId = order.trackingId || order.trackingCode;
+            const isDropshipOrder = order.type === 'dropship';
+            const reseller = resellers.find(r => r.userId === order.resellerId);
+            const storeName = isDropshipOrder && reseller ? reseller.storeName : 'artronyx';
 
              return `
-                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 32px; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
-                    <main style="flex: 1;">
-                         <header style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 1rem; border-bottom: 2px solid #000;">
-                            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-                                <div style="font-family: 'Gegola', sans-serif; font-size: 2.25rem; line-height: 2.5rem;">
-                                    <span style="color: black;">artronyx</span><span style="color: #ef4444; font-weight: bold;">.</span>
-                                </div>
-                                <p style="font-size: 0.75rem; line-height: 1rem; color: #4b5563; padding-left: 0.25rem;">+880 1615923340</p>
+                <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 15mm; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
+                    <header style="display: flex; justify-content: space-between; align-items: stretch; margin-bottom: 2rem;">
+                        <div style="flex: 1; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="font-size: 3rem; line-height: 1; ${isDropshipOrder ? '' : "font-family: 'Gegola', sans-serif; text-transform: lowercase;"}">
+                                <span style="color: #0A0A0A;">${isDropshipOrder ? storeName : storeName.toLowerCase()}</span>${!isDropshipOrder ? '<span style="color: #EF4444; font-weight: bold;">.</span>' : ''}
                             </div>
-                            <div style="text-align: right; line-height: 1.25;">
-                                <div style="font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: #1f2937;">INVOICE</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Date:</span> ${new Date(order.date).toLocaleDateString('en-CA')}</div>
-                                <div style="font-size: 0.75rem; line-height: 1rem;"><span style="font-weight: 500;">Invoice No:</span> ${order.invoiceId}</div>
+                            <div style="font-size: 10pt; color: #555; font-weight: 300;">
+                                <p style="margin: 0;">Phone: ${isDropshipOrder ? (reseller?.phone || 'N/A') : '+880 1615923340'}</p>
+                                <p style="margin: 0;">Address: ${isDropshipOrder ? (reseller?.address || 'N/A') : '346/A, Level 2, Khulshi Town Center, Chittagong.'}</p>
                             </div>
-                        </header>
-                        
-                        <section style="margin-top: 3rem; margin-bottom: 3rem; font-size: 0.75rem; line-height: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                            <div style="flex: 1;">
-                                <div style="text-transform: uppercase; color: #6b7280; font-weight: 600; margin-bottom: 0.25rem;">BILL TO</div>
-                                <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;">${order.customerName}</div>
-                                <div style="font-size: 0.75rem;">${order.customerContact}</div>
-                                <div style="font-size: 0.75rem; color: #4b5563; margin-top: 4px;">${order.customerAddress}</div>
-                            </div>
-                            ${consignmentId ? `
-                                <div style="text-align: right; min-width: 150px; padding: 12px; background: #fef2f2; border: 1px solid #fee2e2; border-radius: 4px;">
-                                    <div style="text-transform: uppercase; color: #ef4444; font-weight: 600; margin-bottom: 0.25rem; font-size: 9px;">Consignment ID</div>
-                                    <div style="font-weight: 700; font-size: 0.875rem; line-height: 1.25rem; margin-bottom: 4px;">${consignmentId}</div>
-                                </div>
-                            ` : ''}
-                        </section>
+                        </div>
+                        <div style="margin: 0 2rem; width: 3px; background: linear-gradient(to bottom, #EF4444 60%, rgba(38, 38, 38, 0.1) 40%); border-radius: 9999px;"></div>
+                        <div style="text-align: right; display: flex; flex-direction: column; gap: 0.25rem;">
+                            <h1 style="font-size: 3rem; font-weight: 200; margin: 0; tracking-tighter; text-transform: uppercase;">INVOICE</h1>
+                            <p style="font-size: 9pt; font-weight: 700; color: #888; margin: 0; tracking-widest; text-transform: uppercase;">ID: ${order.invoiceId}</p>
+                            <p style="font-size: 9pt; font-weight: 700; color: #888; margin: 0; tracking-widest; text-transform: uppercase;">Date: ${order.date}</p>
+                        </div>
+                    </header>
 
-                        <section style="width: 100%; border-top: 2px solid black; margin-bottom: 0;"></section>
+                    <div style="width: 100%; border-top: 2px solid black; margin-bottom: 2rem;"></div>
 
-                        <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-bottom: 2rem;">
-                            <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
-                                <thead style="text-align: left;">
-                                    <tr style="background-color: #fee2e2; color: black;">
-                                        <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 8%; text-align: center;">SL</th>
-                                        <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 52%;">Product Name</th>
-                                        <th style="padding: 0.75rem; font-weight: 600; text-align: center; font-size: 0.75rem; width: 10%;">Qty</th>
-                                        <th style="padding: 0.75rem; font-weight: 600; text-align: right; font-size: 0.75rem; width: 15%;">Rate</th>
-                                        <th style="padding: 0.75rem; font-weight: 600; text-align: right; font-size: 0.75rem; width: 15%;">Total</th>
+                    <section style="margin-bottom: 3rem; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="width: 60%;">
+                            <h3 style="font-size: 8pt; font-weight: 700; color: #BBB; text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 0.5rem;">Ship To</h3>
+                            <p style="font-weight: 600; color: #0A0A0A; font-size: 1.25rem; text-transform: uppercase; margin: 0;">${order.customerName}</p>
+                            <p style="font-weight: 500; color: #0A0A0A; font-size: 1.125rem; margin: 0;">${order.customerContact}</p>
+                            <p style="color: #666; font-size: 0.875rem; font-weight: 300; margin: 0.25rem 0 0 0;">${order.customerAddress}</p>
+                        </div>
+                        ${consignmentId ? `
+                            <div style="padding: 1rem; background: #fef2f2; border: 1px solid #fee2e2; border-radius: 5px; text-align: center;">
+                                <p style="font-size: 8pt; font-weight: 700; color: #EF4444; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 0.5rem;">Consignment</p>
+                                <div style="font-size: 10pt; font-weight: 700; color: #0A0A0A; text-transform: uppercase;">SF-ID: ${consignmentId}</div>
+                            </div>
+                        ` : ''}
+                    </section>
+
+                    <div style="width: 100%; border-top: 2px solid black;"></div>
+
+                    <section style="flex: 1;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background-color: #fee2e2; color: black;">
+                                    <th style="padding: 1rem; font-size: 9pt; font-weight: 700; text-transform: uppercase; tracking-widest; text-align: center; width: 10%;">Line</th>
+                                    <th style="padding: 1rem; font-size: 9pt; font-weight: 700; text-transform: uppercase; tracking-widest; text-align: left; width: 50%;">Item Description</th>
+                                    <th style="padding: 1rem; font-size: 9pt; font-weight: 700; text-transform: uppercase; tracking-widest; text-align: right;">Rate</th>
+                                    <th style="padding: 1rem; font-size: 9pt; font-weight: 700; text-transform: uppercase; tracking-widest; text-align: center;">Qty</th>
+                                    <th style="padding: 1rem; font-size: 9pt; font-weight: 700; text-transform: uppercase; tracking-widest; text-align: right;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${order.items.map((item, idx) => `
+                                    <tr style="border-bottom: 1px solid #F0F0F0;">
+                                        <td style="padding: 1.25rem 1rem; text-align: center; color: #888; font-size: 0.875rem;">${(idx + 1).toString().padStart(2, '0')}</td>
+                                        <td style="padding: 1.25rem 1rem;"><p style="font-weight: 400; text-transform: uppercase; margin: 0; font-size: 1rem;">${item.name}</p></td>
+                                        <td style="padding: 1.25rem 1rem; text-align: right; font-size: 0.875rem;">৳${item.price.toLocaleString()}</td>
+                                        <td style="padding: 1.25rem 1rem; text-align: center; font-size: 0.875rem;">${item.quantity}</td>
+                                        <td style="padding: 1.25rem 1rem; text-align: right; font-weight: 300; font-size: 1rem;">৳${(item.price * item.quantity).toLocaleString()}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    ${order.items.map((item, index) => `
-                                        <tr style="border-bottom: 1px solid #e5e7eb;">
-                                            <td style="padding: 0.75rem; text-align: center; font-size: 0.75rem; color: #6b7280;">${(index + 1).toString().padStart(2, '0')}</td>
-                                            <td style="padding: 0.75rem; font-size: 0.75rem;">${item.name}</td>
-                                            <td style="padding: 0.75rem; text-align: center; font-size: 0.75rem;">${item.quantity}</td>
-                                            <td style="padding: 0.75rem; text-align: right; font-size: 0.75rem;">৳${item.price.toLocaleString()}</td>
-                                            <td style="padding: 0.75rem; text-align: right; font-weight: 500; font-size: 0.75rem;">৳${((item.quantity * item.price)).toLocaleString()}</td>
-                                        </tr>
-                                    `).join('')}
-                                </tbody>
-                            </table>
-                        </section>
-                    </main>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </section>
 
-                    <footer style="padding-top: 1rem; padding-bottom: 1rem; font-size: 0.75rem; line-height: 1rem; border-top: 1px solid #e5e7eb; margin-top: 2rem;">
-                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: flex-end;">
-                            <div style="color: #4b5563; font-style: italic;">
-                                <p style="margin-bottom: 0.5rem;">Thank you for your purchase.</p>
-                                <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.25rem; text-align: center; font-weight: 600;">Signature</div>
-                            </div>
-                            <div style="line-height: 1.5; font-size: 0.875rem;">
-                                <div style="display: flex; justify-content: space-between; color: #888;"><span>Subtotal</span><span style="color: #000;">৳ ${subtotal.toLocaleString()}</span></div>
-                                ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between; color: #ef4444;"><span>Discount</span><span>- ৳ ${totalDiscount.toLocaleString()}</span></div>` : ''}
-                                ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between; color: #888;"><span>Logistics</span><span style="color: #000;">+ ৳ ${deliveryCost.toLocaleString()}</span></div>` : ''}
-                                ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between; color: #888;"><span>COD Fee</span><span style="color: #000;">+ ৳ ${codCharge.toLocaleString()}</span></div>` : ''}
-                                ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; color: #16a34a;"><span>Paid</span><span>- ৳ ${(order.advancePayment || 0).toLocaleString()}</span></div>` : ''}
-                                <hr style="margin: 0.5rem 0; border-color: #000; border-width: 1px;" />
-                                <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.5rem; color: #ef4444; tracking-tighter;"><span>Total</span><span>৳ ${Math.round(total).toLocaleString()}</span></div>
+                    <footer style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid black; display: flex; justify-content: space-between; align-items: flex-end;">
+                        <div style="font-size: 0.875rem; color: #4b5563; font-style: italic;">
+                            <p style="margin-bottom: 1rem;">Thank you for your purchase.</p>
+                            <div style="border-top: 1px solid #6b7280; width: 8rem; padding-top: 0.5rem; text-align: center; font-weight: 600; font-style: normal;">Signature</div>
+                        </div>
+                        <div style="width: 320px; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #888;"><span>Subtotal</span><span style="color: #0A0A0A;">৳${subtotal.toLocaleString()}</span></div>
+                            ${totalDiscount > 0 ? `<div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #EF4444;"><span>Discount</span><span>- ৳${totalDiscount.toLocaleString()}</span></div>` : ''}
+                            ${deliveryCost > 0 ? `<div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #888;"><span>Logistics</span><span style="color: #0A0A0A;">+ ৳${deliveryCost.toLocaleString()}</span></div>` : ''}
+                            ${codCharge > 0 ? `<div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #888;"><span>COD Fee (1%)</span><span style="color: #0A0A0A;">+ ৳${codCharge.toLocaleString()}</span></div>` : ''}
+                            ${(order.advancePayment || 0) > 0 ? `<div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #16a34a;"><span>Paid</span><span>- ৳${order.advancePayment?.toLocaleString()}</span></div>` : ''}
+                            <div style="border-top: 2px solid black; padding-top: 1rem; display: flex; justify-content: space-between; align-items: baseline;">
+                                <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: #0A0A0A;">Settlement</span>
+                                <span style="font-size: 2rem; font-weight: 500; color: #EF4444; letter-spacing: -0.05em;">৳${Math.round(total).toLocaleString()}</span>
                             </div>
                         </div>
                     </footer>
@@ -598,12 +607,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const printWindow = window.open('', '', 'height=1123,width=794');
         if (!printWindow) return;
 
-        printWindow.document.write(`<html><head><title>Bulk Invoices</title><style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); @font-face {font-family: 'Gegola'; src: url('/fonts/Gegola.woff2') format('woff2'); font-weight: normal; font-style: normal;} @page { size: A4; margin: 0; } body { margin: 0; }</style></head><body>${allInvoicesHtml}</body></html>`);
+        printWindow.document.write(`<html><head><title>Bulk Invoices</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600;700&display=swap" rel="stylesheet"><style>@font-face { font-family: 'Gegola'; src: url('/fonts/Gegola.woff2') format('woff2'); font-weight: normal; font-style: normal; } @page { size: A4; margin: 0; } body { margin: 0; padding: 0; background: #eee; } .a4-container { background: white; box-shadow: 0 0 10px rgba(0,0,0,0.1); margin: 0 auto; }</style></head><body>${allInvoicesHtml}</body></html>`);
         printWindow.document.close();
         setTimeout(() => {
             printWindow.print();
             printWindow.close();
-        }, 500);
+        }, 800);
     };
 
     const onBarcodeScanned = async (barcode: string) => {
@@ -755,14 +764,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <ScrollArea className="max-h-[60vh]">
                         <div className="p-4 space-y-5">
                             <div className="p-4 bg-muted/30 border border-border/50 rounded-[5px] space-y-1.5 shadow-inner">
-                                <p className="font-black text-xs text-foreground uppercase">{viewOrderData.customerName}</p>
-                                <p className="font-mono text-xs font-bold text-primary">{viewOrderData.customerContact}</p>
+                                <p className="font-semibold text-xs text-foreground uppercase">{viewOrderData.customerName}</p>
+                                <p className="font-mono text-xs font-medium text-primary">{viewOrderData.customerContact}</p>
                                 <Separator className="my-2 bg-border/50" />
-                                <p className="text-muted-foreground leading-relaxed font-medium text-[11px]">{viewOrderData.customerAddress}</p>
+                                <p className="text-muted-foreground leading-relaxed font-normal text-[11px]">{viewOrderData.customerAddress}</p>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="p-3 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-black text-[10px] uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div>
-                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="text-[10px] font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}%` : '-'}</span></div>
+                                <div className="p-3 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-semibold text-[10px] uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div>
+                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="font-semibold text-[10px] text-emerald-600">{viewOrderData.fraudCheck ? `${(viewOrderData.fraudCheck.successRate || 0).toFixed(0)}%` : '-'}</span></div>
                             </div>
                             <div className="space-y-2">
                                 <p className="text-[8px] font-black uppercase opacity-40 tracking-widest px-1">Items</p>
@@ -770,13 +779,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     {viewOrderData.items.map((i, idx) => (
                                         <div key={idx} className="flex justify-between items-center p-2.5 rounded-lg bg-muted/10 border border-border/30">
                                             <div className="flex flex-col">
-                                                <span className="font-black tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
+                                                <span className="font-medium tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>
-                                                    {i.supplierName && <span className="text-[7px] font-black uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
+                                                    <span className="text-[7px] font-medium uppercase text-primary/60">{i.color}</span>
+                                                    {i.supplierName && <span className="text-[7px] font-medium uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
                                                 </div>
                                             </div>
-                                            <span className="font-black text-[9px] text-primary bg-primary/5 px-1.5 py-0.5 rounded">x{i.quantity}</span>
+                                            <span className="font-medium text-[9px] text-primary bg-primary/5 px-1.5 py-0.5 rounded">x{i.quantity}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -830,9 +839,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4">
                                     <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
                                     <div className="grid grid-cols-3 gap-4">
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl font-black text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-black text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-black text-center" disabled={isDropshipperView} /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl font-bold text-center" /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-bold text-center" /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-bold text-center" disabled={isDropshipperView} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
@@ -847,7 +856,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         </div>
                                         <div className="space-y-1.5">
                                             <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
-                                            <Input placeholder="Color/Size" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
+                                            <Input placeholder="Color/Size" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-medium text-xs" />
                                         </div>
                                     </div>
                                     <div className="flex gap-2 justify-end">
@@ -861,8 +870,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-black" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold text-emerald-600" /></div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="flex items-center space-x-3 p-4 rounded-2xl bg-muted/20 border border-border/50"><Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60">1% COD Fee</label></div>
@@ -971,7 +980,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             return (
                 <Popover>
                     <PopoverTrigger asChild>
-                        <div className="text-[11px] truncate max-w-[120px] cursor-pointer hover:text-primary flex items-center font-bold tracking-tight">
+                        <div className="text-[11px] truncate max-w-[120px] cursor-pointer hover:text-primary flex items-center font-medium tracking-tight">
                             <span>{order.items[0]?.name}</span>
                             {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-black bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
                         </div>
@@ -982,13 +991,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             {order.items.map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-border/30 pb-3 last:border-0 last:pb-0">
                                     <div className="flex flex-col">
-                                        <span className="font-black tracking-tight uppercase">{item.name}</span>
+                                        <span className="font-semibold tracking-tight uppercase">{item.name}</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[8px] uppercase opacity-40 font-black tracking-widest">{item.color || 'No variation'}</span>
-                                            {item.supplierName && <span className="text-[8px] uppercase text-primary/60 font-black tracking-widest">| {item.supplierName}</span>}
+                                            <span className="text-[8px] uppercase opacity-40 font-bold tracking-widest">{item.color || 'No variation'}</span>
+                                            {item.supplierName && <span className="text-[8px] uppercase text-primary/60 font-bold tracking-widest">| {item.supplierName}</span>}
                                         </div>
                                     </div>
-                                    <span className="text-primary font-black bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
+                                    <span className="text-primary font-bold bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
                                 </li>
                             ))}
                         </ul>
@@ -1002,9 +1011,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         if (field === 'courierInfo') {
             const tracking = order.trackingId || order.trackingCode;
-            if (tracking) return <span className="font-black uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{tracking}</span>;
+            if (tracking) return <span className="font-semibold uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{tracking}</span>;
             if (isAdmin) return <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-black text-[8px] uppercase hover:bg-primary hover:text-white transition-all"><Send className="mr-1 h-2.5 w-2.5" /> Dispatch</Button>;
-            return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
+            return <span className="text-[8px] font-bold opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
         }
         if (field === 'fraudCheck') {
             if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;
@@ -1019,14 +1028,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const config = indicatorConfig[indicator];
             return (
                 <Popover>
-                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate ?? 0).toFixed(0)}%</div></PopoverTrigger>
+                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate || 0).toFixed(0)}%</div></PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-3 z-[150] rounded-[5px] w-56 animate-in fade-in zoom-in-95">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-border/30 pb-2"><div className="flex items-center gap-1.5"><ShieldAlert className={cn("h-3.5 w-3.5", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[8px]">Intelligence</p></div><Badge className={cn("text-[8px] font-black uppercase rounded-[3px] border-none h-4 px-1.5", config.badge, config.text)}>{indicator}</Badge></div>
                             <div className="space-y-1.5">
-                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-muted/20 border border-border/30"><span className="text-[9px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-black text-xs">{order.fraudCheck.totalParcelCount}</span></div>
-                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-emerald-500/5 border border-emerald-500/10"><span className="text-[9px] font-bold uppercase text-emerald-600/60">Success</span> <span className="font-black text-xs text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></div>
-                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-rose-500/5 border border-rose-500/10"><span className="text-[9px] font-bold uppercase text-rose-600/60">Returns</span> <span className="font-black text-xs text-rose-600">{(order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0)}</span></div>
+                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-muted/20 border border-border/30"><span className="text-[9px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-semibold text-xs">{order.fraudCheck.totalParcelCount}</span></div>
+                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-emerald-500/5 border border-emerald-500/10"><span className="text-[9px] font-bold uppercase text-emerald-600/60">Success</span> <span className="font-semibold text-xs text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></div>
+                                <div className="flex justify-between items-center p-2 rounded-[4px] bg-rose-500/5 border border-rose-500/10"><span className="text-[9px] font-bold uppercase text-rose-600/60">Returns</span> <span className="font-semibold text-xs text-rose-600">{(order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0)}</span></div>
                             </div>
                             <p className="text-[8px] font-black text-center uppercase tracking-widest opacity-20">Sync: {order.fraudCheck.lastCheckedAt ? format(new Date(order.fraudCheck.lastCheckedAt), 'dd MMM yy') : '-'}</p>
                         </div>
@@ -1040,11 +1049,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit', 'priceToReseller'].includes(field)) {
             const val = field === 'priceToReseller' ? order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0) : (order as any)[field];
-            return <span className="font-black tracking-tighter text-[13px]">৳{Number(val || 0).toLocaleString()}</span>;
+            return <span className="font-semibold tracking-tighter text-[13px]">৳{Number(val || 0).toLocaleString()}</span>;
         }
-        if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio).toFixed(1)}%</span>;
-        if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
-        return <span className="text-[11px] font-bold uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
+        if (field === 'profitRatio') return <span className="font-semibold text-muted-foreground text-[9px] tracking-widest">{(Number(order.profitRatio) || 0).toFixed(1)}%</span>;
+        if (field === 'date') return <span className="text-muted-foreground font-semibold text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
+        return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
     return (
@@ -1056,7 +1065,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><Barcode className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
                         <Popover>
                             <PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase tracking-[0.2em]">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger>
                             <PopoverContent className="w-auto p-0 rounded-[2rem] overflow-hidden border-none shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent>
@@ -1078,7 +1087,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
-                <div className="relative">
+                <div className="relative mt-2">
                     {selectedRows.length > 0 && (
                         <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2 bg-white rounded-[5px] border border-border shadow-[0_10px_40px_rgba(0,0,0,0.1)] animate-in slide-in-from-top-4 duration-500 mb-4">
                             <div className="flex items-center gap-2 px-3 py-1 bg-primary text-white rounded-[2px] shadow-sm"><span className="text-[10px] font-black uppercase tracking-widest">{selectedRows.length} CYCLES</span></div>

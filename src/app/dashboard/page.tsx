@@ -7,9 +7,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import MonthlySummary from '@/components/dashboard/monthly-summary';
+import MonthlySummary, { CashBalanceSummary } from '@/components/dashboard/monthly-summary';
 import FraudReportSection from '@/components/dashboard/fraud-report-section';
-import DashboardCashFlow from '@/components/dashboard/dashboard-cash-flow';
 import AnalyticsSection from '@/components/dashboard/analytics-section';
 import dynamic from 'next/dynamic';
 
@@ -83,11 +82,11 @@ export default function DashboardPage() {
                 <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={[]} />
             </div>
             <div className="h-full">
-                <DashboardCashFlow transactions={cashTransactions} />
+                <CashBalanceSummary transactions={cashTransactions} />
             </div>
         </div>
         
-        <div className="flex flex-col gap-0 mt-2">
+        <div className="flex flex-col gap-0">
             <Tabs defaultValue="retail">
                 <div className="flex items-center justify-between mb-4">
                     <TabsList className="w-full grid grid-cols-2 bg-muted/30 border p-1 rounded-[5px] gap-1">
@@ -119,7 +118,7 @@ export default function DashboardPage() {
                 </TabsContent>
             </Tabs>
             
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-2">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 -mt-2">
                 <FraudReportSection />
             </div>
         </div>

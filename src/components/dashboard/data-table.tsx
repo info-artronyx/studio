@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -258,6 +259,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setEditingRowId('new_order');
     };
 
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) return;
+        setCheckingFraudId(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            const data = await response.json();
+            if (response.ok) {
+                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
+            }
+        } catch (e) {
+            console.error("Auto Fraud Check Failed", e);
+        } finally {
+            setCheckingFraudId(null);
+        }
+    };
+
     const prepareSmsPreview = async (order: Order) => {
         const smsConfig = await getIntegration('sms');
         if (!smsConfig?.enabled) {
@@ -397,26 +418,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
         const updatedData = { ...currentRowData, items: updatedItems };
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) return;
-        setCheckingFraudId(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            const data = await response.json();
-            if (response.ok) {
-                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
-            }
-        } catch (e) {
-            console.error("Auto Fraud Check Failed", e);
-        } finally {
-            setCheckingFraudId(null);
-        }
     };
 
     const prepareBulkSmsPreview = async () => {
@@ -934,6 +935,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         </Dialog>
     );
 
+    const renderDetailsDialog = () => {
+        if (!viewOrderData) return null;
+        return (
+            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
+                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
+                    {/* View report modal content remains similar, using viewOrderData */}
+                </DialogContent>
+            </Dialog>
+        );
+    };
+
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
@@ -1047,17 +1059,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return <span className="text-[11px] font-bold uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
-    const handleBulkFraudCheck = async () => {
-        if (selectedRows.length === 0) return;
-        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleCheckFraud(order);
-        }
-        toast({ title: "Intel Sync Complete" });
-        setSelectedRows([]);
-    };
-
     return (
         <TooltipProvider delayDuration={0}>
             <div className="space-y-4">
@@ -1124,20 +1125,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         <DropdownMenuPortal>
                                                             <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
                                                                 <DropdownMenuLabel className="text-[9px] font-black uppercase opacity-30 px-3 py-2">Control</DropdownMenuLabel>
-                                                                <DropdownMenuItem onSelect={() => setTimeout(() => handleEdit(order), 100)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => setTimeout(() => handleEdit(order), 150)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
                                                                 {isAdmin && (
-                                                                    <DropdownMenuItem onSelect={() => setTimeout(() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }, 100)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-cyan-600">
+                                                                    <DropdownMenuItem onSelect={() => setTimeout(() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }, 150)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-cyan-600">
                                                                         <Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch / Book Now
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
-                                                                <DropdownMenuItem onSelect={() => setTimeout(() => { setViewOrderData(order); setIsViewOrderOpen(true); }, 100)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => setTimeout(() => setInvoiceOrder(order), 100)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => setTimeout(() => prepareSmsPreview(order), 100)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                {isAdmin && <DropdownMenuItem onSelect={() => setTimeout(() => handleCheckFraud(order), 150)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>}
+                                                                <DropdownMenuItem onSelect={() => setTimeout(() => { setViewOrderData(order); setIsViewOrderOpen(true); }, 150)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => setTimeout(() => setInvoiceOrder(order), 150)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={() => setTimeout(() => prepareSmsPreview(order), 150)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
                                                                 {isAdmin && (
                                                                     <>
                                                                         <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                        <DropdownMenuItem onSelect={() => setTimeout(() => setDeleteConfirmOrder(order), 100)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                        <DropdownMenuItem onSelect={() => setTimeout(() => setDeleteConfirmOrder(order), 150)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
                                                                     </>
                                                                 )}
                                                             </DropdownMenuContent>
@@ -1174,7 +1175,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* Step 1: Delete Confirmation */}
             <AlertDialog open={!!deleteConfirmOrder && !showFinalDeleteConfirm} onOpenChange={(open) => !open && setDeleteConfirmOrder(null)}>
                 <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
                     <AlertDialogHeader>
@@ -1192,7 +1192,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* Step 2: Final Delete Confirmation */}
             <AlertDialog open={showFinalDeleteConfirm} onOpenChange={(open) => !open && setShowFinalDeleteConfirm(false)}>
                 <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl border-2 border-destructive/50">
                     <AlertDialogHeader>

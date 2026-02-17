@@ -134,7 +134,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [smsPreviewItems, setSmsPreviewItems] = useState<{order: Order, message: string}[]>([]);
     const [isSendingSms, setIsSendingSms] = useState(false);
 
-    // Deletion states
     const [deleteConfirmOrder, setDeleteConfirmOrder] = useState<Order | null>(null);
     const [showFinalDeleteConfirm, setShowFinalDeleteConfirm] = useState(false);
 
@@ -351,6 +350,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setIsSmsPreviewOpen(true);
     };
 
+    const handleBulkFraudCheck = async () => {
+        if (selectedRows.length === 0) return;
+        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleCheckFraud(order);
+        }
+        toast({ title: "Intel Sync Complete" });
+        setSelectedRows([]);
+    };
+
     const handleSave = async () => {
         if (!currentRowData) return;
         setIsSaving(true);
@@ -459,17 +469,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
         const updatedData = { ...currentRowData, items: updatedItems };
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleBulkFraudCheck = async () => {
-        if (selectedRows.length === 0) return;
-        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleCheckFraud(order);
-        }
-        toast({ title: "Intel Sync Complete" });
-        setSelectedRows([]);
     };
 
     const handleConfirmSendSms = async () => {

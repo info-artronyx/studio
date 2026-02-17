@@ -154,17 +154,15 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
-            <div className="w-full border-t-2 border-black mb-8 relative z-10" />
-
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-[5px] overflow-hidden">
                     <thead>
-                        <tr className="bg-red-100 text-black">
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center">QTY</th>
-                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">TOTAL</th>
+                        <tr className="bg-red-100 text-black border-none">
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%] border-none">LINE</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%] border-none">ITEM DESCRIPTION</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right border-none">RATE</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center border-none">QTY</th>
+                            <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right border-none">TOTAL</th>
                         </tr>
                     </thead>
                     <tbody className="text-[#0A0A0A]">
@@ -191,7 +189,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     {totalDiscount > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Discount</span><span className="text-red-500">- ৳{totalDiscount.toLocaleString()}</span></div>}
                     {!order.deductDeliveryCost && (order.deliveryCost || 0) > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Delivery Charge</span><span className="text-[#0A0A0A]">+ ৳{order.deliveryCost?.toLocaleString()}</span></div>}
                     {(order.advancePayment || 0) > 0 && <div className="flex justify-between text-sm text-[#888]"><span>Advance Paid</span><span className="text-green-600">- ৳{order.advancePayment?.toLocaleString()}</span></div>}
-                    <div className="pt-4 border-t border-gray-200 flex justify-between items-baseline"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement</span><span className="text-3xl font-medium text-primary tracking-tighter">৳{Math.round(grandTotal).toLocaleString()}</span></div>
+                    <div className="pt-4 border-t-2 border-black flex justify-between items-baseline"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#0A0A0A]">Settlement</span><span className="text-3xl font-medium text-primary tracking-tighter">৳{Math.round(grandTotal).toLocaleString()}</span></div>
                 </div>
             </footer>
         </div>

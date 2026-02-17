@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -689,10 +688,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="flex items-center gap-2 px-1">
                                     <Badge className="bg-muted text-muted-foreground border-none uppercase text-[8px] font-black tracking-widest">Recipient</Badge>
                                 </div>
-                                <div className="p-5 bg-background border border-border/50 rounded-xl shadow-sm space-y-3">
+                                <div className="p-5 bg-muted/30 border border-border/50 rounded-xl space-y-2">
                                     <p className="font-black text-sm text-foreground uppercase">{viewOrderData.customerName}</p>
                                     <p className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</p>
-                                    <p className="text-muted-foreground leading-relaxed font-medium text-xs border-t pt-3 mt-3">{viewOrderData.customerAddress}</p>
+                                    <p className="text-muted-foreground leading-relaxed font-medium text-xs pt-2">{viewOrderData.customerAddress}</p>
                                 </div>
                             </section>
 
@@ -953,7 +952,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Recipient', icon: User },
         { key: 'items', label: 'Payload', icon: Package },
-        { key: 'resellerInfo', label: 'Source', icon: User },
         { key: 'courierInfo', label: 'Trace ID', icon: Truck },
         { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
         { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
@@ -970,10 +968,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'priceToReseller') {
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-black text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
-        }
-        if (field === 'resellerInfo') {
-            const reseller = resellers?.find(r => r.userId === order.resellerId);
-            return <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{reseller?.storeName || 'DIRECT'}</span>;
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;
@@ -1055,7 +1049,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <Popover>
                     <PopoverTrigger asChild>
                         <div className={cn(
-                            "px-1 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 hover:scale-110 backdrop-blur-md border border-white/20",
+                            "px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 hover:scale-110 backdrop-blur-md border border-white/20",
                             config.bg, config.glow
                         )}>
                             {order.fraudCheck.successRate.toFixed(0)}%
@@ -1142,34 +1136,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                 <div className="relative">
                     {selectedRows.length > 0 && (
-                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2.5 bg-slate-900 text-white rounded-[5px] border-2 border-primary/50 shadow-[0_10px_40px_rgba(0,0,0,0.4)] animate-in slide-in-from-top-4 duration-500 mb-4">
-                            <div className="flex items-center gap-2 px-3 py-1 bg-primary rounded-sm shadow-sm">
+                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2.5 bg-white text-foreground rounded-[5px] border border-border shadow-[0_10px_40px_rgba(0,0,0,0.1)] animate-in slide-in-from-top-4 duration-500 mb-4">
+                            <div className="flex items-center gap-2 px-3 py-1 bg-primary text-white rounded-sm shadow-sm">
                                 <span className="text-[10px] font-black uppercase tracking-widest">{selectedRows.length} CYCLES</span>
                             </div>
-                            <div className="h-6 w-px bg-white/10 mx-1 hidden sm:block" />
+                            <div className="h-6 w-px bg-border mx-1 hidden sm:block" />
                             
-                            <Button onClick={handleBulkPrint} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
-                                <Printer className="h-3 w-3" /> Print
+                            <Button onClick={handleBulkPrint} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <Printer className="h-3 w-3 text-primary" /> Print
                             </Button>
-                            <Button onClick={handleBulkSms} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
-                                <MessageSquare className="h-3 w-3" /> SMS
+                            <Button onClick={handleBulkSms} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <MessageSquare className="h-3 w-3 text-primary" /> SMS
                             </Button>
-                            <Button onClick={handleBulkFraudCheck} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
-                                <ShieldAlert className="h-3 w-3" /> Intel
+                            <Button onClick={handleBulkFraudCheck} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <ShieldAlert className="h-3 w-3 text-primary" /> Intel
                             </Button>
-                            <Button onClick={() => setIsCourierDialogOpen(true)} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
-                                <Send className="h-3 w-3" /> Dispatch
+                            <Button onClick={() => setIsCourierDialogOpen(true)} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <Send className="h-3 w-3 text-primary" /> Dispatch
                             </Button>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
-                                        <Edit className="h-3 w-3" /> Refine
+                                    <Button variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                        <Edit className="h-3 w-3 text-primary" /> Refine
                                     </Button>
                                 </AlertDialogTrigger>
                                 {renderBulkEditModal()}
                             </AlertDialog>
                             
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-white/30 hover:text-white hover:bg-white/5 uppercase text-[9px] font-black tracking-widest">Clear</Button>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-muted-foreground hover:text-foreground uppercase text-[9px] font-black tracking-widest">Clear</Button>
                         </div>
                     )}
 

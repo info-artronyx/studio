@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -11,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, 
-    Barcode, Truck, Printer, Calendar, Package, Hash, Activity, DollarSign, 
+    Barcode as BarcodeIcon, Truck, Printer, Calendar, Package, Hash, Activity, DollarSign, 
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
@@ -39,6 +38,7 @@ import { Badge } from '@/components/ui/badge';
 import { sendSms } from '@/lib/communication';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import dynamic from 'next/dynamic';
+import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
@@ -519,6 +519,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const reseller = resellers.find(r => r.userId === order.resellerId);
             const storeName = isDropshipOrder && reseller ? reseller.storeName : 'artronyx';
 
+            let barcodeImg = '';
+            if (consignmentId) {
+                const canvas = document.createElement('canvas');
+                try {
+                    jsbarcode(canvas, consignmentId, { format: "CODE128", displayValue: false, height: 40, width: 2 });
+                    barcodeImg = canvas.toDataURL('image/png');
+                } catch (e) { console.error(e); }
+            }
+
              return `
                 <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 15mm; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
                     <header style="display: flex; justify-content: space-between; align-items: stretch; margin-bottom: 2rem;">
@@ -551,12 +560,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         ${consignmentId ? `
                             <div style="padding: 1rem; background: #fef2f2; border: 1px solid #fee2e2; border-radius: 5px; text-align: center;">
                                 <p style="font-size: 8pt; font-weight: 700; color: #EF4444; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.2em; margin-bottom: 0.5rem;">Consignment</p>
-                                <div style="font-size: 10pt; font-weight: 700; color: #0A0A0A; text-transform: uppercase;">SF-ID: ${consignmentId}</div>
+                                <img src="${barcodeImg}" style="display: block; margin: 0 auto; height: 40px;" />
+                                <div style="font-size: 10pt; font-weight: 700; color: #0A0A0A; text-transform: uppercase; margin-top: 4px;">SF-ID: ${consignmentId}</div>
                             </div>
                         ` : ''}
                     </section>
-
-                    <div style="width: 100%; border-top: 2px solid black;"></div>
 
                     <section style="flex: 1;">
                         <table style="width: 100%; border-collapse: collapse;">
@@ -973,7 +981,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const renderCell = (order: Order, field: string) => {
         if (field === 'invoiceId') {
             const info = getStatusInfo(order.deliveryStatus);
-            return <Badge className={cn("rounded-[5px] font-black text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>#{order.invoiceId}</Badge>;
+            return <Badge className={cn("rounded-[5px] font-semibold text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>#{order.invoiceId}</Badge>;
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;
@@ -982,7 +990,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <PopoverTrigger asChild>
                         <div className="text-[11px] truncate max-w-[120px] cursor-pointer hover:text-primary flex items-center font-medium tracking-tight">
                             <span>{order.items[0]?.name}</span>
-                            {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-black bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
+                            {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-semibold bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
                         </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-64 p-5 rounded-[5px] shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
@@ -993,11 +1001,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="flex flex-col">
                                         <span className="font-semibold tracking-tight uppercase">{item.name}</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[8px] uppercase opacity-40 font-bold tracking-widest">{item.color || 'No variation'}</span>
-                                            {item.supplierName && <span className="text-[8px] uppercase text-primary/60 font-bold tracking-widest">| {item.supplierName}</span>}
+                                            <span className="text-[8px] uppercase opacity-40 font-medium tracking-widest">{item.color || 'No variation'}</span>
+                                            {item.supplierName && <span className="text-[8px] uppercase text-primary/60 font-medium tracking-widest">| {item.supplierName}</span>}
                                         </div>
                                     </div>
-                                    <span className="text-primary font-bold bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
+                                    <span className="text-primary font-semibold bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
                                 </li>
                             ))}
                         </ul>
@@ -1007,13 +1015,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         if (field === 'deliveryStatus') {
             const info = getStatusInfo(order.deliveryStatus);
-            return <Badge className={cn("rounded-[5px] border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5", info.color)}>{order.deliveryStatus}</Badge>;
+            return <Badge className={cn("rounded-[5px] border-none text-[8px] font-semibold uppercase tracking-widest px-2 py-0.5", info.color)}>{order.deliveryStatus}</Badge>;
         }
         if (field === 'courierInfo') {
             const tracking = order.trackingId || order.trackingCode;
-            if (tracking) return <span className="font-semibold uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{tracking}</span>;
-            if (isAdmin) return <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-black text-[8px] uppercase hover:bg-primary hover:text-white transition-all"><Send className="mr-1 h-2.5 w-2.5" /> Dispatch</Button>;
-            return <span className="text-[8px] font-bold opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
+            if (tracking) return <span className="font-medium uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{tracking}</span>;
+            if (isAdmin) return <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setSelectedRows([order.id]); setIsCourierDialogOpen(true); }} className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-semibold text-[8px] uppercase hover:bg-primary hover:text-white transition-all"><Send className="mr-1 h-2.5 w-2.5" /> Dispatch</Button>;
+            return <span className="text-[8px] font-medium opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
         }
         if (field === 'fraudCheck') {
             if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;
@@ -1028,7 +1036,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const config = indicatorConfig[indicator];
             return (
                 <Popover>
-                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate || 0).toFixed(0)}%</div></PopoverTrigger>
+                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-semibold text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate || 0).toFixed(0)}%</div></PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-3 z-[150] rounded-[5px] w-56 animate-in fade-in zoom-in-95">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-border/30 pb-2"><div className="flex items-center gap-1.5"><ShieldAlert className={cn("h-3.5 w-3.5", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[8px]">Intelligence</p></div><Badge className={cn("text-[8px] font-black uppercase rounded-[3px] border-none h-4 px-1.5", config.badge, config.text)}>{indicator}</Badge></div>
@@ -1051,8 +1059,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const val = field === 'priceToReseller' ? order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0) : (order as any)[field];
             return <span className="font-semibold tracking-tighter text-[13px]">৳{Number(val || 0).toLocaleString()}</span>;
         }
-        if (field === 'profitRatio') return <span className="font-semibold text-muted-foreground text-[9px] tracking-widest">{(Number(order.profitRatio) || 0).toFixed(1)}%</span>;
-        if (field === 'date') return <span className="text-muted-foreground font-semibold text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
+        if (field === 'profitRatio') return <span className="font-medium text-muted-foreground text-[9px] tracking-widest">{(Number(order.profitRatio) || 0).toFixed(1)}%</span>;
+        if (field === 'date') return <span className="text-muted-foreground font-medium text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
@@ -1062,7 +1070,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 bg-card/30 p-4 rounded-[5px] border border-border/50">
                     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                         <Button onClick={handleAddNew} size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Create Order</Button>
-                        {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><Barcode className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
+                        {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase tracking-widest text-[10px] bg-background/50 border-border/50"><BarcodeIcon className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                         <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>

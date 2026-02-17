@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -277,7 +278,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             .replace(/{{product_list}}/g, productList)
             .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
             .replace(/{{status}}/g, order.deliveryStatus)
-            .replace(/{{brand}}/g, brand);
+            .replace(/{{brand}}/g, brand)
+            .replace(/{{tracking_link}}/g, order.trackingUrl || '')
+            .replace(/{{tracking_code}}/g, (order.trackingId || order.trackingCode) || '');
 
         setSmsPreviewItems([{ order, message }]);
         setIsSmsPreviewOpen(true);
@@ -442,7 +445,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     .replace(/{{product_list}}/g, productList)
                     .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
                     .replace(/{{status}}/g, order.deliveryStatus)
-                    .replace(/{{brand}}/g, brand);
+                    .replace(/{{brand}}/g, brand)
+                    .replace(/{{tracking_link}}/g, order.trackingUrl || '')
+                    .replace(/{{tracking_code}}/g, (order.trackingId || order.trackingCode) || '');
                 
                 itemsToPreview.push({ order, message });
             }

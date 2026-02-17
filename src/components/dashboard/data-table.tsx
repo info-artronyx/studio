@@ -9,7 +9,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, Activity, DollarSign, BadgePercent, User, Phone, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, ChevronDown, Check, TrendingUp, TrendingDown } from 'lucide-react';
+import { 
+    MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, 
+    Barcode, Truck, Printer, Calendar, Package, Hash, Activity, DollarSign, 
+    BadgePercent, User, Phone, List, PackageCheck, Hourglass, PackageX, 
+    RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
+    Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
+    Check, TrendingUp, TrendingDown, ChevronDown 
+} from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -670,15 +677,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
                     <div className={cn("p-6 text-foreground border-b-2", statusInfo.color)}>
                         <DialogHeader>
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md shadow-sm border border-white/30">
-                                        <Package className="h-5 w-5" />
-                                    </div>
-                                    <div>
-                                        <DialogTitle className="text-xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle>
-                                        <DialogDescription className="text-foreground/60 text-[9px] font-bold uppercase tracking-widest">{viewOrderData.deliveryStatus}</DialogDescription>
-                                    </div>
+                            <div className="flex items-center gap-3">
+                                <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md shadow-sm border border-white/30">
+                                    <Package className="h-5 w-5" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle>
+                                    <DialogDescription className="text-foreground/60 text-[9px] font-bold uppercase tracking-widest">{viewOrderData.deliveryStatus}</DialogDescription>
                                 </div>
                             </div>
                         </DialogHeader>
@@ -910,7 +915,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <Separator className="bg-white/10" />
                                         <div className="flex justify-between items-end pt-4">
                                             <div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div>
-                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + Number(currentRowData?.deliveryCost || 0) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1028,7 +1033,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             setSelectedRows([order.id]); 
                             setIsCourierDialogOpen(true); 
                         }}
-                        className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-black text-[8px] uppercase hover:bg-primary hover:text-white transition-all animate-pulse"
+                        className="h-6 px-3 rounded-[5px] bg-primary/10 border-primary/20 text-primary font-black text-[8px] uppercase hover:bg-primary hover:text-white transition-all"
                     >
                         <Send className="mr-1 h-2.5 w-2.5" /> Dispatch
                     </Button>
@@ -1123,6 +1128,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
                         const status = s as DeliveryStatus | 'all';
                         const info = getStatusInfo(status);
+                        const Icon = info.icon;
                         const isActive = statusFilter === status;
                         return (
                             <Button 
@@ -1134,6 +1140,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 size="sm" 
                                 onClick={() => setStatusFilter(status)}
                             >
+                                <Icon className="mr-1.5 h-3 w-3" />
                                 {s === 'all' ? 'Master Ledger' : s}
                             </Button>
                         );

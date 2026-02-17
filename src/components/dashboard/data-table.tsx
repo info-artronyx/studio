@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -53,6 +54,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const advancePayment = Number(order.advancePayment) || 0;
     const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
+    const deliveryCost = Number(order.deliveryCost) || 0;
     
     let orderProfit = 0;
     let resellerProfit = 0;
@@ -65,6 +67,11 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
             orderProfit = resellerPriceTotal - purchaseTotal - codCharge;
         } else {
             orderProfit = sellTotal - purchaseTotal - codCharge;
+        }
+
+        // Subtract delivery cost from profit if the deduction checkbox is checked
+        if (order.deductDeliveryCost) {
+            orderProfit -= deliveryCost;
         }
     }
     
@@ -243,6 +250,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             deliveryStatus: 'Processing', 
             orderSource: 'Direct',
             applyCodCharge: true,
+            deductDeliveryCost: false,
             type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
         };
         
@@ -830,26 +838,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="bg-primary p-6 text-white sticky top-0 z-20">
                         <DialogHeader>
                             <div className="flex items-center gap-3">
-                                <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md"><Settings2 className="h-6 w-6 text-white" /></div>
-                                <div><DialogTitle className="text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Order'}</DialogTitle><DialogDescription className="text-white/70 text-xs font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}</DialogDescription></div>
+                                <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md shadow-sm border border-white/30">
+                                    <Settings2 className="h-6 w-6 text-white" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Order'}</DialogTitle>
+                                    <DialogDescription className="text-white/70 text-xs font-bold uppercase tracking-widest">
+                                        ID: {currentRowData?.invoiceId} {currentReseller && `| Store: ${currentReseller.storeName}`}
+                                    </DialogDescription>
+                                </div>
                             </div>
                         </DialogHeader>
                     </div>
+
                     <div className="p-8 space-y-10">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" /></div>
                             <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
-                            <div className="md:col-span-2 space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label><Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-xl min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold" /></div>
+                            <div className="md:col-span-2 space-y-2 relative">
+                                <Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label>
+                                <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-xl min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold" />
+                            </div>
                         </div>
+
                         <Separator className="opacity-50" />
+
                         <div className="space-y-4">
                             {currentRowData?.items?.map((item, idx) => (
-                                <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4">
+                                <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
                                     <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
                                     <div className="grid grid-cols-3 gap-4">
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl font-bold text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-bold text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-bold text-center" disabled={isDropshipperView} /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-center" /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl bg-white border-primary/30 font-bold text-center" /></div>
+                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-center" disabled={isDropshipperView} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
@@ -864,45 +885,74 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         </div>
                                         <div className="space-y-1.5">
                                             <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
-                                            <Input placeholder="Color/Size" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-medium text-xs" />
+                                            <Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
                                         </div>
                                     </div>
                                     <div className="flex gap-2 justify-end">
-                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary"><PlusCircle className="h-4 w-4"/></Button>
-                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive"><Trash2 className="h-4 w-4"/></Button>
+                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary border border-primary/20 rounded-xl"><PlusCircle className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive border border-destructive/20 rounded-xl"><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 </div>
                             ))}
                         </div>
+
                         <Separator className="opacity-50" />
+
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" /></div>
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold text-emerald-600" /></div>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="flex items-center space-x-3 p-4 rounded-2xl bg-muted/20 border border-border/50"><Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60">1% COD Fee</label></div>
+                                <div className="grid grid-cols-1 gap-4">
+                                    <div className="flex items-center space-x-3 p-4 rounded-2xl bg-muted/20 border border-border/50">
+                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} />
+                                        <label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60">1% COD Fee</label>
+                                    </div>
+                                    <div className="flex items-center space-x-3 p-4 rounded-2xl bg-rose-500/5 border border-rose-500/20">
+                                        <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} />
+                                        <label htmlFor="deduct-delivery" className="text-[10px] font-black uppercase tracking-widest text-rose-600">Deduct Delivery from Profit</label>
+                                    </div>
                                     <div className="space-y-2">
+                                        <Label className="text-[10px] uppercase font-black opacity-60">Lifecycle Status</Label>
                                         <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
                                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
-                                            <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent>
+                                            <SelectContent className="rounded-xl">
+                                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                                                ))}
+                                            </SelectContent>
                                         </Select>
                                     </div>
                                 </div>
                             </div>
-                            <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between">
+                            <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[200px]">
                                 <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
                                 <div className="z-10 w-full space-y-4">
-                                    <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Summary</p>
-                                    <div className="flex justify-between items-end"><p className="text-[10px] font-black text-primary uppercase">Net COD Sum</p><span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span></div>
+                                    <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Settlement Summary</p>
+                                    <div className="space-y-2 opacity-60 text-xs">
+                                        <div className="flex justify-between"><span>Market Sum:</span> <span>৳{currentRowData?.sellPrice?.toLocaleString()}</span></div>
+                                        <div className="flex justify-between"><span>Logistics:</span> <span>৳{currentRowData?.deliveryCost?.toLocaleString()}</span></div>
+                                        <div className="flex justify-between text-primary"><span>Paid Advance:</span> <span>- ৳{currentRowData?.advancePayment?.toLocaleString()}</span></div>
+                                    </div>
+                                    <Separator className="bg-white/10" />
+                                    <div className="flex justify-between items-end">
+                                        <div>
+                                            <p className="text-[10px] font-black text-primary uppercase">Net COD Sum</p>
+                                            <p className="text-[8px] text-white/30 italic">Payable on delivery</p>
+                                        </div>
+                                        <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
                     <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 flex flex-row gap-3">
                         <Button variant="outline" onClick={handleCancel} className="flex-1 h-14 rounded-xl uppercase font-black text-[10px]">Abort</Button>
-                        <Button onClick={handleSave} disabled={isSaving} className="flex-1 h-14 rounded-xl shadow-2xl shadow-primary/30 font-black text-[10px] bg-primary text-white">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record</Button>
+                        <Button onClick={handleSave} disabled={isSaving} className="flex-1 h-14 rounded-xl shadow-2xl shadow-primary/30 font-black text-[10px] bg-primary text-white">
+                            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

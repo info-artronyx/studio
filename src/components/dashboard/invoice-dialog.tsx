@@ -152,6 +152,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
+            {/* Added Separator between the Info Grid and the Order Table */}
+            <div className="w-full border-t-[1px] border-dashed border-gray-200 mb-8 relative z-10" />
+
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-xl overflow-hidden">
                     <thead>
@@ -199,9 +202,9 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <DialogHeader className="p-4 bg-white border-b flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="text-center sm:text-left"><DialogTitle className="text-xl font-bold uppercase flex items-center justify-center sm:justify-start gap-2"><Receipt className="h-5 w-5 text-primary" />INVOICE</DialogTitle><DialogDescription>Order #{order.invoiceId}</DialogDescription></div>
                   <div className="flex gap-2">
-                    <Button variant={format === 'a4' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a4')} className="h-8 text-[10px]">A4</Button>
-                    <Button variant={format === 'a5' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a5')} className="h-8 text-[10px]">A5</Button>
-                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px]">POS</Button>
+                    <Button variant={format === 'a4' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a4')} className="h-8 text-[10px] rounded-[5px]">A4</Button>
+                    <Button variant={format === 'a5' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('a5')} className="h-8 text-[10px] rounded-[5px]">A5</Button>
+                    <Button variant={format === 'pos' ? 'default' : 'outline'} size="sm" onClick={() => setFormat('pos')} className="h-8 text-[10px] rounded-[5px]">POS</Button>
                   </div>
                 </DialogHeader>
                 <ScrollArea className="flex-1 bg-[#121212] p-2 sm:p-12 overflow-x-hidden flex justify-center">
@@ -212,11 +215,11 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     </div>
                 </ScrollArea>
                 <DialogFooter className="p-4 bg-white border-t flex gap-2">
-                     <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">Dismiss</Button>
-                     <Button variant="outline" onClick={handlePrint} className="flex-1"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                     <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1 rounded-[5px]">Dismiss</Button>
+                     <Button variant="outline" onClick={handlePrint} className="flex-1 rounded-[5px]"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                      <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="default" disabled={isDownloading} className="flex-1">
+                            <Button variant="default" disabled={isDownloading} className="flex-1 rounded-[5px]">
                                 {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                                 Export <ChevronDown className="ml-2 h-4 w-4" />
                             </Button>

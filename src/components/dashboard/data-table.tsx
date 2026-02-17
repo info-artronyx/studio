@@ -935,17 +935,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         </Dialog>
     );
 
-    const renderDetailsDialog = () => {
-        if (!viewOrderData) return null;
-        return (
-            <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
-                    {/* View report modal content remains similar, using viewOrderData */}
-                </DialogContent>
-            </Dialog>
-        );
-    };
-
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },
         { key: 'invoiceId', label: 'ID', icon: Hash },
@@ -1029,9 +1018,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 neutral: { bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' }
             };
             const config = indicatorConfig[indicator];
+            // Safe numeric check
+            const successRate = typeof order.fraudCheck.successRate === 'number' ? order.fraudCheck.successRate : 0;
             return (
                 <Popover>
-                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{order.fraudCheck.successRate.toFixed(0)}%</div></PopoverTrigger>
+                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{successRate.toFixed(0)}%</div></PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-3 z-[150] rounded-[5px] w-56 animate-in fade-in zoom-in-95">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-border/30 pb-2"><div className="flex items-center gap-1.5"><ShieldAlert className={cn("h-3.5 w-3.5", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[8px]">Intelligence</p></div><Badge className={cn("text-[8px] font-black uppercase rounded-[3px] border-none h-4 px-1.5", config.badge, config.text)}>{indicator}</Badge></div>
@@ -1040,7 +1031,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="flex justify-between items-center p-2 rounded-[4px] bg-emerald-500/5 border border-emerald-500/10"><span className="text-[9px] font-bold uppercase text-emerald-600/60">Success</span> <span className="font-black text-xs text-emerald-600">{order.fraudCheck.successfulParcelCount}</span></div>
                                 <div className="flex justify-between items-center p-2 rounded-[4px] bg-rose-500/5 border border-rose-500/10"><span className="text-[9px] font-bold uppercase text-rose-600/60">Returns</span> <span className="font-black text-xs text-rose-600">{(order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0)}</span></div>
                             </div>
-                            <p className="text-[8px] font-black text-center uppercase tracking-widest opacity-20">Sync: {format(new Date(order.fraudCheck.lastCheckedAt), 'dd MMM yy')}</p>
+                            <p className="text-[8px] font-black text-center uppercase tracking-widest opacity-20">Sync: {order.fraudCheck.lastCheckedAt ? format(new Date(order.fraudCheck.lastCheckedAt), 'dd MMM yy') : '-'}</p>
                         </div>
                     </PopoverContent>
                 </Popover>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -631,7 +632,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <SelectContent className="rounded-xl">
                             <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
                             <SelectItem value="supplierName">Main Supplier</SelectItem>
-                            <SelectItem value="orderSource">Order Source</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -967,8 +967,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
-            return <span className="font-black text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
+            return <span className="font-black text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>;
         }
+        
         if (field === 'items') {
             const hasMore = order.items.length > 1;
             return (
@@ -979,11 +980,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-black bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
                         </div>
                     </PopoverTrigger>
-                    <PopoverContent className="w-64 p-5 rounded-3xl shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
+                    <PopoverContent className="w-64 p-5 rounded-[5px] shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
                         <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-4">Payload Intel</p>
                         <ul className="space-y-4">
                             {order.items.map((item, idx) => (
-                                li key={idx} className="text-xs flex justify-between border-b border-border/30 pb-3 last:border-0 last:pb-0">
+                                <li key={idx} className="text-xs flex justify-between border-b border-border/30 pb-3 last:border-0 last:pb-0">
                                     <div className="flex flex-col"><span className="font-black tracking-tight uppercase">{item.name}</span><span className="text-[8px] uppercase opacity-40 font-black tracking-widest">{item.color || 'No variation'}</span></div>
                                     <span className="text-primary font-black bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
                                 </li>
@@ -993,6 +994,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </Popover>
             );
         }
+        
         if (field === 'deliveryStatus') {
             const info = getStatusInfo(order.deliveryStatus);
             return (
@@ -1001,6 +1003,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </Badge>
             );
         }
+        
         if (field === 'courierInfo') {
             const tracking = order.trackingId || order.trackingCode;
             if (tracking) {
@@ -1031,12 +1034,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
             return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
         }
+        
         if (field === 'fraudCheck') {
             if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;
             if (!order.fraudCheck) return <span className="opacity-10">-</span>;
             const indicator = order.fraudCheck.indicator || 'neutral';
-            const cancelledCount = (order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0);
-            
             const indicatorConfig = {
                 green: { glow: 'shadow-emerald-500/40', bg: 'bg-emerald-500', text: 'text-emerald-600', badge: 'bg-emerald-500/20' },
                 yellow: { glow: 'shadow-amber-500/40', bg: 'bg-amber-500', text: 'text-amber-600', badge: 'bg-amber-500/20' },
@@ -1064,7 +1066,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="space-y-3">
                                 <div className="flex justify-between items-center p-3 rounded-2xl bg-muted/20 border border-border/30"><span className="text-[10px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-black text-sm">{order.fraudCheck.totalParcelCount} Units</span></div>
                                 <div className="flex justify-between items-center p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20"><span className="text-[10px] font-bold uppercase text-emerald-600/60">Received</span> <span className="font-black text-sm text-emerald-600">{order.fraudCheck.successfulParcelCount} Units</span></div>
-                                <div className="flex justify-between items-center p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20"><span className="text-[10px] font-bold uppercase text-rose-600/60">Cancelled</span> <span className="font-black text-sm text-rose-600">{cancelledCount} Units</span></div>
+                                <div className="flex justify-between items-center p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20"><span className="text-[10px] font-bold uppercase text-rose-600/60">Cancelled</span> <span className="font-black text-sm text-rose-600">{(order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0)} Units</span></div>
                             </div>
                             <p className="text-[9px] font-black text-center uppercase tracking-widest opacity-20 pt-2">Sync: {format(new Date(order.fraudCheck.lastCheckedAt), 'dd MMM yy')}</p>
                         </div>
@@ -1072,6 +1074,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </Popover>
             );
         }
+        
         if (field === 'smsStatus') {
             const status = order.smsStatus || 'Pending';
             return (
@@ -1085,6 +1088,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             );
         }
+        
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) return <span className="font-black tracking-tighter text-[13px]">৳{Number((order as any)[field] || 0).toLocaleString()}</span>;
         if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio).toFixed(1)}%</span>;
         if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
@@ -1136,8 +1140,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                 <div className="relative">
                     {selectedRows.length > 0 && (
-                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2.5 bg-white text-foreground rounded-[5px] border border-border shadow-[0_10px_40px_rgba(0,0,0,0.1)] animate-in slide-in-from-top-4 duration-500 mb-4">
-                            <div className="flex items-center gap-2 px-3 py-1 bg-primary text-white rounded-sm shadow-sm">
+                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2 bg-white text-foreground rounded-[5px] border border-border shadow-[0_10px_40px_rgba(0,0,0,0.1)] animate-in slide-in-from-top-4 duration-500 mb-4">
+                            <div className="flex items-center gap-2 px-3 py-1 bg-primary text-white rounded-[2px] shadow-sm">
                                 <span className="text-[10px] font-black uppercase tracking-widest">{selectedRows.length} CYCLES</span>
                             </div>
                             <div className="h-6 w-px bg-border mx-1 hidden sm:block" />
@@ -1163,7 +1167,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 {renderBulkEditModal()}
                             </AlertDialog>
                             
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-muted-foreground hover:text-foreground uppercase text-[9px] font-black tracking-widest">Clear</Button>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-muted-foreground hover:text-foreground uppercase text-[9px] font-black tracking-widest">Clear selection</Button>
                         </div>
                     )}
 
@@ -1255,7 +1259,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="pt-6 flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted transition-all">Abort</Button>
+                        <Button variant="outline" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-muted transition-all">Abort</Button>
                         <Button onClick={handleSendToCourier} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl shadow-2xl shadow-primary/30 font-black uppercase text-[10px] tracking-widest bg-primary text-white">
                             {isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Authorize Dispatch
                         </Button>
@@ -1295,7 +1299,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setSmsPreviewData(null)} disabled={isSmsSending} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest h-14">Abort</Button>
+                        <Button variant="outline" onClick={() => setSmsPreviewData(null)} disabled={isSmsSending} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest h-14">Abort</Button>
                         <Button onClick={handleConfirmSmsSend} disabled={isSmsSending} className="flex-1 rounded-xl h-14 shadow-2xl shadow-amber-500/30 font-black uppercase tracking-widest text-[10px] bg-amber-600 text-white hover:bg-amber-700">
                             {isSmsSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Authorize Broadcast
                         </Button>

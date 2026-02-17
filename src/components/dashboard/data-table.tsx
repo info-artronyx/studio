@@ -15,7 +15,7 @@ import {
     BadgePercent, User, Phone, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, ChevronDown 
+    Check, TrendingUp, TrendingDown, ChevronDown, MessageCircle
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -668,7 +668,27 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
+        
+        // Logical Settlement Calculation: 
+        // Collected = SellPrice + (If customer pays delivery ? DeliveryCost : 0) - AdvancePayment
         const settlementSum = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+
+        const handleWhatsAppDirect = () => {
+            const productList = viewOrderData.items.map(i => i.name).join(', ');
+            const whatsappMsg = `হ্যালো স্যার/ম্যাম,
+আশা করি আপনি ভালো আছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${productList}” অর্ডার করেছেন।
+আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
+অর্ডারটি দ্রুত প্রসেস করার জন্য অনুগ্রহ করে জানাবেন, আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
+আপনার কনফার্মেশন পেলেই আমরা দ্রুত ডেলিভারির ব্যবস্থা করবো।
+ধন্যবাদান্তে,
+টিম আর্ট্রোনিক্স`;
+            
+            const encodedMsg = encodeURIComponent(whatsappMsg);
+            const cleanPhone = viewOrderData.customerContact.replace(/\D/g, '');
+            const whatsappUrl = `https://wa.me/${cleanPhone.startsWith('88') ? cleanPhone : '88' + cleanPhone}?text=${encodedMsg}`;
+            window.open(whatsappUrl, '_blank');
+        };
 
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -726,21 +746,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                     </ScrollArea>
 
-                    <div className="p-4 bg-muted/30 border-t border-border/50">
-                        <div className="flex justify-between items-end mb-4">
+                    <div className="p-4 bg-muted/30 border-t border-border/50 space-y-3">
+                        <div className="flex justify-between items-end">
                             <div>
                                 <p className="text-[8px] font-black text-primary uppercase tracking-widest">Settlement</p>
                                 <p className="text-[7px] text-muted-foreground font-bold italic">Net Cash Due</p>
                             </div>
                             <span className="text-2xl font-black tracking-tighter text-foreground">৳{Math.round(settlementSum).toLocaleString()}</span>
                         </div>
-                        <Button onClick={() => {
-                            const details = `${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`;
-                            navigator.clipboard.writeText(details);
-                            toast({ title: 'Intel Copied', description: 'Records saved to memory.' });
-                        }} className="w-full rounded-xl font-black uppercase tracking-widest h-11 text-[9px] shadow-xl shadow-primary/20">
-                           <Copy className="mr-2 h-3.5 w-3.5" /> Copy Intel
-                        </Button>
+                        <div className="grid grid-cols-2 gap-2">
+                            <Button variant="outline" onClick={() => {
+                                const details = `${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`;
+                                navigator.clipboard.writeText(details);
+                                toast({ title: 'Intel Copied', description: 'Records saved to memory.' });
+                            }} className="rounded-xl font-black uppercase tracking-widest h-11 text-[9px]">
+                               <Copy className="mr-2 h-3.5 w-3.5" /> Copy Intel
+                            </Button>
+                            <Button onClick={handleWhatsAppDirect} className="rounded-xl font-black uppercase tracking-widest h-11 text-[9px] bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 border-none">
+                               <MessageCircle className="mr-2 h-3.5 w-3.5" /> WhatsApp
+                            </Button>
+                        </div>
                     </div>
                 </DialogContent>
             </Dialog>

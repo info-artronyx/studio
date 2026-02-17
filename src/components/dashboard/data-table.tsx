@@ -129,8 +129,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
-    const [smsPreviewData, setSmsPreviewData] = useState<{ orders: Order[], message: string } | null>(null);
-    const [isSmsSending, setIsSmsSending] = useState(false);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -287,7 +285,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             
             if (isNewOrder) {
                 handleCheckFraud(finalData);
-                handleSendSms(finalData, true); 
+                handleSendSms(finalData);
             }
 
             setEditingRowId(null);
@@ -382,53 +380,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const openSmsPreview = async (targetOrders: Order[]) => {
-        const smsConfig = await getIntegration('sms');
-        if (!smsConfig?.enabled) {
-            toast({ variant: 'destructive', title: "SMS integration disabled" });
-            return;
-        }
-        
-        const sampleOrder = targetOrders[0];
-        const brand = smsConfig.brandName || 'ARTRONYX';
-        const productList = sampleOrder.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-        let codAmount = sampleOrder.sellPrice;
-        if(!sampleOrder.deductDeliveryCost) codAmount += (sampleOrder.deliveryCost || 0);
-        codAmount -= (sampleOrder.advancePayment || 0);
-
-        const template = smsConfig.statusTemplates?.[sampleOrder.deliveryStatus] || smsConfig.template || '';
-        const message = template
-            .replace(/{{name}}/g, sampleOrder.customerName)
-            .replace(/{{order_id}}/g, String(sampleOrder.invoiceId))
-            .replace(/{{product_list}}/g, productList)
-            .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
-            .replace(/{{status}}/g, sampleOrder.deliveryStatus)
-            .replace(/{{brand}}/g, brand);
-
-        setSmsPreviewData({ orders: targetOrders, message });
-    };
-
-    const handleConfirmSmsSend = async () => {
-        if (!smsPreviewData) return;
-        setIsSmsSending(true);
-        const { orders: targetOrders } = smsPreviewData;
-        
-        for (const order of targetOrders) {
-            await handleSendSms(order, true);
-        }
-        
-        setIsSmsSending(false);
-        setSmsPreviewData(null);
-        setSelectedRows([]);
-        toast({ title: "Notifications Dispatched", description: `Sent to ${targetOrders.length} customers.` });
-    };
-
-    const handleSendSms = async (order: Order, force = false) => {
-        if (!force) {
-            openSmsPreview([order]);
-            return;
-        }
-
+    const handleSendSms = async (order: Order) => {
         try {
             const smsConfig = await getIntegration('sms');
             if (!smsConfig?.enabled) return;
@@ -450,6 +402,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
             await sendSms({ name: order.customerName, phone: order.customerContact, message });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
+            toast({ title: "SMS Dispatched", description: `Notification sent to ${order.customerName}.` });
         } catch (e: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });
             console.error("Auto SMS Failed", e);
@@ -458,8 +411,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkSms = async () => {
         if (selectedRows.length === 0) return;
-        const targetOrders = orders.filter(o => selectedRows.includes(o.id));
-        openSmsPreview(targetOrders);
+        toast({ title: "Sending Bulk SMS...", description: `Initializing notifications for ${selectedRows.length} cycles.` });
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleSendSms(order);
+        }
+        toast({ title: "Bulk SMS Complete" });
+        setSelectedRows([]);
     };
 
     const handleBulkFraudCheck = async () => {
@@ -471,6 +429,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         toast({ title: "Intel Sync Complete" });
         setSelectedRows([]);
+    };
+
+    const handleDelete = async (id: string) => {
+        await deleteDoc(doc(db, "orders", id));
+        toast({ variant: 'destructive', title: "Deleted" });
     };
 
     const handleBulkPrint = () => {
@@ -575,11 +538,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }, 500);
     };
 
-    const handleDelete = async (id: string) => {
-        await deleteDoc(doc(db, "orders", id));
-        toast({ variant: 'destructive', title: "Deleted" });
-    };
-
     const onBarcodeScanned = async (barcode: string) => {
         setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode);
@@ -639,17 +597,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             </AlertDialogHeader>
             <div className="space-y-6 py-6">
                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-40">Attribute</Label>
+                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Attribute Selector</Label>
                     <Select onValueChange={setBulkEditField} value={bulkEditField}>
-                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Field"/></SelectTrigger>
+                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
                         <SelectContent className="rounded-xl">
                             <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
-                            <SelectItem value="supplierName">Supplier</SelectItem>
+                            <SelectItem value="supplierName">Main Supplier</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase opacity-40">Value</Label>
+                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">New Value Buffer</Label>
                     {bulkEditField === 'deliveryStatus' ? (
                         <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
@@ -666,7 +624,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             </div>
             <AlertDialogFooter className="flex flex-row gap-3">
                 <AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }} className="flex-1 h-12 rounded-xl">Abort</AlertDialogCancel>
-                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white">Authorize</AlertDialogAction>
+                <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white shadow-xl shadow-primary/20">Authorize Change</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     );
@@ -740,7 +698,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </ScrollArea>
                     <div className="p-4 bg-muted/30 border-t border-border/50 space-y-3">
                         <div className="flex justify-between items-end">
-                            <div><p className="text-[8px] font-black text-primary uppercase tracking-widest">Settlement</p><p className="text-[7px] text-muted-foreground font-bold italic">Due on Delivery</p></div>
+                            <div><p className="text-[8px] font-black text-primary uppercase tracking-widest">Settlement Sum</p><p className="text-[7px] text-muted-foreground font-bold italic">Due on Delivery</p></div>
                             <span className="text-2xl font-black tracking-tighter text-foreground">৳{Math.round(settlementSum).toLocaleString()}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -748,7 +706,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 const intel = `${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`;
                                 navigator.clipboard.writeText(intel);
                                 toast({ title: 'Intel Copied' });
-                            }} className="rounded-xl font-black uppercase text-[9px] h-11"><Copy className="mr-2 h-3.5 w-3.5" /> Copy Data</Button>
+                            }} className="rounded-xl font-black uppercase text-[9px] h-11"><Copy className="mr-2 h-3.5 w-3.5" /> Copy Intel</Button>
                             <Button onClick={handleWhatsAppDirect} className="rounded-xl font-black uppercase text-[9px] h-11 bg-emerald-600 hover:bg-emerald-700 text-white border-none shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-3.5 w-3.5" /> WhatsApp</Button>
                         </div>
                     </div>
@@ -788,6 +746,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl font-black text-center" /></div>
                                         <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-black text-center" /></div>
                                         <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-black text-center" disabled={isDropshipperView} /></div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-[9px] uppercase font-black opacity-40">Source Supplier</Label>
+                                            <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)} disabled={isDropshipperView}>
+                                                <SelectTrigger className="h-10 rounded-xl bg-white"><SelectValue placeholder="Choose"/></SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="Store Stock">Store Stock</SelectItem>
+                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
+                                            <Input placeholder="Color/Size" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
+                                        </div>
                                     </div>
                                     <div className="flex gap-2 justify-end">
                                         <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary"><PlusCircle className="h-4 w-4"/></Button>
@@ -1047,20 +1021,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-
-            <Dialog open={!!smsPreviewData} onOpenChange={(open) => !open && setSmsPreviewData(null)}>
-                <DialogContent className="rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
-                    <div className="bg-amber-600 p-6 text-white"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md"><MessageSquare className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-2xl font-black uppercase">SMS Dispatch Preview</DialogTitle><DialogDescription className="text-white/70 text-xs font-bold uppercase">Preparing notifications for {smsPreviewData?.orders.length} customers</DialogDescription></div></div></DialogHeader></div>
-                    <div className="p-8 space-y-6">
-                        <div className="p-6 bg-muted/30 rounded-2xl border border-border/50 shadow-inner"><p className="text-[10px] font-black uppercase text-amber-600 mb-3">Buffer Content</p><p className="text-sm font-medium whitespace-pre-wrap">{smsPreviewData?.message}</p></div>
-                        <div className="flex items-center gap-2 p-4 bg-amber-500/5 rounded-xl border border-amber-500/20"><AlertCircle className="h-4 w-4 text-amber-600" /><p className="text-[10px] font-bold text-amber-700 uppercase">Variable placeholders will be unique for each recipient.</p></div>
-                    </div>
-                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="outline" onClick={() => setSmsPreviewData(null)} disabled={isSmsSending} className="flex-1 rounded-xl h-14 font-black uppercase text-[10px]">Abort</Button>
-                        <Button onClick={handleConfirmSmsSend} disabled={isSmsSending} className="flex-1 rounded-xl h-14 shadow-2xl bg-amber-600 text-white font-black uppercase text-[10px]">{isSmsSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Authorize</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </TooltipProvider>
     );
 }

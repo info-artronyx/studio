@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -16,7 +15,7 @@ import {
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
     Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle
-} from 'lucide-react';
+} from 'lucide-center';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -1115,6 +1114,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                             <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
                                                                 <DropdownMenuLabel className="text-[9px] font-black uppercase opacity-30 px-3 py-2">Control</DropdownMenuLabel>
                                                                 <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => handleEdit(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
+                                                                {isAdmin && (
+                                                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => { setSelectedRows([order.id]); setIsCourierDialogOpen(true); }, 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-cyan-600">
+                                                                        <Truck className="mr-3 h-4 w-4 opacity-50" /> Dispatch / Book Now
+                                                                    </DropdownMenuItem>
+                                                                )}
                                                                 {isAdmin && <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleCheckFraud(order); }} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}
                                                                 <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => { setViewOrderData(order); setIsViewOrderOpen(true); }, 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
                                                                 <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => setInvoiceOrder(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>

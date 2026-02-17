@@ -461,6 +461,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setIsSmsPreviewOpen(true);
     };
 
+    const handleBulkFraudCheck = async () => {
+        if (selectedRows.length === 0) return;
+        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleCheckFraud(order);
+        }
+        toast({ title: "Intel Sync Complete" });
+        setSelectedRows([]);
+    };
+
     const handleConfirmSendSms = async () => {
         setIsSendingSms(true);
         let successCount = 0;
@@ -1103,18 +1114,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         <DropdownMenuPortal>
                                                             <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
                                                                 <DropdownMenuLabel className="text-[9px] font-black uppercase opacity-30 px-3 py-2">Control</DropdownMenuLabel>
-                                                                <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
-                                                                {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}
-                                                                <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => {
-                                                                    // Explicit delay to allow dropdown to close before dialog opens
-                                                                    setTimeout(() => prepareSmsPreview(order), 150);
-                                                                }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => handleEdit(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
+                                                                {isAdmin && <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleCheckFraud(order); }} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}
+                                                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => { setViewOrderData(order); setIsViewOrderOpen(true); }, 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => setInvoiceOrder(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => prepareSmsPreview(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
                                                                 {isAdmin && (
                                                                     <>
                                                                         <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                        <DropdownMenuItem onSelect={() => setDeleteConfirmOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setTimeout(() => setDeleteConfirmOrder(order), 150); }} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
                                                                     </>
                                                                 )}
                                                             </DropdownMenuContent>

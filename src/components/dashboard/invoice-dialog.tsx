@@ -86,7 +86,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4"><p><b>DEST:</b> {order.customerName}</p><p><b>PH:</b> {order.customerContact}</p><p className="text-[9pt]">{order.customerAddress}</p></div>
-            <div className="bg-red-50 text-black border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
+            <div className="bg-red-100 text-black border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
             {order.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between text-[9pt] mb-1 px-1">
                     <span className="truncate flex-1 pr-2">{item.name}</span>
@@ -159,7 +159,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-[5px] overflow-hidden">
                     <thead>
-                        <tr className="bg-red-50 text-black border-y-2 border-black">
+                        <tr className="bg-red-100 text-black">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>

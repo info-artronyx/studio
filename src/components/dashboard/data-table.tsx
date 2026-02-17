@@ -420,47 +420,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
-    const prepareBulkSmsPreview = async () => {
-        if (selectedRows.length === 0) return;
-        const smsConfig = await getIntegration('sms');
-        if (!smsConfig?.enabled) {
-            toast({ variant: 'destructive', title: 'SMS Integration Disabled', description: 'Enable SMS in settings first.' });
-            return;
-        }
-
-        const itemsToPreview: {order: Order, message: string}[] = [];
-        const brand = smsConfig.brandName || 'ARTRONYX';
-
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) {
-                const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-                let codAmount = order.sellPrice;
-                if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
-                codAmount -= (order.advancePayment || 0);
-
-                let statusKey = order.deliveryStatus as string;
-                if (statusKey === 'Assigned to Delivery Man') statusKey = 'Sent to Courier';
-
-                const template = smsConfig.statusTemplates?.[statusKey] || smsConfig.template || '';
-                const message = template
-                    .replace(/{{name}}/g, order.customerName)
-                    .replace(/{{order_id}}/g, String(order.invoiceId))
-                    .replace(/{{product_list}}/g, productList)
-                    .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
-                    .replace(/{{status}}/g, order.deliveryStatus)
-                    .replace(/{{brand}}/g, brand)
-                    .replace(/{{tracking_link}}/g, order.trackingUrl || '')
-                    .replace(/{{tracking_code}}/g, (order.trackingId || order.trackingCode) || '');
-                
-                itemsToPreview.push({ order, message });
-            }
-        }
-
-        setSmsPreviewItems(itemsToPreview);
-        setIsSmsPreviewOpen(true);
-    };
-
     const handleBulkFraudCheck = async () => {
         if (selectedRows.length === 0) return;
         toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });

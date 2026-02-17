@@ -1094,7 +1094,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                         <DropdownMenuPortal>
-                                                            <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[40]">
+                                                            <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
                                                                 <DropdownMenuLabel className="text-[9px] font-black uppercase opacity-30 px-3 py-2">Control</DropdownMenuLabel>
                                                                 <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Record</DropdownMenuItem>
                                                                 {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}

@@ -69,7 +69,6 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
             orderProfit = sellTotal - purchaseTotal - codCharge;
         }
 
-        // Subtract delivery cost from profit if the deduction checkbox is checked
         if (order.deductDeliveryCost) {
             orderProfit -= deliveryCost;
         }
@@ -1007,13 +1006,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'customerName', label: 'Recipient', icon: User },
         { key: 'items', label: 'Payload', icon: Package },
         { key: 'courierInfo', label: 'Trace ID', icon: Truck },
-        { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
-        { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-        { key: 'profit', label: 'Net Gain', icon: DollarSign },
+        { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
+        { key: 'profit', label: 'Gain', icon: DollarSign },
         { key: 'profitRatio', label: '%', icon: BadgePercent },
         { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
-        { key: 'smsStatus', label: 'Notify', icon: MessageSquare },
+        { key: 'smsStatus', label: '', icon: MessageSquare },
     ];
 
     const currentHeaders = user?.role === 'dropshipper' ? [
@@ -1022,8 +1021,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'customerName', label: 'Recipient', icon: User },
         { key: 'items', label: 'Payload', icon: Package },
         { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
-        { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
-        { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+        { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
+        { key: 'deliveryCost', label: 'DC', icon: Truck },
         { key: 'deliveryStatus', label: 'Status', icon: Activity },
         { key: 'courierInfo', label: 'Network', icon: Truck },
     ] : adminHeaders;
@@ -1032,6 +1031,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'invoiceId') {
             const info = getStatusInfo(order.deliveryStatus);
             return <Badge className={cn("rounded-[5px] font-semibold text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>#{order.invoiceId}</Badge>;
+        }
+        if (field === 'customerName') {
+            return <div className="text-[11px] truncate max-w-[100px] font-medium tracking-tight" title={order.customerName}>{order.customerName}</div>;
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;

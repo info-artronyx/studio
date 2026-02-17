@@ -1,8 +1,8 @@
 
 'use client';
 import { useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Banknote, Eye, EyeOff, Zap, Wallet } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Wallet, Eye, EyeOff } from 'lucide-react';
 import type { CashTransaction } from '@/types';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
@@ -16,16 +16,11 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
   
   const cashBalance = useMemo(() => {
     return transactions.reduce((balance, t) => {
-        if (t.type === 'reserve') {
-            return balance + t.amount;
-        }
-        if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) {
-            return balance - t.amount;
-        }
+        if (t.type === 'reserve') return balance + t.amount;
+        if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
         return balance;
     }, 0);
   }, [transactions]);
-
 
   return (
     <Card className="h-[85px] border-none shadow-lg relative overflow-hidden group transition-all duration-500 bg-gradient-to-br from-teal-600 to-emerald-800 text-white rounded-xl">

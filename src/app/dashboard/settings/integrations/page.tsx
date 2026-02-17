@@ -1,4 +1,3 @@
-
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -102,7 +101,7 @@ export default function IntegrationsPage() {
         };
 
         loadIntegrations();
-    }, [toast]);
+    }, []);
 
 
     const handleInputChange = (service: keyof typeof integrations, field: string, value: any) => {
@@ -155,7 +154,7 @@ export default function IntegrationsPage() {
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <Card>
+            <Card className="rounded-[5px]">
                 <CardHeader>
                     <CardTitle>Global Integrations</CardTitle>
                     <CardDescription>Configure external systems for e-commerce, logistics, and communication.</CardDescription>
@@ -163,7 +162,7 @@ export default function IntegrationsPage() {
             </Card>
 
             <Accordion type="multiple" defaultValue={['ecommerce', 'courier']} className="w-full space-y-4">
-                <Card>
+                <Card className="rounded-[5px]">
                     <AccordionItem value="ecommerce" className="border-b-0">
                         <AccordionTrigger className="w-full p-6">
                             <div className="flex items-center gap-3">
@@ -175,16 +174,16 @@ export default function IntegrationsPage() {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-6">
-                            <div className="space-y-4 p-4 border rounded-lg">
+                            <div className="space-y-4 p-4 border rounded-[5px]">
                                 <div className="flex items-center justify-between">
                                     <h4 className="text-lg font-semibold">WooCommerce</h4>
                                     <Switch checked={integrations.woocommerce.enabled} onCheckedChange={(checked) => handleInputChange('woocommerce', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label>Store URL</Label><Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} /></div>
-                                    <div className="space-y-2"><Label>Order Webhook</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Order Webhook')}><Copy className="h-4 w-4" /></Button></div></div>
+                                    <div className="space-y-2"><Label>Store URL</Label><Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Order Webhook</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted rounded-[5px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Order Webhook')} className="rounded-[5px]"><Copy className="h-4 w-4" /></Button></div></div>
                                 </div>
-                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']}>
+                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']} className="rounded-[5px]">
                                     {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save WooCommerce
                                 </Button>
@@ -193,7 +192,7 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
 
-                <Card>
+                <Card className="rounded-[5px]">
                     <AccordionItem value="courier" className="border-b-0">
                         <AccordionTrigger className="w-full p-6">
                             <div className="flex items-center gap-3">
@@ -206,7 +205,7 @@ export default function IntegrationsPage() {
                         </AccordionTrigger>
                         <AccordionContent className="p-6 space-y-6">
                             {/* Main Steadfast */}
-                            <div className="space-y-4 p-4 border rounded-lg">
+                            <div className="space-y-4 p-4 border rounded-[5px]">
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
                                         <h4 className="text-lg font-semibold">Steadfast (Main)</h4>
@@ -215,11 +214,11 @@ export default function IntegrationsPage() {
                                     <Switch checked={integrations.steadfast.enabled} onCheckedChange={(checked) => handleInputChange('steadfast', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} /></div>
-                                    <div className="space-y-2"><Label>Secret Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} /></div>
+                                    <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Secret Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} className="rounded-[5px]" /></div>
                                 </div>
-                                <div className="space-y-2"><Label>Tracking Webhook</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')}><Copy className="h-4 w-4" /></Button></div></div>
-                                <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']}>
+                                <div className="space-y-2"><Label>Tracking Webhook</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted rounded-[5px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px]"><Copy className="h-4 w-4" /></Button></div></div>
+                                <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']} className="rounded-[5px]">
                                     {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save Main Steadfast
                                 </Button>
@@ -228,7 +227,7 @@ export default function IntegrationsPage() {
                             <Separator />
 
                             {/* Reseller Steadfast */}
-                            <div className="space-y-4 p-4 border rounded-lg bg-primary/5 border-primary/20">
+                            <div className="space-y-4 p-4 border rounded-[5px] bg-primary/5 border-primary/20">
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
                                         <h4 className="text-lg font-semibold text-primary">Steadfast (Dropshop)</h4>
@@ -237,10 +236,10 @@ export default function IntegrationsPage() {
                                     <Switch checked={integrations['steadfast-reseller'].enabled} onCheckedChange={(checked) => handleInputChange('steadfast-reseller', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label>Reseller API Key</Label><Input type="password" value={integrations['steadfast-reseller'].apiKey} onChange={(e) => handleInputChange('steadfast-reseller', 'apiKey', e.target.value)} /></div>
-                                    <div className="space-y-2"><Label>Reseller Secret Key</Label><Input type="password" value={integrations['steadfast-reseller'].secretKey} onChange={(e) => handleInputChange('steadfast-reseller', 'secretKey', e.target.value)} /></div>
+                                    <div className="space-y-2"><Label>Reseller API Key</Label><Input type="password" value={integrations['steadfast-reseller'].apiKey} onChange={(e) => handleInputChange('steadfast-reseller', 'apiKey', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Reseller Secret Key</Label><Input type="password" value={integrations['steadfast-reseller'].secretKey} onChange={(e) => handleInputChange('steadfast-reseller', 'secretKey', e.target.value)} className="rounded-[5px]" /></div>
                                 </div>
-                                <Button onClick={() => handleSave('steadfast-reseller')} disabled={loading['steadfast-reseller']} className="bg-primary hover:bg-primary/90">
+                                <Button onClick={() => handleSave('steadfast-reseller')} disabled={loading['steadfast-reseller']} className="bg-primary hover:bg-primary/90 rounded-[5px]">
                                     {loading['steadfast-reseller'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save Dropshop Steadfast
                                 </Button>
@@ -249,7 +248,7 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
                 
-                <Card>
+                <Card className="rounded-[5px]">
                     <AccordionItem value="communication" className="border-b-0">
                         <AccordionTrigger className="w-full p-6">
                             <div className="flex items-center gap-3">
@@ -261,18 +260,18 @@ export default function IntegrationsPage() {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-6 space-y-6">
-                            <div className="space-y-4 p-4 border rounded-lg">
+                            <div className="space-y-4 p-4 border rounded-[5px]">
                                 <div className="flex items-center justify-between">
                                     <h4 className="text-lg font-semibold">SMS (BulkSMSBD)</h4>
                                     <Switch checked={integrations.sms.enabled} onCheckedChange={(checked) => handleInputChange('sms', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.sms.apiKey} onChange={(e) => handleInputChange('sms', 'apiKey', e.target.value)} /></div>
-                                    <div className="space-y-2"><Label>Sender ID</Label><Input value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} /></div>
+                                    <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.sms.apiKey} onChange={(e) => handleInputChange('sms', 'apiKey', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Sender ID</Label><Input value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} className="rounded-[5px]" /></div>
                                 </div>
                                 <div className="space-y-2">
                                     <Label>Master Template</Label>
-                                    <Textarea value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={3} />
+                                    <Textarea value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={3} className="rounded-[5px]" />
                                 </div>
                                 <Separator />
                                 <div className="space-y-4">
@@ -281,19 +280,19 @@ export default function IntegrationsPage() {
                                         {STATUS_OPTIONS.map(status => (
                                             <div key={status} className="space-y-1.5">
                                                 <Label className="text-[10px] uppercase font-black opacity-60">{status}</Label>
-                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleStatusTemplateChange(status, e.target.value)} rows={3} className="text-xs" />
+                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleStatusTemplateChange(status, e.target.value)} rows={3} className="text-xs rounded-[5px]" />
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                                <Alert className="bg-primary/5 border-primary/20">
+                                <Alert className="bg-primary/5 border-primary/20 rounded-[5px]">
                                     <Info className="h-4 w-4" />
                                     <AlertTitle>Dynamic Placeholders</AlertTitle>
                                     <AlertDescription className="text-[10px] font-mono opacity-70">
                                         {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}, {{product_list}}, {{tracking_link}}"}
                                     </AlertDescription>
                                 </Alert>
-                                <Button onClick={() => handleSave('sms')} disabled={loading['sms']}>
+                                <Button onClick={() => handleSave('sms')} disabled={loading['sms']} className="rounded-[5px]">
                                     {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save SMS Settings
                                 </Button>
@@ -302,7 +301,7 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
 
-                <Card>
+                <Card className="rounded-[5px]">
                     <AccordionItem value="security" className="border-b-0">
                         <AccordionTrigger className="w-full p-6">
                             <div className="flex items-center gap-3">
@@ -314,12 +313,12 @@ export default function IntegrationsPage() {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-6">
-                            <div className="space-y-4 p-4 border rounded-lg">
+                            <div className="space-y-4 p-4 border rounded-[5px]">
                                 <div className="space-y-2">
                                     <Label>Fraudchecker.link API Key</Label>
-                                    <Input type="password" value={integrations.fraudchecker.apiKey} onChange={e => handleInputChange('fraudchecker', 'apiKey', e.target.value)} />
+                                    <Input type="password" value={integrations.fraudchecker.apiKey} onChange={e => handleInputChange('fraudchecker', 'apiKey', e.target.value)} className="rounded-[5px]" />
                                 </div>
-                                <Button onClick={() => handleSave('fraudchecker')} disabled={loading['fraudchecker']}>
+                                <Button onClick={() => handleSave('fraudchecker')} disabled={loading['fraudchecker']} className="rounded-[5px]">
                                     {loading['fraudchecker'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save Security Settings
                                 </Button>

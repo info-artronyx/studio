@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -14,6 +13,7 @@ import jsbarcode from 'jsbarcode';
 import { QRCodeSVG } from 'qrcode.react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuPortal } from "@/components/ui/dropdown-menu"
 import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
 type InvoiceFormat = 'a4' | 'a5' | 'pos';
 
@@ -153,10 +153,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
-            <div className="w-full border-t-[1px] border-dashed border-gray-200 mb-8 relative z-10" />
+            <Separator className="border-dashed border-gray-200 mb-8 relative z-10" />
 
             <section className="flex-1 relative z-10">
-                <table className="w-full text-left border-collapse rounded-xl overflow-hidden">
+                <table className="w-full text-left border-collapse rounded-[5px] overflow-hidden">
                     <thead>
                         <tr className="bg-[#262626]/20 text-primary border-y border-primary/20">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>

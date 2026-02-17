@@ -662,6 +662,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
         
+        // Correct Settlement Sum: SellPrice + (if not deductDeliveryCost ? DeliveryCost : 0) - AdvancePayment
+        const settlementSum = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
+
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
@@ -677,7 +680,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <DialogDescription className="text-foreground/60 text-[9px] font-bold uppercase tracking-widest">{viewOrderData.deliveryStatus}</DialogDescription>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="rounded-full h-8 w-8 hover:bg-black/5"><X className="h-4 w-4"/></Button>
                             </div>
                         </DialogHeader>
                     </div>
@@ -734,9 +736,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="flex justify-between items-end mb-6">
                             <div>
                                 <p className="text-[9px] font-black text-primary uppercase tracking-widest">Settlement</p>
-                                <p className="text-[8px] text-muted-foreground font-bold italic">Inc. Logistics</p>
+                                <p className="text-[8px] text-muted-foreground font-bold italic">Payable on Delivery</p>
                             </div>
-                            <span className="text-3xl font-black tracking-tighter text-foreground">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0) - (viewOrderData.advancePayment || 0)).toLocaleString()}</span>
+                            <span className="text-3xl font-black tracking-tighter text-foreground">৳{Math.round(settlementSum).toLocaleString()}</span>
                         </div>
                         <div className="flex gap-3">
                             <Button onClick={() => {
@@ -744,7 +746,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 navigator.clipboard.writeText(details);
                                 toast({ title: 'Intel Copied', description: 'Address data saved to buffer.' });
                             }} className="flex-1 rounded-xl font-black uppercase tracking-widest h-12 text-[10px] shadow-xl shadow-primary/20">
-                               <Copy className="mr-2 h-4 w-4" /> Copy Details
+                               <Copy className="mr-2 h-4 w-4" /> Copy Intel
                             </Button>
                         </div>
                     </div>

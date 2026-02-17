@@ -257,6 +257,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setEditingRowId('new_order');
     };
 
+    // Prepare SMS Preview Logic
+    const prepareSmsPreview = async (order: Order) => {
+        const smsConfig = await getIntegration('sms');
+        if (!smsConfig?.enabled) {
+            toast({ variant: 'destructive', title: 'SMS Integration Disabled', description: 'Enable SMS in settings first.' });
+            return;
+        }
+
+        const brand = smsConfig.brandName || 'ARTRONYX';
+        const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+        let codAmount = order.sellPrice;
+        if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
+        codAmount -= (order.advancePayment || 0);
+
+        const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+        const message = template
+            .replace(/{{name}}/g, order.customerName)
+            .replace(/{{order_id}}/g, String(order.invoiceId))
+            .replace(/{{product_list}}/g, productList)
+            .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
+            .replace(/{{status}}/g, order.deliveryStatus)
+            .replace(/{{brand}}/g, brand);
+
+        setSmsPreviewItems([{ order, message }]);
+        setIsSmsPreviewOpen(true);
+    };
+
     const handleSave = async () => {
         if (!currentRowData) return;
         setIsSaving(true);
@@ -290,7 +317,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             
             if (isNewOrder) {
                 handleCheckFraud(finalData);
-                // For new orders, we don't auto-send SMS here to ensure preview logic
+                // Trigger preview for the new order
+                setTimeout(() => {
+                    prepareSmsPreview(finalData);
+                }, 500);
             }
 
             setEditingRowId(null);
@@ -383,33 +413,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } finally {
             setCheckingFraudId(null);
         }
-    };
-
-    // Prepare SMS Preview Logic
-    const prepareSmsPreview = async (order: Order) => {
-        const smsConfig = await getIntegration('sms');
-        if (!smsConfig?.enabled) {
-            toast({ variant: 'destructive', title: 'SMS Integration Disabled', description: 'Enable SMS in settings first.' });
-            return;
-        }
-
-        const brand = smsConfig.brandName || 'ARTRONYX';
-        const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-        let codAmount = order.sellPrice;
-        if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
-        codAmount -= (order.advancePayment || 0);
-
-        const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
-        const message = template
-            .replace(/{{name}}/g, order.customerName)
-            .replace(/{{order_id}}/g, String(order.invoiceId))
-            .replace(/{{product_list}}/g, productList)
-            .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
-            .replace(/{{status}}/g, order.deliveryStatus)
-            .replace(/{{brand}}/g, brand);
-
-        setSmsPreviewItems([{ order, message }]);
-        setIsSmsPreviewOpen(true);
     };
 
     const prepareBulkSmsPreview = async () => {
@@ -899,8 +902,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
                 </div>
                 <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-3">
-                    <Button variant="outline" onClick={() => setIsSmsPreviewOpen(false)} disabled={isSendingSms} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Cancel</Button>
-                    <Button onClick={handleConfirmSendSms} disabled={isSendingSms} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase bg-primary text-white shadow-xl shadow-primary/20">
+                    <Button variant="outline" onClick={() => setIsSmsPreviewOpen(false)} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase">Cancel</Button>
+                    <Button onClick={handleConfirmSendSms} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase bg-primary text-white shadow-xl shadow-primary/20">
                         {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-3.5 w-3.5" />} Confirm Sync
                     </Button>
                 </DialogFooter>
@@ -938,7 +941,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const renderCell = (order: Order, field: string) => {
         if (field === 'invoiceId') {
             const info = getStatusInfo(order.deliveryStatus);
-            return <Badge className={cn("rounded-[3px] font-black text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>#{order.invoiceId}</Badge>;
+            return <Badge className={cn("rounded-[5px] font-black text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>#{order.invoiceId}</Badge>;
         }
         if (field === 'items') {
             const hasMore = order.items.length > 1;
@@ -1091,7 +1094,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                 {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}
                                                                 <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
                                                                 <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
-                                                                <DropdownMenuItem onSelect={() => prepareSmsPreview(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                <DropdownMenuItem onSelect={(e) => { e.preventDefault(); prepareSmsPreview(order); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
                                                                 {isAdmin && (
                                                                     <>
                                                                         <DropdownMenuSeparator className="bg-border/30 my-2" />

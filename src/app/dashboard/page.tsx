@@ -1,10 +1,10 @@
 
 'use client';
 import { useState, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import type { Order, Expense, CashTransaction, InventoryItem, Supplier, Reseller, User } from '@/types';
-import { db } from '@/lib/firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthlySummary from '@/components/dashboard/monthly-summary';
@@ -18,16 +18,26 @@ const DataTable = dynamic(() => import('@/components/dashboard/data-table').then
   ssr: false
 });
 
-export default function DashboardPage({ user }: { user: User | null }) {
+export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [cashTransactions, setCashTransactions] = useState<CashTransaction[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [resellers, setResellers] = useState<Reseller[]>([]);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
 
   useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+            const userDocSnap = await getDoc(doc(db, "users", firebaseUser.uid));
+            if (userDocSnap.exists()) {
+                setUser({ id: userDocSnap.id, ...userDocSnap.data() } as User);
+            }
+        }
+    });
+
     const unsubs: (() => void)[] = [];
 
     unsubs.push(onSnapshot(collection(db, 'orders'), snap => {
@@ -48,7 +58,10 @@ export default function DashboardPage({ user }: { user: User | null }) {
       }));
     });
 
-    return () => unsubs.forEach(unsub => unsub());
+    return () => {
+        unsubscribeAuth();
+        unsubs.forEach(unsub => unsub());
+    };
   }, []);
 
   if (loading && orders.length === 0) {
@@ -87,7 +100,6 @@ export default function DashboardPage({ user }: { user: User | null }) {
                         orders={orders} 
                         selectedRows={selectedRows} 
                         setSelectedRows={setSelectedRows} 
-                        expenses={expenses} 
                         inventory={inventory} 
                         resellers={resellers} 
                         user={user} 
@@ -99,7 +111,6 @@ export default function DashboardPage({ user }: { user: User | null }) {
                         orders={orders} 
                         selectedRows={selectedRows} 
                         setSelectedRows={setSelectedRows} 
-                        expenses={expenses} 
                         inventory={inventory} 
                         resellers={resellers} 
                         user={user} 

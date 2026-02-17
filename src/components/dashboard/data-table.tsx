@@ -70,17 +70,17 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
 const getStatusInfo = (status: DeliveryStatus | 'all') => {
     switch (status) {
-        case 'Delivered': return { color: 'bg-emerald-500 text-white', icon: PackageCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', icon: UserCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Processing': return { color: 'bg-blue-500 text-white', icon: Hourglass, rowColor: 'bg-blue-500/5' };
-        case 'Booked': return { color: 'bg-cyan-500 text-white', icon: Send, rowColor: 'bg-blue-500/5' };
-        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', icon: UserCheck, rowColor: 'bg-blue-500/5' };
-        case 'Cancelled': return { color: 'bg-rose-500 text-white', icon: PackageX, rowColor: 'bg-rose-500/5' };
-        case 'Returned': return { color: 'bg-amber-500 text-white', icon: RotateCcw, rowColor: 'bg-rose-500/5' };
-        case 'Failed': return { color: 'bg-slate-600 text-white', icon: AlertCircle, rowColor: 'bg-rose-500/5' };
-        case 'Unapproved': return { color: 'bg-orange-500 text-white', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
-        case 'all': return { color: 'bg-slate-900 text-white', icon: List, rowColor: '' };
-        default: return { color: 'bg-gray-500 text-white', icon: Package, rowColor: '' };
+        case 'Delivered': return { color: 'bg-emerald-500 text-white', icon: PackageCheck, rowColor: 'bg-emerald-500/5', filterColor: 'bg-emerald-500 text-white' };
+        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', icon: UserCheck, rowColor: 'bg-purple-500/5', filterColor: 'bg-purple-500 text-white' };
+        case 'Processing': return { color: 'bg-blue-500 text-white', icon: Hourglass, rowColor: 'bg-blue-500/5', filterColor: 'bg-blue-500 text-white' };
+        case 'Booked': return { color: 'bg-cyan-500 text-white', icon: Send, rowColor: 'bg-cyan-500/5', filterColor: 'bg-cyan-500 text-white' };
+        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', icon: UserCheck, rowColor: 'bg-teal-500/5', filterColor: 'bg-teal-500 text-white' };
+        case 'Cancelled': return { color: 'bg-rose-500 text-white', icon: PackageX, rowColor: 'bg-rose-500/5', filterColor: 'bg-rose-500 text-white' };
+        case 'Returned': return { color: 'bg-amber-500 text-white', icon: RotateCcw, rowColor: 'bg-amber-500/5', filterColor: 'bg-amber-500 text-white' };
+        case 'Failed': return { color: 'bg-slate-600 text-white', icon: AlertCircle, rowColor: 'bg-slate-600/5', filterColor: 'bg-slate-600 text-white' };
+        case 'Unapproved': return { color: 'bg-orange-500 text-white', icon: ShieldQuestion, rowColor: 'bg-orange-500/5', filterColor: 'bg-orange-500 text-white' };
+        case 'all': return { color: 'bg-slate-900 text-white', icon: List, rowColor: '', filterColor: 'bg-slate-900 text-white' };
+        default: return { color: 'bg-gray-500 text-white', icon: Package, rowColor: '', filterColor: 'bg-gray-500 text-white' };
     }
 };
 
@@ -537,7 +537,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
         const info = getStatusInfo(status);
         if (statusFilter !== status) return 'bg-white text-muted-foreground hover:bg-muted border border-border';
-        return `${info.color} font-black shadow-lg`;
+        return `${info.filterColor} font-black shadow-lg`;
     };
 
     const handleSendToCourier = async () => {
@@ -1091,26 +1091,44 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
 
                 <div className="flex items-center gap-2 rounded-[5px] bg-slate-900 p-1 border border-slate-800 shadow-2xl overflow-x-auto scrollbar-hide">
-                    <Button className={cn("h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all", getStatusFilterClass('all'))} size="sm" onClick={() => setStatusFilter('all')}>Master Ledger</Button>
-                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
-                        const status = s as DeliveryStatus;
+                    {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
+                        const status = s as DeliveryStatus | 'all';
+                        const info = getStatusInfo(status);
+                        const isActive = statusFilter === status;
                         return (
-                            <Button key={s} className={cn("h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-[0.2em] transition-all border border-transparent", getStatusFilterClass(status))} size="sm" onClick={() => setStatusFilter(status)}>{s}</Button>
+                            <Button 
+                                key={s} 
+                                className={cn(
+                                    "h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-widest transition-all border",
+                                    isActive ? info.color : "bg-white text-muted-foreground hover:bg-muted border-border"
+                                )} 
+                                size="sm" 
+                                onClick={() => setStatusFilter(status)}
+                            >
+                                {s === 'all' ? 'Master Ledger' : s}
+                            </Button>
                         );
                     })}
                 </div>
 
                 <div className="relative">
-                    {selectedRows.length > 0 && isAdmin && (
-                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-2 p-2 bg-slate-900/95 backdrop-blur-xl rounded-[5px] border border-primary/30 shadow-2xl animate-in slide-in-from-top-4 duration-500 mb-2">
-                            <Badge className="bg-primary text-primary-foreground font-black px-3 py-1 rounded-sm text-[10px] tracking-[0.2em]">{selectedRows.length} SELECTED</Badge>
-                            <div className="h-6 w-px bg-white/10 mx-1" />
-                            <Button variant="outline" size="sm" onClick={handleBulkPrint} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Printer className="h-3.5 w-3.5" /> Print</Button>
-                            <Button variant="outline" size="sm" onClick={handleBulkSms} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-amber-600 text-white border-none hover:bg-amber-700"><MessageSquare className="h-3.5 w-3.5" /> SMS</Button>
-                            <Button variant="outline" size="sm" onClick={handleBulkFraudCheck} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-emerald-600 text-white border-none hover:bg-emerald-700"><ShieldAlert className="h-3.5 w-3.5" /> Intel</Button>
-                            <Button variant="outline" size="sm" onClick={() => setIsCourierDialogOpen(true)} className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-cyan-600 text-white border-none hover:bg-cyan-700"><Truck className="h-3.5 w-3.5" /> Dispatch</Button>
-                            <AlertDialog><AlertDialogTrigger asChild><Button variant="outline" size="sm" className="h-8 rounded-sm gap-2 font-black uppercase text-[9px] tracking-widest bg-white/5 border-white/10 text-white hover:bg-white/10"><Edit className="h-3.5 w-3.5" /> Edit</Button></AlertDialogTrigger>{renderBulkEditModal()}</AlertDialog>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-[9px] font-black uppercase tracking-widest text-white/40 hover:text-white">Clear</Button>
+                    {selectedRows.length > 0 && (
+                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-3 bg-slate-900 text-white rounded-[5px] border-2 border-primary/50 shadow-[0_10px_40px_rgba(0,0,0,0.4)] animate-in slide-in-from-top-4 duration-500 mb-4">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-primary rounded-sm shadow-lg">
+                                <span className="text-[11px] font-black uppercase tracking-widest">{selectedRows.length} SELECTIONS</span>
+                            </div>
+                            <div className="h-8 w-px bg-white/20 mx-1 hidden sm:block" />
+                            <Button onClick={handleBulkPrint} size="sm" className="h-9 bg-white/10 hover:bg-white/20 text-white border-white/10 rounded-sm font-black text-[10px] uppercase tracking-widest">Print Invoices</Button>
+                            <Button onClick={handleBulkSms} size="sm" className="h-9 bg-amber-600 hover:bg-amber-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">SMS Notify</Button>
+                            <Button onClick={handleBulkFraudCheck} size="sm" className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">Fraud Intel</Button>
+                            <Button onClick={() => setIsCourierDialogOpen(true)} size="sm" className="h-9 bg-cyan-600 hover:bg-cyan-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">Dispatch</Button>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button size="sm" className="h-9 bg-white/10 hover:bg-white/20 text-white border-white/10 rounded-sm font-black text-[10px] uppercase tracking-widest">Bulk Edit</Button>
+                                </AlertDialogTrigger>
+                                {renderBulkEditModal()}
+                            </AlertDialog>
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-white/40 hover:text-white hover:bg-white/5 uppercase text-[10px] font-black tracking-widest">Reset Buffer</Button>
                         </div>
                     )}
 

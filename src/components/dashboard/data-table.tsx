@@ -35,7 +35,7 @@ import dynamic from 'next/dynamic';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary text-center">Hardware Buffer Loading...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary text-center">Initializing Hardware...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -70,17 +70,17 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
 const getStatusInfo = (status: DeliveryStatus | 'all') => {
     switch (status) {
-        case 'Delivered': return { color: 'bg-emerald-500 text-white', border: 'border-emerald-600', hover: 'hover:bg-emerald-600', icon: PackageCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', border: 'border-purple-600', hover: 'hover:bg-purple-600', icon: UserCheck, rowColor: 'bg-emerald-500/5' };
-        case 'Processing': return { color: 'bg-blue-500 text-white', border: 'border-blue-600', hover: 'hover:bg-blue-600', icon: Hourglass, rowColor: 'bg-blue-500/5' };
-        case 'Booked': return { color: 'bg-cyan-500 text-white', border: 'border-cyan-600', hover: 'hover:bg-cyan-600', icon: Send, rowColor: 'bg-blue-500/5' };
-        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', border: 'border-teal-600', hover: 'hover:bg-teal-600', icon: UserCheck, rowColor: 'bg-blue-500/5' };
-        case 'Cancelled': return { color: 'bg-rose-500 text-white', border: 'border-rose-600', hover: 'hover:bg-rose-600', icon: PackageX, rowColor: 'bg-rose-500/5' };
-        case 'Returned': return { color: 'bg-amber-500 text-white', border: 'border-amber-600', hover: 'hover:bg-amber-600', icon: RotateCcw, rowColor: 'bg-rose-500/5' };
-        case 'Failed': return { color: 'bg-slate-600 text-white', border: 'border-slate-700', hover: 'hover:bg-slate-700', icon: AlertCircle, rowColor: 'bg-rose-500/5' };
-        case 'Unapproved': return { color: 'bg-orange-500 text-white', border: 'border-orange-600', hover: 'hover:bg-orange-600', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
-        case 'all': return { color: 'bg-slate-900 text-white', border: 'border-slate-800', hover: 'hover:bg-black', icon: List, rowColor: '' };
-        default: return { color: 'bg-gray-500 text-white', border: 'border-gray-600', hover: 'hover:bg-gray-600', icon: Package, rowColor: '' };
+        case 'Delivered': return { color: 'bg-emerald-500 text-white', icon: PackageCheck, rowColor: 'bg-emerald-500/5' };
+        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', icon: UserCheck, rowColor: 'bg-emerald-500/5' };
+        case 'Processing': return { color: 'bg-blue-500 text-white', icon: Hourglass, rowColor: 'bg-blue-500/5' };
+        case 'Booked': return { color: 'bg-cyan-500 text-white', icon: Send, rowColor: 'bg-blue-500/5' };
+        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', icon: UserCheck, rowColor: 'bg-blue-500/5' };
+        case 'Cancelled': return { color: 'bg-rose-500 text-white', icon: PackageX, rowColor: 'bg-rose-500/5' };
+        case 'Returned': return { color: 'bg-amber-500 text-white', icon: RotateCcw, rowColor: 'bg-rose-500/5' };
+        case 'Failed': return { color: 'bg-slate-600 text-white', icon: AlertCircle, rowColor: 'bg-rose-500/5' };
+        case 'Unapproved': return { color: 'bg-orange-500 text-white', icon: ShieldQuestion, rowColor: 'bg-orange-500/5' };
+        case 'all': return { color: 'bg-slate-900 text-white', icon: List, rowColor: '' };
+        default: return { color: 'bg-gray-500 text-white', icon: Package, rowColor: '' };
     }
 };
 
@@ -397,7 +397,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkSms = async () => {
         if (selectedRows.length === 0) return;
-        toast({ title: "Sending Bulk SMS...", description: `Initializing notifications for ${selectedRows.length} units.` });
+        toast({ title: "Sending Bulk SMS...", description: `Initializing notifications for ${selectedRows.length} cycles.` });
         for (const id of selectedRows) {
             const order = orders.find(o => o.id === id);
             if (order) await handleSendSms(order);
@@ -537,7 +537,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const getStatusFilterClass = (status: DeliveryStatus | 'all') => {
         const info = getStatusInfo(status);
         if (statusFilter !== status) return 'bg-white text-muted-foreground hover:bg-muted border border-border';
-        return `${info.color} ${info.border} font-black shadow-lg`;
+        return `${info.color} font-black shadow-lg`;
     };
 
     const handleSendToCourier = async () => {

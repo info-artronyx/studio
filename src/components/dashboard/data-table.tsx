@@ -457,20 +457,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
-    const handleAddItem = () => {
-        if (!currentRowData || !currentRowData.items) return;
-        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
-        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleRemoveItem = (itemId: string) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
     const handleConfirmSendSms = async () => {
         setIsSendingSms(true);
         let successCount = 0;
@@ -1017,10 +1003,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 neutral: { bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' }
             };
             const config = indicatorConfig[indicator];
-            const successRate = typeof order.fraudCheck.successRate === 'number' ? order.fraudCheck.successRate : 0;
             return (
                 <Popover>
-                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{successRate.toFixed(0)}%</div></PopoverTrigger>
+                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate ?? 0).toFixed(0)}%</div></PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-3 z-[150] rounded-[5px] w-56 animate-in fade-in zoom-in-95">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-border/30 pb-2"><div className="flex items-center gap-1.5"><ShieldAlert className={cn("h-3.5 w-3.5", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[8px]">Intelligence</p></div><Badge className={cn("text-[8px] font-black uppercase rounded-[3px] border-none h-4 px-1.5", config.badge, config.text)}>{indicator}</Badge></div>

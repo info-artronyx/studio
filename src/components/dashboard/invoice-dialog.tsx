@@ -154,6 +154,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
+            <div className="w-full border-t-2 border-black mb-0 relative z-10" />
+
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-[5px] overflow-hidden">
                     <thead>

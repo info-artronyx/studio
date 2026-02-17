@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -578,11 +579,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const batch = writeBatch(db);
             selectedRows.forEach(id => {
                 const orderRef = doc(db, 'orders', id);
-                batch.update(orderRef, { [bulkEditField]: bulkEditValue });
+                const order = orders.find(o => o.id === id);
+                
+                if (bulkEditField === 'supplierName' && order) {
+                    const updatedItems = (order.items || []).map(item => ({
+                        ...item,
+                        supplierName: bulkEditValue
+                    }));
+                    batch.update(orderRef, { 
+                        supplierName: bulkEditValue,
+                        items: updatedItems 
+                    });
+                } else {
+                    batch.update(orderRef, { [bulkEditField]: bulkEditValue });
+                }
             });
             await batch.commit();
             toast({ title: "Updated" });
             setSelectedRows([]);
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Update Failed', description: error.message });
         } finally {
             setIsSaving(false);
         }

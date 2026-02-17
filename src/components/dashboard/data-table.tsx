@@ -690,7 +690,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <ScrollArea className="max-h-[60vh]">
                         <div className="p-4 space-y-5">
                             <section className="space-y-2">
-                                <div className="p-4 bg-muted/30 border border-border/50 rounded-xl space-y-1.5 shadow-inner">
+                                <div className="p-4 bg-muted/30 border border-border/50 rounded-[5px] space-y-1.5 shadow-inner">
                                     <p className="font-black text-xs text-foreground uppercase">{viewOrderData.customerName}</p>
                                     <p className="font-mono text-xs font-bold text-primary">{viewOrderData.customerContact}</p>
                                     <Separator className="my-2 bg-border/50" />
@@ -959,6 +959,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const currentHeaders = user?.role === 'dropshipper' ? dropshipperHeaders : adminHeaders;
 
     const renderCell = (order: Order, field: string) => {
+        if (field === 'invoiceId') {
+            const info = getStatusInfo(order.deliveryStatus);
+            return (
+                <Badge className={cn("rounded-[3px] font-black text-[10px] border-none shadow-sm h-6 min-w-[60px] justify-center", info.color)}>
+                    #{order.invoiceId}
+                </Badge>
+            );
+        }
+        
         if (field === 'priceToReseller') {
             const totalResellerPrice = order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-black text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>;
@@ -1187,7 +1196,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     </TableHeader>
                                     <TableBody>
                                         {filteredOrders.map(order => {
-                                            const statusInfo = getStatusInfo(order.deliveryStatus);
                                             return (
                                                 <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40")}>
                                                     <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>

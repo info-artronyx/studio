@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -614,6 +613,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <SelectContent className="rounded-xl">
                                 {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
                                     <SelectItem key={s} value={s}>{s}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    ) : bulkEditField === 'supplierName' ? (
+                        <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                                <SelectItem value="Store Stock">Store Stock</SelectItem>
+                                {suppliers.map(s => (
+                                    <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

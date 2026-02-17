@@ -52,7 +52,7 @@ export default function IntegrationsPage() {
             statusTemplates: {
                 Unapproved: "Hi {{name}}, We’ve received your order ({{order_id}}) for {{product_list}}.\nTo confirm and get fast delivery, please confirm now. \nWe’re ready to process your order!\nThanks for choosing {{brand}} ❤",
                 Processing: 'প্রিয় {{name}}, আপনার অর্ডার {{order_id}} সফলভাবে গ্রহণ করা হয়েছে এবং বর্তমানে প্রসেসিং চলছে। শীঘ্রই এটি শিপমেন্ট করা হবে। আমাদের সাথে থাকার জন্য ধন্যবাদ - {{brand}}',
-                Booked: "Dear {{name}}, Your order is being processed and ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\n💵 Payable Amount: ৳{{cod_amount}}\nThanks for being with us. {{brand}}\n🔥 Best deals  : https://artronyx.com/flash-sale/",
+                Booked: "Dear {{name}},Your order is being processed and ready for courier pickup. \nOnce shipped, you can track it here:\n{{tracking_link}}\n\n💵 Payable Amount: ৳{{cod_amount}}\nThanks for being with us. {{brand}}\n🔥 Best deals  : https://artronyx.com/flash-sale/",
                 'Sent to Courier': 'প্রিয় {{name}}, আপনার পার্সেলটি কুরিয়ারে হ্যান্ডওভার হয়েছে। শীঘ্রই যোগাযোগ করা হবে। – {{brand}}',
                 Delivered: 'প্রিয় {{name}}, আপনার অর্ডার ({{order_id}}) সফলভাবে ডেলিভারি হয়েছে। আমাদের সাথে থাকার জন্য ধন্যবাদ – {{brand}}',
                 Cancelled: 'দুঃখিত {{name}}, আপনার অর্ডার ({{order_id}}) বাতিল করা হয়েছে। বিস্তারিত জানতে যোগাযোগ করুন। – ধন্যবাদ {{brand}}',
@@ -165,7 +165,7 @@ export default function IntegrationsPage() {
             <Accordion type="multiple" defaultValue={['ecommerce', 'courier', 'communication']} className="w-full space-y-4">
                 <Card className="rounded-[5px]">
                     <AccordionItem value="ecommerce" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6">
+                        <AccordionTrigger className="w-full p-6 hover:no-underline">
                             <div className="flex items-center gap-3">
                                 <ShoppingCart className="h-5 w-5" />
                                 <div className="text-left">
@@ -195,7 +195,7 @@ export default function IntegrationsPage() {
 
                 <Card className="rounded-[5px]">
                     <AccordionItem value="courier" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6">
+                        <AccordionTrigger className="w-full p-6 hover:no-underline">
                             <div className="flex items-center gap-3">
                                 <Truck className="h-5 w-5" />
                                 <div className="text-left">
@@ -205,7 +205,6 @@ export default function IntegrationsPage() {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-6 space-y-6">
-                            {/* Main Steadfast */}
                             <div className="space-y-4 p-4 border rounded-[5px]">
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
@@ -224,10 +223,7 @@ export default function IntegrationsPage() {
                                     Save Main Steadfast
                                 </Button>
                             </div>
-
                             <Separator />
-
-                            {/* Reseller Steadfast */}
                             <div className="space-y-4 p-4 border rounded-[5px] bg-primary/5 border-primary/20">
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
@@ -251,7 +247,7 @@ export default function IntegrationsPage() {
                 
                 <Card className="rounded-[5px]">
                     <AccordionItem value="communication" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6">
+                        <AccordionTrigger className="w-full p-6 hover:no-underline">
                             <div className="flex items-center gap-3">
                                 <MessageSquare className="h-5 w-5" />
                                 <div className="text-left">
@@ -304,7 +300,7 @@ export default function IntegrationsPage() {
 
                 <Card className="rounded-[5px]">
                     <AccordionItem value="security" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6">
+                        <AccordionTrigger className="w-full p-6 hover:no-underline">
                             <div className="flex items-center gap-3">
                                 <ShieldCheck className="h-5 w-5" />
                                 <div className="text-left">

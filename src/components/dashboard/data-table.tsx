@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -14,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, ChevronDown, MessageCircle
+    Check, TrendingUp, TrendingDown, MessageCircle
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -723,7 +724,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-1.5">
                                     {viewOrderData.items.map((i, idx) => (
                                         <div key={idx} className="flex justify-between items-center p-2.5 rounded-lg bg-muted/10 border border-border/30">
-                                            <div className="flex flex-col"><span className="font-black tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>{i.color && <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>}</div>
+                                            <div className="flex flex-col">
+                                                <span className="font-black tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
+                                                <div className="flex items-center gap-2">
+                                                    {i.color && <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>}
+                                                    {i.supplierName && <span className="text-[7px] font-black uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
+                                                </div>
+                                            </div>
                                             <span className="font-black text-[9px] text-primary bg-primary/5 px-1.5 py-0.5 rounded">x{i.quantity}</span>
                                         </div>
                                     ))}
@@ -738,7 +745,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <Button variant="outline" onClick={() => {
-                                navigator.clipboard.writeText(`${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`);
+                                const intel = `${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`;
+                                navigator.clipboard.writeText(intel);
                                 toast({ title: 'Intel Copied' });
                             }} className="rounded-xl font-black uppercase text-[9px] h-11"><Copy className="mr-2 h-3.5 w-3.5" /> Copy Data</Button>
                             <Button onClick={handleWhatsAppDirect} className="rounded-xl font-black uppercase text-[9px] h-11 bg-emerald-600 hover:bg-emerald-700 text-white border-none shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-3.5 w-3.5" /> WhatsApp</Button>
@@ -870,7 +878,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <ul className="space-y-4">
                             {order.items.map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-border/30 pb-3 last:border-0 last:pb-0">
-                                    <div className="flex flex-col"><span className="font-black tracking-tight uppercase">{item.name}</span><span className="text-[8px] uppercase opacity-40 font-black tracking-widest">{item.color || 'No variation'}</span></div>
+                                    <div className="flex flex-col">
+                                        <span className="font-black tracking-tight uppercase">{item.name}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[8px] uppercase opacity-40 font-black tracking-widest">{item.color || 'No variation'}</span>
+                                            {item.supplierName && <span className="text-[8px] uppercase text-primary/60 font-black tracking-widest">| {item.supplierName}</span>}
+                                        </div>
+                                    </div>
                                     <span className="text-primary font-black bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
                                 </li>
                             ))}

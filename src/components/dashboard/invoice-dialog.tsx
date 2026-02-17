@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -152,7 +153,6 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
-            {/* Added Separator between the Info Grid and the Order Table */}
             <div className="w-full border-t-[1px] border-dashed border-gray-200 mb-8 relative z-10" />
 
             <section className="flex-1 relative z-10">

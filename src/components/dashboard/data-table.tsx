@@ -1013,7 +1013,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                 {isAdmin && <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" />Verify Intel</DropdownMenuItem>}
                                                                 <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> View Report</DropdownMenuItem>
                                                                 <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Generate Voucher</DropdownMenuItem>
-                                                                {isAdmin && <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>}
+                                                                {isAdmin && (
+                                                                    <>
+                                                                        <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                                        <DropdownMenuItem onSelect={() => handleSendSms(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
+                                                                        <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                                        <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                    </>
+                                                                )}
                                                             </DropdownMenuContent>
                                                         </DropdownMenuPortal>
                                                     </DropdownMenu>
@@ -1041,7 +1048,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <AlertDialogDescription className="text-sm font-medium">Authorizing secure dispatch for <b>{selectedRows.length}</b> parcel(s). Status will be set to <b>Booked</b>.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="pt-6 flex flex-row gap-3">
-                        <Button variant="outline" onClick={() => setIsCourierDialogOpen(false)} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl font-black text-[10px] uppercase">Abort</Button>
+                        <Button variant="outline" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl font-black text-[10px] uppercase">Abort</Button>
                         <Button onClick={handleSendToCourier} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl shadow-2xl font-black text-[10px] bg-primary text-white">{isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Authorize</Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

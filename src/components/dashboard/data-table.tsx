@@ -15,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, MessageCircle
+    Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -133,6 +133,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
     const [smsPreviewItems, setSmsPreviewItems] = useState<{order: Order, message: string}[]>([]);
     const [isSendingSms, setIsSendingSms] = useState(false);
+
+    // Deletion states
+    const [deleteConfirmOrder, setDeleteConfirmOrder] = useState<Order | null>(null);
+    const [showFinalDeleteConfirm, setShowFinalDeleteConfirm] = useState(false);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -480,9 +484,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (selectedRows.length > 0) setSelectedRows([]);
     };
 
-    const handleDelete = async (id: string) => {
-        await deleteDoc(doc(db, "orders", id));
-        toast({ variant: 'destructive', title: "Deleted" });
+    const handleFinalDelete = async () => {
+        if (!deleteConfirmOrder) return;
+        await deleteDoc(doc(db, "orders", deleteConfirmOrder.id));
+        toast({ variant: 'destructive', title: "Purged", description: `Order #${deleteConfirmOrder.invoiceId} removed from database.` });
+        setDeleteConfirmOrder(null);
+        setShowFinalDeleteConfirm(false);
     };
 
     const handleBulkPrint = () => {
@@ -1104,7 +1111,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                 {isAdmin && (
                                                                     <>
                                                                         <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                        <DropdownMenuItem onSelect={() => handleDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                        <DropdownMenuItem onSelect={() => setDeleteConfirmOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
                                                                     </>
                                                                 )}
                                                             </DropdownMenuContent>
@@ -1137,6 +1144,42 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <AlertDialogFooter className="pt-6 flex flex-row gap-3">
                         <Button variant="outline" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl font-black text-[10px] uppercase">Abort</Button>
                         <Button onClick={handleSendToCourier} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl shadow-2xl font-black text-[10px] bg-primary text-white">{isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Authorize</Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            {/* Step 1: Delete Confirmation */}
+            <AlertDialog open={!!deleteConfirmOrder && !showFinalDeleteConfirm} onOpenChange={(open) => !open && setDeleteConfirmOrder(null)}>
+                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl">
+                    <AlertDialogHeader>
+                        <div className="h-16 w-16 rounded-3xl bg-destructive/10 flex items-center justify-center mb-4"><AlertTriangle className="h-8 w-8 text-destructive" /></div>
+                        <AlertDialogTitle className="text-2xl font-black uppercase text-destructive">Initial Warning</AlertDialogTitle>
+                        <AlertDialogDescription className="text-sm font-medium">
+                            Are you certain you wish to initiate the purge sequence for Order <b>#{deleteConfirmOrder?.invoiceId}</b>? 
+                            This will remove the record from the active ledger.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="pt-6 flex flex-row gap-3">
+                        <AlertDialogCancel className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Abort</AlertDialogCancel>
+                        <Button onClick={() => setShowFinalDeleteConfirm(true)} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase bg-destructive text-white">Continue Purge</Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            {/* Step 2: Final Delete Confirmation */}
+            <AlertDialog open={showFinalDeleteConfirm} onOpenChange={(open) => !open && setShowFinalDeleteConfirm(false)}>
+                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl border-2 border-destructive/50">
+                    <AlertDialogHeader>
+                        <div className="h-16 w-16 rounded-3xl bg-destructive flex items-center justify-center mb-4"><XCircle className="h-8 w-8 text-white" /></div>
+                        <AlertDialogTitle className="text-2xl font-black uppercase text-destructive">Final Authorization</AlertDialogTitle>
+                        <AlertDialogDescription className="text-sm font-black text-destructive/80 leading-relaxed">
+                            CRITICAL: THIS ACTION IS IRREVERSIBLE. 
+                            Confirming this will permanently erase Order #{deleteConfirmOrder?.invoiceId} and its associated history from the cloud infrastructure.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="pt-6 flex flex-row gap-3">
+                        <AlertDialogCancel onClick={() => { setDeleteConfirmOrder(null); setShowFinalDeleteConfirm(false); }} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Cancel Command</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleFinalDelete} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase bg-destructive text-white shadow-2xl shadow-destructive/40">Authorize Purge</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

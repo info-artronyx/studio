@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -86,7 +85,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 <p className="text-[8pt] border-y border-black py-1 my-2">ID: #{order.invoiceId}</p>
             </div>
             <div className="mb-4"><p><b>DEST:</b> {order.customerName}</p><p><b>PH:</b> {order.customerContact}</p><p className="text-[9pt]">{order.customerAddress}</p></div>
-            <div className="bg-[#262626]/20 text-primary border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
+            <div className="bg-red-50 text-black border-b border-black mb-2 flex justify-between font-bold text-[8pt] px-1"><span>ITEM</span><span>QTY</span><span>TOTAL</span></div>
             {order.items.map((item, idx) => (
                 <div key={idx} className="flex justify-between text-[9pt] mb-1 px-1">
                     <span className="truncate flex-1 pr-2">{item.name}</span>
@@ -136,7 +135,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 </div>
             </header>
 
-            <div className="w-full border-t-[5px] border-dashed border-red-900 mb-8 relative z-10" />
+            <div className="w-full border-t-2 border-black mb-8 relative z-10" />
 
             <section className="mb-12 flex justify-between items-start relative z-10">
                 <div className="w-[60%] space-y-1">
@@ -146,7 +145,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                     <p className="text-[#666] text-sm font-light truncate max-w-[95%]">{order.customerAddress}</p>
                 </div>
                 {consignmentId && (
-                    <div className="text-left flex flex-col items-start gap-2 p-4 bg-red-50 rounded-2xl border border-red-100 shadow-sm shadow-red-100/50 transition-colors duration-300">
+                    <div className="text-left flex flex-col items-start gap-2 p-4 bg-red-50 rounded-[5px] border border-red-100 shadow-sm transition-colors duration-300">
                         <p className="text-[8pt] font-bold text-primary/60 uppercase tracking-[0.2em]">Consignment</p>
                         <Barcode text={consignmentId} />
                         <p className="text-[10pt] font-bold text-[#0A0A0A] tracking-tighter uppercase mx-auto pt-1">SF-ID: {consignmentId}</p>
@@ -154,12 +153,12 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                 )}
             </section>
 
-            <Separator className="border-dashed border-gray-200 mb-8 relative z-10" />
+            <div className="w-full border-t-2 border-black mb-8 relative z-10" />
 
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse rounded-[5px] overflow-hidden">
                     <thead>
-                        <tr className="bg-[#262626]/20 text-primary border-y border-primary/20">
+                        <tr className="bg-red-50 text-black border-y-2 border-black">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%]">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%]">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right">RATE</th>

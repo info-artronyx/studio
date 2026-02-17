@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -547,12 +546,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             ` : ''}
                         </section>
 
-                        <section style="width: 100%; border-top: 1px dashed #e5e7eb; margin-top: 2rem; margin-bottom: 2rem;"></section>
+                        <section style="width: 100%; border-top: 2px solid black; margin-top: 2rem; margin-bottom: 2rem;"></section>
 
                         <section style="width: 100%; font-size: 0.875rem; line-height: 1.25rem; margin-bottom: 2rem;">
                             <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
                                 <thead style="text-align: left;">
-                                    <tr style="background-color: #f8d7da; color: black; border-bottom: 2px solid #ef4444;">
+                                    <tr style="background-color: #fef2f2; color: black; border-bottom: 2px solid black;">
                                         <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 8%;">SL</th>
                                         <th style="padding: 0.75rem; font-weight: 600; font-size: 0.75rem; width: 52%;">Product Name</th>
                                         <th style="padding: 0.75rem; font-weight: 600; text-align: center; font-size: 0.75rem; width: 10%;">Qty</th>
@@ -1046,6 +1045,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio).toFixed(1)}%</span>;
         if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
         return <span className="text-[11px] font-bold uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
+    };
+
+    const handleBulkFraudCheck = async () => {
+        if (selectedRows.length === 0) return;
+        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleCheckFraud(order);
+        }
+        toast({ title: "Intel Sync Complete" });
+        setSelectedRows([]);
     };
 
     return (

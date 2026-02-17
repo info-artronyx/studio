@@ -310,6 +310,47 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setIsSmsPreviewOpen(true);
     };
 
+    const prepareBulkSmsPreview = async () => {
+        if (selectedRows.length === 0) return;
+        const smsConfig = await getIntegration('sms');
+        if (!smsConfig?.enabled) {
+            toast({ variant: 'destructive', title: 'SMS Integration Disabled', description: 'Enable SMS in settings first.' });
+            return;
+        }
+
+        const brand = smsConfig.brandName || 'ARTRONYX';
+        const previews: { order: Order, message: string }[] = [];
+
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) {
+                const productList = order.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+                let codAmount = order.sellPrice;
+                if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
+                codAmount -= (order.advancePayment || 0);
+
+                let statusKey = order.deliveryStatus as string;
+                if (statusKey === 'Assigned to Delivery Man') statusKey = 'Sent to Courier';
+
+                const template = smsConfig.statusTemplates?.[statusKey] || smsConfig.template || '';
+                const message = template
+                    .replace(/{{name}}/g, order.customerName)
+                    .replace(/{{order_id}}/g, String(order.invoiceId))
+                    .replace(/{{product_list}}/g, productList)
+                    .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
+                    .replace(/{{status}}/g, order.deliveryStatus)
+                    .replace(/{{brand}}/g, brand)
+                    .replace(/{{tracking_link}}/g, order.trackingUrl || '')
+                    .replace(/{{tracking_code}}/g, (order.trackingId || order.trackingCode) || '');
+                
+                previews.push({ order, message });
+            }
+        }
+
+        setSmsPreviewItems(previews);
+        setIsSmsPreviewOpen(true);
+    };
+
     const handleSave = async () => {
         if (!currentRowData) return;
         setIsSaving(true);
@@ -977,7 +1018,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 neutral: { bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' }
             };
             const config = indicatorConfig[indicator];
-            // Safe numeric check
             const successRate = typeof order.fraudCheck.successRate === 'number' ? order.fraudCheck.successRate : 0;
             return (
                 <Popover>

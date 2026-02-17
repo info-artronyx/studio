@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -669,8 +668,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!viewOrderData) return null;
         const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
         
-        // Logical Settlement Calculation: 
-        // Collected = SellPrice + (If customer pays delivery ? DeliveryCost : 0) - AdvancePayment
         const settlementSum = viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : (viewOrderData.deliveryCost || 0)) - (viewOrderData.advancePayment || 0);
 
         const handleWhatsAppDirect = () => {
@@ -680,9 +677,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${productList}” অর্ডার করেছেন।
 আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
 অর্ডারটি দ্রুত প্রসেস করার জন্য অনুগ্রহ করে জানাবেন, আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
-আপনার কনফার্মেশন পেলেই আমরা দ্রুত ডেলিভারির ব্যবস্থা করবো।
-ধন্যবাদান্তে,
-টিম আর্ট্রোনিক্স`;
+
+ধন্যবাদান্তে, টিম আর্ট্রোনিক্স।`;
             
             const encodedMsg = encodeURIComponent(whatsappMsg);
             const cleanPhone = viewOrderData.customerContact.replace(/\D/g, '');

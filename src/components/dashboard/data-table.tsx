@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, Phone, Filter, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, ChevronDown, Check, Link2, Settings2, Palette } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode, Truck, Printer, Calendar, Package, Hash, Activity, DollarSign, BadgePercent, User, Phone, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, ChevronDown, Check } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -70,17 +70,16 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
 const getStatusInfo = (status: DeliveryStatus | 'all') => {
     switch (status) {
-        case 'Delivered': return { color: 'bg-emerald-500 text-white', icon: PackageCheck, rowColor: 'bg-emerald-500/5', filterColor: 'bg-emerald-500 text-white' };
-        case 'Walk-in Customer': return { color: 'bg-purple-500 text-white', icon: UserCheck, rowColor: 'bg-purple-500/5', filterColor: 'bg-purple-500 text-white' };
-        case 'Processing': return { color: 'bg-blue-500 text-white', icon: Hourglass, rowColor: 'bg-blue-500/5', filterColor: 'bg-blue-500 text-white' };
-        case 'Booked': return { color: 'bg-cyan-500 text-white', icon: Send, rowColor: 'bg-cyan-500/5', filterColor: 'bg-cyan-500 text-white' };
-        case 'Sent to Courier': return { color: 'bg-teal-500 text-white', icon: UserCheck, rowColor: 'bg-teal-500/5', filterColor: 'bg-teal-500 text-white' };
-        case 'Cancelled': return { color: 'bg-rose-500 text-white', icon: PackageX, rowColor: 'bg-rose-500/5', filterColor: 'bg-rose-500 text-white' };
-        case 'Returned': return { color: 'bg-amber-500 text-white', icon: RotateCcw, rowColor: 'bg-amber-500/5', filterColor: 'bg-amber-500 text-white' };
-        case 'Failed': return { color: 'bg-slate-600 text-white', icon: AlertCircle, rowColor: 'bg-slate-600/5', filterColor: 'bg-slate-600 text-white' };
-        case 'Unapproved': return { color: 'bg-orange-500 text-white', icon: ShieldQuestion, rowColor: 'bg-orange-500/5', filterColor: 'bg-orange-500 text-white' };
-        case 'all': return { color: 'bg-slate-900 text-white', icon: List, rowColor: '', filterColor: 'bg-slate-900 text-white' };
-        default: return { color: 'bg-gray-500 text-white', icon: Package, rowColor: '', filterColor: 'bg-gray-500 text-white' };
+        case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50 border-emerald-100', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        case 'Walk-in Customer': return { color: 'text-purple-600 bg-purple-50 border-purple-100', icon: UserCheck, filterColor: 'bg-purple-50 text-purple-700 border-purple-200' };
+        case 'Processing': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Hourglass, filterColor: 'bg-blue-50 text-blue-700 border-blue-200' };
+        case 'Booked': return { color: 'text-cyan-600 bg-cyan-50 border-cyan-100', icon: Send, filterColor: 'bg-cyan-50 text-cyan-700 border-cyan-200' };
+        case 'Sent to Courier': return { color: 'text-teal-600 bg-teal-50 border-teal-100', icon: UserCheck, filterColor: 'bg-teal-50 text-teal-700 border-teal-200' };
+        case 'Cancelled': return { color: 'text-rose-600 bg-rose-50 border-rose-100', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200' };
+        case 'Returned': return { color: 'text-amber-600 bg-amber-50 border-amber-100', icon: RotateCcw, filterColor: 'bg-amber-50 text-amber-700 border-amber-200' };
+        case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-50 text-slate-700 border-slate-200' };
+        case 'Unapproved': return { color: 'text-orange-600 bg-orange-50 border-orange-100', icon: ShieldQuestion, filterColor: 'bg-orange-50 text-orange-700 border-orange-200' };
+        default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800' };
     }
 };
 
@@ -121,8 +120,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
-    
-    // SMS Preview States
     const [smsPreviewData, setSmsPreviewData] = useState<{ orders: Order[], message: string } | null>(null);
     const [isSmsSending, setIsSmsSending] = useState(false);
 
@@ -275,7 +272,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             
             if (isNewOrder) {
                 handleCheckFraud(finalData);
-                handleSendSms(finalData, true); // True to skip preview for auto-sending
+                handleSendSms(finalData, true); 
             }
 
             setEditingRowId(null);
@@ -664,80 +661,69 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
+        const statusInfo = getStatusInfo(viewOrderData.deliveryStatus);
+        
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
-                    <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2.5 rounded-2xl bg-white/20 backdrop-blur-md">
-                                <Package className="h-6 w-6 text-white" />
+                    <div className={cn("p-6 text-foreground border-b-2", statusInfo.color)}>
+                        <DialogHeader>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md shadow-sm border border-white/30">
+                                        <Package className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <DialogTitle className="text-xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle>
+                                        <DialogDescription className="text-foreground/60 text-[9px] font-bold uppercase tracking-widest">{viewOrderData.deliveryStatus}</DialogDescription>
+                                    </div>
+                                </div>
+                                <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="rounded-full h-8 w-8 hover:bg-black/5"><X className="h-4 w-4"/></Button>
                             </div>
-                            <div>
-                                <DialogTitle className="text-2xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle>
-                                <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription>
-                            </div>
-                        </div>
-                        <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white hover:bg-white/10 rounded-full"><X className="h-5 w-5"/></Button>
+                        </DialogHeader>
                     </div>
                     
-                    <ScrollArea className="max-h-[70vh]">
-                        <div className="p-6 space-y-8">
-                            <section className="space-y-4">
+                    <ScrollArea className="max-h-[60vh]">
+                        <div className="p-6 space-y-6">
+                            <section className="space-y-3">
                                 <div className="flex items-center gap-2 px-1">
-                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 01</Badge>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Recipient Info</span>
+                                    <Badge className="bg-muted text-muted-foreground border-none uppercase text-[8px] font-black tracking-widest">Recipient</Badge>
                                 </div>
-                                <div className="p-5 bg-muted/30 rounded-2xl space-y-4 border border-border/50 shadow-inner">
-                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client Name</span> <span className="font-black text-sm text-foreground">{viewOrderData.customerName}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Contact Dial</span> <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div>
-                                    <div className="space-y-2 pt-2 border-t border-border/30">
-                                        <span className="text-[10px] font-black uppercase opacity-40">Drop Destination</span> 
-                                        <p className="text-muted-foreground leading-relaxed font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30 shadow-sm">{viewOrderData.customerAddress}</p>
-                                    </div>
+                                <div className="p-5 bg-background border border-border/50 rounded-xl shadow-sm space-y-3">
+                                    <p className="font-black text-sm text-foreground uppercase">{viewOrderData.customerName}</p>
+                                    <p className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</p>
+                                    <p className="text-muted-foreground leading-relaxed font-medium text-xs border-t pt-3 mt-3">{viewOrderData.customerAddress}</p>
                                 </div>
                             </section>
 
-                            <section className="space-y-4">
+                            <section className="space-y-3">
                                 <div className="flex items-center gap-2 px-1">
-                                    <Badge className="bg-emerald-500/10 text-emerald-600 border-none uppercase text-[9px] font-black tracking-widest">Section 02</Badge>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Logistic Intel</span>
+                                    <Badge className="bg-muted text-muted-foreground border-none uppercase text-[8px] font-black tracking-widest">Logistics</Badge>
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 text-center">
-                                        <p className="text-[9px] font-black uppercase opacity-40 mb-1">Status</p>
-                                        <Badge className={cn("rounded-lg border-none text-[9px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge>
-                                    </div>
-                                    <div className="p-4 bg-muted/20 rounded-2xl border border-border/30 text-center">
-                                        <p className="text-[9px] font-black uppercase opacity-40 mb-1">Network</p>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="p-4 bg-muted/20 rounded-xl border border-border/30 text-center">
+                                        <p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p>
                                         <span className="font-black text-xs uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span>
                                     </div>
-                                    <div className="col-span-2 p-4 bg-emerald-500/5 rounded-2xl border border-emerald-500/20 text-center relative overflow-hidden">
-                                        <div className="absolute right-0 top-0 p-2 opacity-5"><ShieldAlert className="h-12 w-12 text-emerald-500" /></div>
-                                        <p className="text-[9px] font-black uppercase text-emerald-600/60 mb-1">Fraud Shield Intel</p>
-                                        <span className="text-lg font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}% Reliability` : 'Intelligence Pending'}</span>
+                                    <div className="p-4 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center relative overflow-hidden">
+                                        <p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Reliability</p>
+                                        <span className="text-sm font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}% Intel` : 'Pending'}</span>
                                     </div>
                                 </div>
                             </section>
 
-                            <section className="space-y-4">
+                            <section className="space-y-3">
                                 <div className="flex items-center gap-2 px-1">
-                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 03</Badge>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Order Ledger</span>
+                                    <Badge className="bg-muted text-muted-foreground border-none uppercase text-[8px] font-black tracking-widest">Items</Badge>
                                 </div>
                                 <div className="space-y-2">
                                     {viewOrderData.items.map((i, idx) => (
-                                        <div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30 group hover:border-primary/30 transition-colors">
+                                        <div key={idx} className="flex justify-between items-center p-3 rounded-lg bg-muted/10 border border-border/30">
                                             <div className="flex flex-col">
-                                                <span className="font-black tracking-tight text-sm uppercase">{i.name}</span>
-                                                {i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}
+                                                <span className="font-black tracking-tight text-xs uppercase">{i.name}</span>
+                                                {i.color && <span className="text-[8px] font-black uppercase text-primary/60">{i.color}</span>}
                                             </div>
-                                            <div className="flex items-center gap-4">
-                                                <div className="text-right">
-                                                    <p className="text-[9px] font-bold opacity-40 uppercase">Total</p>
-                                                    <p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p>
-                                                </div>
-                                                <span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-xl">x{i.quantity}</span>
-                                            </div>
+                                            <span className="font-black text-[10px] text-primary bg-primary/5 px-2 py-1 rounded-md">x{i.quantity}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -748,19 +734,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="p-6 bg-muted/30 border-t border-border/50">
                         <div className="flex justify-between items-end mb-6">
                             <div>
-                                <p className="text-[10px] font-black text-primary uppercase tracking-widest">Settlement Sum</p>
-                                <p className="text-[9px] text-muted-foreground font-bold italic">Inclusive of logistics</p>
+                                <p className="text-[9px] font-black text-primary uppercase tracking-widest">Settlement</p>
+                                <p className="text-[8px] text-muted-foreground font-bold italic">Inc. Logistics</p>
                             </div>
-                            <span className="text-4xl font-black tracking-tighter text-foreground drop-shadow-sm">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0)).toLocaleString()}</span>
+                            <span className="text-3xl font-black tracking-tighter text-foreground">৳{(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0) - (viewOrderData.advancePayment || 0)).toLocaleString()}</span>
                         </div>
                         <div className="flex gap-3">
-                            <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="flex-1 rounded-xl font-black uppercase tracking-widest h-12 text-[10px]">Dismiss</Button>
                             <Button onClick={() => {
-                                const details = `Order Intel #${viewOrderData.invoiceId}\nRecipient: ${viewOrderData.customerName}\nDial: ${viewOrderData.customerContact}\nDrop: ${viewOrderData.customerAddress}\nPayload: ${viewOrderData.items.map(i => `${i.name} x${i.quantity}`).join(', ')}\nDue: ৳${(viewOrderData.sellPrice + (viewOrderData.deliveryCost || 0))}`;
+                                const details = `${viewOrderData.customerName}\n${viewOrderData.customerContact}\n${viewOrderData.customerAddress}`;
                                 navigator.clipboard.writeText(details);
-                                toast({ title: 'Intel Copied', description: 'Records saved to buffer memory.' });
+                                toast({ title: 'Intel Copied', description: 'Address data saved to buffer.' });
                             }} className="flex-1 rounded-xl font-black uppercase tracking-widest h-12 text-[10px] shadow-xl shadow-primary/20">
-                               <Copy className="mr-2 h-4 w-4" /> Copy Intel
+                               <Copy className="mr-2 h-4 w-4" /> Copy Details
                             </Button>
                         </div>
                     </div>
@@ -1134,7 +1119,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-[5px] bg-slate-900 p-1 border border-slate-800 shadow-2xl overflow-x-auto scrollbar-hide">
+                <div className="flex items-center gap-2 rounded-[5px] bg-slate-900/5 p-1 border border-border shadow-sm overflow-x-auto scrollbar-hide h-10">
                     {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
                         const status = s as DeliveryStatus | 'all';
                         const info = getStatusInfo(status);
@@ -1143,8 +1128,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <Button 
                                 key={s} 
                                 className={cn(
-                                    "h-8 flex-shrink-0 px-6 rounded-[5px] text-[9px] font-black uppercase tracking-widest transition-all border",
-                                    isActive ? info.color : "bg-white text-muted-foreground hover:bg-muted border-border"
+                                    "h-7 flex-shrink-0 px-4 rounded-[5px] text-[9px] font-black uppercase tracking-widest transition-all border shadow-none",
+                                    isActive ? info.filterColor : "bg-white text-muted-foreground hover:bg-muted border-transparent"
                                 )} 
                                 size="sm" 
                                 onClick={() => setStatusFilter(status)}
@@ -1157,22 +1142,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                 <div className="relative">
                     {selectedRows.length > 0 && (
-                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-3 bg-slate-900 text-white rounded-[5px] border-2 border-primary/50 shadow-[0_10px_40px_rgba(0,0,0,0.4)] animate-in slide-in-from-top-4 duration-500 mb-4">
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-primary rounded-sm shadow-lg">
-                                <span className="text-[11px] font-black uppercase tracking-widest">{selectedRows.length} SELECTIONS</span>
+                        <div className="sticky top-0 z-[40] flex flex-wrap items-center gap-3 p-2.5 bg-slate-900 text-white rounded-[5px] border-2 border-primary/50 shadow-[0_10px_40px_rgba(0,0,0,0.4)] animate-in slide-in-from-top-4 duration-500 mb-4">
+                            <div className="flex items-center gap-2 px-3 py-1 bg-primary rounded-sm shadow-sm">
+                                <span className="text-[10px] font-black uppercase tracking-widest">{selectedRows.length} CYCLES</span>
                             </div>
-                            <div className="h-8 w-px bg-white/20 mx-1 hidden sm:block" />
-                            <Button onClick={handleBulkPrint} size="sm" className="h-9 bg-white/10 hover:bg-white/20 text-white border-white/10 rounded-sm font-black text-[10px] uppercase tracking-widest">Print Invoices</Button>
-                            <Button onClick={handleBulkSms} size="sm" className="h-9 bg-amber-600 hover:bg-amber-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">SMS Notify</Button>
-                            <Button onClick={handleBulkFraudCheck} size="sm" className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">Fraud Intel</Button>
-                            <Button onClick={() => setIsCourierDialogOpen(true)} size="sm" className="h-9 bg-cyan-600 hover:bg-cyan-700 text-white border-none rounded-sm font-black text-[10px] uppercase tracking-widest">Dispatch</Button>
+                            <div className="h-6 w-px bg-white/10 mx-1 hidden sm:block" />
+                            
+                            <Button onClick={handleBulkPrint} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <Printer className="h-3 w-3" /> Print
+                            </Button>
+                            <Button onClick={handleBulkSms} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <MessageSquare className="h-3 w-3" /> SMS
+                            </Button>
+                            <Button onClick={handleBulkFraudCheck} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <ShieldAlert className="h-3 w-3" /> Intel
+                            </Button>
+                            <Button onClick={() => setIsCourierDialogOpen(true)} variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                <Send className="h-3 w-3" /> Dispatch
+                            </Button>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button size="sm" className="h-9 bg-white/10 hover:bg-white/20 text-white border-white/10 rounded-sm font-black text-[10px] uppercase tracking-widest">Bulk Edit</Button>
+                                    <Button variant="ghost" size="sm" className="h-8 text-white hover:bg-white/10 hover:text-white rounded-[5px] font-black text-[9px] uppercase tracking-widest gap-2">
+                                        <Edit className="h-3 w-3" /> Refine
+                                    </Button>
                                 </AlertDialogTrigger>
                                 {renderBulkEditModal()}
                             </AlertDialog>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-9 ml-auto text-white/40 hover:text-white hover:bg-white/5 uppercase text-[10px] font-black tracking-widest">Reset Buffer</Button>
+                            
+                            <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-white/30 hover:text-white hover:bg-white/5 uppercase text-[9px] font-black tracking-widest">Clear</Button>
                         </div>
                     )}
 
@@ -1198,7 +1195,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         {filteredOrders.map(order => {
                                             const statusInfo = getStatusInfo(order.deliveryStatus);
                                             return (
-                                                <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40", statusInfo.rowColor)}>
+                                                <TableRow key={order.id} className={cn("transition-all group border-b border-border/20 hover:bg-muted/40")}>
                                                     <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
                                                     {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
                                                     <TableCell className="text-right pr-8 py-1">

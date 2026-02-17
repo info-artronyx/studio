@@ -60,11 +60,11 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
 
     if (status !== 'Cancelled' && status !== 'Failed' && status !== 'Returned') {
         if (order.type === 'dropship') {
-            const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * (item.quantity || 0)), 0);
+            const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             resellerProfit = sellTotal - resellerPriceTotal;
-            orderProfit = resellerPriceTotal - purchaseTotal - codCharge; // Deduct COD charge from net profit
+            orderProfit = resellerPriceTotal - purchaseTotal - codCharge;
         } else {
-            orderProfit = sellTotal - purchaseTotal - codCharge; // Deduct COD charge from net profit
+            orderProfit = sellTotal - purchaseTotal - codCharge;
         }
     }
     
@@ -130,7 +130,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
 
-    // SMS Preview State
     const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
     const [smsPreviewItems, setSmsPreviewItems] = useState<{order: Order, message: string}[]>([]);
     const [isSendingSms, setIsSendingSms] = useState(false);
@@ -257,7 +256,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setEditingRowId('new_order');
     };
 
-    // Prepare SMS Preview Logic
     const prepareSmsPreview = async (order: Order) => {
         const smsConfig = await getIntegration('sms');
         if (!smsConfig?.enabled) {
@@ -271,7 +269,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
         codAmount -= (order.advancePayment || 0);
 
-        const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+        let statusKey = order.deliveryStatus as string;
+        if (statusKey === 'Assigned to Delivery Man') statusKey = 'Sent to Courier';
+
+        const template = smsConfig.statusTemplates?.[statusKey] || smsConfig.template || '';
         const message = template
             .replace(/{{name}}/g, order.customerName)
             .replace(/{{order_id}}/g, String(order.invoiceId))
@@ -317,7 +318,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             
             if (isNewOrder) {
                 handleCheckFraud(finalData);
-                // Trigger preview for the new order
                 setTimeout(() => {
                     prepareSmsPreview(finalData);
                 }, 500);
@@ -434,7 +434,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
                 codAmount -= (order.advancePayment || 0);
 
-                const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+                let statusKey = order.deliveryStatus as string;
+                if (statusKey === 'Assigned to Delivery Man') statusKey = 'Sent to Courier';
+
+                const template = smsConfig.statusTemplates?.[statusKey] || smsConfig.template || '';
                 const message = template
                     .replace(/{{name}}/g, order.customerName)
                     .replace(/{{order_id}}/g, String(order.invoiceId))

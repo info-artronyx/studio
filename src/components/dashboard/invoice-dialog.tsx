@@ -198,7 +198,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-5xl w-full p-0 border-0 flex flex-col h-[95vh] bg-[#1A1A1A] overflow-hidden rounded-2xl">
+            <DialogContent className="max-w-5xl w-full p-0 border-0 flex flex-col h-[95vh] bg-[#1A1A1A] overflow-hidden rounded-[5px]">
                 <DialogHeader className="p-4 bg-white border-b flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="text-center sm:text-left"><DialogTitle className="text-xl font-bold uppercase flex items-center justify-center sm:justify-start gap-2"><Receipt className="h-5 w-5 text-primary" />INVOICE</DialogTitle><DialogDescription>Order #{order.invoiceId}</DialogDescription></div>
                   <div className="flex gap-2">

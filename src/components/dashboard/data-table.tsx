@@ -121,6 +121,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
+    
+    // SMS Preview States
+    const [smsPreviewData, setSmsPreviewData] = useState<{ orders: Order[], message: string } | null>(null);
+    const [isSmsSending, setIsSmsSending] = useState(false);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -271,7 +275,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             
             if (isNewOrder) {
                 handleCheckFraud(finalData);
-                handleSendSms(finalData);
+                handleSendSms(finalData, true); // True to skip preview for auto-sending
             }
 
             setEditingRowId(null);
@@ -366,7 +370,53 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleSendSms = async (order: Order) => {
+    const openSmsPreview = async (targetOrders: Order[]) => {
+        const smsConfig = await getIntegration('sms');
+        if (!smsConfig?.enabled) {
+            toast({ variant: 'destructive', title: "SMS integration disabled" });
+            return;
+        }
+        
+        const sampleOrder = targetOrders[0];
+        const brand = smsConfig.brandName || 'ARTRONYX';
+        const productList = sampleOrder.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+        let codAmount = sampleOrder.sellPrice;
+        if(!sampleOrder.deductDeliveryCost) codAmount += (sampleOrder.deliveryCost || 0);
+        codAmount -= (sampleOrder.advancePayment || 0);
+
+        const template = smsConfig.statusTemplates?.[sampleOrder.deliveryStatus] || smsConfig.template || '';
+        const message = template
+            .replace(/{{name}}/g, sampleOrder.customerName)
+            .replace(/{{order_id}}/g, String(sampleOrder.invoiceId))
+            .replace(/{{product_list}}/g, productList)
+            .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
+            .replace(/{{status}}/g, sampleOrder.deliveryStatus)
+            .replace(/{{brand}}/g, brand);
+
+        setSmsPreviewData({ orders: targetOrders, message });
+    };
+
+    const handleConfirmSmsSend = async () => {
+        if (!smsPreviewData) return;
+        setIsSmsSending(true);
+        const { orders: targetOrders } = smsPreviewData;
+        
+        for (const order of targetOrders) {
+            await handleSendSms(order, true);
+        }
+        
+        setIsSmsSending(false);
+        setSmsPreviewData(null);
+        setSelectedRows([]);
+        toast({ title: "Notifications Dispatched", description: `Sent to ${targetOrders.length} customers.` });
+    };
+
+    const handleSendSms = async (order: Order, force = false) => {
+        if (!force) {
+            openSmsPreview([order]);
+            return;
+        }
+
         try {
             const smsConfig = await getIntegration('sms');
             if (!smsConfig?.enabled) return;
@@ -388,7 +438,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
             await sendSms({ name: order.customerName, phone: order.customerContact, message });
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
-            toast({ title: "SMS Dispatched", description: `Notification sent to ${order.customerName}.` });
         } catch (e: any) {
             await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' });
             console.error("Auto SMS Failed", e);
@@ -397,13 +446,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkSms = async () => {
         if (selectedRows.length === 0) return;
-        toast({ title: "Sending Bulk SMS...", description: `Initializing notifications for ${selectedRows.length} cycles.` });
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleSendSms(order);
-        }
-        toast({ title: "Bulk SMS Complete" });
-        setSelectedRows([]);
+        const targetOrders = orders.filter(o => selectedRows.includes(o.id));
+        openSmsPreview(targetOrders);
     };
 
     const handleBulkFraudCheck = async () => {
@@ -1206,6 +1250,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={onBarcodeScanned} />}
+            
             <AlertDialog open={isCourierDialogOpen} onOpenChange={(open) => {
                 setIsCourierDialogOpen(open);
                 if (!open) setSelectedRows([]);
@@ -1227,6 +1272,46 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <Dialog open={!!smsPreviewData} onOpenChange={(open) => !open && setSmsPreviewData(null)}>
+                <DialogContent className="rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+                    <div className="bg-amber-600 p-6 text-white">
+                        <DialogHeader>
+                            <div className="flex items-center gap-3">
+                                <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md">
+                                    <MessageSquare className="h-6 w-6 text-white" />
+                                </div>
+                                <div>
+                                    <DialogTitle className="text-2xl font-black uppercase tracking-tight">SMS Dispatch Preview</DialogTitle>
+                                    <DialogDescription className="text-white/70 text-xs font-bold uppercase">
+                                        Preparing notifications for {smsPreviewData?.orders.length} customers
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+                    </div>
+                    <div className="p-8 space-y-6">
+                        <div className="p-6 bg-muted/30 rounded-2xl border border-border/50 shadow-inner">
+                            <p className="text-[10px] font-black uppercase text-amber-600 tracking-[0.2em] mb-3">Message Buffer Content</p>
+                            <p className="text-sm font-medium leading-relaxed whitespace-pre-wrap">
+                                {smsPreviewData?.message}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 p-4 bg-amber-500/5 rounded-xl border border-amber-500/20">
+                            <AlertCircle className="h-4 w-4 text-amber-600" />
+                            <p className="text-[10px] font-bold text-amber-700 uppercase tracking-tighter">
+                                Note: Variable placeholders like {"{{name}}"} and {"{{order_id}}"} will be unique for each recipient.
+                            </p>
+                        </div>
+                    </div>
+                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+                        <Button variant="ghost" onClick={() => setSmsPreviewData(null)} disabled={isSmsSending} className="flex-1 rounded-xl uppercase text-[10px] font-black tracking-widest h-14">Abort</Button>
+                        <Button onClick={handleConfirmSmsSend} disabled={isSmsSending} className="flex-1 rounded-xl h-14 shadow-2xl shadow-amber-500/30 font-black uppercase tracking-widest text-[10px] bg-amber-600 text-white hover:bg-amber-700">
+                            {isSmsSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Authorize Broadcast
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </TooltipProvider>
     );
 }

@@ -51,7 +51,7 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
     const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
     
     const advancePayment = Number(order.advancePayment) || 0;
-    const isCodApplicable = order.deliveryStatus === 'Delivered' && order.applyCodCharge !== false;
+    const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') && order.applyCodCharge !== false;
     const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
     
     let orderProfit = 0;
@@ -62,9 +62,9 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
         if (order.type === 'dropship') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * (item.quantity || 0)), 0);
             resellerProfit = sellTotal - resellerPriceTotal;
-            orderProfit = resellerPriceTotal - purchaseTotal;
+            orderProfit = resellerPriceTotal - purchaseTotal - codCharge; // Deduct COD charge from net profit
         } else {
-            orderProfit = sellTotal - purchaseTotal;
+            orderProfit = sellTotal - purchaseTotal - codCharge; // Deduct COD charge from net profit
         }
     }
     
@@ -749,7 +749,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             <div className="flex flex-col">
                                                 <span className="font-black tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
                                                 <div className="flex items-center gap-2">
-                                                    {i.color && <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>}
+                                                    <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>
                                                     {i.supplierName && <span className="text-[7px] font-black uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
                                                 </div>
                                             </div>

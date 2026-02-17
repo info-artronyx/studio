@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -15,7 +16,7 @@ import {
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
     Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle
-} from 'lucide-center';
+} from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";

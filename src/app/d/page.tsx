@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { startOfMonth, endOfMonth } from 'date-fns';
 
 const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, percentage, note, className, subValue }: { title: string; value: number; icon: React.ElementType; isCurrency?: boolean; count?: number, percentage?: number, note?: string, className?: string, subValue?: string }) => (
     <Card className={cn("p-4 h-[85px] rounded-[5px] transition-all duration-500 text-white border-none shadow-xl relative overflow-hidden group", className)}>
@@ -118,12 +119,17 @@ function DropshipperDashboardPageContent() {
 
   const dropshipSummary = useMemo(() => {
     if (!orders || !reseller) {
-      return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, cancelledCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0, totalMonthlyCount: 1 };
+      return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0, totalMonthlyCount: 1 };
     }
-    const monthStart = new Date(new Date().setDate(1));
-    monthStart.setHours(0,0,0,0);
+    
+    const now = new Date();
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
 
-    const currentMonthOrders = orders.filter(order => new Date(order.date) >= monthStart);
+    const currentMonthOrders = orders.filter(order => {
+        const d = new Date(order.date);
+        return d >= monthStart && d <= monthEnd;
+    });
     const totalMonthlyCount = currentMonthOrders.length || 1;
     
     const allDeliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');

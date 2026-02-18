@@ -741,7 +741,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
             <AlertDialogFooter className="flex flex-row gap-3">
-                <AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }} className="flex-1 h-12 rounded-xl">Abort</AlertDialogCancel>
+                <AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Abort</AlertDialogCancel>
                 <AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white shadow-xl shadow-primary/20">Authorize Change</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
@@ -940,7 +940,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     </div>
                                                 )}
                                             </div>
-                                            {customProductFlags[item.id] ? (
+                                            {(customProductFlags[item.id] || !inventory.length) ? (
                                                 <Input placeholder="Full Product Title*" className="h-10 rounded-[5px] bg-white font-bold" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} />
                                             ) : (
                                                 <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipper} />
@@ -1064,7 +1064,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <section className="space-y-4">
                             <div className="flex items-center gap-2">
                                 <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Memo</Badge>
-                                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Internal Notes</h3>
+                                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Communication & Internal Notes</h3>
                             </div>
                             <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="rounded-[5px] min-h-[100px] bg-muted/30 border-none shadow-inner p-6 font-medium text-sm" placeholder="Add customization details or courier instructions..." />
                         </section>

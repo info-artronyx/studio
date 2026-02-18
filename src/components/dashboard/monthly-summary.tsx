@@ -36,9 +36,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const pending = monthlyOrders.filter(o => ['Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man'].includes(o.deliveryStatus));
         
         const totalMonthlyCount = monthlyOrders.length || 1;
+        const deliveredCount = delivered.length;
+        
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
-        const grossProfit = monthlySales - monthlyCOGS;
+        
+        // Calculate COD and DC deductions for net profit
+        const totalCodCharges = delivered.reduce((sum, o) => sum + (o.codCharge || 0), 0);
+        const totalDeductedDelivery = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
+        
+        const grossProfit = monthlySales - monthlyCOGS - totalCodCharges - totalDeductedDelivery;
         
         const pendingValue = pending.reduce((sum, o) => {
             return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
@@ -63,10 +70,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             netProfit,
             pendingCount: pending.length,
             pendingValue,
-            deliveredCount: delivered.length,
+            deliveredCount,
             totalExpenses: totalExpensesAmount,
             expenseGroups: Object.entries(expenseGroups).map(([name, value]) => ({ name, value })),
-            deliveredPercent: (delivered.length / totalMonthlyCount) * 100,
+            deliveredPercent: (deliveredCount / totalMonthlyCount) * 100,
             pendingPercent: (pending.length / totalMonthlyCount) * 100,
             totalMonthlyCount
         };
@@ -84,7 +91,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">
                 <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Status</p>
                 <div className="flex flex-col items-end gap-0.5">
-                    <p className="text-[11px] font-bold leading-tight uppercase">{count} Units</p>
+                    <p className="text-[11px] font-bold leading-none uppercase">{count} Units</p>
                     {percentage !== undefined && (
                         <Badge className="h-3.5 text-[8px] font-black bg-white/20 text-white border-none py-0 px-1.5 rounded-[2px]">
                             {Math.round(percentage)}%
@@ -102,7 +109,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
     const profitSlides = [
         { label: 'Net Gain', value: summaryData.netProfit, icon: DollarSign, count: summaryData.deliveredCount, percentage: summaryData.deliveredPercent, color: 'bg-gradient-to-br from-emerald-600 to-emerald-800' },
-        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, count: summaryData.totalMonthlyCount, percentage: 100, color: 'bg-gradient-to-br from-slate-800 to-black' },
+        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, count: summaryData.deliveredCount, percentage: summaryData.deliveredPercent, color: 'bg-gradient-to-br from-slate-800 to-black' },
     ];
 
     return (

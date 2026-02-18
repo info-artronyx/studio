@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -515,8 +516,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
         
         const allInvoicesHtml = selectedOrders.map(order => {
-            const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+            const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
             const totalAfterDiscount = subtotal - totalDiscount;
             const deliveryCost = order.deductDeliveryCost ? 0 : (Number(order.deliveryCost) || 0);
             const codCharge = order.codCharge || 0;
@@ -585,7 +586,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </tr>
                             </thead>
                             <tbody>
-                                ${order.items.map((item, idx) => `
+                                ${(order.items || []).map((item, idx) => `
                                     <tr style="border-bottom: 1px solid #F0F0F0;">
                                         <td style="padding: 1.25rem 1rem; text-align: center; color: #888; font-size: 0.875rem;">${(idx + 1).toString().padStart(2, '0')}</td>
                                         <td style="padding: 1.25rem 1rem;"><p style="font-weight: 400; text-transform: uppercase; margin: 0; font-size: 1rem;">${item.name}</p></td>
@@ -728,7 +729,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
-            const totalResellerPrice = order.items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
+            const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
         }
         if (field === 'resellerInfo') {
@@ -743,19 +744,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             );
         }
         if (field === 'items') {
-            const hasMore = order.items.length > 1;
+            const hasMore = (order.items || []).length > 1;
             return (
                 <Popover>
                     <PopoverTrigger asChild>
                         <div className="text-[11px] truncate max-w-[120px] cursor-pointer hover:text-primary flex items-center font-medium tracking-tight">
-                            <span>{order.items[0]?.name}</span>
+                            <span>{order.items?.[0]?.name || 'N/A'}</span>
                             {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-black bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
                         </div>
                     </PopoverTrigger>
                     <PopoverContent className="w-64 p-5 rounded-3xl shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
                         <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-4">Payload Intel</p>
                         <ul className="space-y-4">
-                            {order.items.map((item, idx) => (
+                            {(order.items || []).map((item, idx) => (
                                 <li key={idx} className="text-xs flex justify-between border-b border-border/30 pb-3 last:border-0 last:pb-0">
                                     <div className="flex flex-col"><span className="font-semibold tracking-tight uppercase">{item.name}</span><span className="text-[8px] uppercase opacity-40 font-black tracking-widest">{item.color || 'No variation'}</span></div>
                                     <span className="text-primary font-black bg-primary/5 h-6 w-6 flex items-center justify-center rounded-lg">x{item.quantity}</span>
@@ -787,13 +788,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 yellow: { glow: 'shadow-amber-500/40', bg: 'bg-amber-500', text: 'text-amber-600', badge: 'bg-amber-500/20' },
                 red: { glow: 'shadow-rose-500/40', bg: 'bg-rose-500', text: 'text-rose-600', badge: 'bg-rose-500/20' },
                 neutral: { glow: 'shadow-slate-500/40', bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' }
-            }[indicator];
+            }[indicator] || { glow: '', bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' };
 
             return (
                 <Popover>
                     <PopoverTrigger asChild>
                         <div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all hover:scale-110", config.bg, config.glow)}>
-                            {order.fraudCheck.successRate.toFixed(0)}%
+                            {(order.fraudCheck.successRate ?? 0).toFixed(0)}%
                         </div>
                     </PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-6 z-[150] rounded-xl w-72">
@@ -803,8 +804,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <Badge className={cn("text-[9px] font-black uppercase rounded-lg border-none", config.badge, config.text)}>{indicator}</Badge>
                             </div>
                             <div className="space-y-3">
-                                <div className="flex justify-between items-center p-3 rounded-xl bg-muted/20 border border-border/30"><span className="text-[10px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-black text-sm">{order.fraudCheck.totalParcelCount} Units</span></div>
-                                <div className="flex justify-between items-center p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"><span className="text-[10px] font-bold uppercase text-emerald-600/60">Received</span> <span className="font-black text-sm text-emerald-600">{order.fraudCheck.successfulParcelCount} Units</span></div>
+                                <div className="flex justify-between items-center p-3 rounded-xl bg-muted/20 border border-border/30"><span className="text-[10px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-black text-sm">{order.fraudCheck.totalParcelCount || 0} Units</span></div>
+                                <div className="flex justify-between items-center p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20"><span className="text-[10px] font-bold uppercase text-emerald-600/60">Received</span> <span className="font-black text-sm text-emerald-600">{order.fraudCheck.successfulParcelCount || 0} Units</span></div>
                             </div>
                         </div>
                     </PopoverContent>
@@ -820,7 +821,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) return <span className="font-semibold tracking-tighter text-[13px]">৳{Number((order as any)[field] || 0).toLocaleString()}</span>;
-        if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio).toFixed(1)}%</span>;
+        if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio || 0).toFixed(1)}%</span>;
         if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
@@ -1055,7 +1056,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="grid grid-cols-3 gap-4">
                                             <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Quantity</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl font-black text-center" /></div>
                                             <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Retail Price</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl font-black text-primary text-center" /></div>
-                                            <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">{isDropshipper ? 'Drop Price' : 'Buy Price'}</Label><Input type="number" value={isDropshipper ? item.priceToReseller : item.purchasePrice} onChange={e => !isDropshipper && handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-black text-center" disabled={isDropshipper} /></div>
+                                            <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">{isDropshipper ? 'Drop Price' : 'Buy Price'}</Label><Input type="number" value={isDropshipper ? (item.priceToReseller || item.purchasePrice) : item.purchasePrice} onChange={e => !isDropshipper && handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl font-black text-center" disabled={isDropshipper} /></div>
                                         </div>
                                         {!isDropshipper && (
                                             <div className="grid grid-cols-12 gap-4 items-end">
@@ -1166,7 +1167,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-2xl bg-white/20 backdrop-blur-md"><Package className="h-6 w-6 text-white" /></div>
-                            <div><DialogTitle className="text-2xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div>
+                            <div><DialogTitle className="text-2xl font-black tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white hover:bg-white/10 rounded-full"><X className="h-5 w-5"/></Button>
                     </div>

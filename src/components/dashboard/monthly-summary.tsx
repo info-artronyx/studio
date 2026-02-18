@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -26,7 +27,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const monthStart = startOfMonth(now);
         const monthEnd = endOfMonth(now);
 
-        const monthlyOrders = orders.filter(o => {
+        const monthlyOrders = (orders || []).filter(o => {
             const d = new Date(o.date);
             return d >= monthStart && d <= monthEnd;
         });
@@ -41,22 +42,23 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
         
         const totalCodCharges = delivered.reduce((sum, o) => sum + (o.codCharge || 0), 0);
-        const totalDeductedDelivery = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
+        
+        // Calculate Profit: We use the already computed profit from each order which includes deductions
+        const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         
         const grossProfit = monthlySales - monthlyCOGS;
-        const netProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
-        
+
         const pendingValue = pending.reduce((sum, o) => {
             return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
         }, 0);
 
-        const monthlyExpenses = expenses.filter(e => {
+        const monthlyExpenses = (expenses || []).filter(e => {
             const d = new Date(e.date);
             return d >= monthStart && d <= monthEnd && e.category !== 'Supplier Payment';
         });
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         
-        const finalNetProfit = netProfit - totalExpensesAmount;
+        const netProfit = totalOrderProfit - totalExpensesAmount;
 
         const expenseGroups = monthlyExpenses.reduce((acc, curr) => {
             const cat = curr.category || 'Other';
@@ -66,12 +68,12 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
         const salesRevenue = monthlySales || 1;
         const grossProfitPercent = (grossProfit / salesRevenue) * 100;
-        const netProfitPercent = (finalNetProfit / salesRevenue) * 100;
+        const netProfitPercent = (netProfit / salesRevenue) * 100;
 
         return {
             sales: monthlySales,
             grossProfit,
-            netProfit: finalNetProfit,
+            netProfit,
             pendingCount: pending.length,
             pendingValue,
             deliveredCount,
@@ -109,7 +111,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     );
 
     const salesSlides = [
-        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, count: summaryData.deliveredCount, percentage: summaryData.deliveredPercent, color: 'bg-gradient-to-br from-blue-600 to-blue-800' },
+        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, count: summaryData.deliveredCount, percentage: 100, color: 'bg-gradient-to-br from-blue-600 to-blue-800' },
         { label: 'Pending Cycle', value: summaryData.pendingValue, icon: Hourglass, count: summaryData.pendingCount, percentage: summaryData.pendingPercent, color: 'bg-gradient-to-br from-amber-500 to-amber-700' },
     ];
 
@@ -158,7 +160,7 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
     const [isBalanceVisible, setIsBalanceVisible] = useState(false);
     
     const cashBalance = useMemo(() => {
-        return transactions.reduce((balance, t) => {
+        return (transactions || []).reduce((balance, t) => {
             if (t.type === 'reserve') return balance + t.amount;
             if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
             return balance;

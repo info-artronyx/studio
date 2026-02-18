@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, FraudCheckResult } from '@/types';
@@ -241,7 +242,7 @@ function DropshipperDashboardPageContent() {
             </div>
 
              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Available Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-teal-500 to-emerald-700" count={dropshipSummary.totalOrders} percentage={100} />
+                <StatCard title="Available Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-teal-500 to-emerald-700" count={dropshipSummary.deliveredCount} percentage={100} />
                 <StatCard title="Monthly Gain" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-indigo-700" count={dropshipSummary.deliveredCount} percentage={dropshipSummary.profitRatio} />
                 <StatCard title="In Transit" value={dropshipSummary.pendingCount} icon={Clock} className="bg-gradient-to-br from-amber-500 to-orange-700" count={dropshipSummary.pendingCount} percentage={(dropshipSummary.pendingCount / dropshipSummary.totalMonthlyCount) * 100} />
                 <StatCard title="Return Charges" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} className="bg-gradient-to-br from-rose-500 to-red-700" count={dropshipSummary.returnedCount} percentage={(dropshipSummary.returnedCount / dropshipSummary.totalMonthlyCount) * 100} />
@@ -280,7 +281,7 @@ function DropshipperDashboardPageContent() {
                                 <div className="grid grid-cols-3 gap-2 text-center">
                                     <div><p className="text-[8px] font-black uppercase opacity-40">Total</p><p className="text-lg font-bold">{fraudReport.totalParcelCount}</p></div>
                                     <div><p className="text-[8px] font-black uppercase text-emerald-600/60">Delivered</p><p className="text-lg font-bold text-emerald-600">{fraudReport.successfulParcelCount}</p></div>
-                                    <div><p className="text-[8px] font-black uppercase text-rose-600/60">Failed</p><p className="text-lg font-bold text-rose-600">{fraudReport.totalParcelCount - fraudReport.successfulParcelCount}</p></div>
+                                    <div><p className="text-[8px] font-black uppercase text-rose-600/60">Failed</p><p className="text-lg font-bold text-rose-600">{(fraudReport.totalParcelCount ?? 0) - (fraudReport.successfulParcelCount ?? 0)}</p></div>
                                 </div>
                             </div>
                         )}

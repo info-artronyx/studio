@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { FC, useRef, useState, useEffect } from 'react';
@@ -69,8 +70,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
 
     if (!order) return null;
 
-    const subtotal = order.items.reduce((sum, item) => sum + (item.quantity * item.price), 0);
-    const totalDiscount = order.items.reduce((sum, item) => sum + (item.discount || 0), 0);
+    const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+    const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
     const netItemsTotal = subtotal - totalDiscount;
     const effectiveDeliveryCost = order.deductDeliveryCost ? 0 : (Number(order.deliveryCost) || 0);
     const codCharge = order.codCharge || 0;
@@ -137,7 +138,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             </tr>
                                         </thead>
                                         <tbody className="text-[#0A0A0A]">
-                                            {order.items.map((item, idx) => (
+                                            {(order.items || []).map((item, idx) => (
                                                 <tr key={idx} className="border-b border-[#F0F0F0] font-light">
                                                     <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
                                                     <td className="py-5 px-4"><p className="font-normal text-base leading-tight uppercase">{item.name}</p></td>

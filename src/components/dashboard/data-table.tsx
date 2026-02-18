@@ -851,118 +851,182 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
 
                     <div className="p-8 space-y-10">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" /></div>
-                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
-                            <div className="md:col-span-2 space-y-2 relative">
-                                <Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label>
-                                <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-xl min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold" />
+                        <section className="space-y-4">
+                            <div className="flex items-center gap-2">
+                                <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 01</Badge>
+                                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Recipient Identity</h3>
                             </div>
-                        </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-bold" /></div>
+                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
+                                <div className="md:col-span-2 space-y-2 relative">
+                                    <Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label>
+                                    <Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-2xl min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold" />
+                                </div>
+                            </div>
+                        </section>
 
                         <Separator className="opacity-50" />
 
-                        <div className="space-y-4">
-                            {currentRowData?.items?.map((item, idx) => (
-                                <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
-                                    <div className="space-y-1.5">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
-                                            <div className="flex items-center space-x-2">
-                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
-                                                <label htmlFor={`custom-product-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
+                        <section className="space-y-6">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 02</Badge>
+                                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Payload Selection</h3>
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                {currentRowData?.items?.map((item, idx) => (
+                                    <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Product Identification</Label>
+                                                {!isDropshipperView && (
+                                                    <div className="flex items-center space-x-2">
+                                                        <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                        <label htmlFor={`custom-product-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
+                                                    </div>
+                                                )}
                                             </div>
+                                            {customProductFlags[item.id] ? (
+                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-xl bg-white font-bold" />
+                                            ) : (
+                                                <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
+                                            )}
                                         </div>
-                                        {customProductFlags[item.id] ? (
-                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-xl bg-white font-bold" />
-                                        ) : (
-                                            <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
+
+                                        <div className="grid grid-cols-3 gap-4">
+                                            <div className="space-y-1.5">
+                                                <Label className="text-[9px] uppercase font-black opacity-40">Quantity</Label>
+                                                <Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl bg-white font-black text-center" />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Retail Price</Label>
+                                                <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl bg-white border-primary/30 font-black text-primary text-center" />
+                                            </div>
+                                            {!isDropshipperView && (
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40">Buy Price</Label>
+                                                    <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl bg-white font-black text-center" />
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {!isDropshipperView && (
+                                            <div className="grid grid-cols-12 gap-4 items-end">
+                                                <div className="col-span-5 space-y-1.5">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40">Source Supplier</Label>
+                                                    <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}>
+                                                        <SelectTrigger className="h-10 rounded-xl bg-white"><SelectValue placeholder="Choose"/></SelectTrigger>
+                                                        <SelectContent className="rounded-xl">
+                                                            {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="col-span-5 space-y-1.5">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation (Color/Size)</Label>
+                                                    <Input placeholder="e.g., Red / Large" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
+                                                </div>
+                                                <div className="col-span-2 flex justify-end gap-1.5 pb-0.5">
+                                                    <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary hover:bg-primary/10 rounded-xl border border-primary/20"><PlusCircle className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-xl border border-destructive/20"><Trash2 className="h-4 w-4" /></Button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        
+                                        {isDropshipperView && (
+                                            <div className="flex justify-between items-center">
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
+                                                    <Input placeholder="Color/Size" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs w-[200px]" />
+                                                </div>
+                                                <div className="flex gap-1.5 pt-4">
+                                                    <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary border border-primary/20 rounded-xl"><PlusCircle className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive border border-destructive/20 rounded-xl"><Trash2 className="h-4 w-4" /></Button>
+                                                </div>
+                                            </div>
                                         )}
                                     </div>
-                                    <div className="grid grid-cols-3 gap-4">
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl bg-white border-primary/30 font-bold text-center" /></div>
-                                        <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Buy</Label><Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-center" disabled={isDropshipperView} /></div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="space-y-1.5">
-                                            <Label className="text-[9px] uppercase font-black opacity-40">Source Supplier</Label>
-                                            <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)} disabled={isDropshipperView}>
-                                                <SelectTrigger className="h-10 rounded-xl bg-white"><SelectValue placeholder="Choose"/></SelectTrigger>
-                                                <SelectContent className="rounded-xl">
-                                                    <SelectItem value="Store Stock">Store Stock</SelectItem>
-                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
-                                            <Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-2 justify-end">
-                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary border border-primary/20 rounded-xl"><PlusCircle className="h-4 w-4"/></Button>
-                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive border border-destructive/20 rounded-xl"><Trash2 className="h-4 w-4" /></Button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        </section>
 
                         <Separator className="opacity-50" />
 
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <div className="space-y-6">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold text-emerald-600" /></div>
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Section 03</Badge>
+                                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Cycle Parameters</h3>
                                 </div>
-                                <div className="grid grid-cols-1 gap-4">
-                                    <div className="flex items-center space-x-3 p-4 rounded-2xl bg-muted/20 border border-border/50">
-                                        <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} />
-                                        <label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60">1% COD Fee</label>
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-black" /></div>
+                                        <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
                                     </div>
-                                    <div className="flex items-center space-x-3 p-4 rounded-2xl bg-rose-500/5 border border-rose-500/20">
-                                        <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} />
-                                        <label htmlFor="deduct-delivery" className="text-[10px] font-black uppercase tracking-widest text-rose-600">Deduct Delivery from Profit</label>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] uppercase font-black opacity-60">Lifecycle Status</Label>
-                                        <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
-                                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
-                                            <SelectContent className="rounded-xl">
-                                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
-                                                    <SelectItem key={s} value={s}>{s}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[200px]">
-                                <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
-                                <div className="z-10 w-full space-y-4">
-                                    <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Summary</p>
-                                    <div className="space-y-2 opacity-60 text-xs">
-                                        <div className="flex justify-between"><span>Market Sum:</span> <span>৳{currentRowData?.sellPrice?.toLocaleString()}</span></div>
-                                        <div className="flex justify-between"><span>Logistics:</span> <span>৳{currentRowData?.deliveryCost?.toLocaleString()}</span></div>
-                                        <div className="flex justify-between text-primary"><span>Paid Advance:</span> <span>- ৳{currentRowData?.advancePayment?.toLocaleString()}</span></div>
-                                    </div>
-                                    <Separator className="bg-white/10" />
-                                    <div className="flex justify-between items-end">
-                                        <div>
-                                            <p className="text-[10px] font-black text-primary uppercase">Net COD Sum</p>
-                                            <p className="text-[8px] text-white/30 italic">Payable on delivery</p>
+                                    
+                                    {!isDropshipperView && (
+                                        <div className="grid grid-cols-1 gap-4">
+                                            <div className="flex items-center space-x-3 p-4 rounded-2xl bg-muted/20 border border-border/50 group hover:border-primary/30 transition-all">
+                                                <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} className="h-5 w-5 rounded-lg" />
+                                                <label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60 group-hover:opacity-100 cursor-pointer">1% COD Charge</label>
+                                            </div>
+                                            <div className="flex items-center space-x-3 p-4 rounded-2xl bg-rose-500/5 border border-rose-500/20 group hover:border-rose-500/40 transition-all">
+                                                <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} className="h-5 w-5 rounded-lg" />
+                                                <label htmlFor="deduct-delivery" className="text-[10px] font-black uppercase tracking-widest text-rose-600 cursor-pointer">Deduct Delivery from Profit</label>
+                                            </div>
+                                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Cycle Lifecycle</Label>
+                                                <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
+                                                    <SelectTrigger className="h-12 rounded-2xl bg-muted/30 border-none shadow-inner font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                                                    <SelectContent className="rounded-2xl">
+                                                        {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
+                                                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
                                         </div>
-                                        <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                    )}
+                                    
+                                    {isDropshipperView && (
+                                        <div className="p-4 bg-muted/20 rounded-2xl border border-border/50">
+                                            <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-2">Notice</p>
+                                            <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">System will automatically apply standard 1% COD charges and logistics verification protocols upon booking.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="p-8 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
+                                <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
+                                <div className="z-10">
+                                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-6">Settlement Summary</p>
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between items-center text-xs opacity-60"><span>Market Sum:</span> <span className="font-bold">৳{currentRowData?.sellPrice?.toLocaleString()}</span></div>
+                                        <div className="flex justify-between items-center text-xs opacity-60"><span>Logistics Hub:</span> <span className="font-bold">৳{currentRowData?.deliveryCost?.toLocaleString()}</span></div>
+                                        <div className="flex justify-between items-center text-xs text-primary"><span>Advance Buffer:</span> <span className="font-bold">- ৳{currentRowData?.advancePayment?.toLocaleString()}</span></div>
+                                        <Separator className="bg-white/10" />
+                                        <div className="flex justify-between items-end pt-4">
+                                            <div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div>
+                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </section>
+
+                        <section className="space-y-4">
+                            <div className="flex items-center gap-2">
+                                <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black tracking-widest">Memo</Badge>
+                                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Communication & Internal Notes</h3>
+                            </div>
+                            <Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="rounded-3xl min-h-[100px] bg-muted/30 border-none shadow-inner p-6 font-medium text-sm" placeholder="Add customization details or courier instructions..." />
+                        </section>
                     </div>
 
-                    <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 flex flex-row gap-3">
-                        <Button variant="outline" onClick={handleCancel} className="flex-1 h-14 rounded-xl uppercase font-black text-[10px]">Abort</Button>
-                        <Button onClick={handleSave} disabled={isSaving} className="flex-1 h-14 rounded-xl shadow-2xl shadow-primary/30 font-black text-[10px] bg-primary text-white">
+                    <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3">
+                        <Button variant="ghost" onClick={handleCancel} className="flex-1 rounded-2xl uppercase text-[10px] font-black tracking-widest h-14">Abort Cycle</Button>
+                        <Button onClick={handleSave} disabled={isSaving} className="flex-1 rounded-2xl h-14 shadow-2xl shadow-primary/30 font-black uppercase tracking-widest text-[10px] bg-primary text-white">
                             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record
                         </Button>
                     </DialogFooter>
@@ -970,48 +1034,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             </Dialog>
         );
     };
-
-    const renderSmsPreviewDialog = () => (
-        <Dialog open={isSmsPreviewOpen} onOpenChange={(open) => !open && setIsSmsPreviewOpen(false)}>
-            <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl p-0 overflow-hidden">
-                <div className="bg-amber-500 p-4 text-white">
-                    <DialogHeader>
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-xl bg-white/20 backdrop-blur-md border border-white/30"><MessageSquare className="h-5 w-5" /></div>
-                            <div>
-                                <DialogTitle className="text-lg font-black uppercase tracking-tight">SMS Sync Preview</DialogTitle>
-                                <DialogDescription className="text-white/70 text-[8px] font-bold uppercase tracking-widest">Verifying Dispatch Message</DialogDescription>
-                            </div>
-                        </div>
-                    </DialogHeader>
-                </div>
-                <div className="p-6 space-y-6">
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2">
-                            <Badge className="bg-amber-500/10 text-amber-600 border-none text-[9px] font-black">Target: {smsPreviewItems.length} Recipients</Badge>
-                        </div>
-                        {smsPreviewItems.length > 0 && (
-                            <div className="p-4 bg-muted/30 border border-border/50 rounded-[5px] space-y-3">
-                                <p className="text-[10px] font-black uppercase opacity-40 tracking-widest">Message Content</p>
-                                <p className="text-xs leading-relaxed font-medium whitespace-pre-wrap">{smsPreviewItems[0].message}</p>
-                                {smsPreviewItems.length > 1 && <p className="text-[9px] text-muted-foreground italic text-center pt-2 border-t border-border/30">+ {smsPreviewItems.length - 1} more customized messages</p>}
-                            </div>
-                        )}
-                    </div>
-                    <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
-                        <AlertCircle className="h-4 w-4 text-blue-500" />
-                        <p className="text-[10px] font-medium text-blue-700 leading-tight">Messages are customized per order using dynamic placeholders.</p>
-                    </div>
-                </div>
-                <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-3">
-                    <Button variant="outline" onClick={() => setIsSmsPreviewOpen(false)} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase">Cancel</Button>
-                    <Button onClick={handleConfirmSendSms} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase bg-primary text-white shadow-xl shadow-primary/20">
-                        {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-3.5 w-3.5" />} Confirm Sync
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
 
     const adminHeaders = [
         { key: 'date', label: 'Date', icon: Calendar },

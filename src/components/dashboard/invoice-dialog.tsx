@@ -127,7 +127,7 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
             <section className="flex-1 relative z-10">
                 <table className="w-full text-left border-collapse overflow-hidden">
                     <thead>
-                        <tr className="bg-red-100 text-black">
+                        <tr className="bg-red-100 text-black border-none">
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-center w-[10%] border-none">LINE</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest w-[50%] border-none">ITEM DESCRIPTION</th>
                             <th className="py-4 px-4 text-[9pt] font-bold uppercase tracking-widest text-right border-none">RATE</th>

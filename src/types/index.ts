@@ -12,7 +12,7 @@ export type OrderItem = {
 };
 
 export type OrderType = 'retail' | 'dropship' | 'wholesale';
-export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Booked' | 'Failed' | 'Sent to Courier' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)';
+export type DeliveryStatus = 'Processing' | 'Delivered' | 'Cancelled' | 'Returned' | 'Unapproved' | 'Walk-in Customer' | 'Booked' | 'Failed' | 'Sent to Courier' | 'pending' | 'shipped' | 'Partial Delivered' | 'Delivered (Pending Verification)' | 'Partial Delivered (Pending Verification)' | 'Cancelled (Pending Verification)' | 'Assigned to Delivery Man';
 
 export type Courier = 'Steadfast';
 export type SMSStatus = 'Pending' | 'Sent' | 'Failed';

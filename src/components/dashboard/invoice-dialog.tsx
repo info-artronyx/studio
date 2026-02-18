@@ -227,8 +227,8 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                         </DropdownMenuTrigger>
                         <DropdownMenuPortal>
                             <DropdownMenuContent align="end" className="rounded-xl">
-                                <DropdownMenuItem onClick={() => downloadPdf('a4')}>A4 (Standard)</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => downloadPdf('pos')}>POS (80mm)</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('a4')} className="rounded-[3px]">A4 (Standard)</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => downloadPdf('pos')} className="rounded-[3px]">POS (80mm)</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenuPortal>
                      </DropdownMenu>

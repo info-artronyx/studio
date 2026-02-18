@@ -285,17 +285,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleBulkFraudCheck = async () => {
-        if (selectedRows.length === 0) return;
-        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleCheckFraud(order);
-        }
-        toast({ title: "Intel Sync Complete" });
-        setSelectedRows([]);
-    };
-
     const prepareSmsPreview = async (order: Order) => {
         const smsConfig = await getIntegration('sms');
         if (!smsConfig?.enabled) {
@@ -366,6 +355,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
         setSmsPreviewItems(previews);
         setIsSmsPreviewOpen(true);
+    };
+
+    const handleBulkFraudCheck = async () => {
+        if (selectedRows.length === 0) return;
+        toast({ title: "Verifying Cycles...", description: `Gathering intelligence for ${selectedRows.length} units.` });
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleCheckFraud(order);
+        }
+        toast({ title: "Intel Sync Complete" });
+        setSelectedRows([]);
     };
 
     const handleSave = async () => {
@@ -1088,7 +1088,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const config = indicatorConfig[indicator];
             return (
                 <Popover>
-                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-semibold text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate || 0).toFixed(0)}%</div></PopoverTrigger>
+                    <PopoverTrigger asChild><div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-semibold text-white text-center shadow-md cursor-pointer transition-all duration-500 backdrop-blur-md border border-white/20", config.bg)}>{(order.fraudCheck?.successRate ?? 0).toFixed(0)}%</div></PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-3 z-[150] rounded-[5px] w-56 animate-in fade-in zoom-in-95">
                         <div className="space-y-3">
                             <div className="flex items-center justify-between border-b border-border/30 pb-2"><div className="flex items-center gap-1.5"><ShieldAlert className={cn("h-3.5 w-3.5", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[8px]">Intelligence</p></div><Badge className={cn("text-[8px] font-black uppercase rounded-[3px] border-none h-4 px-1.5", config.badge, config.text)}>{indicator}</Badge></div>

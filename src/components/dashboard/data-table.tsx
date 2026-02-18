@@ -706,7 +706,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Attribute Selector</Label>
                     <Select onValueChange={setBulkEditField} value={bulkEditField}>
-                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
+                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectValue></SelectTrigger>
                         <SelectContent className="rounded-xl">
                             <SelectItem value="deliveryStatus">Delivery Status</SelectItem>
                             <SelectItem value="supplierName">Main Supplier</SelectItem>
@@ -786,7 +786,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="p-3 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-black text-[10px] uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div>
-                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="text-[10px] font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}%` : '-'}</span></div>
+                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="text-[10px] font-black text-emerald-600">{viewOrderData.fraudCheck ? `${(viewOrderData.fraudCheck?.successRate ?? 0).toFixed(0)}%` : '-'}</span></div>
                             </div>
                             <div className="space-y-2">
                                 <p className="text-[8px] font-black uppercase opacity-40 tracking-widest px-1">Items</p>
@@ -919,6 +919,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}>
                                                         <SelectTrigger className="h-10 rounded-xl bg-white"><SelectValue placeholder="Choose"/></SelectTrigger>
                                                         <SelectContent className="rounded-xl">
+                                                            <SelectItem value="Store Stock">Store Stock</SelectItem>
                                                             {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
                                                         </SelectContent>
                                                     </Select>

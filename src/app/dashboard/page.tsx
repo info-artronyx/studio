@@ -77,7 +77,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-2 p-4 pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2">
                 <MonthlySummary orders={orders} expenses={expenses} inventory={inventory} suppliers={[]} />
             </div>
@@ -86,7 +86,7 @@ export default function DashboardPage() {
             </div>
         </div>
         
-        <div className="flex flex-col gap-0 mt-2">
+        <div className="flex flex-col gap-0 mt-1">
             <Tabs defaultValue="retail">
                 <div className="flex items-center justify-between mb-2">
                     <TabsList className="w-full grid grid-cols-2 bg-muted/30 border p-1 rounded-[5px] gap-1">
@@ -118,7 +118,7 @@ export default function DashboardPage() {
                 </TabsContent>
             </Tabs>
             
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-2">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-1">
                 <FraudReportSection />
             </div>
         </div>

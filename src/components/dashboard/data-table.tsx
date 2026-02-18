@@ -719,7 +719,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
                             <SelectContent className="rounded-xl">
-                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
                                     <SelectItem key={s} value={s}>{s}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -865,7 +865,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="space-y-4">
                             {currentRowData?.items?.map((item, idx) => (
                                 <div key={item.id} className="p-5 rounded-3xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
-                                    <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center justify-between mb-1">
+                                            <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
+                                            <div className="flex items-center space-x-2">
+                                                <Checkbox id={`custom-product-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(checked) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!checked}))}/>
+                                                <label htmlFor={`custom-product-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
+                                            </div>
+                                        </div>
+                                        {customProductFlags[item.id] ? (
+                                            <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-xl bg-white font-bold" />
+                                        ) : (
+                                            <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
+                                        )}
+                                    </div>
                                     <div className="grid grid-cols-3 gap-4">
                                         <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-center" /></div>
                                         <div className="space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Retail</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-xl bg-white border-primary/30 font-bold text-center" /></div>
@@ -888,7 +901,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         </div>
                                     </div>
                                     <div className="flex gap-2 justify-end">
-                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary border border-primary/20 rounded-xl"><PlusCircle className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary border border-primary/20 rounded-xl"><PlusCircle className="h-4 w-4"/></Button>
                                         <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive border border-destructive/20 rounded-xl"><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 </div>
@@ -917,7 +930,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
                                             <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none"><SelectValue /></SelectTrigger>
                                             <SelectContent className="rounded-xl">
-                                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                                {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => (
                                                     <SelectItem key={s} value={s}>{s}</SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -928,7 +941,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[200px]">
                                 <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
                                 <div className="z-10 w-full space-y-4">
-                                    <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Settlement Summary</p>
+                                    <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Summary</p>
                                     <div className="space-y-2 opacity-60 text-xs">
                                         <div className="flex justify-between"><span>Market Sum:</span> <span>৳{currentRowData?.sellPrice?.toLocaleString()}</span></div>
                                         <div className="flex justify-between"><span>Logistics:</span> <span>৳{currentRowData?.deliveryCost?.toLocaleString()}</span></div>
@@ -1134,7 +1147,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
 
                 <div className="flex items-center gap-2 rounded-[5px] bg-slate-900/5 p-1 border border-border shadow-sm overflow-x-auto scrollbar-hide h-10">
-                    {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
+                    {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => {
                         const status = s as DeliveryStatus | 'all';
                         const info = getStatusInfo(status);
                         const Icon = info.icon;

@@ -86,7 +86,7 @@ export default function DashboardPage() {
             </div>
         </div>
         
-        <div className="flex flex-col gap-0 mt-2">
+        <div className="flex flex-col gap-0">
             <Tabs defaultValue="retail">
                 <div className="flex items-center justify-between mb-4">
                     <TabsList className="w-full grid grid-cols-2 bg-muted/30 border p-1 rounded-[5px] gap-1">

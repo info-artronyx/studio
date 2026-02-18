@@ -41,7 +41,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
         
-        // Calculate COD and DC deductions for net profit
         const totalCodCharges = delivered.reduce((sum, o) => sum + (o.codCharge || 0), 0);
         const totalDeductedDelivery = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
         
@@ -64,6 +63,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             return acc;
         }, {} as Record<string, number>);
 
+        // Correct percentages based on Revenue for profit cards, and Count for sales cards
+        const salesRevenue = monthlySales || 1;
+        const grossProfitPercent = (grossProfit / salesRevenue) * 100;
+        const netProfitPercent = (netProfit / salesRevenue) * 100;
+
         return {
             sales: monthlySales,
             grossProfit,
@@ -75,6 +79,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             expenseGroups: Object.entries(expenseGroups).map(([name, value]) => ({ name, value })),
             deliveredPercent: (deliveredCount / totalMonthlyCount) * 100,
             pendingPercent: (pending.length / totalMonthlyCount) * 100,
+            grossProfitPercent,
+            netProfitPercent,
             totalMonthlyCount
         };
     }, [orders, expenses]);
@@ -108,8 +114,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     ];
 
     const profitSlides = [
-        { label: 'Net Gain', value: summaryData.netProfit, icon: DollarSign, count: summaryData.deliveredCount, percentage: summaryData.deliveredPercent, color: 'bg-gradient-to-br from-emerald-600 to-emerald-800' },
-        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, count: summaryData.deliveredCount, percentage: summaryData.deliveredPercent, color: 'bg-gradient-to-br from-slate-800 to-black' },
+        { label: 'Net Gain', value: summaryData.netProfit, icon: DollarSign, count: summaryData.deliveredCount, percentage: summaryData.netProfitPercent, color: 'bg-gradient-to-br from-emerald-600 to-emerald-800' },
+        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, count: summaryData.deliveredCount, percentage: summaryData.grossProfitPercent, color: 'bg-gradient-to-br from-slate-800 to-black' },
     ];
 
     return (

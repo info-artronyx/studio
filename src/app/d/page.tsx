@@ -119,7 +119,7 @@ function DropshipperDashboardPageContent() {
 
   const dropshipSummary = useMemo(() => {
     if (!orders || !reseller) {
-      return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0, totalMonthlyCount: 1 };
+      return { totalOrders:0, totalValue:0, deliveredCount:0, pendingCount:0, monthlyResellerProfit:0, returnPenalty:0, returnedCount:0, currentBalance:0, totalEarnings:0, totalWithdrawn:0, totalMonthlyCount: 1, profitRatio: 0 };
     }
     
     const now = new Date();
@@ -130,7 +130,6 @@ function DropshipperDashboardPageContent() {
         const d = new Date(order.date);
         return d >= monthStart && d <= monthEnd;
     });
-    const totalMonthlyCount = currentMonthOrders.length || 1;
     
     const allDeliveredOrders = orders.filter(o => o.deliveryStatus === 'Delivered' || o.deliveryStatus === 'Walk-in Customer');
     const allReturnedOrders = orders.filter(o => o.deliveryStatus === 'Returned');
@@ -168,7 +167,23 @@ function DropshipperDashboardPageContent() {
     const totalWithdrawn = withdrawals.reduce((sum, w) => sum + w.amount, 0);
     const currentBalance = totalEarnings - totalPenalties - totalWithdrawn;
 
-    return { totalOrders: currentMonthOrders.length, totalValue, deliveredCount, pendingCount, monthlyResellerProfit: monthlyResellerProfit - monthlyReturnPenalty, returnPenalty: monthlyReturnPenalty, returnedCount, currentBalance, totalEarnings, totalWithdrawn, totalMonthlyCount };
+    const monthlySalesRevenue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0) || 1;
+    const profitRatio = ((monthlyResellerProfit - monthlyReturnPenalty) / monthlySalesRevenue) * 100;
+
+    return { 
+        totalOrders: currentMonthOrders.length, 
+        totalValue, 
+        deliveredCount, 
+        pendingCount, 
+        monthlyResellerProfit: monthlyResellerProfit - monthlyReturnPenalty, 
+        returnPenalty: monthlyReturnPenalty, 
+        returnedCount, 
+        currentBalance, 
+        totalEarnings, 
+        totalWithdrawn, 
+        totalMonthlyCount: currentMonthOrders.length || 1,
+        profitRatio
+    };
   }, [orders, withdrawals, reseller]);
 
   const handleFraudCheck = async (forceRefresh = false) => {
@@ -228,7 +243,7 @@ function DropshipperDashboardPageContent() {
 
              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard title="Available Balance" value={dropshipSummary.currentBalance} icon={HandCoins} isCurrency={true} className="bg-gradient-to-br from-teal-500 to-emerald-700" count={dropshipSummary.totalOrders} percentage={100} />
-                <StatCard title="Monthly Gain" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-indigo-700" count={dropshipSummary.deliveredCount} percentage={(dropshipSummary.deliveredCount / dropshipSummary.totalMonthlyCount) * 100} />
+                <StatCard title="Monthly Gain" value={dropshipSummary.monthlyResellerProfit} icon={DollarSign} isCurrency={true} className="bg-gradient-to-br from-blue-500 to-indigo-700" count={dropshipSummary.deliveredCount} percentage={dropshipSummary.profitRatio} />
                 <StatCard title="In Transit" value={dropshipSummary.pendingCount} icon={Clock} className="bg-gradient-to-br from-amber-500 to-orange-700" count={dropshipSummary.pendingCount} percentage={(dropshipSummary.pendingCount / dropshipSummary.totalMonthlyCount) * 100} />
                 <StatCard title="Return Charges" value={dropshipSummary.returnPenalty} icon={AlertTriangle} isCurrency={true} className="bg-gradient-to-br from-rose-500 to-red-700" count={dropshipSummary.returnedCount} percentage={(dropshipSummary.returnedCount / dropshipSummary.totalMonthlyCount) * 100} />
             </div>

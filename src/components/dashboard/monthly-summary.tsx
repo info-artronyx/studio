@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, CashTransaction } from '@/types';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
@@ -72,7 +72,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
     }, [orders, expenses]);
 
     const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
-        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl shadow-inner", color)}>
+        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-[5px] shadow-inner", color)}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Icon className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
                 <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
@@ -100,7 +100,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
     return (
         <div className="grid gap-4 md:grid-cols-3">
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
+            <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         {salesSlides.map((slide, idx) => (
@@ -109,7 +109,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     </CarouselContent>
                 </Carousel>
             </Card>
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
+            <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 4500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         {profitSlides.map((slide, idx) => (
@@ -118,7 +118,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
                     </CarouselContent>
                 </Carousel>
             </Card>
-            <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
+            <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} sub="Operational" color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
@@ -145,40 +145,21 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
         }, 0);
     }, [transactions]);
 
-    const SlideItem = ({ label, value, sub, icon: Icon, color, isCurrency = true }: any) => (
-        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-xl shadow-inner", color)}>
-            <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Icon className="h-12 w-12" /></div>
+    return (
+        <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-[5px] shadow-lg bg-gradient-to-br from-teal-600 to-emerald-800")}>
+            <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Wallet className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">{label}</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">Liquid Reserve</p>
                 <div className="flex items-center gap-3">
                     <div className="relative h-8 flex items-center min-w-[120px]">
-                        <div 
-                            className={cn(
-                                "absolute inset-0 flex items-center transition-all duration-500 ease-out",
-                                isBalanceVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-                            )}
-                        >
-                            <p className="text-xl font-black tracking-tighter text-white">
-                                {isCurrency ? `৳${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : value}
-                            </p>
+                        <div className={cn("absolute inset-0 flex items-center transition-all duration-500 ease-out", isBalanceVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4")}>
+                            <p className="text-xl font-black tracking-tighter text-white">৳{cashBalance.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</p>
                         </div>
-                        <div 
-                            className={cn(
-                                "absolute inset-0 flex items-center transition-all duration-500 ease-out",
-                                !isBalanceVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                            )}
-                        >
-                            <p className="text-xl font-black tracking-[0.2em] text-white/40">
-                                ••••••
-                            </p>
+                        <div className={cn("absolute inset-0 flex items-center transition-all duration-500 ease-out", !isBalanceVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4")}>
+                            <p className="text-xl font-black tracking-[0.2em] text-white/40">••••••</p>
                         </div>
                     </div>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 rounded-full text-white/60 hover:bg-white/10 hover:text-white transition-colors"
-                        onClick={() => setIsBalanceVisible(!isBalanceVisible)}
-                    >
+                    <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full text-white/60 hover:bg-white/10 hover:text-white transition-colors" onClick={() => setIsBalanceVisible(!isBalanceVisible)}>
                         {isBalanceVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </Button>
                 </div>
@@ -194,11 +175,5 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
                 </div>
             </div>
         </div>
-    );
-
-    return (
-        <Card className="overflow-hidden border-none shadow-lg rounded-xl bg-transparent">
-            <SlideItem label="Liquid Reserve" value={cashBalance} icon={Wallet} color="bg-gradient-to-br from-teal-600 to-emerald-800" />
-        </Card>
     );
 }

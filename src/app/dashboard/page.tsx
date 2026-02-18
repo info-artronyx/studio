@@ -86,9 +86,9 @@ export default function DashboardPage() {
             </div>
         </div>
         
-        <div className="flex flex-col gap-0">
+        <div className="flex flex-col gap-0 mt-2">
             <Tabs defaultValue="retail">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center justify-between mb-2">
                     <TabsList className="w-full grid grid-cols-2 bg-muted/30 border p-1 rounded-[5px] gap-1">
                         <TabsTrigger value="retail" className="rounded-[3px]">Retail</TabsTrigger>
                         <TabsTrigger value="dropship" className="rounded-[3px]">DROPX</TabsTrigger>

@@ -779,14 +779,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <ScrollArea className="max-h-[60vh]">
                         <div className="p-4 space-y-5">
                             <div className="p-4 bg-muted/30 border border-border/50 rounded-[5px] space-y-1.5 shadow-inner">
-                                <p className="font-semibold text-xs text-foreground uppercase">{viewOrderData.customerName}</p>
-                                <p className="font-mono text-xs font-medium text-primary">{viewOrderData.customerContact}</p>
+                                <p className="font-black text-xs text-foreground uppercase">{viewOrderData.customerName}</p>
+                                <p className="font-mono text-xs font-bold text-primary">{viewOrderData.customerContact}</p>
                                 <Separator className="my-2 bg-border/50" />
-                                <p className="text-muted-foreground leading-relaxed font-normal text-[11px]">{viewOrderData.customerAddress}</p>
+                                <p className="text-muted-foreground leading-relaxed font-medium text-[11px]">{viewOrderData.customerAddress}</p>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="p-3 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-semibold text-[10px] uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div>
-                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="font-semibold text-[10px] text-emerald-600">{viewOrderData.fraudCheck ? `${(viewOrderData.fraudCheck.successRate || 0).toFixed(0)}%` : '-'}</span></div>
+                                <div className="p-3 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-black text-[10px] uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div>
+                                <div className="p-3 bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center"><p className="text-[8px] font-black uppercase text-emerald-600/60 mb-1">Intel</p><span className="text-[10px] font-black text-emerald-600">{viewOrderData.fraudCheck ? `${viewOrderData.fraudCheck.successRate.toFixed(0)}%` : '-'}</span></div>
                             </div>
                             <div className="space-y-2">
                                 <p className="text-[8px] font-black uppercase opacity-40 tracking-widest px-1">Items</p>
@@ -794,13 +794,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     {viewOrderData.items.map((i, idx) => (
                                         <div key={idx} className="flex justify-between items-center p-2.5 rounded-lg bg-muted/10 border border-border/30">
                                             <div className="flex flex-col">
-                                                <span className="font-medium tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
+                                                <span className="font-black tracking-tight text-[10px] uppercase truncate max-w-[180px]">{i.name}</span>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-[7px] font-medium uppercase text-primary/60">{i.color}</span>
-                                                    {i.supplierName && <span className="text-[7px] font-medium uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
+                                                    <span className="text-[7px] font-black uppercase text-primary/60">{i.color}</span>
+                                                    {i.supplierName && <span className="text-[7px] font-black uppercase text-muted-foreground/60">{i.color ? `| ${i.supplierName}` : i.supplierName}</span>}
                                                 </div>
                                             </div>
-                                            <span className="font-medium text-[9px] text-primary bg-primary/5 px-1.5 py-0.5 rounded">x{i.quantity}</span>
+                                            <span className="font-black text-[9px] text-primary bg-primary/5 px-1.5 py-0.5 rounded">x{i.quantity}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -889,7 +889,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 )}
                                             </div>
                                             {customProductFlags[item.id] ? (
-                                                <Input placeholder="Custom Product Name" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-xl bg-white font-bold" />
+                                                <Input placeholder="Full Product Title*" className="h-10 rounded-xl bg-white font-bold" value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} />
                                             ) : (
                                                 <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipperView} />
                                             )}
@@ -924,7 +924,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     </Select>
                                                 </div>
                                                 <div className="col-span-5 space-y-1.5">
-                                                    <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation (Color/Size)</Label>
+                                                    <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
                                                     <Input placeholder="e.g., Red / Large" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-xl bg-white font-bold text-xs" />
                                                 </div>
                                                 <div className="col-span-2 flex justify-end gap-1.5 pb-0.5">
@@ -987,19 +987,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             </div>
                                         </div>
                                     )}
-                                    
-                                    {isDropshipperView && (
-                                        <div className="p-4 bg-muted/20 rounded-2xl border border-border/50">
-                                            <p className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-2">Notice</p>
-                                            <p className="text-[11px] font-medium text-muted-foreground leading-relaxed">System will automatically apply standard 1% COD charges and logistics verification protocols upon booking.</p>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
 
                             <div className="p-8 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]">
                                 <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>
-                                <div className="z-10">
+                                <div className="z-10 w-full space-y-4">
                                     <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-6">Settlement Summary</p>
                                     <div className="space-y-4">
                                         <div className="flex justify-between items-center text-xs opacity-60"><span>Market Sum:</span> <span className="font-bold">৳{currentRowData?.sellPrice?.toLocaleString()}</span></div>
@@ -1008,7 +1001,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <Separator className="bg-white/10" />
                                         <div className="flex justify-between items-end pt-4">
                                             <div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div>
-                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                            <span className="text-4xl font-black tracking-tighter text-foreground">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1025,7 +1018,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </div>
 
                     <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3">
-                        <Button variant="ghost" onClick={handleCancel} className="flex-1 rounded-2xl uppercase text-[10px] font-black tracking-widest h-14">Abort Cycle</Button>
+                        <Button variant="outline" onClick={handleCancel} className="flex-1 rounded-2xl uppercase text-[10px] font-black tracking-widest h-14">Abort Cycle</Button>
                         <Button onClick={handleSave} disabled={isSaving} className="flex-1 rounded-2xl h-14 shadow-2xl shadow-primary/30 font-black uppercase tracking-widest text-[10px] bg-primary text-white">
                             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record
                         </Button>
@@ -1150,6 +1143,48 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'date') return <span className="text-muted-foreground font-medium text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
+
+    const renderSmsPreviewDialog = () => (
+        <Dialog open={isSmsPreviewOpen} onOpenChange={(open) => !open && setIsSmsPreviewOpen(false)}>
+            <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl p-0 overflow-hidden">
+                <div className="bg-amber-500 p-4 text-white">
+                    <DialogHeader>
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-xl bg-white/20 backdrop-blur-md border border-white/30"><MessageSquare className="h-5 w-5" /></div>
+                            <div>
+                                <DialogTitle className="text-lg font-black uppercase tracking-tight">SMS Sync Preview</DialogTitle>
+                                <DialogDescription className="text-white/70 text-[8px] font-bold uppercase tracking-widest">Verifying Dispatch Message</DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+                </div>
+                <div className="p-6 space-y-6">
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                            <Badge className="bg-amber-500/10 text-amber-600 border-none text-[9px] font-black">Target: {smsPreviewItems.length} Recipients</Badge>
+                        </div>
+                        {smsPreviewItems.length > 0 && (
+                            <div className="p-4 bg-muted/30 border border-border/50 rounded-[5px] space-y-3">
+                                <p className="text-[10px] font-black uppercase opacity-40 tracking-widest">Message Content</p>
+                                <p className="text-xs leading-relaxed font-medium whitespace-pre-wrap">{smsPreviewItems[0].message}</p>
+                                {smsPreviewItems.length > 1 && <p className="text-[9px] text-muted-foreground italic text-center pt-2 border-t border-border/30">+ {smsPreviewItems.length - 1} more customized messages</p>}
+                            </div>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                        <AlertCircle className="h-4 w-4 text-blue-500" />
+                        <p className="text-[10px] font-medium text-blue-700 leading-tight">Messages are customized per order using dynamic placeholders.</p>
+                    </div>
+                </div>
+                <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-3">
+                    <Button variant="outline" onClick={() => setIsSmsPreviewOpen(false)} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase">Cancel</Button>
+                    <Button onClick={handleConfirmSendSms} disabled={isSendingSms} className="flex-1 h-12 rounded-[5px] font-black text-[10px] uppercase bg-primary text-white shadow-xl shadow-primary/20">
+                        {isSendingSms ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-3.5 w-3.5" />} Confirm Sync
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
 
     return (
         <TooltipProvider delayDuration={0}>

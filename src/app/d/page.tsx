@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, FraudCheckResult } from '@/types';
@@ -32,7 +31,7 @@ const StatCard = ({ title, value, icon: Icon, isCurrency = false, count, percent
         <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px] ml-auto">
             <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Status</p>
             <div className="flex flex-col items-end gap-0.5">
-                <p className="text-[11px] font-bold text-white leading-none">{count ?? 0} Units</p>
+                <p className="text-[11px] font-bold text-white leading-none uppercase">{count ?? 0} Units</p>
                 {percentage !== undefined && (
                     <Badge className="h-3.5 text-[8px] font-black bg-white/20 text-white border-none py-0 px-1.5 rounded-[2px]">
                         {Math.round(percentage)}%
@@ -167,7 +166,7 @@ function DropshipperDashboardPageContent() {
     const totalWithdrawn = withdrawals.reduce((sum, w) => sum + w.amount, 0);
     const currentBalance = totalEarnings - totalPenalties - totalWithdrawn;
 
-    const monthlySalesRevenue = currentMonthOrders.reduce((sum, o) => sum + o.sellPrice, 0) || 1;
+    const monthlySalesRevenue = deliveredOrdersThisMonth.reduce((sum, o) => sum + o.sellPrice, 0) || 1;
     const profitRatio = ((monthlyResellerProfit - monthlyReturnPenalty) / monthlySalesRevenue) * 100;
 
     return { 
@@ -275,7 +274,7 @@ function DropshipperDashboardPageContent() {
                         {fraudReport && (
                             <div className="p-6 rounded-xl border border-emerald-500/10 bg-emerald-500/5 animate-in fade-in slide-in-from-bottom-4">
                                 <div className="flex items-center justify-between mb-4">
-                                    <Badge className="rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1 bg-emerald-500 text-white">{fraudReport.indicator}</Badge>
+                                    <Badge className="rounded-lg border-none text-[10px] font-black uppercase tracking-widest px-3 py-1 bg-emerald-500 text-white uppercase">{fraudReport.indicator}</Badge>
                                     <span className="text-2xl font-black tracking-tighter">{(fraudReport.successRate || 0).toFixed(0)}%</span>
                                 </div>
                                 <div className="grid grid-cols-3 gap-2 text-center">

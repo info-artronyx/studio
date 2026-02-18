@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -44,7 +43,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const totalCodCharges = delivered.reduce((sum, o) => sum + (o.codCharge || 0), 0);
         const totalDeductedDelivery = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
         
-        const grossProfit = monthlySales - monthlyCOGS - totalCodCharges - totalDeductedDelivery;
+        const grossProfit = monthlySales - monthlyCOGS;
+        const netProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         
         const pendingValue = pending.reduce((sum, o) => {
             return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
@@ -52,10 +52,11 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
 
         const monthlyExpenses = expenses.filter(e => {
             const d = new Date(e.date);
-            return d >= monthStart && d <= monthEnd;
+            return d >= monthStart && d <= monthEnd && e.category !== 'Supplier Payment';
         });
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-        const netProfit = grossProfit - totalExpensesAmount;
+        
+        const finalNetProfit = netProfit - totalExpensesAmount;
 
         const expenseGroups = monthlyExpenses.reduce((acc, curr) => {
             const cat = curr.category || 'Other';
@@ -63,15 +64,14 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             return acc;
         }, {} as Record<string, number>);
 
-        // Correct percentages based on Revenue for profit cards, and Count for sales cards
         const salesRevenue = monthlySales || 1;
         const grossProfitPercent = (grossProfit / salesRevenue) * 100;
-        const netProfitPercent = (netProfit / salesRevenue) * 100;
+        const netProfitPercent = (finalNetProfit / salesRevenue) * 100;
 
         return {
             sales: monthlySales,
             grossProfit,
-            netProfit,
+            netProfit: finalNetProfit,
             pendingCount: pending.length,
             pendingValue,
             deliveredCount,

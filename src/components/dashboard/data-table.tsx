@@ -794,7 +794,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <Popover>
                     <PopoverTrigger asChild>
                         <div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all hover:scale-110", config.bg, config.glow)}>
-                            {(order.fraudCheck?.successRate ?? 0).toFixed(0)}%
+                            {order.fraudCheck?.successRate !== undefined ? order.fraudCheck.successRate.toFixed(0) : '0'}%
                         </div>
                     </PopoverTrigger>
                     <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-6 z-[150] rounded-xl w-72">
@@ -931,7 +931,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <section className="space-y-4">
                                 <div className="p-5 bg-muted/30 rounded-3xl space-y-4 border border-border/50 shadow-inner">
                                     <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client Name</span> <span className="font-bold text-sm text-foreground">{viewOrderData.customerName}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Contact Dial</span> <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[10px] font-black uppercase opacity-40">Contact Dial</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span>
+                                            <Button 
+                                                size="icon" 
+                                                variant="outline" 
+                                                className="h-7 w-7 rounded-full bg-green-500 hover:bg-green-600 text-white border-none shadow-sm"
+                                                onClick={() => window.open(`https://wa.me/${viewOrderData.customerContact.replace(/\D/g, '')}`, '_blank')}
+                                            >
+                                                <MessageCircle className="h-3.5 w-3.5" />
+                                            </Button>
+                                        </div>
+                                    </div>
                                     <div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Destination</span> <p className="text-muted-foreground leading-relaxed font-medium text-xs bg-background/50 p-4 rounded-xl">{viewOrderData.customerAddress}</p></div>
                                 </div>
                             </section>

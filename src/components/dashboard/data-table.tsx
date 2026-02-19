@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -1048,29 +1049,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="space-y-6">
                                 <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 03</Badge><h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Parameters</h3></div>
                                 <div className="space-y-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-[10px] uppercase font-black opacity-60">Logistics (DC)</Label>
-                                        {isDropshipperView ? (
-                                            <Select value={String(currentRowData?.deliveryCost)} onValueChange={v => handleChange('deliveryCost', Number(v))}>
-                                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none font-black"><SelectValue /></SelectTrigger>
-                                                <SelectContent><SelectItem value="70">Chittagong (৳70)</SelectItem><SelectItem value="130">Dhaka (৳130)</SelectItem><SelectItem value="0">Custom / Paid</SelectItem></SelectContent>
-                                            </Select>
-                                        ) : (
-                                            <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-xl bg-muted/30 border-none font-black" placeholder="Delivery Amount" />
-                                        )}
-                                    </div>
-                                    {isDropshipperView && (
-                                        <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl space-y-2">
-                                            <p className="text-[10px] font-black text-amber-700 uppercase flex items-center gap-2"><AlertTriangle className="h-3 w-3" /> Advance Notice</p>
-                                            <p className="text-[11px] font-medium leading-tight">Pay <b>BDT 200</b> to confirm cycle. Bkash/Nagad: <b>01615923340</b></p>
-                                            <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText('01615923340'); toast({title: 'Copied'}); }} className="h-7 text-[9px] uppercase font-black w-full bg-white">Copy Number</Button>
-                                        </div>
-                                    )}
-                                    {!isDropshipperView && (
+                                    {isDropshipperView ? (
+                                        <>
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] uppercase font-black opacity-60">Logistics (DC)</Label>
+                                                <Select value={String(currentRowData?.deliveryCost)} onValueChange={v => handleChange('deliveryCost', Number(v))}>
+                                                    <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none font-black"><SelectValue /></SelectTrigger>
+                                                    <SelectContent><SelectItem value="70">Chittagong (৳70)</SelectItem><SelectItem value="130">Dhaka (৳130)</SelectItem><SelectItem value="0">Custom / Paid</SelectItem></SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl space-y-2">
+                                                <p className="text-[10px] font-black text-amber-700 uppercase flex items-center gap-2"><AlertTriangle className="h-3 w-3" /> Advance Notice</p>
+                                                <p className="text-[11px] font-medium leading-tight">Pay <b>BDT 200</b> to confirm cycle. Bkash/Nagad: <b>01615923340</b></p>
+                                                <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText('01615923340'); toast({title: 'Copied'}); }} className="h-7 text-[9px] uppercase font-black w-full bg-white">Copy Number</Button>
+                                            </div>
+                                        </>
+                                    ) : (
                                         <>
                                             <div className="grid grid-cols-2 gap-4">
-                                                <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="deduct-dc" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} /><label htmlFor="deduct-dc" className="text-[10px] font-black uppercase opacity-60">Deduct DC</label></div>
-                                                <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="cod-1" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-1" className="text-[10px] font-black uppercase opacity-60">1% COD</label></div>
+                                                <div className="space-y-2">
+                                                    <Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee (DC)</Label>
+                                                    <Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" placeholder="Delivery Amount" />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label className="text-[10px] uppercase font-black opacity-60">Advance Payment</Label>
+                                                    <Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" placeholder="Advance Amount" />
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="deduct-dc" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} /><label htmlFor="deduct-dc" className="text-[10px] font-black uppercase opacity-60">Deduct DC from Gain</label></div>
+                                                <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="cod-1" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-1" className="text-[10px] font-black uppercase opacity-60">1% COD Charge</label></div>
                                             </div>
                                             <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Status</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-xl font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent>{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                                         </>

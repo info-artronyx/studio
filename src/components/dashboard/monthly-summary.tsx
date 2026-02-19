@@ -39,14 +39,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const deliveredCount = delivered.length;
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
-        const monthlyCOGS = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
-        
-        const totalCodCharges = delivered.reduce((sum, o) => sum + (o.codCharge || 0), 0);
-        
-        // Calculate Profit: We use the already computed profit from each order which includes deductions
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
-        
-        const grossProfit = monthlySales - monthlyCOGS;
+        const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
 
         const pendingValue = pending.reduce((sum, o) => {
             return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));

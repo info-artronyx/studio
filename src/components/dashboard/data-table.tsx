@@ -714,7 +714,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         { key: 'invoiceId', label: 'ID', icon: Hash },
         { key: 'customerName', label: 'Client', icon: User },
         { key: 'items', label: 'Payload', icon: Package },
-        { key: 'resellerInfo', label: 'Source', icon: User },
         { key: 'courierInfo', label: 'Trace', icon: Truck },
         { key: 'purchasePrice', label: 'Buy', icon: TrendingDown },
         { key: 'sellPrice', label: 'Sell', icon: TrendingUp },
@@ -731,10 +730,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'priceToReseller') {
             const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
-        }
-        if (field === 'resellerInfo') {
-            const reseller = resellers?.find(r => r.userId === order.resellerId);
-            return <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{reseller?.storeName || 'DIRECT'}</span>;
         }
         if (field === 'customerName') {
             return (
@@ -916,6 +911,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
+
+        const handleWhatsAppClick = () => {
+            const productNames = viewOrderData.items.map(i => i.name).join(', ');
+            const whatsappMsg = `হ্যালো স্যার/ম্যাম,\nআশা করি ভালো আছেন।\nআপনি আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে “${productNames}” অর্ডার করেছেন।\nOrder ID : ${viewOrderData.invoiceId}\nঅর্ডারটি দ্রুত প্রসেস করার জন্য অনুগ্রহ করে জানাবেন, আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?\n\nধন্যবাদ,\nটিম আর্ট্রোনিক্স। ❤️`;
+            const encodedMsg = encodeURIComponent(whatsappMsg);
+            const phone = viewOrderData.customerContact.replace(/\D/g, '');
+            window.open(`https://wa.me/${phone}?text=${encodedMsg}`, '_blank');
+        };
+
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
@@ -939,7 +943,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 size="icon" 
                                                 variant="outline" 
                                                 className="h-7 w-7 rounded-full bg-green-500 hover:bg-green-600 text-white border-none shadow-sm"
-                                                onClick={() => window.open(`https://wa.me/${viewOrderData.customerContact.replace(/\D/g, '')}`, '_blank')}
+                                                onClick={handleWhatsAppClick}
                                             >
                                                 <MessageCircle className="h-3.5 w-3.5" />
                                             </Button>

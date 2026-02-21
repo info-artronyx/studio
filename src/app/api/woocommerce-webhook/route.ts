@@ -1,8 +1,9 @@
+
 import {NextRequest, NextResponse} from 'next/server';
 import type {Order, OrderItem, InventoryItem, Customer} from '@/types';
 import crypto from 'crypto';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, orderBy, limit, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs, orderBy, limit, doc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 import { checkSingleNumber } from '@/lib/fraud-checker';
 import { sendSms } from '@/lib/communication';
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
   try {
     const wooCommerceConfig = await getIntegration('woocommerce');
     const smsConfig = await getIntegration('sms');
-    const secret = wooCommerceConfig?.webhookSecret;
+    const secret = wooCommerceConfig?.webhookOrderSecret;
     const topic = req.headers.get('x-wc-webhook-topic');
     
     if (!topic) {
@@ -143,7 +144,6 @@ export async function POST(req: NextRequest) {
 
     const shippingTotal = parseFloat(wooCommerceOrder.shipping_total) || 0;
     const orderTotal = parseFloat(wooCommerceOrder.total) || 0;
-    // sellPrice is net item revenue (Total - Shipping) to avoid double counting shipping in logic
     const sellPrice = Math.max(0, orderTotal - shippingTotal);
     const deliveryCost = shippingTotal;
     const advancePayment = wooCommerceOrder.payment_method !== 'cod' ? orderTotal : 0;
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
     const batch = writeBatch(db);
     const customerId = await autoCreateOrUpdateCustomer({ customerName, customerContact, customerAddress: customerAddressString, customerEmail }, batch);
     
-    const profit = sellPrice - totalPurchasePrice; // Base profit without DC logic applied yet
+    const profit = sellPrice - totalPurchasePrice;
 
     const newOrder: Omit<Order, 'id'> = {
         date: new Date(wooCommerceOrder.date_created_gmt + 'Z').toISOString().split('T')[0],
@@ -192,6 +192,8 @@ export async function POST(req: NextRequest) {
         deductDeliveryCost: false,
         createdAt: serverTimestamp() as any,
         updatedAt: serverTimestamp() as any,
+        orderBy: 'WooCommerce Webhook',
+        codChargeApplied: false
     };
     
     const newOrderRef = doc(collection(db, 'orders'));
@@ -199,7 +201,6 @@ export async function POST(req: NextRequest) {
 
     await batch.commit();
 
-    // Trigger Automations
     if (customerContact) {
         checkSingleNumber(customerContact).then(fraudData => {
             if (fraudData) updateDoc(newOrderRef, { fraudCheck: fraudData });

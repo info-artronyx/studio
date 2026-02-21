@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   try {
     const topic = req.headers.get('x-wc-webhook-topic');
     const wooCommerceConfig = await getIntegration('woocommerce');
-    const secret = wooCommerceConfig?.webhookSecret;
+    const secret = wooCommerceConfig?.webhookProductSecret;
 
     const { isValid, body: productData, error: verificationError } = await verifySignature(req, secret);
     
@@ -69,28 +69,24 @@ export async function POST(req: NextRequest) {
             name: name.substring(0, 50),
             sku: sku,
             quantity: productData.stock_quantity ?? 0,
-            purchasePrice: regularPrice, // Assuming regular_price is the purchase/cost price
+            purchasePrice: regularPrice, 
             sellPrice: sellPrice,
             imageUrl: productData.images?.[0]?.src || 'https://placehold.co/400x400.png',
             websiteUrl: productData.permalink || '',
         };
         
         if (querySnapshot.empty) {
-            // Product doesn't exist, create it
-            newProductData.barcode = sku; // Use SKU as barcode for new products
+            newProductData.barcode = sku; 
             const docRef = await addDoc(inventoryCollection, newProductData);
             return NextResponse.json({ message: 'Product created successfully', productId: docRef.id }, { status: 201 });
         } else {
-            // Product exists, update it
             const docId = querySnapshot.docs[0].id;
             const existingData = querySnapshot.docs[0].data() as InventoryItem;
             const dataToUpdate = { ...newProductData };
             
-            // Retain purchasePrice if not provided in the webhook (or if it is zero)
             if (dataToUpdate.purchasePrice === 0 && existingData.purchasePrice > 0) {
                 dataToUpdate.purchasePrice = existingData.purchasePrice;
             }
-            // Retain barcode if it already exists, otherwise create it from SKU
             dataToUpdate.barcode = existingData.barcode || sku;
             
             await updateDoc(doc(db, 'inventory', docId), dataToUpdate);
@@ -116,7 +112,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error: any) {
     console.error('Error processing WooCommerce product webhook:', error);
-    // Respond with 200 OK to prevent WooCommerce from retrying, but log the error.
     return NextResponse.json({ error: 'Webhook processed with an error, but accepted.', details: error.message }, { status: 200 });
   }
 }

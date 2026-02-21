@@ -1,4 +1,3 @@
-
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, Mail } from 'lucide-react';
+import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import { Textarea } from '@/components/ui/textarea';
@@ -35,7 +34,7 @@ export default function IntegrationsPage() {
             apiKey: '',
             secretKey: '',
             webhookUrl: '',
-            webhookAuth_token: ''
+            webhookAuthToken: ''
         },
         'steadfast-reseller': {
             enabled: false,
@@ -181,10 +180,16 @@ export default function IntegrationsPage() {
                                     <Switch checked={integrations.woocommerce.enabled} onCheckedChange={(checked) => handleInputChange('woocommerce', 'enabled', checked)} />
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2"><Label>Store URL</Label><Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} className="rounded-[5px]" /></div>
-                                    <div className="space-y-2"><Label>Order Webhook</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted rounded-[5px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Order Webhook')} className="rounded-[5px]"><Copy className="h-4 w-4" /></Button></div></div>
+                                    <div className="space-y-2"><Label>Store URL</Label><Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} className="rounded-[5px]" placeholder="https://example.com" /></div>
+                                    <div className="space-y-2"><Label>Consumer Key (API Key)</Label><Input type="password" value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Consumer Secret (API Secret)</Label><Input type="password" value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} className="rounded-[5px]" /></div>
+                                    <div className="space-y-2"><Label>Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookSecret} onChange={e => handleInputChange('woocommerce', 'webhookSecret', e.target.value)} className="rounded-[5px]" /></div>
                                 </div>
-                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']} className="rounded-[5px]">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                                    <div className="space-y-2"><Label>Order Webhook URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="bg-muted rounded-[5px] text-[10px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Order Webhook')} className="rounded-[5px] h-10 w-10"><Copy className="h-4 w-4" /></Button></div></div>
+                                    <div className="space-y-2"><Label>Product Webhook URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookProductUrl} readOnly className="bg-muted rounded-[5px] text-[10px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'Product Webhook')} className="rounded-[5px] h-10 w-10"><Copy className="h-4 w-4" /></Button></div></div>
+                                </div>
+                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']} className="rounded-[5px] mt-2">
                                     {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save WooCommerce
                                 </Button>
@@ -217,7 +222,7 @@ export default function IntegrationsPage() {
                                     <div className="space-y-2"><Label>API Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} className="rounded-[5px]" /></div>
                                     <div className="space-y-2"><Label>Secret Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} className="rounded-[5px]" /></div>
                                 </div>
-                                <div className="space-y-2"><Label>Tracking Webhook</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted rounded-[5px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px]"><Copy className="h-4 w-4" /></Button></div></div>
+                                <div className="space-y-2"><Label>Tracking Webhook URL</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted rounded-[5px]" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px] h-10 w-10"><Copy className="h-4 w-4" /></Button></div></div>
                                 <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']} className="rounded-[5px]">
                                     {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                     Save Main Steadfast
@@ -251,8 +256,8 @@ export default function IntegrationsPage() {
                             <div className="flex items-center gap-3">
                                 <MessageSquare className="h-5 w-5" />
                                 <div className="text-left">
-                                    <h3 className="font-semibold">SMS Hub (Communication)</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">BulkSMSBD Messaging system & status templates.</p>
+                                    <h3 className="font-semibold">SMS Hub</h3>
+                                    <p className="text-sm text-muted-foreground font-normal">BulkSMSBD Messaging system.</p>
                                 </div>
                             </div>
                         </AccordionTrigger>

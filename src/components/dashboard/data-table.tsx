@@ -43,7 +43,7 @@ import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
 
 const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
@@ -79,6 +79,16 @@ const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number;
         : 0;
     
     return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
+};
+
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
@@ -426,6 +436,58 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleApplyBulkEdit = async () => {
+        if (!bulkEditField || selectedRows.length === 0) return;
+        setIsSaving(true);
+        try {
+            const batch = writeBatch(db);
+            const today = new Date().toISOString().split('T')[0];
+
+            for (const id of selectedRows) {
+                const orderRef = doc(db, 'orders', id);
+                const orderSnap = await getDoc(orderRef);
+                if (!orderSnap.exists()) continue;
+
+                const orderData = { id: orderSnap.id, ...orderSnap.data() } as Order;
+                const updatedOrderData = { ...orderData, [bulkEditField]: bulkEditValue };
+                const fields = calculateDerivedFields(updatedOrderData);
+                
+                batch.update(orderRef, { ...updatedOrderData, ...fields });
+
+                // Handle cash flow for bulk Delivered/Walk-in updates
+                const isNowCompleted = bulkEditField === 'deliveryStatus' && (bulkEditValue === 'Delivered' || bulkEditValue === 'Walk-in Customer');
+                if (isNowCompleted) {
+                    const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", id), where("type", "==", "reserve"));
+                    const existingCash = await getDocs(cashQuery);
+                    
+                    if (existingCash.empty) {
+                        let finalAmountToAdd = fields.sellPrice - fields.codCharge;
+                        if (updatedOrderData.deductDeliveryCost) finalAmountToAdd -= (updatedOrderData.deliveryCost || 0);
+
+                        if (finalAmountToAdd > 0) {
+                            const cashRef = doc(collection(db, 'cashTransactions'));
+                            batch.set(cashRef, {
+                                date: today,
+                                amount: finalAmountToAdd,
+                                type: 'reserve',
+                                memo: `Revenue from Order: #${updatedOrderData.invoiceId}`,
+                                orderId: id,
+                            });
+                        }
+                    }
+                }
+            }
+            
+            await batch.commit();
+            toast({ title: "Updated", description: `${selectedRows.length} cycles processed.` });
+            setSelectedRows([]);
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Bulk Action Failed', description: error.message });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const handleChange = (field: keyof Order, value: any) => {
         if (!currentRowData) return;
         const updatedData = { ...currentRowData, [field]: value };
@@ -669,23 +731,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } finally {
             setIsSendingToCourier(false);
             setIsCourierDialogOpen(false);
-        }
-    };
-
-    const handleApplyBulkEdit = async () => {
-        if (!bulkEditField || selectedRows.length === 0) return;
-        setIsSaving(true);
-        try {
-            const batch = writeBatch(db);
-            selectedRows.forEach(id => {
-                const orderRef = doc(db, 'orders', id);
-                batch.update(orderRef, { [bulkEditField]: bulkEditValue });
-            });
-            await batch.commit();
-            toast({ title: "Updated" });
-            setSelectedRows([]);
-        } finally {
-            setIsSaving(false);
         }
     };
 

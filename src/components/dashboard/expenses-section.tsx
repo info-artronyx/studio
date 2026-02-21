@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -6,11 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, FileText, MoreHorizontal, Filter, Search, Loader2, X } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, FileText, MoreHorizontal, Filter, Search, Loader2, X, XCircle } from 'lucide-react';
 import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, addDoc, collection, writeBatch, query, where, getDocs, deleteDoc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, writeBatch, deleteDoc } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,11 +20,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Label } from '../ui/label';
 import { ScrollArea } from '../ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-
-type ExpensesSectionProps = {
-  expenses: Expense[];
-  setExpenses: React.Dispatch<React.SetStateAction<Expense[]>>;
-};
 
 const MOCK_USER_NAME = 'Admin';
 
@@ -84,39 +78,43 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     }
 
     setIsSubmitting(true);
-    const batch = writeBatch(db);
-    const today = new Date().toISOString().split('T')[0];
-    
-    const expenseRef = doc(collection(db, 'expenses'));
-    const expenseData: Omit<Expense, 'id'> = {
-      date: today,
-      amount,
-      description: newExpense.description || '',
-      user: newExpense.user || MOCK_USER_NAME,
-      paymentMethod: newExpense.paymentMethod || 'Cash',
-      transactionId: newExpense.transactionId || '',
-      category: newExpense.category || 'General',
-      reference: newExpense.reference || '',
-      notes: newExpense.notes || '',
-    };
-    
-    batch.set(expenseRef, expenseData);
-    
-    // Deterministic ID for manual expenses to prevent double entry
-    const cashRef = doc(db, 'cashTransactions', `exp_${expenseRef.id}`);
-    batch.set(cashRef, {
-        date: today,
-        amount: amount,
-        type: 'manual_expense',
-        memo: `Expense: ${newExpense.description}`,
-        expenseId: expenseRef.id,
-    });
+    try {
+        const batch = writeBatch(db);
+        const today = new Date().toISOString().split('T')[0];
+        
+        const expenseRef = doc(collection(db, 'expenses'));
+        const expenseData: Omit<Expense, 'id'> = {
+          date: today,
+          amount,
+          description: newExpense.description || '',
+          user: newExpense.user || MOCK_USER_NAME,
+          paymentMethod: newExpense.paymentMethod || 'Cash',
+          transactionId: newExpense.transactionId || '',
+          category: newExpense.category || 'General',
+          reference: newExpense.reference || '',
+          notes: newExpense.notes || '',
+        };
+        
+        batch.set(expenseRef, expenseData);
+        
+        const cashRef = doc(db, 'cashTransactions', `exp_${expenseRef.id}`);
+        batch.set(cashRef, {
+            date: today,
+            amount: amount,
+            type: 'manual_expense',
+            memo: `Expense: ${newExpense.description}`,
+            expenseId: expenseRef.id,
+        });
 
-    await batch.commit();
-    setIsSubmitting(false);
-    setIsAddDialogOpen(false);
-    setNewExpense({ amount: undefined, description: '', user: MOCK_USER_NAME, paymentMethod: 'Cash', category: 'General' });
-    toast({ title: 'Success', description: 'Expense recorded.' });
+        await batch.commit();
+        setIsAddDialogOpen(false);
+        setNewExpense({ amount: undefined, description: '', user: MOCK_USER_NAME, paymentMethod: 'Cash', category: 'General' });
+        toast({ title: 'Success', description: 'Expense recorded.' });
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'Error', description: e.message });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
 
   const handleUpdateExpense = async () => {
@@ -129,15 +127,14 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         batch.update(expenseRef, { ...dataToSave, amount: Number(dataToSave.amount) });
 
-        // Update cash record with same deterministic ID
-        const cashRef = doc(db, 'cashTransactions', `exp_${editingExpense.id}`);
+        const cashRef = doc(db, 'cashTransactions', `exp_${id}`);
         batch.set(cashRef, {
             date: dataToSave.date.split('T')[0],
             amount: Number(dataToSave.amount),
             type: 'manual_expense',
             memo: `Expense: ${dataToSave.description}`,
-            expenseId: editingExpense.id,
-        });
+            expenseId: id,
+        }, { merge: true });
 
         await batch.commit();
         toast({ title: 'Success', description: 'Expense record updated.' });
@@ -150,11 +147,15 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   };
   
   const handleDelete = async (id: string) => {
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'expenses', id));
-    batch.delete(doc(db, 'cashTransactions', `exp_${id}`));
-    await batch.commit();
-    toast({ variant: 'destructive', title: "Deleted" });
+    try {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'expenses', id));
+        batch.delete(doc(db, 'cashTransactions', `exp_${id}`));
+        await batch.commit();
+        toast({ variant: 'destructive', title: "Deleted" });
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'Error', description: e.message });
+    }
   };
 
   return (
@@ -287,7 +288,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
             <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
                 <Button variant="ghost" onClick={() => setEditingExpense(null)} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12">Cancel</Button>
                 <Button onClick={handleUpdateExpense} disabled={isSubmitting} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] bg-blue-600 text-white shadow-xl shadow-blue-500/20">
-                    {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : 'Update Intelligence'}
+                    {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Update Intelligence
                 </Button>
             </DialogFooter>
         </DialogContent>

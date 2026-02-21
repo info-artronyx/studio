@@ -953,7 +953,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Package className="h-6 w-6 text-white" /></div>
-                            <div><DialogTitle className="text-2xl font-black uppercase tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div>
+                            <div><DialogTitle className="text-2xl font-black tracking-tight">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
                     </div>

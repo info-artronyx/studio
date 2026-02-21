@@ -43,21 +43,15 @@ export default function DropshipPage() {
   });
   const [registrationLink, setRegistrationLink] = useState('');
   const { toast } = useToast();
-  const [editingNotice, setEditingNotice] = useState<{reseller: Reseller, notice: string} | null>(null);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [isEditingProfile, setIsEditingProfile] = useState<CombinedReseller | null>(null);
-  const [isBulkNoticeOpen, setIsBulkNoticeOpen] = useState(false);
-  const [bulkNoticeText, setBulkNoticeText] = useState('');
   
-  // Withdrawal States
   const [withdrawalReseller, setWithdrawalReseller] = useState<CombinedReseller | null>(null);
   const [withdrawalAmount, setWithdrawalAmount] = useState<number | ''>('');
   const [withdrawalNotes, setWithdrawalNotes] = useState('');
   const [transactionId, setTransactionId] = useState('');
   
-  // Edit Withdrawal States
   const [editingWithdrawal, setEditingWithdrawal] = useState<DropshipperWithdrawal | null>(null);
   const [isUpdatingWithdrawal, setIsUpdatingWithdrawal] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState<CombinedReseller | null>(null);
 
   const loadData = async () => {
       const [ordersSnapshot, withdrawalsSnapshot, resellersSnapshot, usersSnapshot] = await Promise.all([
@@ -117,7 +111,8 @@ export default function DropshipPage() {
       
       const unsubs = [
           onSnapshot(collection(db, 'dropshippers'), () => loadData()),
-          onSnapshot(collection(db, 'dropshipperWithdrawals'), () => loadData())
+          onSnapshot(collection(db, 'dropshipperWithdrawals'), () => loadData()),
+          onSnapshot(collection(db, 'orders'), () => loadData())
       ];
 
       return () => unsubs.forEach(unsub => unsub());
@@ -225,8 +220,8 @@ export default function DropshipPage() {
         };
         batch.set(withdrawalRef, withdrawalData);
 
-        // Record in Global Cash Flow
-        const cashRef = doc(collection(db, 'cashTransactions'));
+        // DETERMINISTIC ID TO PREVENT DOUBLE ENTRY IN CASH FLOW
+        const cashRef = doc(db, 'cashTransactions', `wd_${withdrawalRef.id}`);
         batch.set(cashRef, {
             date: today.split('T')[0],
             amount: Number(withdrawalAmount),
@@ -254,15 +249,15 @@ export default function DropshipPage() {
             
             batch.update(ref, { ...dataToSave, amount: Number(dataToSave.amount) });
 
-            // Update Cash Flow Record
-            const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", editingWithdrawal.id));
-            const cashDocs = await getDocs(cashQuery);
-            if (!cashDocs.empty) {
-                batch.update(cashDocs.docs[0].ref, {
-                    amount: Number(dataToSave.amount),
-                    date: dataToSave.date.split('T')[0]
-                });
-            }
+            // Update Cash Flow Record with same deterministic ID
+            const cashRef = doc(db, 'cashTransactions', `wd_${id}`);
+            batch.set(cashRef, {
+                date: dataToSave.date.split('T')[0],
+                amount: Number(dataToSave.amount),
+                type: 'withdraw',
+                memo: `Payout to Dropshipper: ${dataToSave.resellerName}`,
+                expenseId: id
+            });
 
             await batch.commit();
             toast({ title: "Settlement Updated", description: "Records adjusted successfully." });
@@ -278,26 +273,13 @@ export default function DropshipPage() {
         try {
             const batch = writeBatch(db);
             batch.delete(doc(db, 'dropshipperWithdrawals', id));
-
-            // Delete corresponding cash flow
-            const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", id));
-            const cashDocs = await getDocs(cashQuery);
-            cashDocs.forEach(d => batch.delete(d.ref));
+            batch.delete(doc(db, 'cashTransactions', `wd_${id}`));
 
             await batch.commit();
             toast({ variant: 'destructive', title: "Settlement Deleted", description: "Record removed from all ledgers." });
         } catch (error: any) {
             toast({ variant: 'destructive', title: "Deletion Failed", description: error.message });
         }
-    };
-
-    const handleSelectAll = (checked: boolean) => {
-        if (checked) setSelectedRows(resellers.map(r => r.userId));
-        else setSelectedRows([]);
-    };
-
-    const handleRowSelect = (id: string, checked: boolean) => {
-        setSelectedRows(prev => checked ? [...prev, id] : prev.filter(rowId => rowId !== id));
     };
 
   return (
@@ -352,8 +334,7 @@ export default function DropshipPage() {
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
-                                        <TableHead className="w-[40px] pl-6"><Checkbox checked={selectedRows.length > 0 && selectedRows.length === resellers.length} onCheckedChange={(checked) => handleSelectAll(Boolean(checked))} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>
-                                        <TableHead className="text-[9px] font-black uppercase text-white/60 py-4">Store Identity</TableHead>
+                                        <TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Store Identity</TableHead>
                                         <TableHead className="text-[9px] font-black uppercase text-white/60">Status</TableHead>
                                         <TableHead className="text-[9px] font-black uppercase text-white/60">Orders</TableHead>
                                         <TableHead className="text-[9px] font-black uppercase text-white/60 text-right">Balance</TableHead>
@@ -362,11 +343,10 @@ export default function DropshipPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {loading ? (
-                                        <TableRow><TableCell colSpan={6} className="text-center py-20 uppercase font-black text-[10px] opacity-20 tracking-widest">Gathering intelligence...</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={5} className="text-center py-20 uppercase font-black text-[10px] opacity-20 tracking-widest">Gathering intelligence...</TableCell></TableRow>
                                     ) : resellers.map((ds) => (
                                         <TableRow key={ds.userId} className="group border-b border-border/20 hover:bg-muted/40 transition-colors">
-                                            <TableCell className="pl-6"><Checkbox checked={selectedRows.includes(ds.userId)} onCheckedChange={(checked) => handleRowSelect(ds.userId, Boolean(checked))} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                                            <TableCell className="py-4"><div className="flex flex-col"><span className="font-black text-sm tracking-tighter uppercase">{ds.storeName}</span><span className="text-[9px] font-mono text-primary font-bold">{ds.dropshipperId}</span></div></TableCell>
+                                            <TableCell className="py-4 pl-6"><div className="flex flex-col"><span className="font-black text-sm tracking-tighter uppercase">{ds.storeName}</span><span className="text-[9px] font-mono text-primary font-bold">{ds.dropshipperId}</span></div></TableCell>
                                             <TableCell><Badge className={cn("rounded-lg border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5", ds.status === 'approved' ? 'bg-emerald-500/10 text-emerald-600' : ds.status === 'suspended' ? 'bg-rose-500/10 text-rose-600' : 'bg-amber-500/10 text-amber-600')}>{ds.status || 'pending'}</Badge></TableCell>
                                             <TableCell className="font-black text-xs">{ds.totalOrders}</TableCell>
                                             <TableCell className={cn("font-black text-sm tracking-tighter text-right", ds.currentBalance >= 0 ? 'text-primary' : 'text-rose-600')}>৳{ds.currentBalance.toLocaleString()}</TableCell>
@@ -462,6 +442,27 @@ export default function DropshipPage() {
                         {isUpdatingWithdrawal ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Update
                     </Button>
                 </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        {/* Edit Profile Dialog */}
+        <Dialog open={!!isEditingProfile} onOpenChange={(open) => !open && setIsEditingProfile(null)}>
+            <DialogContent className="rounded-[5px] max-w-lg">
+                <DialogHeader><DialogTitle>Edit Dropshipper Profile</DialogTitle></DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2"><Label>Store Name</Label><Input value={isEditingProfile?.storeName || ''} onChange={e => setIsEditingProfile({...isEditingProfile!, storeName: e.target.value})} /></div>
+                        <div className="space-y-2"><Label>Status</Label>
+                            <Select value={isEditingProfile?.status} onValueChange={(v: any) => setIsEditingProfile({...isEditingProfile!, status: v})}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent><SelectItem value="pending">Pending</SelectItem><SelectItem value="approved">Approved</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    <div className="space-y-2"><Label>Address</Label><Textarea value={isEditingProfile?.address || ''} onChange={e => setIsEditingProfile({...isEditingProfile!, address: e.target.value})} /></div>
+                    <div className="space-y-2"><Label>NID Number</Label><Input value={isEditingProfile?.nidNumber || ''} onChange={e => setIsEditingProfile({...isEditingProfile!, nidNumber: e.target.value})} /></div>
+                </div>
+                <DialogFooter><Button variant="outline" onClick={() => setIsEditingProfile(null)}>Cancel</Button><Button onClick={handleProfileUpdate}>Save Profile</Button></DialogFooter>
             </DialogContent>
         </Dialog>
     </div>

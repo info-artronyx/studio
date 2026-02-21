@@ -44,7 +44,7 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocId: string, o
 
     const codCharge = amountToCollect * 0.01;
     
-    // Net money entering merchant's hand
+    // Net money entering merchant's hand (Revenue = Sell Price - COD Charge - Delivery if Merchant pays)
     let finalAmountToAdd = sellPrice - codCharge;
     if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
 
@@ -93,7 +93,10 @@ export async function POST(req: NextRequest) {
              const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
              
              if (mappedStatus && order.deliveryStatus !== mappedStatus) {
-                 batch.update(orderDoc.ref, { deliveryStatus: mappedStatus });
+                 batch.update(orderDoc.ref, { 
+                    deliveryStatus: mappedStatus,
+                    updatedAt: new Date().toISOString()
+                 });
                  if (mappedStatus === 'Delivered') {
                      await updateCashFlowForDeliveredOrder(batch, orderDoc.id, order);
                  }

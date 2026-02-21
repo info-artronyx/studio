@@ -3,9 +3,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck, Flame, Megaphone, Truck, Lightbulb, MoreHorizontal } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck, Flame, Megaphone, Truck, Lightbulb, MoreHorizontal, Box } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, CashTransaction } from '@/types';
-import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
+import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { cn } from '@/lib/utils';
@@ -44,8 +44,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
 
-        // Calculate COGS and Transport from Orders
+        // COGS calculation from delivered orders
         const cogs = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
+        
+        // Transport calculation: orders with deductDeliveryCost + manual transport expenses
         const transportFromOrders = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
 
         const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0)), 0);
@@ -60,8 +62,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         // Categorized Expenses
         const marketing = monthlyExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const utilities = monthlyExpenses.filter(e => e.category === 'Utilities').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-        const otherExpenses = monthlyExpenses.filter(e => !['Advertising Campaign', 'Marketing', 'Utilities', 'Transport'].includes(e.category || '')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const transportFromExpenses = monthlyExpenses.filter(e => e.category === 'Transport').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const otherExpenses = monthlyExpenses.filter(e => !['Advertising Campaign', 'Marketing', 'Utilities', 'Transport'].includes(e.category || '')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
         const netProfit = totalOrderProfit - totalExpensesAmount;
 
@@ -135,8 +137,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="COGS" value={summaryData.cogs} icon={Box} count={summaryData.deliveredCount} color="bg-gradient-to-br from-red-600 to-rose-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Marketing" value={summaryData.marketing} icon={Megaphone} count={1} color="bg-gradient-to-br from-orange-600 to-amber-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Transport" value={summaryData.transport} icon={Truck} count={1} color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Marketing" value={summaryData.marketing} icon={Megaphone} count={1} color="bg-gradient-to-br from-orange-600 to-amber-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Utilities" value={summaryData.utilities} icon={Lightbulb} count={1} color="bg-gradient-to-br from-slate-600 to-slate-800" /></CarouselItem>
                         <CarouselItem><SlideItem label="Other Expense" value={summaryData.otherExpenses} icon={MoreHorizontal} count={1} color="bg-gradient-to-br from-gray-700 to-gray-900" /></CarouselItem>
                     </CarouselContent>

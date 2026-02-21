@@ -10,7 +10,7 @@ import { PlusCircle, Trash2, Edit, Save, FileText, MoreHorizontal, Filter, Searc
 import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, addDoc, collection, writeBatch, query, where, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, addDoc, collection, writeBatch, query, where, getDocs, deleteDoc, setDoc } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
@@ -64,7 +64,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
 
     if (filter !== 'all') {
       if (filter === 'manual') sortedExpenses = sortedExpenses.filter(e => e.category !== 'Advertising Campaign');
-      else if (filter === 'ad_campaign') sortedExpenses = sortedExpenses.filter(e => e.category === 'Advertising Campaign');
+      else if (filter === 'ad_campaign') sortedExpenses = sortedExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing');
     }
     
     if(searchQuery) {
@@ -101,7 +101,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     
     batch.set(expenseRef, expenseData);
     
-    // Deterministic ID for manual expenses to prevent double entry on fast clicks
+    // Deterministic ID for manual expenses to prevent double entry
     const cashRef = doc(db, 'cashTransactions', `exp_${expenseRef.id}`);
     batch.set(cashRef, {
         date: today,
@@ -128,7 +128,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         batch.update(expenseRef, { ...dataToSave, amount: Number(dataToSave.amount) });
 
-        // Predictable ID means set() will update if exists
+        // Update cash record with same deterministic ID
         const cashRef = doc(db, 'cashTransactions', `exp_${editingExpense.id}`);
         batch.set(cashRef, {
             date: dataToSave.date.split('T')[0],
@@ -175,13 +175,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         </div>
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-3 pl-6">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Description</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Involved</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3">Amount</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Control</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-3 pl-6">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Description</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Category</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3">Amount</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Control</TableHead></TableRow></TableHeader>
             <TableBody>
               {filteredExpenses.map((expense) => (
                 <TableRow key={expense.id} className="border-b border-border/20 hover:bg-muted/30 transition-colors">
                   <TableCell className="py-4 pl-6 text-[10px] font-black opacity-40 uppercase">{format(new Date(expense.date), 'dd MMM yy')}</TableCell>
                   <TableCell className="py-4 font-bold text-xs uppercase tracking-tight">{expense.description}</TableCell>
-                  <TableCell className="py-4 font-black text-[10px] uppercase text-primary/60">{expense.user}</TableCell>
+                  <TableCell className="py-4"><Badge variant="outline" className="text-[9px] font-black uppercase rounded-[3px] border-primary/20 text-primary/60">{expense.category}</Badge></TableCell>
                   <TableCell className="py-4 text-right font-black text-sm tracking-tighter">৳{expense.amount.toLocaleString()}</TableCell>
                   <TableCell className="py-4 text-right pr-6">
                         <DropdownMenu>

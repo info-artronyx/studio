@@ -167,7 +167,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const filteredOrders = useMemo(() => {
         let filtered = processedOrders;
         if (isDropshipper) {
-             filtered = filtered.filter(order => order.resellerId === user?.id);
+            filtered = filtered.filter(order => order.resellerId === user?.id);
         } else if (orderTypeFilter) {
             if (orderTypeFilter === 'retail') {
                 filtered = filtered.filter(order => !order.type || order.type === 'retail');

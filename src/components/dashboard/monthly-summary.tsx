@@ -3,9 +3,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck, Flame, Megaphone } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, CashTransaction } from '@/types';
-import { startOfMonth, endOfMonth } from 'date-fns';
+import { startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const now = new Date();
         const monthStart = startOfMonth(now);
         const monthEnd = endOfMonth(now);
+        const daysPassed = Math.max(1, differenceInDays(now, monthStart) + 1);
 
         const monthlyOrders = (orders || []).filter(o => {
             const d = new Date(o.date);
@@ -38,6 +39,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const totalMonthlyCount = monthlyOrders.length || 1;
         const deliveredCount = delivered.length;
+        const successRate = (deliveredCount / totalMonthlyCount) * 100;
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
@@ -50,8 +52,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             return d >= monthStart && d <= monthEnd && e.category !== 'Supplier Payment';
         });
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const adExpensesAmount = monthlyExpenses.filter(e => e.category === 'Advertising Campaign').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         
         const netProfit = totalOrderProfit - totalExpensesAmount;
+        const dailyBurn = totalExpensesAmount / daysPassed;
 
         const salesRevenue = monthlySales || 1;
         const grossProfitPercent = (grossProfit / salesRevenue) * 100;
@@ -65,6 +69,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             pendingValue,
             deliveredCount,
             totalExpenses: totalExpensesAmount,
+            adExpenses: adExpensesAmount,
+            dailyBurn,
+            successRate,
             deliveredPercent: (deliveredCount / totalMonthlyCount) * 100,
             pendingPercent: (pending.length / totalMonthlyCount) * 100,
             grossProfitPercent,
@@ -73,7 +80,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         };
     }, [orders, expenses]);
 
-    const SlideItem = ({ label, value, count, percentage, icon: Icon, color, isCurrency = true }: any) => (
+    const SlideItem = ({ label, value, count, percentage, icon: Icon, color, isCurrency = true, unitLabel = "Units" }: any) => (
         <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-[5px] shadow-inner", color)}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Icon className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
@@ -85,7 +92,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">
                 <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Status</p>
                 <div className="flex flex-col items-end gap-0.5">
-                    <p className="text-[11px] font-bold leading-none uppercase">{count} Units</p>
+                    <p className="text-[11px] font-bold leading-none uppercase">{count} {unitLabel}</p>
                     {percentage !== undefined && (
                         <Badge className="h-3.5 text-[8px] font-black bg-white/20 text-white border-none py-0 px-1.5 rounded-[2px]">
                             {Math.round(percentage)}%
@@ -103,6 +110,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Monthly Sales" value={summaryData.sales} icon={TrendingUp} count={summaryData.deliveredCount} percentage={100} color="bg-gradient-to-br from-blue-600 to-blue-800" /></CarouselItem>
                         <CarouselItem><SlideItem label="Pending Cycle" value={summaryData.pendingValue} icon={Hourglass} count={summaryData.pendingCount} percentage={summaryData.pendingPercent} color="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Success Rate" value={`${summaryData.successRate.toFixed(1)}%`} isCurrency={false} icon={PackageCheck} count={summaryData.deliveredCount} percentage={summaryData.successRate} color="bg-gradient-to-br from-indigo-600 to-violet-800" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>
@@ -118,6 +126,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} count={summaryData.totalMonthlyCount} color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Ad Volume" value={summaryData.adExpenses} icon={Megaphone} count={summaryData.totalMonthlyCount} percentage={summaryData.sales > 0 ? (summaryData.adExpenses / summaryData.sales) * 100 : 0} color="bg-gradient-to-br from-orange-600 to-rose-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Daily Burn" value={summaryData.dailyBurn} icon={Flame} count={1} unitLabel="Day" color="bg-gradient-to-br from-red-700 to-red-900" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>

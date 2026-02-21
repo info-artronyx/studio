@@ -137,7 +137,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 return { color: 'text-teal-600 bg-teal-50 border-teal-100', icon: UserCheck, filterColor: 'bg-teal-50 text-teal-700 border-teal-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
             case 'Cancelled': return { color: 'text-rose-600 bg-rose-50 border-rose-100', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200', badge: 'bg-rose-600 text-white', rowColor: 'bg-rose-500/5' };
             case 'Returned': return { color: 'text-amber-600 bg-amber-50 border-amber-100', icon: RotateCcw, filterColor: 'bg-amber-50 text-amber-700 border-amber-200', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-50 text-slate-700 border-slate-200', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
+            case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Unapproved': return { color: 'text-orange-600 bg-orange-50 border-orange-100', icon: ShieldQuestion, filterColor: 'bg-orange-50 text-orange-700 border-orange-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-orange-500/5' };
             default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
         }
@@ -146,7 +146,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     useEffect(() => {
         const unsubs = [
             onSnapshot(collection(db, 'suppliers'), snap => setSuppliers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Supplier)))),
-            onSnapshot(collection(db, 'customers'), snap => setCustomers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Customer))))
+            onSnapshot(collection(db, 'customers'), snap => setCustomers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Customer))) )
         ];
         return () => unsubs.forEach(u => u());
     }, []);
@@ -393,27 +393,22 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
 
-            // AUTO CASH FLOW LOGIC
+            // DETERMINISTIC CASH FLOW LOGIC TO PREVENT DOUBLE ENTRY
             const isCompleted = finalData.deliveryStatus === 'Delivered' || finalData.deliveryStatus === 'Walk-in Customer';
             if (isCompleted) {
-                const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderId), where("type", "==", "reserve"));
-                const existingCash = await getDocs(cashQuery);
-                
-                if (existingCash.empty) {
-                    const { sellPrice, codCharge, deliveryCost, deductDeliveryCost } = calculateDerivedFields(finalData);
-                    let finalAmountToAdd = sellPrice - codCharge;
-                    if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
+                const { sellPrice, codCharge, deliveryCost, deductDeliveryCost } = calculateDerivedFields(finalData);
+                let finalAmountToAdd = sellPrice - codCharge;
+                if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
 
-                    if (finalAmountToAdd > 0) {
-                        const cashRef = doc(collection(db, 'cashTransactions'));
-                        batch.set(cashRef, {
-                            date: new Date().toISOString().split('T')[0],
-                            amount: finalAmountToAdd,
-                            type: 'reserve',
-                            memo: `Revenue from Order: #${finalData.invoiceId}`,
-                            orderId: orderId,
-                        });
-                    }
+                if (finalAmountToAdd > 0) {
+                    const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
+                    batch.set(cashRef, {
+                        date: new Date().toISOString().split('T')[0],
+                        amount: finalAmountToAdd,
+                        type: 'reserve',
+                        memo: `Revenue from Order: #${finalData.invoiceId}`,
+                        orderId: orderId,
+                    });
                 }
             }
 
@@ -454,26 +449,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 
                 batch.update(orderRef, { ...updatedOrderData, ...fields });
 
-                // Handle cash flow for bulk Delivered/Walk-in updates
+                // Handle cash flow for bulk Delivered/Walk-in updates with predictable ID
                 const isNowCompleted = bulkEditField === 'deliveryStatus' && (bulkEditValue === 'Delivered' || bulkEditValue === 'Walk-in Customer');
                 if (isNowCompleted) {
-                    const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", id), where("type", "==", "reserve"));
-                    const existingCash = await getDocs(cashQuery);
-                    
-                    if (existingCash.empty) {
-                        let finalAmountToAdd = fields.sellPrice - fields.codCharge;
-                        if (updatedOrderData.deductDeliveryCost) finalAmountToAdd -= (updatedOrderData.deliveryCost || 0);
+                    let finalAmountToAdd = fields.sellPrice - fields.codCharge;
+                    if (updatedOrderData.deductDeliveryCost) finalAmountToAdd -= (updatedOrderData.deliveryCost || 0);
 
-                        if (finalAmountToAdd > 0) {
-                            const cashRef = doc(collection(db, 'cashTransactions'));
-                            batch.set(cashRef, {
-                                date: today,
-                                amount: finalAmountToAdd,
-                                type: 'reserve',
-                                memo: `Revenue from Order: #${updatedOrderData.invoiceId}`,
-                                orderId: id,
-                            });
-                        }
+                    if (finalAmountToAdd > 0) {
+                        const cashRef = doc(db, 'cashTransactions', `reserve_${id}`);
+                        batch.set(cashRef, {
+                            date: today,
+                            amount: finalAmountToAdd,
+                            type: 'reserve',
+                            memo: `Revenue from Order: #${updatedOrderData.invoiceId}`,
+                            orderId: id,
+                        });
                     }
                 }
             }
@@ -583,6 +573,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleFinalDelete = async (id: string) => {
         await deleteDoc(doc(db, "orders", id));
+        // Also remove reserve if exists
+        await deleteDoc(doc(db, 'cashTransactions', `reserve_${id}`));
         toast({ variant: 'destructive', title: "Purged", description: `Record removed from database.` });
     };
 
@@ -1088,17 +1080,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <AlertDialogHeader><AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Bulk Record Edit</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Update multiple cycles simultaneously.</AlertDialogDescription></AlertDialogHeader>
                                     <div className="space-y-6 py-6">
                                         <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Attribute Selector</Label>
-                                            <Select onValueChange={setBulkEditField} value={bulkEditField}><SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
+                                            <Select onValueChange={setBulkEditField} value={bulkEditField}>
+                                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
                                                 <SelectContent className="rounded-xl"><SelectItem value="deliveryStatus">Delivery Status</SelectItem><SelectItem value="supplierName">Main Supplier</SelectItem></SelectContent>
                                             </Select>
                                         </div>
                                         <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">New Value Buffer</Label>
                                             {bulkEditField === 'deliveryStatus' ? (
-                                                <Select onValueChange={setBulkEditValue} value={bulkEditValue}><SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
+                                                <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                                                    <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
                                                     <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             ) : bulkEditField === 'supplierName' ? (
-                                                <Select onValueChange={setBulkEditValue} value={bulkEditValue}><SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Supplier"/></SelectTrigger>
+                                                <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                                                    <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Supplier"/></SelectTrigger>
                                                     <SelectContent className="rounded-xl"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             ) : <Input className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" value={bulkEditValue} onChange={e => setBulkEditValue(e.target.value)} />}

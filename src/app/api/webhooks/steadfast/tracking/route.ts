@@ -30,13 +30,6 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
 };
 
 async function updateCashFlowForDeliveredOrder(batch: any, orderDocId: string, orderData: Order) {
-    const cashQuery = query(collection(db, "cashTransactions"), where("orderId", "==", orderDocId), where("type", "==", "reserve"));
-    const existingCashTransactions = await getDocs(cashQuery);
-    
-    if (!existingCashTransactions.empty) {
-        return;
-    }
-
     const sellPrice = Number(orderData.sellPrice) || 0;
     const deliveryCost = Number(orderData.deliveryCost) || 0;
     const advancePayment = Number(orderData.advancePayment) || 0;
@@ -64,8 +57,10 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocId: string, o
         memo: `Revenue from Order: #${orderData.invoiceId}`,
         orderId: orderDocId,
     };
-    const newCashRef = doc(collection(db, 'cashTransactions'));
-    batch.set(newCashRef, cashTransactionData);
+    
+    // DETERMINISTIC ID TO PREVENT DOUBLE ENTRY
+    const cashRef = doc(db, 'cashTransactions', `reserve_${orderDocId}`);
+    batch.set(cashRef, cashTransactionData);
 }
 
 export async function POST(req: NextRequest) {

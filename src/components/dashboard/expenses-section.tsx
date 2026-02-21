@@ -101,7 +101,8 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     
     batch.set(expenseRef, expenseData);
     
-    const cashRef = doc(collection(db, 'cashTransactions'));
+    // Deterministic ID for manual expenses to prevent double entry on fast clicks
+    const cashRef = doc(db, 'cashTransactions', `exp_${expenseRef.id}`);
     batch.set(cashRef, {
         date: today,
         amount: amount,
@@ -127,16 +128,15 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         batch.update(expenseRef, { ...dataToSave, amount: Number(dataToSave.amount) });
 
-        // Update corresponding cash transaction
-        const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", editingExpense.id));
-        const cashDocs = await getDocs(cashQuery);
-        if (!cashDocs.empty) {
-            batch.update(cashDocs.docs[0].ref, {
-                amount: Number(dataToSave.amount),
-                memo: `Expense: ${dataToSave.description}`,
-                date: dataToSave.date.split('T')[0]
-            });
-        }
+        // Predictable ID means set() will update if exists
+        const cashRef = doc(db, 'cashTransactions', `exp_${editingExpense.id}`);
+        batch.set(cashRef, {
+            date: dataToSave.date.split('T')[0],
+            amount: Number(dataToSave.amount),
+            type: 'manual_expense',
+            memo: `Expense: ${dataToSave.description}`,
+            expenseId: editingExpense.id,
+        });
 
         await batch.commit();
         toast({ title: 'Success', description: 'Expense record updated.' });
@@ -151,9 +151,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   const handleDelete = async (id: string) => {
     const batch = writeBatch(db);
     batch.delete(doc(db, 'expenses', id));
-    const cashQuery = query(collection(db, "cashTransactions"), where("expenseId", "==", id));
-    const cashDocs = await getDocs(cashQuery);
-    cashDocs.forEach(d => batch.delete(d.ref));
+    batch.delete(doc(db, 'cashTransactions', `exp_${id}`));
     await batch.commit();
     toast({ variant: 'destructive', title: "Deleted" });
   };
@@ -219,7 +217,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
                         <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({ ...newExpense, category: val })}>
                             <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue /></SelectTrigger>
-                            <SelectContent className="rounded-[5px]"><SelectItem value="General">Operational Overhead</SelectItem><SelectItem value="Advertising Campaign">Advertising (Meta/Google)</SelectItem><SelectItem value="Salary">Human Resources</SelectItem></SelectContent>
+                            <SelectContent className="rounded-[5px]">
+                                <SelectItem value="General">General Operational</SelectItem>
+                                <SelectItem value="Advertising Campaign">Marketing (Ads)</SelectItem>
+                                <SelectItem value="Transport">Transport / Logistics</SelectItem>
+                                <SelectItem value="Utilities">Utilities (Rent/Bills)</SelectItem>
+                                <SelectItem value="Salary">Human Resources</SelectItem>
+                            </SelectContent>
                         </Select>
                     </div>
                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={newExpense.description || ''} onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" placeholder="e.g., Office Rent, Facebook Ads" /></div>
@@ -256,7 +260,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
                             <Select value={editingExpense?.category} onValueChange={(val: any) => setEditingExpense(prev => prev ? { ...prev, category: val } : null)}>
                                 <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue /></SelectTrigger>
-                                <SelectContent className="rounded-[5px]"><SelectItem value="General">Operational Overhead</SelectItem><SelectItem value="Advertising Campaign">Advertising (Meta/Google)</SelectItem><SelectItem value="Salary">Human Resources</SelectItem></SelectContent>
+                                <SelectContent className="rounded-[5px]">
+                                    <SelectItem value="General">General Operational</SelectItem>
+                                    <SelectItem value="Advertising Campaign">Marketing (Ads)</SelectItem>
+                                    <SelectItem value="Transport">Transport / Logistics</SelectItem>
+                                    <SelectItem value="Utilities">Utilities (Rent/Bills)</SelectItem>
+                                    <SelectItem value="Salary">Human Resources</SelectItem>
+                                </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={editingExpense?.description || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, description: e.target.value } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div>

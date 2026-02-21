@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -44,10 +43,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
 
-        // COGS calculation from delivered orders
         const cogs = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
         
-        // Transport calculation: orders with deductDeliveryCost + manual transport expenses
         const transportFromOrders = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
 
         const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0)), 0);
@@ -59,7 +56,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         
-        // Categorized Expenses
         const marketing = monthlyExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const utilities = monthlyExpenses.filter(e => e.category === 'Utilities').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const transportFromExpenses = monthlyExpenses.filter(e => e.category === 'Transport').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);

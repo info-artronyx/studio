@@ -23,6 +23,11 @@ import { Badge } from '@/components/ui/badge';
 
 const MOCK_USER_NAME = 'Admin';
 
+type ExpensesSectionProps = {
+  expenses: Expense[];
+  setExpenses: React.Dispatch<React.SetStateAction<Expense[]>>;
+};
+
 export default function ExpensesSection({ expenses, setExpenses }: ExpensesSectionProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -207,7 +212,6 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       </CardContent>
     </Card>
 
-    {/* Create Dialog */}
     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
             <div className="bg-primary p-6 text-white flex items-center justify-between">
@@ -249,7 +253,6 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         </DialogContent>
     </Dialog>
 
-    {/* Edit Dialog */}
     <Dialog open={!!editingExpense} onOpenChange={(open) => !open && setEditingExpense(null)}>
         <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
             <div className="bg-blue-600 p-6 text-white flex items-center justify-between">

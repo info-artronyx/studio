@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '../ui/label';
 import { ScrollArea } from '../ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -63,7 +64,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     if (filter !== 'all') {
-      if (filter === 'manual') sortedExpenses = sortedExpenses.filter(e => e.category !== 'Advertising Campaign');
+      if (filter === 'manual') sortedExpenses = sortedExpenses.filter(e => e.category !== 'Advertising Campaign' && e.category !== 'Marketing');
       else if (filter === 'ad_campaign') sortedExpenses = sortedExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing');
     }
     

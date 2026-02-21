@@ -137,10 +137,10 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="COGS" value={summaryData.cogs} icon={Box} count={summaryData.deliveredCount} color="bg-gradient-to-br from-red-600 to-rose-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Transport" value={summaryData.transport} icon={Truck} count={1} color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Marketing" value={summaryData.marketing} icon={Megaphone} count={1} color="bg-gradient-to-br from-orange-600 to-amber-700" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Utilities" value={summaryData.utilities} icon={Lightbulb} count={1} color="bg-gradient-to-br from-slate-600 to-slate-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Other Expense" value={summaryData.otherExpenses} icon={MoreHorizontal} count={1} color="bg-gradient-to-br from-gray-700 to-gray-900" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Transport" value={summaryData.transport} icon={Truck} count={1} unitLabel="Logistics" color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Marketing" value={summaryData.marketing} icon={Megaphone} count={1} unitLabel="Ads" color="bg-gradient-to-br from-orange-600 to-amber-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Utilities" value={summaryData.utilities} icon={Lightbulb} count={1} unitLabel="Overhead" color="bg-gradient-to-br from-slate-600 to-slate-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Other Expense" value={summaryData.otherExpenses} icon={MoreHorizontal} count={1} unitLabel="Misc" color="bg-gradient-to-br from-gray-700 to-gray-900" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>

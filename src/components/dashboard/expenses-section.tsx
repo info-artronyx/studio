@@ -1,29 +1,25 @@
 
 'use client';
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, User, FileText, MoreHorizontal, Image as ImageIcon, Filter, Calendar as CalendarIcon, Check, ChevronsUpDown, Search, Loader2 } from 'lucide-react';
-import type { Expense, CashTransaction, InventoryItem, AdCampaign } from '@/types';
+import { PlusCircle, Trash2, Edit, Save, FileText, MoreHorizontal, Filter, Search, Loader2, X } from 'lucide-react';
+import type { Expense } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, setDoc, addDoc, collection, writeBatch, onSnapshot, query, where, getDocs } from 'firebase/firestore';
+import { doc, updateDoc, addDoc, collection, writeBatch, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import ExpenseVoucherDialog from './expense-voucher-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { DateRange } from 'react-day-picker';
-import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '../ui/label';
-import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '../ui/scroll-area';
 
 type ExpensesSectionProps = {
   expenses: Expense[];
@@ -44,19 +40,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       paymentMethod: 'Cash', 
       category: 'General' 
   });
-   const [newAdCampaign, setNewAdCampaign] = useState<{name: string, cost?: number, dateRange: DateRange, selectedProducts: InventoryItem[]}>({
-      name: '',
-      dateRange: { from: new Date(), to: new Date() },
-      selectedProducts: [],
-  });
 
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editingRowId, setEditingRowId] = useState<string | null>(null);
-  const [currentRowData, setCurrentRowData] = useState<Partial<Expense> | null>(null);
   const [voucherExpense, setVoucherExpense] = useState<Expense | null>(null);
   const [filter, setFilter] = useState<'all' | 'manual' | 'ad_campaign'>('all');
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
-  const [isProductPopoverOpen, setProductPopoverOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -68,13 +56,6 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       router.replace(`?${params.toString()}`);
     }
   }, [searchParams, router]);
-
-   useEffect(() => {
-        const unsubInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
-            setInventory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InventoryItem)));
-        });
-        return () => unsubInventory();
-    }, []);
 
   const filteredExpenses = useMemo(() => {
     let sortedExpenses = expenses
@@ -95,11 +76,8 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   }, [expenses, filter, searchQuery]);
 
   const handleAddExpense = async () => {
-    const isAdCampaign = newExpense.category === 'Advertising Campaign';
-    const amount = isAdCampaign ? Number(newAdCampaign.cost) : Number(newExpense.amount);
-    const description = isAdCampaign ? newAdCampaign.name : newExpense.description;
-
-    if (!amount || isNaN(amount) || !description?.trim()) {
+    const amount = Number(newExpense.amount);
+    if (!amount || isNaN(amount) || !newExpense.description?.trim()) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please enter a valid amount and description.' });
       return;
     }
@@ -108,10 +86,11 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     const batch = writeBatch(db);
     const today = new Date().toISOString().split('T')[0];
     
+    const expenseRef = doc(collection(db, 'expenses'));
     const expenseData: Omit<Expense, 'id'> = {
       date: today,
       amount,
-      description: description || '',
+      description: newExpense.description || '',
       user: newExpense.user || MOCK_USER_NAME,
       paymentMethod: newExpense.paymentMethod || 'Cash',
       transactionId: newExpense.transactionId || '',
@@ -120,7 +99,6 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
       notes: newExpense.notes || '',
     };
     
-    const expenseRef = doc(collection(db, 'expenses'));
     batch.set(expenseRef, expenseData);
     
     const cashRef = doc(collection(db, 'cashTransactions'));
@@ -128,7 +106,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         date: today,
         amount: amount,
         type: 'manual_expense',
-        memo: `Expense: ${description}`,
+        memo: `Expense: ${newExpense.description}`,
         expenseId: expenseRef.id,
     });
 
@@ -136,7 +114,38 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     setIsSubmitting(false);
     setIsAddDialogOpen(false);
     setNewExpense({ amount: undefined, description: '', user: MOCK_USER_NAME, paymentMethod: 'Cash', category: 'General' });
-    toast({ title: 'Success', description: 'Expense recorded in Cash Flow.' });
+    toast({ title: 'Success', description: 'Expense recorded.' });
+  };
+
+  const handleUpdateExpense = async () => {
+    if (!editingExpense) return;
+    setIsSubmitting(true);
+    try {
+        const batch = writeBatch(db);
+        const expenseRef = doc(db, 'expenses', editingExpense.id);
+        const { id, ...dataToSave } = editingExpense;
+        
+        batch.update(expenseRef, { ...dataToSave, amount: Number(dataToSave.amount) });
+
+        // Update corresponding cash transaction
+        const cashQuery = query(collection(db, 'cashTransactions'), where("expenseId", "==", editingExpense.id));
+        const cashDocs = await getDocs(cashQuery);
+        if (!cashDocs.empty) {
+            batch.update(cashDocs.docs[0].ref, {
+                amount: Number(dataToSave.amount),
+                memo: `Expense: ${dataToSave.description}`,
+                date: dataToSave.date.split('T')[0]
+            });
+        }
+
+        await batch.commit();
+        toast({ title: 'Success', description: 'Expense record updated.' });
+        setEditingExpense(null);
+    } catch (e: any) {
+        toast({ variant: 'destructive', title: 'Update Failed', description: e.message });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const handleDelete = async (id: string) => {
@@ -149,83 +158,130 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     toast({ variant: 'destructive', title: "Deleted" });
   };
 
-  const renderCell = (expense: Expense, field: keyof Expense) => {
-    const isEditing = editingRowId === expense.id;
-    const value = isEditing && currentRowData ? currentRowData[field] : expense[field];
-    if (field === 'amount') return `৳${Number(value).toLocaleString()}`;
-    if (field === 'date') return format(new Date(value as string), 'dd MMM yyyy');
-    if (field === 'user') return <div className="flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" /> {value}</div>;
-    return value as string;
-  };
-
   return (
     <>
-    <Card className="rounded-[5px]">
+    <Card className="rounded-[5px] border-none shadow-xl bg-card/50 backdrop-blur-xl">
       <CardHeader className="flex flex-row items-center justify-between">
-        <div><CardTitle>Business Expenses</CardTitle><CardDescription>Track all outflows and campaigns.</CardDescription></div>
-        <Button onClick={() => setIsAddDialogOpen(true)} className="rounded-[5px]"><PlusCircle className="mr-2 h-4 w-4" /> Add Record</Button>
+        <div><CardTitle className="text-xl font-black uppercase tracking-tight">Expense Ledger</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Track all outflows and overheads.</CardDescription></div>
+        <Button onClick={() => setIsAddDialogOpen(true)} className="rounded-[5px] h-10 px-6 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Add Record</Button>
       </CardHeader>
       <CardContent>
-        <div className="mb-4 flex flex-col sm:flex-row gap-4">
-            <div className="flex items-center gap-2 flex-grow">
+        <div className="mb-6 flex flex-col sm:flex-row gap-4">
+            <div className="flex items-center gap-3 flex-grow">
                 <Select value={filter} onValueChange={(v) => setFilter(v as any)}>
-                    <SelectTrigger className="w-full sm:w-[240px] rounded-[5px]"><div className="flex items-center gap-2"><Filter className="h-4 w-4 text-muted-foreground" /><SelectValue /></div></SelectTrigger>
-                    <SelectContent className="rounded-[5px]"><SelectItem value="all">All Expenses</SelectItem><SelectItem value="manual">Manual Expenses</SelectItem><SelectItem value="ad_campaign">Advertising</SelectItem></SelectContent>
+                    <SelectTrigger className="w-full sm:w-[200px] h-10 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase"><div className="flex items-center gap-2"><Filter className="h-3.5 w-3.5 opacity-50" /><SelectValue /></div></SelectTrigger>
+                    <SelectContent className="rounded-[5px]"><SelectItem value="all">All Records</SelectItem><SelectItem value="manual">Operational</SelectItem><SelectItem value="ad_campaign">Advertising</SelectItem></SelectContent>
                 </Select>
-                 <div className="relative w-full"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search records..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8 rounded-[5px]" /></div>
+                 <div className="relative w-full"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-10 rounded-[5px] bg-muted/30 border-none shadow-inner text-xs font-bold" /></div>
             </div>
         </div>
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Description</TableHead><TableHead>User</TableHead><TableHead className="text-right">Amount</TableHead><TableHead className="w-[100px] text-right">Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-3 pl-6">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Description</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Involved</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3">Amount</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Control</TableHead></TableRow></TableHeader>
             <TableBody>
               {filteredExpenses.map((expense) => (
-                <TableRow key={expense.id}>
-                  <TableCell>{renderCell(expense, 'date')}</TableCell>
-                  <TableCell className="font-medium">{renderCell(expense, 'description')}</TableCell>
-                  <TableCell>{renderCell(expense, 'user')}</TableCell>
-                  <TableCell className="text-right font-bold">{renderCell(expense, 'amount')}</TableCell>
-                  <TableCell className="text-right">
+                <TableRow key={expense.id} className="border-b border-border/20 hover:bg-muted/30 transition-colors">
+                  <TableCell className="py-4 pl-6 text-[10px] font-black opacity-40 uppercase">{format(new Date(expense.date), 'dd MMM yy')}</TableCell>
+                  <TableCell className="py-4 font-bold text-xs uppercase tracking-tight">{expense.description}</TableCell>
+                  <TableCell className="py-4 font-black text-[10px] uppercase text-primary/60">{expense.user}</TableCell>
+                  <TableCell className="py-4 text-right font-black text-sm tracking-tighter">৳{expense.amount.toLocaleString()}</TableCell>
+                  <TableCell className="py-4 text-right pr-6">
                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="rounded-[5px]">
-                                <DropdownMenuItem onClick={() => setVoucherExpense(expense)} className="rounded-[3px]"><FileText className="mr-2 h-4 w-4" /> Voucher</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleDelete(expense.id)} className="text-destructive focus:text-destructive rounded-[3px]"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                            </DropdownMenuContent>
+                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 transition-colors"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuPortal>
+                                <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100]">
+                                    <DropdownMenuItem onClick={() => setVoucherExpense(expense)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setEditingExpense(expense)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><Edit className="mr-3 h-4 w-4 opacity-50" /> Modify</DropdownMenuItem>
+                                    <DropdownMenuSeparator className="bg-border/30" />
+                                    <DropdownMenuItem onClick={() => handleDelete(expense.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenuPortal>
                         </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
+              {filteredExpenses.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-20 font-black text-[10px] uppercase opacity-20 tracking-widest">No records identified</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
       </CardContent>
     </Card>
 
+    {/* Create Dialog */}
     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-xl rounded-[5px]">
-            <DialogHeader><DialogTitle>Add New Record</DialogTitle><DialogDescription>Input business expense or ad campaign data.</DialogDescription></DialogHeader>
-            <div className="space-y-4 py-4">
-                <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({ ...newExpense, category: val, description: '' })}>
-                    <SelectTrigger className="rounded-[5px]"><SelectValue /></SelectTrigger>
-                    <SelectContent className="rounded-[5px]"><SelectItem value="General">General Expense</SelectItem><SelectItem value="Advertising Campaign">Advertising Campaign</SelectItem><SelectItem value="Salary">Salary</SelectItem></SelectContent>
-                </Select>
-                <div className="grid grid-cols-1 gap-4">
-                    <div className="space-y-2"><Label>Expense Title*</Label><Input value={newExpense.description || ''} onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })} className="rounded-[5px]" /></div>
+        <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+            <div className="bg-primary p-6 text-white flex items-center justify-between">
+                <div><DialogTitle className="text-2xl font-black tracking-tight uppercase">New Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Manual Expense Entry Protocol</DialogDescription></div>
+                <Button variant="ghost" size="icon" onClick={() => setIsAddDialogOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+            </div>
+            <div className="p-8 space-y-6">
+                <div className="space-y-4">
+                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
+                        <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({ ...newExpense, category: val })}>
+                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue /></SelectTrigger>
+                            <SelectContent className="rounded-[5px]"><SelectItem value="General">Operational Overhead</SelectItem><SelectItem value="Advertising Campaign">Advertising (Meta/Google)</SelectItem><SelectItem value="Salary">Human Resources</SelectItem></SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={newExpense.description || ''} onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" placeholder="e.g., Office Rent, Facebook Ads" /></div>
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label>Amount (BDT)*</Label><Input type="number" value={newExpense.amount || ''} onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })} className="rounded-[5px]" /></div>
-                        <div className="space-y-2"><Label>Method</Label>
+                        <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" value={newExpense.amount || ''} onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
+                        <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Settlement</Label>
                             <Select value={newExpense.paymentMethod} onValueChange={(val: any) => setNewExpense({...newExpense, paymentMethod: val})}>
-                                <SelectTrigger className="rounded-[5px]"><SelectValue/></SelectTrigger>
-                                <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank</SelectItem><SelectItem value="bKash">bKash</SelectItem></SelectContent>
+                                <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue/></SelectTrigger>
+                                <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Physical Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>
                             </Select>
                         </div>
                     </div>
                 </div>
             </div>
-            <DialogFooter><Button variant="secondary" onClick={() => setIsAddDialogOpen(false)} className="rounded-[5px]">Cancel</Button><Button onClick={handleAddExpense} disabled={isSubmitting} className="rounded-[5px]">{isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : 'Confirm Record'}</Button></DialogFooter>
+            <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+                <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12">Abort</Button>
+                <Button onClick={handleAddExpense} disabled={isSubmitting} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20">
+                    {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Record'}
+                </Button>
+            </DialogFooter>
         </DialogContent>
     </Dialog>
+
+    {/* Edit Dialog */}
+    <Dialog open={!!editingExpense} onOpenChange={(open) => !open && setEditingExpense(null)}>
+        <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+            <div className="bg-blue-600 p-6 text-white flex items-center justify-between">
+                <div><DialogTitle className="text-2xl font-black tracking-tight uppercase">Modify Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Refining Expense Intelligence</DialogDescription></div>
+                <Button variant="ghost" size="icon" onClick={() => setEditingExpense(null)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+            </div>
+            <ScrollArea className="max-h-[70vh]">
+                <div className="p-8 space-y-6">
+                    <div className="space-y-4">
+                        <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
+                            <Select value={editingExpense?.category} onValueChange={(val: any) => setEditingExpense(prev => prev ? { ...prev, category: val } : null)}>
+                                <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue /></SelectTrigger>
+                                <SelectContent className="rounded-[5px]"><SelectItem value="General">Operational Overhead</SelectItem><SelectItem value="Advertising Campaign">Advertising (Meta/Google)</SelectItem><SelectItem value="Salary">Human Resources</SelectItem></SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={editingExpense?.description || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, description: e.target.value } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" value={editingExpense?.amount || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, amount: Number(e.target.value) } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Method</Label>
+                                <Select value={editingExpense?.paymentMethod} onValueChange={(val: any) => setEditingExpense(prev => prev ? { ...prev, paymentMethod: val } : null)}>
+                                    <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue/></SelectTrigger>
+                                    <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Physical Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Record Date</Label><Input type="date" value={editingExpense?.date || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, date: e.target.value } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" /></div>
+                    </div>
+                </div>
+            </ScrollArea>
+            <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+                <Button variant="ghost" onClick={() => setEditingExpense(null)} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12">Cancel</Button>
+                <Button onClick={handleUpdateExpense} disabled={isSubmitting} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] bg-blue-600 text-white shadow-xl shadow-blue-500/20">
+                    {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : 'Update Intelligence'}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
     <ExpenseVoucherDialog isOpen={!!voucherExpense} onOpenChange={() => setVoucherExpense(null)} expense={voucherExpense} />
     </>
   );

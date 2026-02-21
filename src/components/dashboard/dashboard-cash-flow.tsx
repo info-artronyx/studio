@@ -16,14 +16,14 @@ export default function DashboardCashFlow({ transactions }: DashboardCashFlowPro
   
   const cashBalance = useMemo(() => {
     return transactions.reduce((balance, t) => {
-        if (t.type === 'reserve') return balance + t.amount;
-        if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
+        if (t.type === 'reserve' || t.type === 'inflow') return balance + t.amount;
+        if (['withdraw', 'supplier_payment', 'manual_expense', 'outflow'].includes(t.type)) return balance - t.amount;
         return balance;
     }, 0);
   }, [transactions]);
 
   return (
-    <Card className="h-[85px] border-none shadow-lg relative overflow-hidden group transition-all duration-500 bg-gradient-to-br from-teal-600 to-emerald-800 text-white rounded-xl">
+    <Card className="h-[85px] border-none shadow-lg relative overflow-hidden group transition-all duration-500 bg-gradient-to-br from-teal-600 to-emerald-800 text-white rounded-[5px]">
         <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12">
             <Wallet className="h-12 w-12" />
         </div>

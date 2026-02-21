@@ -32,10 +32,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const { toast } = useToast();
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [newTransaction, setNewTransaction] = useState({ amount: '', memo: '', type: 'reserve' as 'reserve' | 'withdraw' });
+  const [newTransaction, setNewTransaction] = useState({ amount: '', memo: '', type: 'inflow' as 'inflow' | 'outflow' });
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
-  const [filter, setFilter] = useState<'all' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
+  const [filter, setFilter] = useState<'all' | 'inflow' | 'outflow' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
   const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
@@ -71,10 +71,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   }, [transactions, filter, searchQuery]);
 
   const cashBalance = useMemo(() => {
-    return transactions.reduce((bal, t) => {
-        if (t.type === 'reserve') return bal + t.amount;
-        if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return bal - t.amount;
-        return bal;
+    return transactions.reduce((balance, t) => {
+        if (t.type === 'reserve' || t.type === 'inflow') return balance + t.amount;
+        if (['withdraw', 'supplier_payment', 'manual_expense', 'outflow'].includes(t.type)) return balance - t.amount;
+        return balance;
     }, 0);
   }, [transactions]);
 
@@ -91,7 +91,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         type: newTransaction.type 
     };
     await addDoc(collection(db, "cashTransactions"), data);
-    setNewTransaction({ amount: '', memo: '', type: 'reserve' });
+    setNewTransaction({ amount: '', memo: '', type: 'inflow' });
     setIsAddDialogOpen(false);
     toast({ title: 'Success' });
   };
@@ -120,7 +120,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
             Type: t.type,
             Memo: t.memo,
             Ref: getSourceId(t),
-            Amount: t.type === 'reserve' ? t.amount : -t.amount,
+            Amount: (t.type === 'reserve' || t.type === 'inflow') ? t.amount : -t.amount,
         })));
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'CashFlow');
@@ -143,7 +143,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     if (field === 'amount') return `৳${Number(value).toLocaleString()}`;
     if (field === 'date') return format(new Date(value as string), 'dd MMM yyyy');
     if (field === 'type') {
-      const colors: any = { reserve: 'bg-green-500/10 text-green-600', withdraw: 'bg-red-500/10 text-red-600', supplier_payment: 'bg-amber-500/10 text-amber-600', manual_expense: 'bg-blue-500/10 text-blue-600' };
+      const colors: any = { reserve: 'bg-green-500/10 text-green-600', inflow: 'bg-emerald-500/10 text-emerald-600', withdraw: 'bg-red-500/10 text-red-600', outflow: 'bg-rose-500/10 text-rose-600', supplier_payment: 'bg-amber-500/10 text-amber-600', manual_expense: 'bg-blue-500/10 text-blue-600' };
       return <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest", colors[value as string])}>{ (value as string).replace(/_/g, ' ')}</span>;
     }
     return value;
@@ -151,25 +151,25 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
 
   return (
     <>
-    <Card>
+    <Card className="rounded-[5px]">
       <CardHeader className="flex flex-row items-center justify-between">
         <div><CardTitle>Cash Ledger</CardTitle><CardDescription>Reserve and liquidity tracking.</CardDescription></div>
         <div className="flex flex-col items-end">
             <p className="text-[10px] font-black uppercase opacity-40">Cash Balance</p>
-            <p className={cn("text-2xl font-black tracking-tighter", cashBalance >= 0 ? "text-green-600" : "text-destructive")}>৳{cashBalance.toLocaleString()}</p>
-            <Button size="sm" onClick={() => setIsAddDialogOpen(true)} className="mt-2"><PlusCircle className="h-4 w-4 mr-1.5" /> Transaction</Button>
+            <p className={cn("text-2xl font-black tracking-tighter", cashBalance >= 0 ? "text-emerald-600" : "text-destructive")}>৳{cashBalance.toLocaleString()}</p>
+            <Button size="sm" onClick={() => setIsAddDialogOpen(true)} className="mt-2 rounded-[5px]"><PlusCircle className="h-4 w-4 mr-1.5" /> Transaction</Button>
         </div>
       </CardHeader>
       <CardContent>
         <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex flex-col sm:flex-row items-center gap-2 w-full">
                 <Select value={filter} onValueChange={(v) => setFilter(v as any)}>
-                    <SelectTrigger className="w-full sm:w-[240px]"><Filter className="h-4 w-4 mr-2 opacity-50" /><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="all">All Entries</SelectItem><SelectItem value="reserve">Inflow (Reserve)</SelectItem><SelectItem value="withdraw">Outflow (Withdraw)</SelectItem></SelectContent>
+                    <SelectTrigger className="w-full sm:w-[240px] rounded-[5px]"><Filter className="h-4 w-4 mr-2 opacity-50" /><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-[5px]"><SelectItem value="all">All Entries</SelectItem><SelectItem value="inflow">Inflow (Manual)</SelectItem><SelectItem value="outflow">Outflow (Manual)</SelectItem><SelectItem value="reserve">Courier Reserve</SelectItem><SelectItem value="withdraw">Withdrawals</SelectItem></SelectContent>
                 </Select>
-                <div className="relative w-full"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search ledger..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8" /></div>
+                <div className="relative w-full"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input placeholder="Search ledger..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8 rounded-[5px]" /></div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleExportExcel} className="hidden sm:flex"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
+            <Button variant="outline" size="sm" onClick={handleExportExcel} className="hidden sm:flex rounded-[5px]"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
         </div>
         <div className="overflow-x-auto">
           <Table>
@@ -187,7 +187,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                         <div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" onClick={handleSave}><Save className="h-4 w-4 text-green-600" /></Button><Button variant="ghost" size="icon" onClick={() => setEditingRowId(null)}><XCircle className="h-4 w-4 text-red-600" /></Button></div>
                     ) : (
                         <div className="flex gap-1 justify-end">
-                          {t.type === 'reserve' || t.type === 'withdraw' ? (
+                          {['inflow', 'outflow', 'reserve', 'withdraw'].includes(t.type) ? (
                             <><Button variant="ghost" size="icon" onClick={() => { setEditingRowId(t.id); setCurrentRowData(t); }}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDelete(t.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></>
                           ) : <span className="text-[10px] opacity-30 italic">System Auto</span>}
                         </div>
@@ -202,21 +202,21 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
     </Card>
 
     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md rounded-[5px]">
             <DialogHeader><DialogTitle>New Transaction</DialogTitle><DialogDescription>Manual inflow or outflow recording.</DialogDescription></DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="space-y-2"><Label>Transaction Type</Label>
                     <Select value={newTransaction.type} onValueChange={(v: any) => setNewTransaction({ ...newTransaction, type: v })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectItem value="reserve">Reserve (Cash In)</SelectItem><SelectItem value="withdraw">Withdraw (Cash Out)</SelectItem></SelectContent>
+                        <SelectTrigger className="rounded-[5px]"><SelectValue /></SelectTrigger>
+                        <SelectContent className="rounded-[5px]"><SelectItem value="inflow">Inflow (Cash In)</SelectItem><SelectItem value="outflow">Outflow (Cash Out)</SelectItem></SelectContent>
                     </Select>
                 </div>
-                <div className="space-y-2"><Label>Amount (BDT)*</Label><Input type="number" value={newTransaction.amount} onChange={e => setNewTransaction({...newTransaction, amount: e.target.value})} /></div>
-                <div className="space-y-2"><Label>Memo / Reason*</Label><Textarea value={newTransaction.memo} onChange={e => setNewTransaction({...newTransaction, memo: e.target.value})} /></div>
+                <div className="space-y-2"><Label>Amount (BDT)*</Label><Input type="number" value={newTransaction.amount} onChange={e => setNewTransaction({...newTransaction, amount: e.target.value})} className="rounded-[5px]" /></div>
+                <div className="space-y-2"><Label>Memo / Reason*</Label><Textarea value={newTransaction.memo} onChange={e => setNewTransaction({...newTransaction, memo: e.target.value})} className="rounded-[5px]" /></div>
             </div>
             <DialogFooter>
-                <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-                <Button onClick={handleAddTransaction}>Confirm Transaction</Button>
+                <DialogClose asChild><Button variant="secondary" className="rounded-[5px]">Cancel</Button></DialogClose>
+                <Button onClick={handleAddTransaction} className="rounded-[5px]">Confirm Transaction</Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>

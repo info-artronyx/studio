@@ -155,8 +155,8 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
     
     const cashBalance = useMemo(() => {
         return (transactions || []).reduce((balance, t) => {
-            if (t.type === 'reserve') return balance + t.amount;
-            if (['withdraw', 'supplier_payment', 'manual_expense'].includes(t.type)) return balance - t.amount;
+            if (t.type === 'reserve' || t.type === 'inflow') return balance + t.amount;
+            if (['withdraw', 'supplier_payment', 'manual_expense', 'outflow'].includes(t.type)) return balance - t.amount;
             return balance;
         }, 0);
     }, [transactions]);

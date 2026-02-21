@@ -17,9 +17,10 @@ type MonthlySummaryProps = {
     expenses: Expense[];
     inventory: InventoryItem[];
     suppliers: Supplier[];
+    transactions?: CashTransaction[];
 };
 
-export default function MonthlySummary({ orders, expenses, inventory, suppliers }: MonthlySummaryProps) {
+export default function MonthlySummary({ orders, expenses, inventory, suppliers, transactions = [] }: MonthlySummaryProps) {
     const plugin = React.useRef(Autoplay({ delay: 4000, stopOnInteraction: false }));
 
     const summaryData = useMemo(() => {
@@ -42,9 +43,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
 
-        const pendingValue = pending.reduce((sum, o) => {
-            return sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0));
-        }, 0);
+        const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0)), 0);
 
         const monthlyExpenses = (expenses || []).filter(e => {
             const d = new Date(e.date);
@@ -53,12 +52,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         const totalExpensesAmount = monthlyExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         
         const netProfit = totalOrderProfit - totalExpensesAmount;
-
-        const expenseGroups = monthlyExpenses.reduce((acc, curr) => {
-            const cat = curr.category || 'Other';
-            acc[cat] = (acc[cat] || 0) + (Number(curr.amount) || 0);
-            return acc;
-        }, {} as Record<string, number>);
 
         const salesRevenue = monthlySales || 1;
         const grossProfitPercent = (grossProfit / salesRevenue) * 100;
@@ -72,7 +65,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
             pendingValue,
             deliveredCount,
             totalExpenses: totalExpensesAmount,
-            expenseGroups: Object.entries(expenseGroups).map(([name, value]) => ({ name, value })),
             deliveredPercent: (deliveredCount / totalMonthlyCount) * 100,
             pendingPercent: (pending.length / totalMonthlyCount) * 100,
             grossProfitPercent,
@@ -104,45 +96,28 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers 
         </div>
     );
 
-    const salesSlides = [
-        { label: 'Monthly Sales', value: summaryData.sales, icon: TrendingUp, count: summaryData.deliveredCount, percentage: 100, color: 'bg-gradient-to-br from-blue-600 to-blue-800' },
-        { label: 'Pending Cycle', value: summaryData.pendingValue, icon: Hourglass, count: summaryData.pendingCount, percentage: summaryData.pendingPercent, color: 'bg-gradient-to-br from-amber-500 to-amber-700' },
-    ];
-
-    const profitSlides = [
-        { label: 'Net Gain', value: summaryData.netProfit, icon: DollarSign, count: summaryData.deliveredCount, percentage: summaryData.netProfitPercent, color: 'bg-gradient-to-br from-emerald-600 to-emerald-800' },
-        { label: 'Gross Reserve', value: summaryData.grossProfit, icon: BarChart3, count: summaryData.deliveredCount, percentage: summaryData.grossProfitPercent, color: 'bg-gradient-to-br from-slate-800 to-black' },
-    ];
-
     return (
         <div className="grid gap-4 md:grid-cols-3">
             <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
-                        {salesSlides.map((slide, idx) => (
-                            <CarouselItem key={idx}><SlideItem {...slide} /></CarouselItem>
-                        ))}
+                        <CarouselItem><SlideItem label="Monthly Sales" value={summaryData.sales} icon={TrendingUp} count={summaryData.deliveredCount} percentage={100} color="bg-gradient-to-br from-blue-600 to-blue-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Pending Cycle" value={summaryData.pendingValue} icon={Hourglass} count={summaryData.pendingCount} percentage={summaryData.pendingPercent} color="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>
             <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 4500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
-                        {profitSlides.map((slide, idx) => (
-                            <CarouselItem key={idx}><SlideItem {...slide} /></CarouselItem>
-                        ))}
+                        <CarouselItem><SlideItem label="Net Gain" value={summaryData.netProfit} icon={DollarSign} count={summaryData.deliveredCount} percentage={summaryData.netProfitPercent} color="bg-gradient-to-br from-emerald-600 to-emerald-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Gross Reserve" value={summaryData.grossProfit} icon={BarChart3} count={summaryData.deliveredCount} percentage={summaryData.grossProfitPercent} color="bg-gradient-to-br from-slate-800 to-black" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>
             <Card className="overflow-hidden border-none shadow-lg rounded-[5px] bg-transparent">
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
-                        <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} count={summaryData.expenseGroups.length} color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
-                        {summaryData.expenseGroups.length > 0 ? summaryData.expenseGroups.map((group, idx) => (
-                            <CarouselItem key={idx}><SlideItem label={group.name} value={group.value} icon={Wallet} count={1} color="bg-gradient-to-br from-zinc-800 to-zinc-950" /></CarouselItem>
-                        )) : (
-                            <CarouselItem><SlideItem label="OpEx Hub" value={0} icon={Wallet} count={0} color="bg-gradient-to-br from-zinc-800 to-zinc-950" /></CarouselItem>
-                        )}
+                        <CarouselItem><SlideItem label="Total Burn" value={summaryData.totalExpenses} icon={Wallet} count={summaryData.totalMonthlyCount} color="bg-gradient-to-br from-rose-600 to-rose-800" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -138,13 +137,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const getSourceIcon = (source: string) => {
+    const getSourceDisplay = (source: string) => {
         switch(source) {
-            case 'WooCommerce': return <ShoppingCart className="h-3 w-3 text-purple-500" />;
-            case 'Facebook': return <Facebook className="h-3 w-3 text-blue-600" />;
-            case 'Instagram': return <Instagram className="h-3 w-3 text-pink-500" />;
-            case 'Website': return <Globe className="h-3 w-3 text-cyan-500" />;
-            default: return <UserCheck className="h-3 w-3 text-slate-400" />;
+            case 'WooCommerce': return { icon: <ShoppingCart className="h-3 w-3 text-purple-500" />, label: 'Woo' };
+            case 'WhatsApp': return { icon: <MessageCircle className="h-3 w-3 text-emerald-500" />, label: 'WA' };
+            case 'Facebook': return { icon: <Facebook className="h-3 w-3 text-blue-600" />, label: 'FB' };
+            case 'Instagram': return { icon: <Instagram className="h-3 w-3 text-pink-500" />, label: 'IG' };
+            case 'Website': return { icon: <Globe className="h-3 w-3 text-cyan-500" />, label: 'Web' };
+            case 'Direct': return { icon: <UserCheck className="h-3 w-3 text-slate-400" />, label: 'Dir' };
+            default: return { icon: <Activity className="h-3 w-3 text-slate-400" />, label: source?.slice(0,3) || 'N/A' };
         }
     };
 
@@ -646,10 +647,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             );
         }
         if (field === 'orderSource') {
+            const display = getSourceDisplay(order.orderSource);
             return (
-                <div className="flex items-center gap-1.5">
-                    {getSourceIcon(order.orderSource)}
-                    <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{order.orderSource || 'DIRECT'}</span>
+                <div className="flex items-center gap-1">
+                    {display.icon}
+                    <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{display.label}</span>
                 </div>
             );
         }
@@ -794,13 +796,23 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="is-exch" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} /><label htmlFor="is-exch" className="text-[9px] font-black uppercase opacity-60">Exchange</label></div>
                                         <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50"><Checkbox id="cod-c" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} /><label htmlFor="cod-c" className="text-[9px] font-black uppercase opacity-60">1% COD Fee</label></div>
                                     </div>
-                                    {!isDropshipper && (
-                                        <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Cycle Lifecycle</Label>
-                                            <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
-                                                <SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label>
+                                            <Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}>
+                                                <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                                                <SelectContent className="rounded-[5px]">
+                                                    {['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                                </SelectContent>
                                             </Select>
                                         </div>
-                                    )}
+                                        {!isDropshipper && (
+                                            <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Cycle Lifecycle</Label>
+                                                <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                                                    <SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                             <div className="p-6 md:p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[200px]">
@@ -977,7 +989,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
                                 <Table className="w-full">
-                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-2 text-white/60"><div className="flex items-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className={cn("whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-2 text-white/60", h.key === 'orderSource' && "w-[80px]")}><div className="flex items-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                         {filteredOrders.map(order => {
                                             const statusInfo = getStatusInfo(order.deliveryStatus);

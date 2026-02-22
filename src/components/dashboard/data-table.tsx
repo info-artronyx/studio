@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -126,12 +127,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50 border-emerald-100', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200', badge: 'bg-emerald-500 text-white', rowColor: 'bg-emerald-500/5' };
             case 'Walk-in Customer': return { color: 'text-purple-600 bg-purple-50 border-purple-100', icon: UserCheck, filterColor: 'bg-purple-50 text-purple-700 border-purple-200', badge: 'bg-purple-600 text-white', rowColor: 'bg-emerald-500/5' };
             case 'Processing': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Hourglass, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Booked': return { color: 'text-cyan-600 bg-cyan-50 border-cyan-100', icon: Send, filterColor: 'bg-cyan-50 text-cyan-700 border-cyan-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Sent to Courier': return { color: 'text-teal-600 bg-teal-50 border-teal-100', icon: UserCheck, filterColor: 'bg-teal-50 text-teal-700 border-teal-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Booked': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Send, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Sent to Courier': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: UserCheck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Assigned to Delivery Man': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Truck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
             case 'Cancelled': return { color: 'text-rose-600 bg-rose-50 border-rose-100', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200', badge: 'bg-rose-600 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Returned': return { color: 'text-amber-600 bg-amber-50 border-amber-100', icon: RotateCcw, filterColor: 'bg-amber-50 text-amber-700 border-amber-200', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
+            case 'Returned': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: RotateCcw, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Unapproved': return { color: 'text-orange-600 bg-orange-50 border-orange-100', icon: ShieldQuestion, filterColor: 'bg-orange-50 text-orange-700 border-orange-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-orange-500/5' };
+            case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50 border-yellow-100', icon: ShieldQuestion, filterColor: 'bg-yellow-50 text-yellow-700 border-yellow-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
             default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
         }
     };
@@ -605,7 +607,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             {hasMore && <Badge variant="secondary" className="ml-1 h-3.5 px-1 text-[7px] font-black bg-primary/10 text-primary border-none">+{order.items.length - 1}</Badge>}
                         </div>
                     </PopoverTrigger>
-                    <PopoverContent className="w-64 p-5 rounded-3xl shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
+                    <PopoverContent className="w-64 p-5 rounded-[5px] shadow-2xl border-none bg-card/95 backdrop-blur-2xl z-[150]">
                         <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60 mb-4">Payload Intel</p>
                         <ul className="space-y-4">
                             {(order.items || []).map((item, idx) => (
@@ -639,8 +641,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;
             if (!order.fraudCheck) return <span className="opacity-10">-</span>;
             const indicator = order.fraudCheck.indicator || 'neutral';
-            const config = { green: { glow: 'shadow-emerald-500/40', bg: 'bg-emerald-500' }, yellow: { glow: 'shadow-amber-500/40', bg: 'bg-amber-500' }, red: { glow: 'shadow-rose-500/40', bg: 'bg-rose-500' }, neutral: { glow: 'shadow-slate-500/40', bg: 'bg-slate-500' } }[indicator] || { glow: '', bg: 'bg-slate-500' };
-            return (<div className={cn("px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md", config.bg, config.glow)}>{(order.fraudCheck?.successRate ?? 0).toFixed(0)}%</div>);
+            const config = { 
+                green: { glow: 'shadow-emerald-500/40', bg: 'bg-emerald-500', text: 'text-emerald-600', badge: 'bg-emerald-500/20' },
+                yellow: { glow: 'shadow-amber-500/40', bg: 'bg-amber-500', text: 'text-amber-600', badge: 'bg-amber-500/20' },
+                red: { glow: 'shadow-rose-500/40', bg: 'bg-rose-500', text: 'text-rose-600', badge: 'bg-rose-500/20' },
+                neutral: { glow: 'shadow-slate-500/40', bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' }
+            }[indicator] || { glow: '', bg: 'bg-slate-500', text: 'text-slate-600', badge: 'bg-slate-500/20' };
+
+            return (
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <div className={cn(
+                            "px-1.5 py-0.5 rounded-full text-[9px] font-black text-white text-center shadow-md cursor-pointer transition-all duration-500 hover:scale-110 backdrop-blur-md border border-white/20",
+                            config.bg, config.glow
+                        )}>
+                            {(order.fraudCheck?.successRate ?? 0).toFixed(0)}%
+                        </div>
+                    </PopoverTrigger>
+                    <PopoverContent side="top" className="bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-6 z-[150] rounded-[5px] w-72 animate-in fade-in zoom-in-95">
+                        <div className="space-y-5">
+                            <div className="flex items-center justify-between border-b border-border/30 pb-3">
+                                <div className="flex items-center gap-2"><ShieldAlert className={cn("h-4 w-4", config.text)} /><p className="font-black uppercase tracking-widest opacity-40 text-[10px]">Logistic Intel</p></div>
+                                <Badge className={cn("text-[9px] font-black uppercase rounded-[3px] border-none", config.badge, config.text)}>{indicator}</Badge>
+                            </div>
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-center p-3 rounded-[5px] bg-muted/20 border border-border/30"><span className="text-[10px] font-bold uppercase opacity-40">Lifetime</span> <span className="font-black text-sm">{order.fraudCheck.totalParcelCount} Units</span></div>
+                                <div className="flex justify-between items-center p-3 rounded-[5px] bg-emerald-500/10 border border-emerald-500/20"><span className="text-[10px] font-bold uppercase text-emerald-600/60">Received</span> <span className="font-black text-sm text-emerald-600">{order.fraudCheck.successfulParcelCount} Units</span></div>
+                                <div className="flex justify-between items-center p-3 rounded-[5px] bg-rose-500/10 border border-rose-500/20"><span className="text-[10px] font-bold uppercase text-rose-600/60">Cancelled</span> <span className="font-black text-sm text-rose-600">{(order.fraudCheck.totalParcelCount || 0) - (order.fraudCheck.successfulParcelCount || 0)} Units</span></div>
+                            </div>
+                            <p className="text-[9px] font-black text-center uppercase tracking-widest opacity-20 pt-2">Sync: {order.fraudCheck.lastCheckedAt ? format(new Date(order.fraudCheck.lastCheckedAt), 'dd MMM yy') : 'N/A'}</p>
+                        </div>
+                    </PopoverContent>
+                </Popover>
+            );
         }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) return <span className="font-semibold tracking-tighter text-[13px]">৳{Number((order as any)[field] || 0).toLocaleString()}</span>;
         if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio || 0).toFixed(1)}%</span>;

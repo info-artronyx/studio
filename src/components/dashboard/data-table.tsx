@@ -76,7 +76,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         to: new Date(),
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
-    const [checkingFraudId, setCheckingFraudId] = checkingFraudIdState = useState<string | null>(null);
+    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -429,7 +429,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
-    const handleSendToCourier = async () => {
+    const handleSendToCourierLocal = async () => {
         if (selectedRows.length === 0) return;
         setIsSendingToCourier(true);
         try {

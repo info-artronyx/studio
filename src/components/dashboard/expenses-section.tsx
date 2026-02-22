@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -102,6 +103,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         batch.set(expenseRef, expenseData);
         
+        // Deterministic ID for Cash Flow to prevent double entry
         const cashRef = doc(db, 'cashTransactions', `exp_${expenseRef.id}`);
         batch.set(cashRef, {
             date: today,
@@ -132,6 +134,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
         
         batch.update(expenseRef, { ...dataToSave, amount: Number(dataToSave.amount) });
 
+        // Sync with deterministic cash transaction
         const cashRef = doc(db, 'cashTransactions', `exp_${id}`);
         batch.set(cashRef, {
             date: dataToSave.date.split('T')[0],

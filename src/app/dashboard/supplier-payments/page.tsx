@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -100,6 +101,24 @@ export default function SupplierPaymentsPage() {
             unsubReceipts();
         };
     }, []);
+
+    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem | 'sellPrice', value: any) => {
+        const currentReceipt = editingReceipt || newReceipt;
+        const items = [...(currentReceipt.items || [])];
+        if(field === 'productId'){
+            const product = inventory.find(p => p.id === value);
+            if (product) {
+                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
+            }
+        } else {
+            items[index] = { ...items[index], [field]: value };
+        }
+        if(editingReceipt) {
+            setEditingReceipt(prev => ({...prev!, items}));
+        } else {
+            setNewReceipt(prev => ({ ...prev, items }));
+        }
+    };
 
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
@@ -205,6 +224,11 @@ export default function SupplierPaymentsPage() {
         } finally {
             setIsSubmittingStock(false);
         }
+    };
+
+    const handleOpenEditReceipt = (receipt: PurchaseReceipt) => {
+        setEditingReceipt(JSON.parse(JSON.stringify(receipt)));
+        setIsReceiveStockOpen(true);
     };
 
     const handleDeleteReceipt = async (receiptId: string) => {

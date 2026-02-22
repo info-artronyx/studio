@@ -44,14 +44,16 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const onlineDeliveredSales = delivered.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const walkInSales = delivered.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         
-        const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
-        const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
-
-        const cogs = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0) * (o.items?.reduce((s,i) => s + (i.quantity || 1), 0) || 1), 0);
-        const codCharges = delivered.reduce((sum, o) => sum + (Number(o.codCharge) || 0), 0);
-        const deductedDelivery = monthlyOrders.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
-
-        const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0)), 0);
+        // Accurate Order Profit calculation consistent with DataTable
+        const totalOrderProfit = delivered.reduce((sum, o) => {
+            const items = o.items || [];
+            const purchaseTotal = items.reduce((s, i) => s + (Number(i.purchasePrice || 0) * (i.quantity || 1)), 0);
+            const advance = Number(o.advancePayment) || 0;
+            const codCharge = o.applyCodCharge !== false ? Math.round((Number(o.sellPrice) - advance) * 0.01) : 0;
+            let profit = Number(o.sellPrice) - purchaseTotal - codCharge;
+            if (o.deductDeliveryCost) profit -= (Number(o.deliveryCost) || 0);
+            return sum + profit;
+        }, 0);
 
         const monthlyExpenses = (expenses || []).filter(e => {
             const d = new Date(e.date);
@@ -63,37 +65,36 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const marketing = monthlyExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const utilities = monthlyExpenses.filter(e => e.category === 'Utilities').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const transportManual = monthlyExpenses.filter(e => e.category === 'Transport').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-        const otherExpenses = monthlyExpenses.filter(e => !['Advertising Campaign', 'Marketing', 'Utilities', 'Transport'].includes(e.category || '')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const codChargesTotal = delivered.reduce((sum, o) => {
+            const advance = Number(o.advancePayment) || 0;
+            return sum + (o.applyCodCharge !== false ? Math.round((Number(o.sellPrice) - advance) * 0.01) : 0);
+        }, 0);
+        const deductedDeliveryTotal = monthlyOrders.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
+        
+        const cogsTotal = delivered.reduce((sum, o) => {
+            return sum + (o.items || []).reduce((s, i) => s + (Number(i.purchasePrice || 0) * (i.quantity || 1)), 0);
+        }, 0);
 
         const netProfit = totalOrderProfit - totalExpensesAmount;
-
-        const salesRevenue = monthlySales || 1;
-        const grossProfitPercent = (grossProfit / salesRevenue) * 100;
-        const netProfitPercent = (netProfit / salesRevenue) * 100;
+        const netProfitPercent = monthlySales > 0 ? (netProfit / monthlySales) * 100 : 0;
 
         return {
             sales: monthlySales,
             onlineSales: onlineDeliveredSales,
             walkInSales: walkInSales,
-            grossProfit,
             netProfit,
             pendingCount: pending.length,
-            pendingValue,
+            pendingValue: pending.reduce((sum, o) => sum + Number(o.sellPrice), 0),
             deliveredCount,
-            onlineCount: delivered.filter(o => o.deliveryStatus === 'Delivered').length,
-            walkInCount: delivered.filter(o => o.deliveryStatus === 'Walk-in Customer').length,
             successRate,
-            cogs,
-            codCharges,
-            deductedDelivery,
+            cogs: cogsTotal,
+            codCharges: codChargesTotal,
+            deductedDelivery: deductedDeliveryTotal,
             transport: transportManual,
             marketing,
             utilities,
-            otherExpenses,
-            totalExpenses: totalExpensesAmount,
-            grossProfitPercent,
-            netProfitPercent,
-            totalMonthlyCount
+            otherExpenses: monthlyExpenses.filter(e => !['Advertising Campaign', 'Marketing', 'Utilities', 'Transport'].includes(e.category || '')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+            netProfitPercent
         };
     }, [orders, expenses]);
 
@@ -126,8 +127,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Monthly Sales" value={summaryData.sales} icon={TrendingUp} count={summaryData.deliveredCount} percentage={100} color="bg-gradient-to-br from-blue-600 to-blue-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Online Delivered" value={summaryData.onlineSales} icon={ShoppingCart} count={summaryData.onlineCount} color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Walk in Sale" value={summaryData.walkInSales} icon={UserCheck} count={summaryData.walkInCount} color="bg-gradient-to-br from-purple-600 to-indigo-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Online Delivered" value={summaryData.onlineSales} icon={ShoppingCart} count={summaryData.deliveredCount} color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Walk in Sale" value={summaryData.walkInSales} icon={UserCheck} count={summaryData.deliveredCount} color="bg-gradient-to-br from-purple-600 to-indigo-800" /></CarouselItem>
                         <CarouselItem><SlideItem label="Pending Cycle" value={summaryData.pendingValue} icon={Hourglass} count={summaryData.pendingCount} color="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Success Rate" value={`${summaryData.successRate.toFixed(1)}%`} isCurrency={false} icon={PackageCheck} count={summaryData.deliveredCount} percentage={summaryData.successRate} color="bg-gradient-to-br from-indigo-600 to-violet-800" /></CarouselItem>
                     </CarouselContent>
@@ -137,7 +138,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[Autoplay({ delay: 4500, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Net Gain" value={summaryData.netProfit} icon={DollarSign} count={summaryData.deliveredCount} percentage={summaryData.netProfitPercent} color="bg-gradient-to-br from-emerald-600 to-emerald-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Gross Reserve" value={summaryData.grossProfit} icon={BarChart3} count={summaryData.deliveredCount} percentage={summaryData.grossProfitPercent} color="bg-gradient-to-br from-slate-800 to-black" /></CarouselItem>
                     </CarouselContent>
                 </Carousel>
             </Card>

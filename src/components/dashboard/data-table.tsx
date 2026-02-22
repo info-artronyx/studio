@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -93,14 +94,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         
         const advancePayment = Number(order.advancePayment) || 0;
         const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') && order.applyCodCharge !== false;
-        const codCharge = isCodApplicable ? (sellTotal - advancePayment) * 0.01 : 0;
+        const codCharge = isCodApplicable ? Math.round((sellTotal - advancePayment) * 0.01) : 0;
         const deliveryCost = Number(order.deliveryCost) || 0;
         
         let orderProfit = 0;
         let resellerProfit = 0;
         const status = order.deliveryStatus;
 
-        if (status !== 'Cancelled' && status !== 'Failed' && status !== 'Returned') {
+        if (status !== 'Cancelled' && status !== 'Failed' && status !== 'Returned' && status !== 'Unapproved') {
             const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             if (order.type === 'dropship') {
                 resellerProfit = sellTotal - resellerPriceTotal;
@@ -864,6 +865,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         );
     };
 
+    const handleSendToCourierLocal = async () => {
+        if (selectedRows.length === 0) return;
+        setIsSendingToCourier(true);
+        try {
+            const response = await fetch('/api/send-to-courier', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
+            });
+            if (response.ok) {
+                toast({ title: 'Success', description: `Parcels dispatched.` });
+                setSelectedRows([]);
+            }
+        } finally {
+            setIsSendingToCourier(false);
+            setIsCourierDialogOpen(false);
+        }
+    };
+
     const currentHeaders = isDropshipper 
         ? [
             { key: 'date', label: 'Date', icon: Calendar },
@@ -891,36 +911,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
             { key: 'smsStatus', label: 'Notify', icon: MessageSquare },
         ];
-
-    const handleApplyBulkEditModal = () => (
-        <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl w-[95vw] max-w-lg">
-            <AlertDialogHeader><AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Bulk Record Edit</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Update multiple cycles simultaneously.</AlertDialogDescription></AlertDialogHeader>
-            <div className="space-y-6 py-6">
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Attribute Selector</Label>
-                    <Select onValueChange={setBulkEditField} value={bulkEditField}>
-                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
-                        <SelectContent className="rounded-xl"><SelectItem value="deliveryStatus">Delivery Status</SelectItem><SelectItem value="supplierName">Main Supplier</SelectItem></SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">New Value Buffer</Label>
-                    {bulkEditField === 'deliveryStatus' ? (
-                        <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
-                            <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
-                            <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                        </Select>
-                    ) : <Input className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" value={bulkEditValue} onChange={e => setBulkEditValue(e.target.value)} />}
-                </div>
-            </div>
-            <AlertDialogFooter className="flex flex-row gap-3"><AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white shadow-xl shadow-primary/20">Authorize Change</AlertDialogAction></AlertDialogFooter>
-        </AlertDialogContent>
-    );
-
-    const handleCourierModal = () => (
-        <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl w-[95vw] max-w-lg">
-            <AlertDialogHeader><div className="h-16 w-16 rounded-3xl bg-primary/10 flex items-center justify-center mb-4"><Truck className="h-8 w-8 text-primary" /></div><AlertDialogTitle className="text-2xl font-black uppercase">Logistics Entry</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Authorizing secure dispatch for <b>{selectedRows.length}</b> parcel(s). Status will be set to <b>Booked</b>.</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter className="pt-6 flex flex-row gap-3"><Button variant="outline" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} className="flex-1 h-14 rounded-xl font-black text-[10px] uppercase">Abort</Button><Button onClick={handleSendToCourier} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl shadow-2xl font-black text-[10px] bg-primary text-white">{isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Authorize</Button></AlertDialogFooter>
-        </AlertDialogContent>
-    );
 
     return (
         <TooltipProvider delayDuration={0}>
@@ -957,7 +947,28 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <Button onClick={handleBulkSms} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase gap-2 flex-shrink-0"><MessageSquare className="h-3 w-3 text-primary" /> SMS</Button>
                             <Button onClick={handleBulkFraudCheck} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase gap-2 flex-shrink-0"><ShieldAlert className="h-3 w-3 text-primary" /> Intel</Button>
                             <Button onClick={() => setIsCourierDialogOpen(true)} variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase gap-2 flex-shrink-0"><Send className="h-3 w-3 text-primary" /> Dispatch</Button>
-                            <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase gap-2 flex-shrink-0"><Edit className="h-3.5 w-3.5 text-primary" /> Refine</Button></AlertDialogTrigger>{handleApplyBulkEditModal()}</AlertDialog>
+                            <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 hover:bg-muted rounded-[5px] font-black text-[9px] uppercase gap-2 flex-shrink-0"><Edit className="h-3.5 w-3.5 text-primary" /> Refine</Button></AlertDialogTrigger>
+                                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl w-[95vw] max-w-lg">
+                                    <AlertDialogHeader><AlertDialogTitle className="text-2xl font-black uppercase tracking-tight">Bulk Record Edit</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Update multiple cycles simultaneously.</AlertDialogDescription></AlertDialogHeader>
+                                    <div className="space-y-6 py-6">
+                                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Attribute Selector</Label>
+                                            <Select onValueChange={setBulkEditField} value={bulkEditField}>
+                                                <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Choose Field"/></SelectTrigger>
+                                                <SelectContent className="rounded-xl"><SelectItem value="deliveryStatus">Delivery Status</SelectItem><SelectItem value="supplierName">Main Supplier</SelectItem></SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">New Value Buffer</Label>
+                                            {bulkEditField === 'deliveryStatus' ? (
+                                                <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
+                                                    <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
+                                                    <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned', 'Walk-in Customer'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            ) : <Input className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold" value={bulkEditValue} onChange={e => setBulkEditValue(e.target.value)} />}
+                                        </div>
+                                    </div>
+                                    <AlertDialogFooter className="flex flex-row gap-3"><AlertDialogCancel onClick={() => { setBulkEditField(''); setBulkEditValue(''); }} className="flex-1 h-12 rounded-xl font-black text-[10px] uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleApplyBulkEdit} disabled={!bulkEditField || isSaving} className="flex-1 h-12 rounded-xl bg-primary text-white shadow-xl shadow-primary/20">Authorize Change</AlertDialogAction></AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                             <Button variant="ghost" size="sm" onClick={() => setSelectedRows([])} className="h-8 ml-auto text-muted-foreground hover:text-foreground uppercase text-[9px] font-black tracking-widest flex-shrink-0">Clear</Button>
                         </div>
                     )}
@@ -1003,7 +1014,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={handleBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>
-                {handleCourierModal()}
+                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl p-8 bg-card/95 backdrop-blur-2xl w-[95vw] max-w-lg">
+                    <AlertDialogHeader><div className="h-16 w-16 rounded-3xl bg-primary/10 flex items-center justify-center mb-4"><Truck className="h-8 w-8 text-primary" /></div><AlertDialogTitle className="text-2xl font-black uppercase">Logistics Entry</AlertDialogTitle><AlertDialogDescription className="text-sm font-medium">Authorizing secure dispatch for <b>{selectedRows.length}</b> parcel(s). Status will be set to <b>Booked</b>.</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogFooter className="pt-6 flex flex-row gap-3"><Button variant="outline" onClick={() => { setIsCourierDialogOpen(false); setSelectedRows([]); }} className="flex-1 h-14 rounded-xl font-black text-[10px] uppercase">Abort</Button><Button onClick={handleSendToCourierLocal} disabled={isSendingToCourier} className="flex-1 h-14 rounded-xl shadow-2xl font-black text-[10px] bg-primary text-white">{isSendingToCourier ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Authorize</Button></AlertDialogFooter>
+                </AlertDialogContent>
             </AlertDialog>
         </TooltipProvider>
     );

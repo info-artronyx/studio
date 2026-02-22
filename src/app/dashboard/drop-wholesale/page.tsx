@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import type { Order, User, Reseller, DropshipperWithdrawal, CombinedReseller, CashTransaction } from '@/types';
@@ -76,8 +77,9 @@ export default function DropshipPage() {
                               const returned = resellerOrders.filter(o => o.deliveryStatus === 'Returned');
 
                               const totalEarnings = delivered.reduce((sum, order) => {
-                                  const sellTotal = (order.items || []).reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
-                                  const resellerPriceTotal = (order.items || []).reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
+                                  const items = order.items || [];
+                                  const sellTotal = items.reduce((s, item) => s + ((item.price || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+                                  const resellerPriceTotal = items.reduce((s, item) => s + ((item.priceToReseller || 0) * (item.quantity || 0)), 0);
                                   return sum + (sellTotal - resellerPriceTotal);
                               }, 0);
 
@@ -144,14 +146,18 @@ export default function DropshipPage() {
             const batch = writeBatch(db);
             const withdrawalRef = doc(collection(db, 'dropshipperWithdrawals'));
             const today = new Date().toISOString();
-            batch.set(withdrawalRef, {
+            
+            const withdrawalData = {
                 resellerId: withdrawalReseller.userId,
                 resellerName: withdrawalReseller.storeName,
                 amount: Number(withdrawalAmount),
                 date: today,
                 notes: withdrawalNotes,
                 transactionId: transactionId,
-            });
+            };
+            batch.set(withdrawalRef, withdrawalData);
+
+            // Deterministic ID for Cash Flow sync
             const cashRef = doc(db, 'cashTransactions', `wd_${withdrawalRef.id}`);
             batch.set(cashRef, {
                 date: today.split('T')[0],
@@ -160,6 +166,7 @@ export default function DropshipPage() {
                 memo: `Payout: ${withdrawalReseller.storeName}`,
                 expenseId: withdrawalRef.id,
             });
+
             await batch.commit();
             toast({ title: 'Settlement Recorded' });
             setWithdrawalReseller(null);

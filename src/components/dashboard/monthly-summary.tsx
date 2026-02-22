@@ -44,7 +44,6 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const onlineDeliveredSales = delivered.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         const walkInSales = delivered.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
         
-        // Accurate Order Profit calculation
         const totalOrderProfit = delivered.reduce((sum, o) => {
             const items = o.items || [];
             const purchaseTotal = items.reduce((s, i) => s + (Number(i.purchasePrice || 0) * (i.quantity || 1)), 0);
@@ -88,7 +87,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
             grossProfit,
             netProfit,
             pendingCount: pending.length,
-            pendingValue: pending.reduce((sum, o) => sum + Number(o.sellPrice), 0),
+            pendingValue: pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0),
             deliveredCount,
             successRate,
             cogs: cogsTotal,

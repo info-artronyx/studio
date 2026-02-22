@@ -15,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle, ClipboardCopy, ExternalLink, Globe, Facebook, Instagram, ShoppingCart
+    Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, ShoppingCart
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -43,7 +43,7 @@ import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
 
 type DataTableProps = {
@@ -102,8 +102,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const status = order.deliveryStatus;
 
         if (status !== 'Cancelled' && status !== 'Failed' && status !== 'Returned' && status !== 'Unapproved') {
-            const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             if (order.type === 'dropship') {
+                const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
                 resellerProfit = sellTotal - resellerPriceTotal;
                 orderProfit = resellerPriceTotal - purchaseTotal - codCharge;
             } else {
@@ -367,68 +367,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleCheckFraud = async (order: Order) => {
-        if (!order.customerContact) return;
-        setCheckingFraudId(order.id);
-        try {
-            const response = await fetch('/api/check-fraud', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
-            });
-            if (response.ok) {
-                const data = await response.json();
-                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
-            }
-        } catch (e) { console.error("Fraud Check Failed", e); } finally { setCheckingFraudId(null); }
-    };
-
-    const handleSendSms = async (order: Order) => {
-        try {
-            const smsConfig = await getIntegration('sms');
-            if (!smsConfig?.enabled) return;
-            const brand = smsConfig.brandName || 'ARTRONYX';
-            const productList = (order.items || []).map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-            let codAmount = order.sellPrice;
-            if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
-            codAmount -= (order.advancePayment || 0);
-            const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
-            const message = template.replace(/{{name}}/g, order.customerName).replace(/{{order_id}}/g, String(order.invoiceId)).replace(/{{product_list}}/g, productList).replace(/{{cod_amount}}/g, String(Math.round(codAmount))).replace(/{{status}}/g, order.deliveryStatus).replace(/{{brand}}/g, brand);
-            await sendSms({ name: order.customerName, phone: order.customerContact, message });
-            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
-        } catch (e) { await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' }); }
-    };
-
-    const handleBulkSms = async () => {
-        if (selectedRows.length === 0) return;
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleSendSms(order);
-        }
-        toast({ title: "Bulk SMS Complete" });
-        setSelectedRows([]);
-    };
-
-    const handleBulkFraudCheck = async () => {
-        if (selectedRows.length === 0) return;
-        for (const id of selectedRows) {
-            const order = orders.find(o => o.id === id);
-            if (order) await handleCheckFraud(order);
-        }
-        toast({ title: "Intel Sync Complete" });
-        setSelectedRows([]);
-    };
-
-    const handleFinalDelete = async (id: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.delete(doc(db, "orders", id));
-            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged" });
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
-    };
-
     const handleSendToCourierLocal = async () => {
         if (selectedRows.length === 0) return;
         setIsSendingToCourier(true);
@@ -600,6 +538,68 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
         const updatedData = { ...currentRowData, items: updatedItems };
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleCheckFraud = async (order: Order) => {
+        if (!order.customerContact) return;
+        setCheckingFraudId(order.id);
+        try {
+            const response = await fetch('/api/check-fraud', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
+            });
+            if (response.ok) {
+                const data = await response.json();
+                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
+            }
+        } catch (e) { console.error("Fraud Check Failed", e); } finally { setCheckingFraudId(null); }
+    };
+
+    const handleSendSms = async (order: Order) => {
+        try {
+            const smsConfig = await getIntegration('sms');
+            if (!smsConfig?.enabled) return;
+            const brand = smsConfig.brandName || 'ARTRONYX';
+            const productList = (order.items || []).map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+            let codAmount = order.sellPrice;
+            if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
+            codAmount -= (order.advancePayment || 0);
+            const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+            const message = template.replace(/{{name}}/g, order.customerName).replace(/{{order_id}}/g, String(order.invoiceId)).replace(/{{product_list}}/g, productList).replace(/{{cod_amount}}/g, String(Math.round(codAmount))).replace(/{{status}}/g, order.deliveryStatus).replace(/{{brand}}/g, brand);
+            await sendSms({ name: order.customerName, phone: order.customerContact, message });
+            await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Sent' });
+        } catch (e) { await updateDoc(doc(db, 'orders', order.id), { smsStatus: 'Failed' }); }
+    };
+
+    const handleBulkSms = async () => {
+        if (selectedRows.length === 0) return;
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleSendSms(order);
+        }
+        toast({ title: "Bulk SMS Complete" });
+        setSelectedRows([]);
+    };
+
+    const handleBulkFraudCheck = async () => {
+        if (selectedRows.length === 0) return;
+        for (const id of selectedRows) {
+            const order = orders.find(o => o.id === id);
+            if (order) await handleCheckFraud(order);
+        }
+        toast({ title: "Intel Sync Complete" });
+        setSelectedRows([]);
+    };
+
+    const handleFinalDelete = async (id: string) => {
+        try {
+            const batch = writeBatch(db);
+            batch.delete(doc(db, "orders", id));
+            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+            await batch.commit();
+            toast({ variant: 'destructive', title: "Purged" });
+        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
     const renderCell = (order: Order, field: string) => {
@@ -883,25 +883,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </DialogContent>
             </Dialog>
         );
-    };
-
-    const handleSendToCourierLocal = async () => {
-        if (selectedRows.length === 0) return;
-        setIsSendingToCourier(true);
-        try {
-            const response = await fetch('/api/send-to-courier', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderIds: selectedRows, courier: selectedCourier })
-            });
-            if (response.ok) {
-                toast({ title: 'Success', description: `Parcels dispatched.` });
-                setSelectedRows([]);
-            }
-        } finally {
-            setIsSendingToCourier(false);
-            setIsCourierDialogOpen(false);
-        }
     };
 
     const currentHeaders = isDropshipper 

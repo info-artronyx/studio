@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -46,16 +45,6 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
 
-type DataTableProps = {
-    orders: Order[];
-    selectedRows: string[];
-    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    inventory: InventoryItem[];
-    resellers?: Reseller[];
-    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: AppUser | null;
-};
-
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -86,6 +75,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
+
+    const getStatusInfo = (status: DeliveryStatus | 'all') => {
+        switch (status) {
+            case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50 border-emerald-100', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200', badge: 'bg-emerald-500 text-white', rowColor: 'bg-emerald-500/5' };
+            case 'Walk-in Customer': return { color: 'text-purple-600 bg-purple-50 border-purple-100', icon: UserCheck, filterColor: 'bg-purple-50 text-purple-700 border-purple-200', badge: 'bg-purple-600 text-white', rowColor: 'bg-emerald-500/5' };
+            case 'Processing': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Hourglass, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Booked': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Send, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Sent to Courier': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: UserCheck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Assigned to Delivery Man': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Truck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
+            case 'Cancelled': return { color: 'text-rose-600 bg-rose-50 border-rose-100', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200', badge: 'bg-rose-600 text-white', rowColor: 'bg-rose-500/5' };
+            case 'Returned': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: RotateCcw, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
+            case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
+            case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50 border-yellow-100', icon: ShieldQuestion, filterColor: 'bg-yellow-50 text-yellow-700 border-yellow-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
+            default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
+        }
+    };
+
+    const getSourceIcon = (source: string) => {
+        switch(source) {
+            case 'WooCommerce': return <ShoppingCart className="h-4 w-4 text-purple-500" />;
+            case 'WhatsApp': return <MessageCircle className="h-4 w-4 text-emerald-500" />;
+            case 'Facebook': return <Facebook className="h-4 w-4 text-blue-600" />;
+            case 'Instagram': return <Instagram className="h-4 w-4 text-pink-500" />;
+            case 'Website': return <Globe className="h-4 w-4 text-cyan-500" />;
+            case 'Direct': return <UserCheck className="h-4 w-4 text-slate-400" />;
+            case 'Store': return <Store className="h-4 w-4 text-orange-500" />;
+            default: return <Activity className="h-4 w-4 text-slate-400" />;
+        }
+    };
 
     const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
         const items = order.items || [];
@@ -123,35 +141,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
-    const getStatusInfo = (status: DeliveryStatus | 'all') => {
-        switch (status) {
-            case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50 border-emerald-100', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200', badge: 'bg-emerald-500 text-white', rowColor: 'bg-emerald-500/5' };
-            case 'Walk-in Customer': return { color: 'text-purple-600 bg-purple-50 border-purple-100', icon: UserCheck, filterColor: 'bg-purple-50 text-purple-700 border-purple-200', badge: 'bg-purple-600 text-white', rowColor: 'bg-emerald-500/5' };
-            case 'Processing': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Hourglass, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Booked': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Send, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Sent to Courier': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: UserCheck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Assigned to Delivery Man': return { color: 'text-blue-600 bg-blue-50 border-blue-100', icon: Truck, filterColor: 'bg-blue-50 text-blue-700 border-blue-200', badge: 'bg-blue-600 text-white', rowColor: 'bg-blue-500/5' };
-            case 'Cancelled': return { color: 'text-rose-600 bg-rose-50 border-rose-100', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200', badge: 'bg-rose-600 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Returned': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: RotateCcw, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50 border-yellow-100', icon: ShieldQuestion, filterColor: 'bg-yellow-50 text-yellow-700 border-yellow-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
-            default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
-        }
-    };
-
-    const getSourceIcon = (source: string) => {
-        switch(source) {
-            case 'WooCommerce': return <ShoppingCart className="h-4 w-4 text-purple-500" />;
-            case 'WhatsApp': return <MessageCircle className="h-4 w-4 text-emerald-500" />;
-            case 'Facebook': return <Facebook className="h-4 w-4 text-blue-600" />;
-            case 'Instagram': return <Instagram className="h-4 w-4 text-pink-500" />;
-            case 'Website': return <Globe className="h-4 w-4 text-cyan-500" />;
-            case 'Direct': return <UserCheck className="h-4 w-4 text-slate-400" />;
-            case 'Store': return <Store className="h-4 w-4 text-orange-500" />;
-            default: return <Activity className="h-4 w-4 text-slate-400" />;
-        }
-    };
-
     useEffect(() => {
         const unsubs = [
             onSnapshot(collection(db, 'suppliers'), snap => setSuppliers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Supplier)))),
@@ -160,14 +149,53 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return () => unsubs.forEach(u => u());
     }, []);
 
-    useEffect(() => {
-        if (searchParams.get('add-order') === 'true') {
-            handleAddNew();
-            const params = new URLSearchParams(searchParams.toString());
-            params.set('add-order', 'false');
-            router.replace(`?${params.toString()}`);
+    const processedOrders = useMemo(() => {
+        return orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
+    }, [orders]);
+
+    const filteredOrders = useMemo(() => {
+        let filtered = processedOrders;
+        if (isDropshipper) {
+             filtered = filtered.filter(order => order.resellerId === user?.id);
+        } else if (orderTypeFilter) {
+            if (orderTypeFilter === 'retail') {
+                filtered = filtered.filter(order => !order.type || order.type === 'retail');
+            } else {
+                filtered = filtered.filter(order => order.type === orderTypeFilter);
+            }
         }
-    }, [searchParams, router]);
+        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
+        if (dateRangeFilter?.from) {
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => {
+                const orderDate = new Date(order.date);
+                return orderDate >= dateRangeFilter.from! && orderDate <= toDate;
+             });
+        }
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            filtered = filtered.filter(order =>
+                String(order.invoiceId).toLowerCase().includes(q) ||
+                order.items.some(item => item.name.toLowerCase().includes(q)) ||
+                (order.customerName && order.customerName.toLowerCase().includes(q)) ||
+                (order.customerContact && order.customerContact.includes(q))
+            );
+        }
+        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
+    }, [processedOrders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
+
+    const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) setSelectedRows(filteredOrders.map(o => o.id));
+        else setSelectedRows([]);
+    };
+
+    const handleRowSelect = (id: string, checked: boolean) => {
+        if (checked) setSelectedRows(prev => [...prev, id]);
+        else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+    };
 
     const handleAddNew = async () => {
         setCustomProductFlags({});
@@ -559,7 +587,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCustomProductFlags({});
     };
 
-    const renderCellLocal = (order: Order, field: string) => {
+    const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
             const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
@@ -681,7 +709,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
-    const renderEditDialogLocal = () => {
+    const renderEditDialog = () => {
         if (!editingRowId || !currentRowData) return null;
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -709,15 +737,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
                                                 {!isDropshipper && (
                                                     <div className="flex items-center space-x-2">
-                                                        <Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/>
+                                                        <Checkbox 
+                                                            id={`custom-${item.id}`} 
+                                                            checked={!!customProductFlags[item.id]} 
+                                                            onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}
+                                                        />
                                                         <label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
                                                     </div>
                                                 )}
                                             </div>
                                             {customProductFlags[item.id] ? (
-                                                <Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" placeholder="Type custom name..." />
+                                                <Input 
+                                                    value={item.name} 
+                                                    onChange={e => handleItemChange(item.id, 'name', e.target.value)} 
+                                                    className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" 
+                                                    placeholder="Type custom name..." 
+                                                />
                                             ) : (
-                                                <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipper} />
+                                                <ProductSearchCombobox 
+                                                    inventory={inventory} 
+                                                    onSelect={(p) => handleProductSelect(item.id, p)} 
+                                                    value={item.name || ''} 
+                                                    isDropshipOnly={isDropshipper} 
+                                                />
                                             )}
                                         </div>
                                         <div className="grid grid-cols-3 gap-2 md:gap-4">
@@ -795,7 +837,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         );
     };
 
-    const renderViewOrderDialogLocal = () => {
+    const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -947,7 +989,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             return (
                                                 <TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}>
                                                     <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCellLocal(order, h.key)}</TableCell>))}
+                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}
                                                     <TableCell className="text-right pr-8 py-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -973,8 +1015,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
-            {renderEditDialogLocal()}
-            {renderViewOrderDialogLocal()}
+            {renderEditDialog()}
+            {renderViewOrderDialog()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={handleBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>

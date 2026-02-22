@@ -272,9 +272,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
             
             if (isCompleted) {
-                const { sellPrice, codCharge, deliveryCost, deductDeliveryCost } = calculateDerivedFields(finalData);
-                let finalAmountToAdd = sellPrice - codCharge;
-                if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
+                const fields = calculateDerivedFields(finalData);
+                let finalAmountToAdd = fields.sellPrice - fields.codCharge;
+                if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0);
 
                 if (finalAmountToAdd > 0) {
                     batch.set(cashRef, {
@@ -329,7 +329,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 
                 if (isNowCompleted) {
                     let finalAmountToAdd = fields.sellPrice - fields.codCharge;
-                    if (updatedOrderData.deductDeliveryCost) finalAmountToAdd -= (updatedOrderData.deliveryCost || 0);
+                    if (updatedOrderData.deductDeliveryCost) finalAmountToAdd -= (Number(updatedOrderData.deliveryCost) || 0);
 
                     if (finalAmountToAdd > 0) {
                         batch.set(cashRef, {
@@ -524,6 +524,72 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleChange = (field: keyof Order, value: any) => {
+        if (!currentRowData) return;
+        const updatedData = { ...currentRowData, [field]: value };
+        if (field === 'customerContact') {
+            const cleanPhone = String(value).replace(/\D/g, '');
+            if (cleanPhone.length >= 10) {
+                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
+                if (repeatCustomer) {
+                    updatedData.customerName = repeatCustomer.name;
+                    updatedData.customerAddress = repeatCustomer.address;
+                    updatedData.customerEmail = repeatCustomer.email || '';
+                    toast({ title: "Repeat Customer identified", description: `Details filled for ${repeatCustomer.name}` });
+                }
+            }
+        }
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleProductSelect = (itemId: string, product: InventoryItem) => {
+        if (!currentRowData || !currentRowData.items) return;
+        let lastPurchasePrice = product.purchasePrice;
+        const previousOrderWithProduct = orders.find(o => o.items.some(i => i.name === product.name));
+        if (previousOrderWithProduct) {
+            const item = previousOrderWithProduct.items.find(i => i.name === product.name);
+            if (item && item.purchasePrice) lastPurchasePrice = item.purchasePrice;
+        }
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) {
+                return {
+                    ...item,
+                    name: product.name,
+                    price: product.sellPrice,
+                    purchasePrice: lastPurchasePrice,
+                    priceToReseller: product.priceToReseller || lastPurchasePrice,
+                };
+            }
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleAddItem = () => {
+        if (!currentRowData || !currentRowData.items) return;
+        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
+        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
             const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
@@ -703,9 +769,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <Button onClick={() => {
                                 const phone = viewOrderData.customerContact.replace(/\D/g, '');
                                 const cleanPhone = phone.length === 11 && phone.startsWith('0') ? '88' + phone : phone;
-                                const details = `Order #${viewOrderData.invoiceId}\nName: ${viewOrderData.customerName}\nPhone: ${viewOrderData.customerContact}\nAddress: ${viewOrderData.customerAddress}\nProducts: ${viewOrderData.items.map(i => `${i.name} x${i.quantity}`).join(', ')}\nDue: ৳${(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0))}`;
-                                window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(details)}`, '_blank');
-                            }} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E]"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp</Button>
+                                const itemNames = viewOrderData.items.map(i => i.name).join(', ');
+                                const template = `হ্যালো স্যার/ম্যাম,
+আশা করি আপনি ভালো আছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${itemNames}” অর্ডার করেছেন।
+আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
+আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
+
+ধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
+                                window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(template)}`, '_blank');
+                            }} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp</Button>
                         </div>
                     </div>
                 </DialogContent>

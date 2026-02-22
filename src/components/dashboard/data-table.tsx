@@ -15,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle, ClipboardCopy, ExternalLink
+    Check, TrendingUp, TrendingDown, MessageCircle, AlertTriangle, ClipboardCopy, ExternalLink, Globe, Facebook, Instagram, ShoppingCart
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -76,7 +76,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         to: new Date(),
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
-    const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
+    const [checkingFraudId, setCheckingFraudId] = checkingFraudIdState = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -135,6 +135,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             case 'Failed': return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50 border-yellow-100', icon: ShieldQuestion, filterColor: 'bg-yellow-50 text-yellow-700 border-yellow-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
             default: return { color: 'text-slate-600 bg-slate-50 border-slate-100', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
+        }
+    };
+
+    const getSourceIcon = (source: string) => {
+        switch(source) {
+            case 'WooCommerce': return <ShoppingCart className="h-3 w-3 text-purple-500" />;
+            case 'Facebook': return <Facebook className="h-3 w-3 text-blue-600" />;
+            case 'Instagram': return <Instagram className="h-3 w-3 text-pink-500" />;
+            case 'Website': return <Globe className="h-3 w-3 text-cyan-500" />;
+            default: return <UserCheck className="h-3 w-3 text-slate-400" />;
         }
     };
 
@@ -627,11 +637,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         if (field === 'invoiceId') {
             const info = getStatusInfo(order.deliveryStatus);
-            return <Badge className={cn("rounded-md border-none text-[10px] font-black px-2 py-0.5 shadow-sm", info.badge)}>{order.invoiceId}</Badge>;
-        }
-        if (field === 'resellerInfo') {
             const reseller = resellers?.find(r => r.userId === order.resellerId);
-            return <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{reseller?.storeName || 'DIRECT'}</span>;
+            return (
+                <div className="flex flex-col gap-0.5">
+                    <Badge className={cn("rounded-md border-none text-[10px] font-black px-2 py-0.5 shadow-sm", info.badge)}>{order.invoiceId}</Badge>
+                    {reseller && <span className="text-[7px] font-black uppercase tracking-[0.1em] text-primary/60 truncate max-w-[60px]">{reseller.storeName}</span>}
+                </div>
+            );
+        }
+        if (field === 'orderSource') {
+            return (
+                <div className="flex items-center gap-1.5">
+                    {getSourceIcon(order.orderSource)}
+                    <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{order.orderSource || 'DIRECT'}</span>
+                </div>
+            );
         }
         if (field === 'courierInfo') {
             if (!order.courier) return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>;
@@ -901,7 +921,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'invoiceId', label: 'ID', icon: Hash },
             { key: 'customerName', label: 'Recipient', icon: User },
             { key: 'items', label: 'Payload', icon: Package },
-            { key: 'resellerInfo', label: 'Source', icon: User },
+            { key: 'orderSource', label: 'Channel', icon: Globe },
             { key: 'courierInfo', label: 'Trace ID', icon: Truck },
             { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
             { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },

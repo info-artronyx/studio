@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -167,15 +166,15 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
   return (
     <>
     <Card className="rounded-[5px] border-none shadow-xl bg-card/50 backdrop-blur-xl">
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div><CardTitle className="text-xl font-black uppercase tracking-tight">Expense Ledger</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Track all outflows and overheads.</CardDescription></div>
-        <Button onClick={() => setIsAddDialogOpen(true)} className="rounded-[5px] h-10 px-6 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20"><PlusCircle className="mr-2 h-4 w-4" /> Add Record</Button>
+        <Button onClick={() => setIsAddDialogOpen(true)} className="rounded-[5px] h-10 px-6 font-black uppercase text-[10px] tracking-widest shadow-lg shadow-primary/20 w-full sm:w-auto"><PlusCircle className="mr-2 h-4 w-4" /> Add Record</Button>
       </CardHeader>
       <CardContent>
         <div className="mb-6 flex flex-col sm:flex-row gap-4">
-            <div className="flex items-center gap-3 flex-grow">
+            <div className="flex flex-col sm:flex-row items-center gap-3 flex-grow">
                 <Select value={filter} onValueChange={(v) => setFilter(v as any)}>
-                    <SelectTrigger className="w-full sm:w-[200px] h-10 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase"><div className="flex items-center gap-2"><Filter className="h-3.5 w-3.5 opacity-50" /><SelectValue /></div></SelectTrigger>
+                    <SelectTrigger className="w-full sm:w-[200px] h-10 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-sm"><div className="flex items-center gap-2"><Filter className="h-3.5 w-3.5 opacity-50" /><SelectValue /></div></SelectTrigger>
                     <SelectContent className="rounded-[5px]"><SelectItem value="all">All Records</SelectItem><SelectItem value="manual">Operational</SelectItem><SelectItem value="ad_campaign">Advertising</SelectItem></SelectContent>
                 </Select>
                  <div className="relative w-full"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-10 rounded-[5px] bg-muted/30 border-none shadow-inner text-xs font-bold" /></div>
@@ -188,7 +187,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
               {filteredExpenses.map((expense) => (
                 <TableRow key={expense.id} className="border-b border-border/20 hover:bg-muted/30 transition-colors">
                   <TableCell className="py-4 pl-6 text-[10px] font-black opacity-40 uppercase">{format(new Date(expense.date), 'dd MMM yy')}</TableCell>
-                  <TableCell className="py-4 font-bold text-xs uppercase tracking-tight">{expense.description}</TableCell>
+                  <TableCell className="py-4 font-bold text-xs uppercase tracking-tight truncate max-w-[150px]">{expense.description}</TableCell>
                   <TableCell className="py-4"><Badge variant="outline" className="text-[9px] font-black uppercase rounded-[3px] border-primary/20 text-primary/60">{expense.category}</Badge></TableCell>
                   <TableCell className="py-4 text-right font-black text-sm tracking-tighter">৳{expense.amount.toLocaleString()}</TableCell>
                   <TableCell className="py-4 text-right pr-6">
@@ -214,12 +213,12 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     </Card>
 
     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+        <DialogContent className="sm:max-w-xl w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
             <div className="bg-primary p-6 text-white flex items-center justify-between">
-                <div><DialogTitle className="text-2xl font-black tracking-tight uppercase">New Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Manual Expense Entry Protocol</DialogDescription></div>
+                <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">New Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Manual Expense Entry Protocol</DialogDescription></div>
                 <Button variant="ghost" size="icon" onClick={() => setIsAddDialogOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
             </div>
-            <div className="p-8 space-y-6">
+            <div className="p-6 md:p-8 space-y-6">
                 <div className="space-y-4">
                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
                         <Select value={newExpense.category} onValueChange={(val: any) => setNewExpense({ ...newExpense, category: val })}>
@@ -234,7 +233,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                         </Select>
                     </div>
                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={newExpense.description || ''} onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" placeholder="e.g., Office Rent, Facebook Ads" /></div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" value={newExpense.amount || ''} onChange={(e) => setNewExpense({ ...newExpense, amount: Number(e.target.value) })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Settlement</Label>
                             <Select value={newExpense.paymentMethod} onValueChange={(val: any) => setNewExpense({...newExpense, paymentMethod: val})}>
@@ -245,7 +244,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                     </div>
                 </div>
             </div>
-            <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+            <DialogFooter className="p-4 md:p-6 bg-muted/30 border-t flex flex-row gap-3">
                 <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12">Abort</Button>
                 <Button onClick={handleAddExpense} disabled={isSubmitting} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20">
                     {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Record'}
@@ -255,13 +254,13 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
     </Dialog>
 
     <Dialog open={!!editingExpense} onOpenChange={(open) => !open && setEditingExpense(null)}>
-        <DialogContent className="sm:max-w-xl rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+        <DialogContent className="sm:max-w-xl w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
             <div className="bg-blue-600 p-6 text-white flex items-center justify-between">
-                <div><DialogTitle className="text-2xl font-black tracking-tight uppercase">Modify Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Refining Expense Intelligence</DialogDescription></div>
+                <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">Modify Record</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Refining Expense Intelligence</DialogDescription></div>
                 <Button variant="ghost" size="icon" onClick={() => setEditingExpense(null)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
             </div>
             <ScrollArea className="max-h-[70vh]">
-                <div className="p-8 space-y-6">
+                <div className="p-6 md:p-8 space-y-6">
                     <div className="space-y-4">
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Classification</Label>
                             <Select value={editingExpense?.category} onValueChange={(val: any) => setEditingExpense(prev => prev ? { ...prev, category: val } : null)}>
@@ -276,7 +275,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                             </Select>
                         </div>
                         <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Description*</Label><Input value={editingExpense?.description || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, description: e.target.value } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" value={editingExpense?.amount || ''} onChange={(e) => setEditingExpense(prev => prev ? { ...prev, amount: Number(e.target.value) } : null)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
                             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Method</Label>
                                 <Select value={editingExpense?.paymentMethod} onValueChange={(val: any) => setEditingExpense(prev => prev ? { ...prev, paymentMethod: val } : null)}>
@@ -289,7 +288,7 @@ export default function ExpensesSection({ expenses, setExpenses }: ExpensesSecti
                     </div>
                 </div>
             </ScrollArea>
-            <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+            <DialogFooter className="p-4 md:p-6 bg-muted/30 border-t flex flex-row gap-3">
                 <Button variant="ghost" onClick={() => setEditingExpense(null)} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12">Cancel</Button>
                 <Button onClick={handleUpdateExpense} disabled={isSubmitting} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] bg-blue-600 text-white shadow-xl shadow-blue-500/20">
                     {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Update Intelligence

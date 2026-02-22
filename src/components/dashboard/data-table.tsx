@@ -675,6 +675,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </Popover>
             );
         }
+        if (field === 'smsStatus') {
+            const status = order.smsStatus || 'Pending';
+            return (
+                <div className="flex justify-center">
+                    <div className={cn(
+                        "h-2.5 w-2.5 rounded-full border border-background shadow-lg", 
+                        status === 'Sent' ? 'bg-emerald-500 shadow-emerald-500/60' : 
+                        status === 'Failed' ? 'bg-rose-500 shadow-rose-500/60' : 
+                        'bg-slate-300'
+                    )} />
+                </div>
+            );
+        }
         if (['purchasePrice', 'sellPrice', 'deliveryCost', 'profit'].includes(field)) return <span className="font-semibold tracking-tighter text-[13px]">৳{Number((order as any)[field] || 0).toLocaleString()}</span>;
         if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio || 0).toFixed(1)}%</span>;
         if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
@@ -753,6 +766,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     </div>
                                 </div>
                             </div>
+                        </section>
+                        <section className="space-y-4">
+                            <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Memo</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Internal Records & Communication</h3></div>
+                            <Textarea value={currentRowData?.notes || ''} onChange={(e) => handleChange('notes', e.target.value)} className="rounded-[5px] min-h-[100px] bg-muted/30 border-none shadow-inner p-4 font-medium text-xs uppercase" placeholder="Add specific notes, courier instructions or order customization details..." />
                         </section>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3">

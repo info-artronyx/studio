@@ -42,8 +42,18 @@ import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
 });
+
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
@@ -185,7 +195,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
 
-    const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
+    const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) setSelectedRows(filteredOrders.map(o => o.id));
@@ -841,33 +851,66 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!viewOrderData) return null;
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent className="max-w-md w-[95vw] rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
-                    <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
-                        <div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Package className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black tracking-tight uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div></div>
-                        <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+                <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
+                    <div className="bg-primary p-4 text-white flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-md bg-white/20 backdrop-blur-md">
+                                <Package className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-lg font-black tracking-tight uppercase">Order #{viewOrderData.invoiceId}</DialogTitle>
+                                <DialogDescription className="text-white/60 text-[9px] font-bold uppercase tracking-widest">Report Summary</DialogDescription>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full h-8 w-8"><X className="h-4 w-4"/></Button>
                     </div>
-                    <ScrollArea className="max-h-[70vh]">
-                        <div className="p-6 space-y-8">
-                            <section className="space-y-4">
-                                <div className="flex items-center gap-2 px-1"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Recipient</Badge></div>
-                                <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner">
-                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client Name</span> <span className="font-black text-sm">{viewOrderData.customerName}</span></div>
-                                    <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Contact Dial</span> <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div>
-                                    <div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop Destination</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30 shadow-sm">{viewOrderData.customerAddress}</p></div>
+                    
+                    <ScrollArea className="max-h-[60vh]">
+                        <div className="p-4 space-y-6">
+                            <section className="space-y-2">
+                                <div className="p-3 bg-muted/30 rounded-[5px] space-y-2 border border-border/50 shadow-inner text-xs">
+                                    <div className="flex justify-between items-center"><span className="text-[9px] font-black uppercase opacity-40">Client</span> <span className="font-bold">{viewOrderData.customerName}</span></div>
+                                    <div className="flex justify-between items-center"><span className="text-[9px] font-black uppercase opacity-40">Dial</span> <span className="font-mono font-bold text-primary">{viewOrderData.customerContact}</span></div>
+                                    <p className="text-muted-foreground font-medium text-[10px] leading-relaxed pt-1 border-t mt-1">{viewOrderData.customerAddress}</p>
                                 </div>
                             </section>
-                            <section className="space-y-4">
-                                <div className="flex items-center gap-2 px-1"><Badge className="bg-emerald-500/10 text-emerald-600 border-none uppercase text-[9px] font-black">Logistics</Badge></div>
-                                <div className="grid grid-cols-2 gap-4"><div className="p-4 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[9px] font-black uppercase opacity-40 mb-1">Status</p><Badge className={cn("rounded-lg border-none text-[9px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge></div><div className="p-4 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[9px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-black text-xs uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div></div>
+
+                            <section className="grid grid-cols-2 gap-2">
+                                <div className="p-3 bg-muted/20 rounded-[5px] border border-border/30 text-center">
+                                    <p className="text-[8px] font-black uppercase opacity-40 mb-1">Status</p>
+                                    <Badge className={cn("rounded-[3px] border-none text-[8px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge>
+                                </div>
+                                <div className="p-3 bg-muted/20 rounded-[5px] border border-border/30 text-center">
+                                    <p className="text-[8px] font-black uppercase opacity-40 mb-1">Network</p>
+                                    <span className="font-black text-[10px] uppercase">{viewOrderData.courier || 'N/A'}</span>
+                                </div>
                             </section>
-                            <section className="space-y-4">
-                                <div className="flex items-center gap-2 px-1"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div>
-                                <div className="space-y-2">{viewOrderData.items.map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black tracking-tight text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="text-[9px] font-bold opacity-40 uppercase">Total</p><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{i.quantity}</span></div></div>))}</div>
+
+                            <section className="space-y-2">
+                                <p className="text-[9px] font-black uppercase opacity-40 px-1">Payload</p>
+                                <div className="space-y-1">
+                                    {viewOrderData.items.map((i, idx) => (
+                                        <div key={idx} className="flex justify-between items-center p-2 rounded-[5px] bg-muted/20 border border-border/30">
+                                            <div className="flex flex-col">
+                                                <span className="font-bold text-[10px] uppercase truncate max-w-[120px]">{i.name}</span>
+                                                {i.color && <span className="text-[8px] font-black uppercase text-primary/60">{i.color}</span>}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-black text-[10px]">৳{(i.price * i.quantity).toLocaleString()}</span>
+                                                <span className="font-black text-[9px] text-primary bg-primary/10 h-5 w-5 flex items-center justify-center rounded-[3px]">x{i.quantity}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </section>
                         </div>
                     </ScrollArea>
-                    <div className="p-6 bg-muted/30 border-t">
-                        <div className="flex justify-between items-end mb-6"><div><p className="text-[10px] font-black text-primary uppercase">Final COD Sum</p></div><span className="text-3xl md:text-4xl font-black tracking-tighter">৳{(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0)).toLocaleString()}</span></div>
+
+                    <div className="p-4 bg-muted/30 border-t">
+                        <div className="flex justify-between items-center mb-4">
+                            <p className="text-[10px] font-black text-primary uppercase">Total COD</p>
+                            <span className="text-2xl font-black tracking-tighter">৳{(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0)).toLocaleString()}</span>
+                        </div>
                         <div className="flex flex-col gap-2">
                             <Button onClick={() => {
                                 const phone = viewOrderData.customerContact.replace(/\D/g, '');
@@ -881,8 +924,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
 ধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
                                 window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(template)}`, '_blank');
-                            }} className="w-full rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp Confirm</Button>
-                            <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="w-full rounded-[5px] font-black uppercase text-[10px] h-10">Dismiss</Button>
+                            }} className="w-full rounded-[5px] font-black uppercase text-[10px] h-10 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp Confirm</Button>
+                            <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="w-full rounded-[5px] font-black uppercase text-[10px] h-9">Close</Button>
                         </div>
                     </div>
                 </DialogContent>

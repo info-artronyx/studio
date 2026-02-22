@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck, Flame, Megaphone, Truck, Lightbulb, MoreHorizontal, Box } from 'lucide-react';
+import { TrendingUp, DollarSign, Wallet, Hourglass, BarChart3, Zap, Eye, EyeOff, Activity, PackageCheck, Flame, Megaphone, Truck, Lightbulb, MoreHorizontal, Box, ShoppingCart, UserCheck, ShieldAlert } from 'lucide-react';
 import type { Order, Expense, InventoryItem, Supplier, CashTransaction } from '@/types';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
@@ -41,12 +41,15 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         const successRate = (deliveredCount / totalMonthlyCount) * 100;
         
         const monthlySales = delivered.reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
+        const onlineDeliveredSales = delivered.filter(o => o.deliveryStatus === 'Delivered').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
+        const walkInSales = delivered.filter(o => o.deliveryStatus === 'Walk-in Customer').reduce((sum, o) => sum + (Number(o.sellPrice) || 0), 0);
+        
         const totalOrderProfit = delivered.reduce((sum, o) => sum + (o.profit || 0), 0);
         const grossProfit = delivered.reduce((sum, o) => sum + ((o.sellPrice || 0) - (o.purchasePrice || 0)), 0);
 
-        const cogs = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0), 0);
-        
-        const transportFromOrders = delivered.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
+        const cogs = delivered.reduce((sum, o) => sum + (Number(o.purchasePrice) || 0) * (o.items?.reduce((s,i) => s + (i.quantity || 1), 0) || 1), 0);
+        const codCharges = delivered.reduce((sum, o) => sum + (Number(o.codCharge) || 0), 0);
+        const deductedDelivery = monthlyOrders.filter(o => o.deductDeliveryCost).reduce((sum, o) => sum + (Number(o.deliveryCost) || 0), 0);
 
         const pendingValue = pending.reduce((sum, o) => sum + (Number(o.sellPrice) || 0) + (o.deductDeliveryCost ? 0 : (Number(o.deliveryCost) || 0)), 0);
 
@@ -59,7 +62,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
         
         const marketing = monthlyExpenses.filter(e => e.category === 'Advertising Campaign' || e.category === 'Marketing').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const utilities = monthlyExpenses.filter(e => e.category === 'Utilities').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-        const transportFromExpenses = monthlyExpenses.filter(e => e.category === 'Transport').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const transportManual = monthlyExpenses.filter(e => e.category === 'Transport').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const otherExpenses = monthlyExpenses.filter(e => !['Advertising Campaign', 'Marketing', 'Utilities', 'Transport'].includes(e.category || '')).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
         const netProfit = totalOrderProfit - totalExpensesAmount;
@@ -70,14 +73,20 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 
         return {
             sales: monthlySales,
+            onlineSales: onlineDeliveredSales,
+            walkInSales: walkInSales,
             grossProfit,
             netProfit,
             pendingCount: pending.length,
             pendingValue,
             deliveredCount,
+            onlineCount: delivered.filter(o => o.deliveryStatus === 'Delivered').length,
+            walkInCount: delivered.filter(o => o.deliveryStatus === 'Walk-in Customer').length,
             successRate,
             cogs,
-            transport: transportFromOrders + transportFromExpenses,
+            codCharges,
+            deductedDelivery,
+            transport: transportManual,
             marketing,
             utilities,
             otherExpenses,
@@ -117,6 +126,8 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[plugin.current]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="Monthly Sales" value={summaryData.sales} icon={TrendingUp} count={summaryData.deliveredCount} percentage={100} color="bg-gradient-to-br from-blue-600 to-blue-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Online Delivered" value={summaryData.onlineSales} icon={ShoppingCart} count={summaryData.onlineCount} color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Walk in Sale" value={summaryData.walkInSales} icon={UserCheck} count={summaryData.walkInCount} color="bg-gradient-to-br from-purple-600 to-indigo-800" /></CarouselItem>
                         <CarouselItem><SlideItem label="Pending Cycle" value={summaryData.pendingValue} icon={Hourglass} count={summaryData.pendingCount} color="bg-gradient-to-br from-amber-500 to-amber-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Success Rate" value={`${summaryData.successRate.toFixed(1)}%`} isCurrency={false} icon={PackageCheck} count={summaryData.deliveredCount} percentage={summaryData.successRate} color="bg-gradient-to-br from-indigo-600 to-violet-800" /></CarouselItem>
                     </CarouselContent>
@@ -134,7 +145,9 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
                 <Carousel plugins={[Autoplay({ delay: 3800, stopOnInteraction: false })]} className="w-full">
                     <CarouselContent>
                         <CarouselItem><SlideItem label="COGS" value={summaryData.cogs} icon={Box} count={summaryData.deliveredCount} color="bg-gradient-to-br from-red-600 to-rose-800" /></CarouselItem>
-                        <CarouselItem><SlideItem label="Transport" value={summaryData.transport} icon={Truck} count={1} unitLabel="Logistics" color="bg-gradient-to-br from-cyan-600 to-blue-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Transport" value={summaryData.transport} icon={Truck} count={1} unitLabel="Manual" color="bg-gradient-to-br from-slate-600 to-slate-800" /></CarouselItem>
+                        <CarouselItem><SlideItem label="COD Charges" value={summaryData.codCharges} icon={ShieldAlert} count={1} unitLabel="Logistics" color="bg-gradient-to-br from-rose-500 to-red-700" /></CarouselItem>
+                        <CarouselItem><SlideItem label="Deducted Delivery" value={summaryData.deductedDelivery} icon={Activity} count={1} unitLabel="Logistics" color="bg-gradient-to-br from-amber-600 to-orange-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Marketing" value={summaryData.marketing} icon={Megaphone} count={1} unitLabel="Ads" color="bg-gradient-to-br from-orange-600 to-amber-700" /></CarouselItem>
                         <CarouselItem><SlideItem label="Utilities" value={summaryData.utilities} icon={Lightbulb} count={1} unitLabel="Overhead" color="bg-gradient-to-br from-slate-600 to-slate-800" /></CarouselItem>
                         <CarouselItem><SlideItem label="Other Expense" value={summaryData.otherExpenses} icon={MoreHorizontal} count={1} unitLabel="Misc" color="bg-gradient-to-br from-gray-700 to-gray-900" /></CarouselItem>

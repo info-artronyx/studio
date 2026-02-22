@@ -366,8 +366,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ orderId: order.id, phone: order.customerContact }),
             });
-            const data = await response.json();
             if (response.ok) {
+                const data = await response.json();
                 await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
             }
         } catch (e) { console.error("Fraud Check Failed", e); } finally { setCheckingFraudId(null); }

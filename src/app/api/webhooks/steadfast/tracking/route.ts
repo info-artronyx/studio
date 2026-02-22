@@ -13,7 +13,7 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
         case 'delivered':
             return 'Delivered';
         case 'partial_delivered':
-            return 'Delivered'; // Handled as Delivered for simplified cash flow
+            return 'Delivered'; 
         case 'cancelled':
             return 'Cancelled';
         case 'in_review':
@@ -44,7 +44,6 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocId: string, o
 
     const codCharge = amountToCollect * 0.01;
     
-    // Net money entering merchant's hand (Revenue = Sell Price - COD Charge - Delivery if Merchant pays)
     let finalAmountToAdd = sellPrice - codCharge;
     if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
 
@@ -73,7 +72,16 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
         }
 
-        const body = await req.json();
+        const bodyText = await req.text();
+        if (!bodyText) return NextResponse.json({status: 'error', message: 'Empty body'}, {status: 400});
+        
+        let body;
+        try {
+            body = JSON.parse(bodyText);
+        } catch (e) {
+            return NextResponse.json({status: 'error', message: 'Invalid JSON'}, {status: 400});
+        }
+
         const { invoice, status } = body;
         
         if (!invoice) return NextResponse.json({status: 'error', message: 'Invalid invoice'}, {status: 400});
@@ -99,6 +107,8 @@ export async function POST(req: NextRequest) {
                  });
                  if (mappedStatus === 'Delivered') {
                      await updateCashFlowForDeliveredOrder(batch, orderDoc.id, order);
+                 } else {
+                     batch.delete(doc(db, 'cashTransactions', `reserve_${orderDoc.id}`));
                  }
              }
         }

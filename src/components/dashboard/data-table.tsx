@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -14,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, ShoppingCart
+    Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, ShoppingCart, Store
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -137,15 +138,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const getSourceDisplay = (source: string) => {
+    const getSourceIcon = (source: string) => {
         switch(source) {
-            case 'WooCommerce': return { icon: <ShoppingCart className="h-3 w-3 text-purple-500" />, label: 'Woo' };
-            case 'WhatsApp': return { icon: <MessageCircle className="h-3 w-3 text-emerald-500" />, label: 'WA' };
-            case 'Facebook': return { icon: <Facebook className="h-3 w-3 text-blue-600" />, label: 'FB' };
-            case 'Instagram': return { icon: <Instagram className="h-3 w-3 text-pink-500" />, label: 'IG' };
-            case 'Website': return { icon: <Globe className="h-3 w-3 text-cyan-500" />, label: 'Web' };
-            case 'Direct': return { icon: <UserCheck className="h-3 w-3 text-slate-400" />, label: 'Dir' };
-            default: return { icon: <Activity className="h-3 w-3 text-slate-400" />, label: source?.slice(0,3) || 'N/A' };
+            case 'WooCommerce': return <ShoppingCart className="h-4 w-4 text-purple-500" />;
+            case 'WhatsApp': return <MessageCircle className="h-4 w-4 text-emerald-500" />;
+            case 'Facebook': return <Facebook className="h-4 w-4 text-blue-600" />;
+            case 'Instagram': return <Instagram className="h-4 w-4 text-pink-500" />;
+            case 'Website': return <Globe className="h-4 w-4 text-cyan-500" />;
+            case 'Direct': return <UserCheck className="h-4 w-4 text-slate-400" />;
+            case 'Store': return <Store className="h-4 w-4 text-orange-500" />;
+            default: return <Activity className="h-4 w-4 text-slate-400" />;
         }
     };
 
@@ -647,11 +649,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             );
         }
         if (field === 'orderSource') {
-            const display = getSourceDisplay(order.orderSource);
             return (
-                <div className="flex items-center gap-1">
-                    {display.icon}
-                    <span className="text-[9px] font-black uppercase tracking-tighter opacity-40">{display.label}</span>
+                <div className="flex justify-center">
+                    <TooltipProvider>
+                        <UITooltip>
+                            <TooltipTrigger asChild>
+                                <div className="p-1 rounded-md bg-muted/20 border border-border/10 cursor-help">
+                                    {getSourceIcon(order.orderSource)}
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">
+                                <p className="text-[10px] font-black uppercase tracking-widest">{order.orderSource || 'Direct'}</p>
+                            </TooltipContent>
+                        </UITooltip>
+                    </TooltipProvider>
                 </div>
             );
         }
@@ -914,7 +925,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'invoiceId', label: 'ID', icon: Hash },
             { key: 'customerName', label: 'Recipient', icon: User },
             { key: 'items', label: 'Payload', icon: Package },
-            { key: 'orderSource', label: 'Channel', icon: Globe },
+            { key: 'orderSource', label: '', icon: Globe },
             { key: 'courierInfo', label: 'Trace ID', icon: Truck },
             { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
             { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
@@ -922,7 +933,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'profit', label: 'Net Gain', icon: DollarSign },
             { key: 'profitRatio', label: '%', icon: BadgePercent },
             { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
-            { key: 'smsStatus', label: 'Notify', icon: MessageSquare },
+            { key: 'smsStatus', label: '', icon: MessageSquare },
         ];
 
     return (
@@ -989,7 +1000,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
                                 <Table className="w-full">
-                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className={cn("whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-2 text-white/60", h.key === 'orderSource' && "w-[80px]")}><div className="flex items-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className={cn("whitespace-nowrap text-[9px] font-black uppercase tracking-[0.2em] py-2 text-white/60", h.key === 'orderSource' && "w-[60px]")}><div className="flex items-center justify-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase tracking-widest text-white/60">Control</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                         {filteredOrders.map(order => {
                                             const statusInfo = getStatusInfo(order.deliveryStatus);

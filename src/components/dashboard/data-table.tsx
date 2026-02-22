@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -44,6 +45,16 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     ssr: false,
     loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
+
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
@@ -420,105 +431,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (product) handleAddNew(); 
     };
 
-    const handleAddNew = async () => {
-        setCustomProductFlags({});
-        const ordersRef = collection(db, 'orders');
-        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
-        const querySnapshot = await getDocs(q);
-        let maxId = 2021;
-        if (!querySnapshot.empty) {
-            const lastOrder = querySnapshot.docs[0].data();
-            maxId = Number(lastOrder.invoiceId) || 2021;
-        }
-        const newOrderData: Partial<Order> = {
-            date: new Date().toISOString().split('T')[0], 
-            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0, supplierName: '', color: ''}], 
-            invoiceId: maxId + 1,
-            deliveryStatus: 'Processing', 
-            orderSource: 'Direct',
-            applyCodCharge: true,
-            deductDeliveryCost: false,
-            type: orderTypeFilter || (isDropshipper ? 'dropship' : 'retail'),
-        };
-        
-        if (newOrderData.type === 'dropship') {
-            newOrderData.deliveryCost = 130;
-            newOrderData.advancePayment = 200;
-            if (isDropshipper) {
-                newOrderData.resellerId = user?.id;
-            }
-        }
-
-        setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
-        setEditingRowId('new_order');
-    };
-
-    const handleChange = (field: keyof Order, value: any) => {
-        if (!currentRowData) return;
-        const updatedData = { ...currentRowData, [field]: value };
-        if (field === 'customerContact') {
-            const cleanPhone = String(value).replace(/\D/g, '');
-            if (cleanPhone.length >= 10) {
-                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
-                if (repeatCustomer) {
-                    updatedData.customerName = repeatCustomer.name;
-                    updatedData.customerAddress = repeatCustomer.address;
-                    updatedData.customerEmail = repeatCustomer.email || '';
-                    toast({ title: "Repeat Customer identified", description: `Details filled for ${repeatCustomer.name}` });
-                }
-            }
-        }
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 };
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleProductSelect = (itemId: string, product: InventoryItem) => {
-        if (!currentRowData || !currentRowData.items) return;
-        let lastPurchasePrice = product.purchasePrice;
-        const previousOrderWithProduct = orders.find(o => o.items.some(i => i.name === product.name));
-        if (previousOrderWithProduct) {
-            const item = previousOrderWithProduct.items.find(i => i.name === product.name);
-            if (item && item.purchasePrice) lastPurchasePrice = item.purchasePrice;
-        }
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) {
-                return {
-                    ...item,
-                    name: product.name,
-                    price: product.sellPrice,
-                    purchasePrice: lastPurchasePrice,
-                    priceToReseller: product.priceToReseller || lastPurchasePrice,
-                };
-            }
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleAddItem = () => {
-        if (!currentRowData || !currentRowData.items) return;
-        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
-        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleRemoveItem = (itemId: string) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) return;
         setCheckingFraudId(order.id);
@@ -773,7 +685,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                                             <div className="md:col-span-5 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Source Supplier</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)} disabled={isDropshipper}><SelectTrigger className="h-10 rounded-[5px] bg-white text-xs"><SelectValue placeholder="Choose"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
                                             <div className="md:col-span-5 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="Red / Large" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" /></div>
-                                            <div className="md:col-span-2 flex justify-end gap-1.5 pb-0.5"><Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 w-9 text-primary hover:bg-primary/10 rounded-lg border border-primary/20"><PlusCircle className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-lg border border-destructive/20"><X className="h-4 w-4" /></Button></div>
+                                            <div className="md:col-span-2 flex justify-end gap-1.5 pb-0.5"><Button variant="ghost" size="icon" onClick={handleAddItem} className="h-9 text-primary hover:bg-primary/10 rounded-lg border border-primary/20"><PlusCircle className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 text-destructive hover:bg-destructive/10 rounded-lg border border-destructive/20"><X className="h-4 w-4" /></Button></div>
                                         </div>
                                     </div>
                                 ))}
@@ -845,11 +757,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                 <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
-                    <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
-                        <div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Package className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black tracking-tight uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription></div></div>
-                        <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+                    <div className="bg-primary/90 p-6 text-white">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
+                                <Package className="h-6 w-6 text-white" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-xl font-black tracking-tight uppercase">Order #{viewOrderData.invoiceId}</DialogTitle>
+                                <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Cycle Intelligence Report</DialogDescription>
+                            </div>
+                        </div>
                     </div>
-                    <ScrollArea className="max-h-[70vh]">
+                    
+                    <ScrollArea className="max-h-[60vh]">
                         <div className="p-6 space-y-8">
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 px-1"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Recipient</Badge></div>
@@ -859,33 +779,62 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop Destination</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30 shadow-sm">{viewOrderData.customerAddress}</p></div>
                                 </div>
                             </section>
-                            <section className="space-y-4">
-                                <div className="flex items-center gap-2 px-1"><Badge className="bg-emerald-500/10 text-emerald-600 border-none uppercase text-[9px] font-black">Logistics</Badge></div>
-                                <div className="grid grid-cols-2 gap-4"><div className="p-4 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[9px] font-black uppercase opacity-40 mb-1">Status</p><Badge className={cn("rounded-lg border-none text-[9px] font-black uppercase", getStatusInfo(viewOrderData.deliveryStatus).color)}>{viewOrderData.deliveryStatus}</Badge></div><div className="p-4 bg-muted/20 rounded-xl border border-border/30 text-center"><p className="text-[9px] font-black uppercase opacity-40 mb-1">Network</p><span className="font-black text-xs uppercase tracking-tighter">{viewOrderData.courier || 'N/A'}</span></div></div>
-                            </section>
+
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 px-1"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div>
-                                <div className="space-y-2">{viewOrderData.items.map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black tracking-tight text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="text-[9px] font-bold opacity-40 uppercase">Total</p><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{i.quantity}</span></div></div>))}</div>
+                                <div className="space-y-2">
+                                    {viewOrderData.items.map((i, idx) => (
+                                        <div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30">
+                                            <div className="flex flex-col">
+                                                <span className="font-black tracking-tight text-sm uppercase truncate max-w-[120px]">{i.name}</span>
+                                                {i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}
+                                            </div>
+                                            <div className="flex items-center gap-4">
+                                                <div className="text-right">
+                                                    <p className="text-[9px] font-bold opacity-40 uppercase">Total</p>
+                                                    <p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p>
+                                                </div>
+                                                <span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{i.quantity}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </section>
                         </div>
                     </ScrollArea>
-                    <div className="p-6 bg-muted/30 border-t">
-                        <div className="flex justify-between items-end mb-6"><div><p className="text-[10px] font-black text-primary uppercase">Final COD Sum</p></div><span className="text-3xl md:text-4xl font-black tracking-tighter">৳{(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0)).toLocaleString()}</span></div>
-                        <div className="flex flex-col gap-2">
-                            <Button onClick={() => {
-                                const phone = viewOrderData.customerContact.replace(/\D/g, '');
-                                const cleanPhone = phone.length === 11 && phone.startsWith('0') ? '88' + phone : phone;
-                                const itemNames = viewOrderData.items.map(i => i.name).join(', ');
-                                const template = `হ্যালো স্যার/ম্যাম,
-আশা করি আপনি ভালো আছেন।
-আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${itemNames}” অর্ডার করেছেন।
-আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
-আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
 
-ধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
-                                window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(template)}`, '_blank');
-                            }} className="w-full rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp Confirm</Button>
-                            <Button variant="outline" onClick={() => setIsViewOrderOpen(false)} className="w-full rounded-[5px] font-black uppercase text-[10px] h-10">Dismiss</Button>
+                    <div className="p-6 bg-muted/30 border-t">
+                        <div className="flex justify-between items-end mb-6">
+                            <div><p className="text-[10px] font-black text-primary uppercase">Final COD Sum</p></div>
+                            <span className="text-3xl font-black tracking-tighter">৳{(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0)).toLocaleString()}</span>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="flex gap-2">
+                                <Button 
+                                    onClick={() => {
+                                        const phone = viewOrderData.customerContact.replace(/\D/g, '');
+                                        const cleanPhone = phone.length === 11 && phone.startsWith('0') ? '88' + phone : phone;
+                                        const itemNames = viewOrderData.items.map(i => i.name).join(', ');
+                                        const template = `হ্যালো স্যার/ম্যাম,\nআশা করি আপনি ভালো আছেন।\nআমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${itemNames}” অর্ডার করেছেন।\nআপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}\nআপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?\n\nধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
+                                        window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(template)}`, '_blank');
+                                    }} 
+                                    className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20"
+                                >
+                                    <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+                                </Button>
+                                <Button 
+                                    onClick={() => {
+                                        const details = `Order #${viewOrderData.invoiceId}\nRecipient: ${viewOrderData.customerName}\nContact: ${viewOrderData.customerContact}\nAddress: ${viewOrderData.customerAddress}\nItems: ${viewOrderData.items.map(i => `${i.name} x${i.quantity}`).join(', ')}\nPayable: ৳${(viewOrderData.sellPrice + (viewOrderData.deductDeliveryCost ? 0 : Number(viewOrderData.deliveryCost || 0)) - Number(viewOrderData.advancePayment || 0))}`;
+                                        navigator.clipboard.writeText(details);
+                                        toast({ title: "Copied to buffer" });
+                                    }} 
+                                    variant="outline" 
+                                    className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12"
+                                >
+                                    <Copy className="mr-2 h-4 w-4" /> Copy Intel
+                                </Button>
+                            </div>
+                            <Button variant="ghost" onClick={() => setIsViewOrderOpen(false)} className="w-full rounded-[5px] font-black uppercase text-[10px] h-10">Dismiss</Button>
                         </div>
                     </div>
                 </DialogContent>
@@ -998,7 +947,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                             <DropdownMenuPortal>
                                                                 <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
-                                                                    <DropdownMenuLabel className="text-[9px] font-black uppercase opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
+                                                                    <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
                                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>

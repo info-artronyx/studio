@@ -42,18 +42,8 @@ import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
-
-type DataTableProps = {
-    orders: Order[];
-    selectedRows: string[];
-    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    inventory: InventoryItem[];
-    resellers?: Reseller[];
-    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: AppUser | null;
-};
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
@@ -207,37 +197,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
     };
 
-    const handleAddNew = async () => {
+    const handleCancel = () => {
+        setEditingRowId(null);
+        setCurrentRowData(null);
         setCustomProductFlags({});
-        const ordersRef = collection(db, 'orders');
-        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
-        const querySnapshot = await getDocs(q);
-        let maxId = 2021;
-        if (!querySnapshot.empty) {
-            const lastOrder = querySnapshot.docs[0].data();
-            maxId = Number(lastOrder.invoiceId) || 2021;
-        }
-        const newOrderData: Partial<Order> = {
-            date: new Date().toISOString().split('T')[0], 
-            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0, supplierName: '', color: ''}], 
-            invoiceId: maxId + 1,
-            deliveryStatus: 'Processing', 
-            orderSource: 'Direct',
-            applyCodCharge: true,
-            deductDeliveryCost: false,
-            type: orderTypeFilter || (isDropshipper ? 'dropship' : 'retail'),
-        };
-        
-        if (newOrderData.type === 'dropship') {
-            newOrderData.deliveryCost = 130;
-            newOrderData.advancePayment = 200;
-            if (isDropshipper) {
-                newOrderData.resellerId = user?.id;
-            }
-        }
-
-        setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
-        setEditingRowId('new_order');
     };
 
     const handleSave = async () => {
@@ -457,6 +420,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (product) handleAddNew(); 
     };
 
+    const handleAddNew = async () => {
+        setCustomProductFlags({});
+        const ordersRef = collection(db, 'orders');
+        const q = query(ordersRef, orderBy("invoiceId", "desc"), limit(1));
+        const querySnapshot = await getDocs(q);
+        let maxId = 2021;
+        if (!querySnapshot.empty) {
+            const lastOrder = querySnapshot.docs[0].data();
+            maxId = Number(lastOrder.invoiceId) || 2021;
+        }
+        const newOrderData: Partial<Order> = {
+            date: new Date().toISOString().split('T')[0], 
+            items: [{id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, priceToReseller: 0, supplierName: '', color: ''}], 
+            invoiceId: maxId + 1,
+            deliveryStatus: 'Processing', 
+            orderSource: 'Direct',
+            applyCodCharge: true,
+            deductDeliveryCost: false,
+            type: orderTypeFilter || (isDropshipper ? 'dropship' : 'retail'),
+        };
+        
+        if (newOrderData.type === 'dropship') {
+            newOrderData.deliveryCost = 130;
+            newOrderData.advancePayment = 200;
+            if (isDropshipper) {
+                newOrderData.resellerId = user?.id;
+            }
+        }
+
+        setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
+        setEditingRowId('new_order');
+    };
+
     const handleChange = (field: keyof Order, value: any) => {
         if (!currentRowData) return;
         const updatedData = { ...currentRowData, [field]: value };
@@ -589,12 +585,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCustomProductFlags({});
         setEditingRowId(order.id);
         setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
-
-    const handleCancel = () => {
-        setEditingRowId(null);
-        setCurrentRowData(null);
-        setCustomProductFlags({});
     };
 
     const renderCell = (order: Order, field: string) => {
@@ -875,7 +865,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             </section>
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2 px-1"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div>
-                                <div className="space-y-2">{viewOrderData.items.map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black tracking-tight text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="text-[9px] font-bold opacity-40 uppercase">Total</p><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{item.quantity}</span></div></div>))}</div>
+                                <div className="space-y-2">{viewOrderData.items.map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black tracking-tight text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="text-[9px] font-bold opacity-40 uppercase">Total</p><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{i.quantity}</span></div></div>))}</div>
                             </section>
                         </div>
                     </ScrollArea>

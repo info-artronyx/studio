@@ -93,7 +93,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
         
         const advancePayment = Number(order.advancePayment) || 0;
-        const isCodApplicable = (order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer') && order.applyCodCharge !== false;
+        const isCompleted = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
+        const isCodApplicable = isCompleted && order.applyCodCharge !== false;
         const codCharge = isCodApplicable ? Math.round((sellTotal - advancePayment) * 0.01) : 0;
         const deliveryCost = Number(order.deliveryCost) || 0;
         
@@ -115,7 +116,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
         }
         
-        const profitRatio = (status === 'Delivered' || status === 'Walk-in Customer') && sellTotal > 0 
+        const profitRatio = isCompleted && sellTotal > 0 
             ? (orderProfit / sellTotal) * 100 
             : 0;
         
@@ -159,65 +160,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return () => unsubs.forEach(u => u());
     }, []);
 
-    const processedOrders = useMemo(() => {
-        return orders.map(o => ({ ...o, ...calculateDerivedFields(o) }));
-    }, [orders]);
-
-    const filteredOrders = useMemo(() => {
-        let filtered = processedOrders;
-        if (isDropshipper) {
-            filtered = filtered.filter(order => order.resellerId === user?.id);
-        } else if (orderTypeFilter) {
-            if (orderTypeFilter === 'retail') {
-                filtered = filtered.filter(order => !order.type || order.type === 'retail');
-            } else {
-                filtered = filtered.filter(order => order.type === orderTypeFilter);
-            }
+    useEffect(() => {
+        if (searchParams.get('add-order') === 'true') {
+            handleAddNew();
+            const params = new URLSearchParams(searchParams.toString());
+            params.set('add-order', 'false');
+            router.replace(`?${params.toString()}`);
         }
-        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
-        if (dateRangeFilter?.from) {
-             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
-             toDate.setHours(23, 59, 59, 999);
-             filtered = filtered.filter(order => {
-                const orderDate = new Date(order.date);
-                return orderDate >= dateRangeFilter.from! && orderDate <= toDate;
-             });
-        }
-        if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            filtered = filtered.filter(order =>
-                String(order.invoiceId).toLowerCase().includes(q) ||
-                order.items.some(item => item.name.toLowerCase().includes(q)) ||
-                (order.customerName && order.customerName.toLowerCase().includes(q)) ||
-                (order.customerContact && order.customerContact.includes(q))
-            );
-        }
-        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [processedOrders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
-
-    const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
-
-    const handleSelectAll = (checked: boolean) => {
-        if (checked) setSelectedRows(filteredOrders.map(o => o.id));
-        else setSelectedRows([]);
-    };
-
-    const handleRowSelect = (id: string, checked: boolean) => {
-        if (checked) setSelectedRows(prev => [...prev, id]);
-        else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
-    };
-    
-    const handleEdit = (order: Order) => {
-        setCustomProductFlags({});
-        setEditingRowId(order.id);
-        setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
-
-    const handleCancel = () => {
-        setEditingRowId(null);
-        setCurrentRowData(null);
-        setCustomProductFlags({});
-    };
+    }, [searchParams, router]);
 
     const handleAddNew = async () => {
         setCustomProductFlags({});
@@ -261,9 +211,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const batch = writeBatch(db);
             const orderId = isNewOrder ? doc(collection(db, 'orders')).id : finalData.id;
             
-            if (isNewOrder) {
-                finalData.id = orderId;
-            }
+            if (isNewOrder) finalData.id = orderId;
 
             for (const item of finalData.items || []) {
                 if (customProductFlags[item.id]) {
@@ -305,14 +253,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
 
             await batch.commit();
-            
             if (isNewOrder) {
                 handleCheckFraud(finalData);
                 handleSendSms(finalData);
             }
-
-            setEditingRowId(null);
-            setCurrentRowData(null);
+            handleCancel();
             toast({ title: "Success", description: "Order saved successfully." });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Save Failed', description: error.message });
@@ -400,9 +345,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const codCharge = order.codCharge || 0;
             const total = totalAfterDiscount + deliveryCost + codCharge - (Number(order.advancePayment) || 0);
             const consignmentId = order.trackingId || order.trackingCode;
-            const isDropshipOrder = order.type === 'dropship';
             const reseller = resellers.find(r => r.userId === order.resellerId);
-            const storeName = isDropshipOrder && reseller ? reseller.storeName : 'artronyx';
+            const storeName = order.type === 'dropship' && reseller ? reseller.storeName : 'artronyx';
 
             let barcodeImg = '';
             if (consignmentId) {
@@ -417,12 +361,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <div class="a4-container" style="page-break-after: always; font-family: 'Poppins', sans-serif; background-color: white; color: black; padding: 15mm; width: 210mm; min-height: 297mm; box-sizing: border-box; display: flex; flex-direction: column;">
                     <header style="display: flex; justify-content: space-between; align-items: stretch; margin-bottom: 2rem;">
                         <div style="flex: 1; display: flex; flex-direction: column; gap: 0.5rem;">
-                            <div style="font-size: 3rem; line-height: 1; ${isDropshipOrder ? '' : "font-family: 'Gegola', sans-serif; text-transform: lowercase;"}">
-                                <span style="color: #0A0A0A;">${isDropshipOrder ? storeName : storeName.toLowerCase()}</span>${!isDropshipOrder ? '<span style="color: #EF4444; font-weight: bold;">.</span>' : ''}
+                            <div style="font-size: 3rem; line-height: 1; ${order.type === 'dropship' ? '' : "font-family: 'Gegola', sans-serif; text-transform: lowercase;"}">
+                                <span style="color: #0A0A0A;">${order.type === 'dropship' ? storeName : storeName.toLowerCase()}</span>${order.type !== 'dropship' ? '<span style="color: #EF4444; font-weight: bold;">.</span>' : ''}
                             </div>
                             <div style="font-size: 10pt; color: #555; font-weight: 300;">
-                                <p style="margin: 0;">Phone: ${isDropshipOrder ? (reseller?.phone || 'N/A') : '+880 1615923340'}</p>
-                                <p style="margin: 0;">Address: ${isDropshipOrder ? (reseller?.address || 'N/A') : '346/A, Level 2, Khulshi Town Center, Chittagong.'}</p>
+                                <p style="margin: 0;">Phone: ${order.type === 'dropship' ? (reseller?.phone || 'N/A') : '+880 1615923340'}</p>
+                                <p style="margin: 0;">Address: ${order.type === 'dropship' ? (reseller?.address || 'N/A') : '346/A, Level 2, Khulshi Town Center, Chittagong.'}</p>
                             </div>
                         </div>
                         <div style="margin: 0 2rem; width: 3px; background: linear-gradient(to bottom, #EF4444 60%, rgba(38, 38, 38, 0.1) 40%); border-radius: 9999px;"></div>
@@ -472,9 +416,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const handleBarcodeScanned = (barcode: string) => {
         setIsScannerOpen(false);
         const product = inventory.find(item => item.barcode === barcode);
-        if (product) {
-            handleAddNew(); 
-        }
+        if (product) handleAddNew(); 
     };
 
     const handleChange = (field: keyof Order, value: any) => {
@@ -556,7 +498,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const data = await response.json();
                 await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data });
             }
-        } catch (e) { console.error("Fraud Check Failed", e); } finally { setCheckingFraudId(null); }
+        } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
     };
 
     const handleSendSms = async (order: Order) => {
@@ -605,7 +547,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
-    const renderCell = (order: Order, field: string) => {
+    const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
+        setEditingRowId(order.id);
+        setCurrentRowData(JSON.parse(JSON.stringify(order)));
+    };
+
+    const handleCancel = () => {
+        setEditingRowId(null);
+        setCurrentRowData(null);
+        setCustomProductFlags({});
+    };
+
+    const renderCellLocal = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
             const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
             return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span>
@@ -652,7 +606,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             return (
                 <div className="flex justify-center">
                     <TooltipProvider>
-                        <UITooltip>
+                        <Tooltip>
                             <TooltipTrigger asChild>
                                 <div className="p-1 rounded-md bg-muted/20 border border-border/10 cursor-help">
                                     {getSourceIcon(order.orderSource)}
@@ -661,7 +615,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <TooltipContent side="top">
                                 <p className="text-[10px] font-black uppercase tracking-widest">{order.orderSource || 'Direct'}</p>
                             </TooltipContent>
-                        </UITooltip>
+                        </Tooltip>
                     </TooltipProvider>
                 </div>
             );
@@ -727,7 +681,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
-    const renderEditDialog = () => {
+    const renderEditDialogLocal = () => {
         if (!editingRowId || !currentRowData) return null;
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -755,29 +709,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
                                                 {!isDropshipper && (
                                                     <div className="flex items-center space-x-2">
-                                                        <Checkbox 
-                                                            id={`custom-${item.id}`} 
-                                                            checked={!!customProductFlags[item.id]} 
-                                                            onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}
-                                                        />
+                                                        <Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/>
                                                         <label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
                                                     </div>
                                                 )}
                                             </div>
                                             {customProductFlags[item.id] ? (
-                                                <Input 
-                                                    value={item.name} 
-                                                    onChange={e => handleItemChange(item.id, 'name', e.target.value)} 
-                                                    className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" 
-                                                    placeholder="Type custom name..." 
-                                                />
+                                                <Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" placeholder="Type custom name..." />
                                             ) : (
-                                                <ProductSearchCombobox 
-                                                    inventory={inventory} 
-                                                    onSelect={(p) => handleProductSelect(item.id, p)} 
-                                                    value={item.name || ''} 
-                                                    isDropshipOnly={isDropshipper} 
-                                                />
+                                                <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipper} />
                                             )}
                                         </div>
                                         <div className="grid grid-cols-3 gap-2 md:gap-4">
@@ -855,7 +795,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         );
     };
 
-    const renderViewOrderDialog = () => {
+    const renderViewOrderDialogLocal = () => {
         if (!viewOrderData) return null;
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
@@ -1007,7 +947,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             return (
                                                 <TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}>
                                                     <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium">{renderCell(order, h.key)}</TableCell>))}
+                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCellLocal(order, h.key)}</TableCell>))}
                                                     <TableCell className="text-right pr-8 py-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -1033,8 +973,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
-            {renderEditDialog()}
-            {renderViewOrderDialog()}
+            {renderEditDialogLocal()}
+            {renderViewOrderDialogLocal()}
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
             {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={handleBarcodeScanned} />}
             <AlertDialog open={isCourierDialogOpen} onOpenChange={setIsCourierDialogOpen}>

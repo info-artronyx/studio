@@ -47,6 +47,16 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
 });
 
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
+
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -374,6 +384,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleFinalDelete = async (id: string) => {
+        try {
+            const batch = writeBatch(db);
+            batch.delete(doc(db, "orders", id));
+            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+            await batch.commit();
+            toast({ variant: 'destructive', title: "Purged" });
+        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
+    };
+
     const handleBulkPrint = () => {
         if (selectedRows.length === 0) return;
         const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
@@ -517,7 +537,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkSms = async () => {
         if (selectedRows.length === 0) return;
-        toast({ title: "Initializing Bulk SMS", description: "Showing previews for selected cycles..." });
         for (const id of selectedRows) {
             const order = orders.find(o => o.id === id);
             if (order) await handlePrepareSms(order);
@@ -533,16 +552,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         toast({ title: "Intel Sync Complete" });
         setSelectedRows([]);
-    };
-
-    const handleFinalDelete = async (id: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.delete(doc(db, "orders", id));
-            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged" });
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
     const handleEdit = (order: Order) => {
@@ -1059,16 +1068,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         );
     };
 
-    const handleFinalDelete = async (id: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.delete(doc(db, "orders", id));
-            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged" });
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
-    };
-
     return (
         <TooltipProvider delayDuration={0}>
             <div className="space-y-4">
@@ -1203,7 +1202,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {/* SMS Preview Dialog */}
             <Dialog open={isSmsPreviewOpen} onOpenChange={setIsSmsPreviewOpen}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
-                    <div className="bg-amber-500 p-6 text-white"><DialogTitle className="text-xl font-black uppercase tracking-tight">SMS Protocol Preview</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Review before dispatching notification</DialogDescription></div>
+                    <div className="bg-amber-500 p-6 text-white"><DialogTitle className="text-xl font-black tracking-tight uppercase">SMS Protocol Preview</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Review before dispatching notification</DialogDescription></div>
                     <div className="p-6 space-y-4">
                         <div className="p-4 rounded-xl bg-muted/30 border border-border/50 space-y-2">
                             <Label className="text-[10px] font-black uppercase opacity-40">Recipient Identity</Label>

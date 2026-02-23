@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme-provider';
+import PWAPrompt from '@/components/dashboard/pwa-prompt';
 
 export const metadata: Metadata = {
   title: 'ARTRONYX |  CRM+POS',
@@ -33,6 +34,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <PWAPrompt />
           <Toaster />
         </ThemeProvider>
       </body>

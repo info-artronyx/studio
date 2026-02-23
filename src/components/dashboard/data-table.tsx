@@ -44,7 +44,7 @@ import jsbarcode from 'jsbarcode';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing Hardware...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
 });
 
 type DataTableProps = {
@@ -202,7 +202,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrders, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
 
-    const isAllSelected = filteredOrders.length > 0 && selectedRows.length === filteredOrders.length;
+    const isAllSelected = useMemo(() => filteredOrders.length > 0 && selectedRows.length === filteredOrders.length, [filteredOrders, selectedRows]);
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) setSelectedRows(filteredOrders.map(o => o.id));
@@ -503,16 +503,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const brand = smsConfig.brandName || 'ARTRONYX';
             const productList = (order.items || []).map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
             let codAmount = order.sellPrice;
-            if(!order.deductDeliveryCost) codAmount += (order.deliveryCost || 0);
-            codAmount -= (order.advancePayment || 0);
-            const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
+            if(!order.deductDeliveryCost) codAmount += Number(order.deliveryCost || 0);
+            codAmount -= Number(order.advancePayment || 0);
+            
+            // Correctly fetch template based on the order's CURRENT status
+            const statusTemplate = smsConfig.statusTemplates?.[order.deliveryStatus];
+            const template = statusTemplate || smsConfig.template || '';
+            
             const message = template
                 .replace(/{{name}}/g, order.customerName)
                 .replace(/{{order_id}}/g, String(order.invoiceId))
                 .replace(/{{product_list}}/g, productList)
                 .replace(/{{cod_amount}}/g, String(Math.round(codAmount)))
                 .replace(/{{status}}/g, order.deliveryStatus)
-                .replace(/{{brand}}/g, brand);
+                .replace(/{{brand}}/g, brand)
+                .replace(/{{tracking_link}}/g, order.trackingUrl || 'N/A');
             
             setSmsPreviewData({ order, message });
             setIsSmsPreviewOpen(true);
@@ -755,6 +760,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const renderEditDialog = () => {
         if (!editingRowId || !currentRowData) return null;
+        const isRetail = currentRowData?.type === 'retail';
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
@@ -768,7 +774,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" /></div>
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
                                 <div className="md:col-span-2 space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label><Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-[5px] min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold text-xs" /></div>
-                                {isAdmin && currentRowData?.type === 'dropship' && (
+                                {isAdmin && !isRetail && (
                                     <div className="space-y-2 md:col-span-2">
                                         <Label className="text-[10px] uppercase font-black opacity-60">Dropshipper/Reseller Assignment</Label>
                                         <Select value={currentRowData?.resellerId} onValueChange={(val) => handleChange('resellerId', val)}>
@@ -789,7 +795,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="space-y-6">
                                 {currentRowData?.items?.map((item, idx) => (
                                     <div key={item.id} className="p-4 md:p-5 rounded-xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
-                                        {/* Line 1: Product Selection */}
                                         <div className="space-y-1.5">
                                             <div className="flex items-center justify-between mb-1">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
@@ -807,7 +812,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             )}
                                         </div>
 
-                                        {/* Line 2: Financials (Side by side) */}
                                         <div className="flex flex-wrap items-end gap-4">
                                             <div className="space-y-1.5 w-12">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Qty</Label>
@@ -817,17 +821,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Buy</Label>
                                                 <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-[5px] bg-white font-black text-center" disabled={isDropshipper} />
                                             </div>
-                                            <div className="space-y-1.5 flex-1 min-w-[80px]">
-                                                <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
-                                                <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
-                                            </div>
+                                            {!isRetail && (
+                                                <div className="space-y-1.5 flex-1 min-w-[80px]">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
+                                                    <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
+                                                </div>
+                                            )}
                                             <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                 <Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label>
                                                 <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" />
                                             </div>
                                         </div>
 
-                                        {/* Line 3: Meta & Control */}
                                         <div className="grid grid-cols-4 items-end gap-3 pt-2">
                                             <div className="col-span-1.5 space-y-1.5">
                                                 <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
@@ -936,28 +941,34 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         );
     };
 
-    const handleSingleDelete = (id: string) => {
-        handleFinalDelete(id);
-    };
+    const currentHeaders = useMemo(() => {
+        if (isDropshipper) {
+            return [
+                { key: 'date', label: 'Date', icon: Calendar },
+                { key: 'invoiceId', label: 'ID', icon: Hash },
+                { key: 'customerName', label: 'Recipient', icon: User },
+                { key: 'items', label: 'Payload', icon: Package },
+                { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
+                { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
+                { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+                { key: 'deliveryStatus', label: 'Status', icon: Activity },
+                { key: 'courierInfo', label: 'Network', icon: Truck },
+            ];
+        }
+        
+        const headers = [
+            { key: 'date', label: 'Date', icon: Calendar },
+            { key: 'invoiceId', label: 'ID', icon: Hash },
+            { key: 'customerName', label: 'Recipient', icon: User },
+            { key: 'items', label: 'Payload', icon: Package },
+        ];
 
-    const currentHeaders = isDropshipper 
-        ? [
-            { key: 'date', label: 'Date', icon: Calendar },
-            { key: 'invoiceId', label: 'ID', icon: Hash },
-            { key: 'customerName', label: 'Recipient', icon: User },
-            { key: 'items', label: 'Payload', icon: Package },
-            { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
-            { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
-            { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-            { key: 'deliveryStatus', label: 'Status', icon: Activity },
-            { key: 'courierInfo', label: 'Network', icon: Truck },
-        ]
-        : [
-            { key: 'date', label: 'Date', icon: Calendar },
-            { key: 'invoiceId', label: 'ID', icon: Hash },
-            { key: 'customerName', label: 'Recipient', icon: User },
-            { key: 'items', label: 'Payload', icon: Package },
-            { key: 'resellerName', label: 'Reseller', icon: UserPlus },
+        // Only add Reseller column if we're NOT filtering for retail orders
+        if (orderTypeFilter !== 'retail') {
+            headers.push({ key: 'resellerName', label: 'Reseller', icon: UserPlus });
+        }
+
+        headers.push(
             { key: 'orderSource', label: '', icon: Globe },
             { key: 'courierInfo', label: 'Trace ID', icon: Truck },
             { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
@@ -967,7 +978,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'profitRatio', label: '%', icon: BadgePercent },
             { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
             { key: 'smsStatus', label: '', icon: MessageSquare },
-        ];
+        );
+        return headers;
+    }, [isDropshipper, orderTypeFilter]);
 
     const renderViewOrderDialog = () => {
         if (!viewOrderData) return null;
@@ -1178,7 +1191,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                             <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={checkingFraudId === order.id} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600">{checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-3 h-4 w-4 opacity-50" />}Verify Intel</DropdownMenuItem>
                                                                             <DropdownMenuItem onSelect={() => handlePrepareSms(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-amber-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send Status SMS</DropdownMenuItem>
                                                                             <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                            <DropdownMenuItem onSelect={() => handleSingleDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
+                                                                            <DropdownMenuItem onSelect={() => handleFinalDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem>
                                                                         </>
                                                                     )}
                                                                 </DropdownMenuContent>

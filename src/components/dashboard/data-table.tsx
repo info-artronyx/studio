@@ -46,16 +46,6 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
 });
 
-type DataTableProps = {
-    orders: Order[];
-    selectedRows: string[];
-    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
-    inventory: InventoryItem[];
-    resellers?: Reseller[];
-    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
-    user?: AppUser | null;
-};
-
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -84,7 +74,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [bulkEditField, setBulkEditField] = useState<string | ''>('');
     const [bulkEditValue, setBulkEditValue] = useState<any>('');
 
-    // SMS Preview State
     const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
     const [smsPreviewData, setSmsPreviewData] = useState<{ order: Order; message: string } | null>(null);
     const [isSmsSending, setIsSmsSending] = useState(false);
@@ -865,7 +854,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
                                     </div>
                                     
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50 group hover:border-primary/30 transition-all">
                                             <Checkbox id="is-exchange" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} className="h-5 w-5 rounded-lg" />
                                             <label htmlFor="is-exchange" className="text-[10px] font-black uppercase tracking-widest opacity-60 group-hover:opacity-100 cursor-pointer">Exchange Cycle</label>
@@ -873,6 +862,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50 group hover:border-primary/30 transition-all">
                                             <Checkbox id="cod-charge" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} className="h-5 w-5 rounded-lg" />
                                             <label htmlFor="cod-charge" className="text-[10px] font-black uppercase tracking-widest opacity-60 group-hover:opacity-100 cursor-pointer">1% COD Charge</label>
+                                        </div>
+                                        <div className="flex items-center space-x-3 p-4 rounded-xl bg-muted/20 border border-border/50 group hover:border-primary/30 transition-all">
+                                            <Checkbox id="deduct-delivery" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} className="h-5 w-5 rounded-lg" />
+                                            <label htmlFor="deduct-delivery" className="text-[10px] font-black uppercase tracking-widest opacity-60 group-hover:opacity-100 cursor-pointer">Deduct Delivery</label>
                                         </div>
                                     </div>
 
@@ -912,7 +905,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <Separator className="bg-white/10" />
                                         <div className="flex justify-between items-end pt-4">
                                             <div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div>
-                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + Number(currentRowData?.deliveryCost || 0) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -1220,7 +1213,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {renderEditDialog()}
             {renderViewOrderDialog()}
             
-            {/* SMS Preview Dialog */}
             <Dialog open={isSmsPreviewOpen} onOpenChange={setIsSmsPreviewOpen}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                     <div className="bg-amber-500 p-6 text-white"><DialogTitle className="text-xl font-black tracking-tight uppercase">SMS Protocol Preview</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Review before dispatching notification</DialogDescription></div>

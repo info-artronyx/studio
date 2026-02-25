@@ -1,6 +1,5 @@
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -36,6 +35,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
+import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function SupplierPaymentsPage() {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -71,6 +72,7 @@ export default function SupplierPaymentsPage() {
         status: 'draft'
     });
     const [isSubmittingStock, setIsSubmittingStock] = useState(false);
+    const [receiptToView, setReceiptToView] = useState<PurchaseReceipt | null>(null);
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
@@ -137,7 +139,7 @@ export default function SupplierPaymentsPage() {
             if (r.status === 'confirmed' && financials[r.supplierId]) { 
                 const total = r.items.reduce((s, i) => s + ((Number(i.purchasePrice) || 0) * i.quantity), 0);
                 financials[r.supplierId].totalPurchase += total; 
-                financials[r.supplierId].totalSettled += total; // Always Paid Stock
+                financials[r.supplierId].totalSettled += total; 
             } 
         });
 
@@ -170,6 +172,24 @@ export default function SupplierPaymentsPage() {
             .sort((a, b) => b.balance - a.balance)
             .slice(0, 5);
     }, [supplierFinancials]);
+
+    const filteredSuppliers = useMemo(() => {
+        if (!supplierSearch) return suppliers;
+        const query = supplierSearch.toLowerCase();
+        return suppliers.filter(s => s.name.toLowerCase().includes(query) || s.contactNumber?.includes(query));
+    }, [suppliers, supplierSearch]);
+
+    const filteredPayments = useMemo(() => {
+        if (!paymentSearch) return payments;
+        const query = paymentSearch.toLowerCase();
+        return payments.filter(p => p.supplierName.toLowerCase().includes(query) || p.transactionId?.toLowerCase().includes(query));
+    }, [payments, paymentSearch]);
+
+    const filteredPurchaseReceipts = useMemo(() => {
+        if (!stockHistorySearch) return purchaseReceipts;
+        const query = stockHistorySearch.toLowerCase();
+        return purchaseReceipts.filter(r => (suppliers.find(s => s.id === r.supplierId)?.name.toLowerCase().includes(query)) || (r.receiptId?.toLowerCase().includes(query)));
+    }, [purchaseReceipts, suppliers, stockHistorySearch]);
 
     const handleRecordPayment = async () => {
         if (!newPayment.supplierId || !newPayment.amount || isNaN(newPayment.amount) || newPayment.amount <= 0) {

@@ -315,6 +315,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleFinalDelete = async (id: string) => {
+        try {
+            const batch = writeBatch(db);
+            batch.delete(doc(db, "orders", id));
+            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+            await batch.commit();
+            toast({ variant: 'destructive', title: "Purged" });
+        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
+    };
+
     const handleApplyBulkEdit = async () => {
         if (!bulkEditField || selectedRows.length === 0) return;
         setIsSaving(true);
@@ -362,16 +372,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } finally {
             setIsSaving(false);
         }
-    };
-
-    const handleFinalDelete = async (id: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.delete(doc(db, "orders", id));
-            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged" });
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
     const handleSendToCourierLocal = async () => {
@@ -792,6 +792,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <div className="space-y-6">
                                 {currentRowData?.items?.map((item, idx) => (
                                     <div key={item.id} className="p-4 md:p-5 rounded-xl border-2 border-border/50 bg-muted/10 space-y-4 hover:border-primary/30 transition-all">
+                                        {/* Line 1: Product Selection */}
                                         <div className="space-y-1.5">
                                             <div className="flex items-center justify-between mb-1">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
@@ -809,6 +810,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             )}
                                         </div>
 
+                                        {/* Line 2: Financials (Side by side) */}
                                         <div className="flex flex-wrap items-end gap-4">
                                             <div className="space-y-1.5 w-12">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Qty</Label>
@@ -818,16 +820,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Buy</Label>
                                                 <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-[5px] bg-white font-black text-center" disabled={isDropshipper} />
                                             </div>
-                                            <div className="space-y-1.5 flex-1 min-w-[80px]">
-                                                <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
-                                                <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
-                                            </div>
+                                            {currentRowData?.type === 'dropship' && (
+                                                <div className="space-y-1.5 flex-1 min-w-[80px]">
+                                                    <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
+                                                    <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
+                                                </div>
+                                            )}
                                             <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                 <Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label>
                                                 <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" />
                                             </div>
                                         </div>
 
+                                        {/* Line 3: Meta & Control */}
                                         <div className="grid grid-cols-4 items-end gap-3 pt-2">
                                             <div className="col-span-1.5 space-y-1.5">
                                                 <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
@@ -891,7 +896,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
                                                     <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
                                                     <SelectContent className="rounded-[5px]">
-                                                        {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                                        {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (
                                                             <SelectItem key={s} value={s}>{s}</SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -1116,7 +1121,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
 
                 <div className="flex items-center gap-2 rounded-[5px] bg-slate-900/5 p-1 border border-border shadow-sm overflow-x-auto scrollbar-hide h-10">
-                    {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => {
+                    {['all', 'Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => {
                         const status = s as DeliveryStatus | 'all';
                         const info = getStatusInfo(status);
                         const Icon = info.icon;
@@ -1150,7 +1155,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             {bulkEditField === 'deliveryStatus' ? (
                                                 <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
                                                     <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none shadow-inner font-bold"><SelectValue placeholder="Select Status"/></SelectTrigger>
-                                                    <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                                    <SelectContent className="rounded-xl">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             ) : bulkEditField === 'resellerId' ? (
                                                 <Select onValueChange={setBulkEditValue} value={bulkEditValue}>
@@ -1254,3 +1259,4 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         </TooltipProvider>
     );
 }
+    

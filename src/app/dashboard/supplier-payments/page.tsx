@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -287,6 +286,35 @@ export default function SupplierPaymentsPage() {
         } finally { setIsSubmittingStock(false); }
     };
 
+    const handleDeleteReceipt = async (receiptId: string) => {
+        const receiptToDelete = purchaseReceipts.find(r => r.id === receiptId);
+        if (!receiptToDelete) return;
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'purchaseReceipts', receiptId));
+        for (const item of receiptToDelete.items) {
+            const inventoryItem = inventory.find(i => i.id === item.productId);
+            if (inventoryItem) {
+                const newQuantity = inventoryItem.quantity - item.quantity;
+                batch.update(doc(db, 'inventory', item.productId), { quantity: newQuantity >= 0 ? newQuantity : 0 });
+            }
+        }
+        const cashQuery = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
+        const cashDocs = await getDocs(cashQuery);
+        cashDocs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Deleted' });
+    };
+
+    const handleDeletePayment = async (paymentId: string) => {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'supplierPayments', paymentId));
+        const cashQuery = query(collection(db, "cashTransactions"), where("expenseId", "==", paymentId));
+        const cashDocs = await getDocs(cashQuery);
+        cashDocs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Payment Deleted' });
+    };
+
     const handleUpdateSupplier = async () => {
         if (!isEditingSupplier) return;
         await setDoc(doc(db, 'suppliers', isEditingSupplier.id), isEditingSupplier);
@@ -317,7 +345,7 @@ export default function SupplierPaymentsPage() {
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Supplier Hub</h2>
                     <p className="text-muted-foreground mt-1 uppercase text-[10px] font-black tracking-widest">Inventory & Cash Intelligence</p>
                 </div>
-                <Button variant="outline" className="shadow-lg border-primary/20 rounded-[5px] h-11 px-6 font-black uppercase text-[10px] tracking-widest" onClick={() => setIsReceiveStockOpen(true)}>
+                <Button variant="outline" className="shadow-lg border-primary/20 rounded-[5px] h-11 px-6 font-black uppercase text-[10px] tracking-widest" onClick={() => { setEditingReceipt(null); setIsReceiveStockOpen(true); }}>
                     <PlusCircle className="mr-2 h-4 w-4 text-primary" /> Receive Stock
                 </Button>
             </div>
@@ -470,8 +498,27 @@ export default function SupplierPaymentsPage() {
                                                 <TableCell className="text-right font-black text-xs">৳{r.items.reduce((s,i)=>s+((Number(i.purchasePrice)||0)*i.quantity),0).toLocaleString()}</TableCell>
                                                 <TableCell className="text-right pr-8">
                                                     <div className="flex justify-end gap-1">
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => setReceiptToView(r)}><FileText className="h-4 w-4" /></Button>
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteReceipt(r.id)}><Trash2 className="h-4 w-4" /></Button>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10">
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuPortal>
+                                                                <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100]">
+                                                                    <DropdownMenuItem onClick={() => setReceiptToView(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer">
+                                                                        <FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => { setEditingReceipt(r); setIsReceiveStockOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600">
+                                                                        <Edit className="mr-3 h-4 w-4 opacity-50" /> Edit
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuSeparator className="bg-border/30" />
+                                                                    <DropdownMenuItem onClick={() => handleDeleteReceipt(r.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600">
+                                                                        <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete
+                                                                    </DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenuPortal>
+                                                        </DropdownMenu>
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
@@ -514,7 +561,7 @@ export default function SupplierPaymentsPage() {
 
             <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
                 <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px] bg-card/95 backdrop-blur-xl">
-                    <div className="bg-primary p-6 text-white flex items-center justify-between"><DialogTitle className="text-2xl font-black uppercase tracking-tighter">Inventory Intake (Always Paid)</DialogTitle><Button variant="ghost" size="icon" onClick={() => setIsReceiveStockOpen(false)} className="text-white/60 hover:text-white"><X className="h-5 w-5"/></Button></div>
+                    <div className="bg-primary p-6 text-white flex items-center justify-between"><DialogTitle className="text-2xl font-black uppercase tracking-tighter">{editingReceipt ? 'Modify Intake' : 'Inventory Intake (Always Paid)'}</DialogTitle><Button variant="ghost" size="icon" onClick={() => setIsReceiveStockOpen(false)} className="text-white/60 hover:text-white"><X className="h-5 w-5"/></Button></div>
                     <ScrollArea className="max-h-[70vh]">
                         <div className="p-8 space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

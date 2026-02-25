@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -143,23 +142,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const profitRatio = isCompleted && sellTotal > 0 ? (orderProfit / sellTotal) * 100 : 0;
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
-
-    useEffect(() => {
-        const unsubs = [
-            onSnapshot(collection(db, 'suppliers'), snap => setSuppliers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Supplier)))),
-            onSnapshot(collection(db, 'customers'), snap => setCustomers(snap.docs.map(d => ({ id: d.id, ...d.data() } as Customer))))
-        ];
-        return () => unsubs.forEach(u => u());
-    }, []);
-
-    useEffect(() => {
-        if (searchParams.get('add-order') === 'true') {
-            handleAddNew();
-            const params = new URLSearchParams(searchParams.toString());
-            params.delete('add-order');
-            router.replace(`?${params.toString()}`);
-        }
-    }, [searchParams, router]);
 
     const handleAddNew = async () => {
         setCustomProductFlags({});

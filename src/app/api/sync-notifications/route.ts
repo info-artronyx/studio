@@ -5,10 +5,11 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, updateDoc, serverTimestamp, limit, getDoc, addDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
-import type { DeliveryStatus, Order, CashTransaction } from '@/types';
+import type { DeliveryStatus, Order } from '@/types';
 
 const BASE_URL = "https://portal.packzy.com/api/v1";
 
+// Mapping based on official Steadfast V1 Documentation
 const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
     const status = sfStatus.toLowerCase();
     if (status.includes('delivered') && !status.includes('pending')) return 'Delivered';
@@ -17,6 +18,7 @@ const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
     if (status.includes('hold')) return 'Processing';
     if (status.includes('review')) return 'Processing';
     if (status.includes('pending')) return 'Processing';
+    if (status.includes('assigned')) return 'Assigned to Delivery Man';
     return 'Processing';
 };
 
@@ -31,7 +33,7 @@ async function updateCashFlowForDeliveredOrder(orderDocId: string, orderData: Or
     amountToCollect -= advancePayment;
     amountToCollect = Math.max(0, amountToCollect);
 
-    const codCharge = Math.round(amountToCollect * 0.01);
+    const codCharge = orderData.applyCodCharge !== false ? Math.round(amountToCollect * 0.01) : 0;
     let finalAmountToAdd = sellPrice - codCharge;
     if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
 
@@ -54,6 +56,7 @@ export async function POST() {
             return NextResponse.json({ error: 'Steadfast API not configured.' }, { status: 400 });
         }
 
+        // Optimized query to fetch active Steadfast orders
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),
@@ -61,7 +64,18 @@ export async function POST() {
             limit(50)
         );
 
-        const snap = await getDocs(q);
+        let snap;
+        try {
+            snap = await getDocs(q);
+        } catch (indexError: any) {
+            console.error("Firestore Index Error:", indexError.message);
+            return NextResponse.json({ 
+                error: 'Firestore Index Required', 
+                message: 'The system is deploying a new index. Please wait a few minutes and try again.',
+                link: indexError.message.match(/https:\/\/console\.firebase\.google\.com[^\s]*/)?.[0]
+            }, { status: 412 });
+        }
+
         const results = [];
 
         for (const orderDoc of snap.docs) {
@@ -90,7 +104,8 @@ export async function POST() {
                     const sfStatus = data.delivery_status;
                     const internalStatus = mapSteadfastStatus(sfStatus);
 
-                    const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus}`;
+                    // Idempotent notification ID
+                    const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus.replace(/\s+/g, '_')}`;
                     const notifRef = doc(db, "notifications", notifId);
                     const notifSnap = await getDoc(notifRef);
                     
@@ -105,7 +120,7 @@ export async function POST() {
                             customerName: order.customerName || "Recipient",
                             customerPhone: order.customerContact || "",
                             deliveryStatus: sfStatus,
-                            steadfastNote: data.note || "Auto-detected by poller.",
+                            steadfastNote: data.note || "Auto-detected by intelligent poller.",
                             read: false,
                             createdAt: serverTimestamp(),
                             updatedAt: serverTimestamp(),

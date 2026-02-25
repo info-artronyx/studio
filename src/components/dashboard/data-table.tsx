@@ -24,10 +24,7 @@ import {
     DropdownMenuLabel, 
     DropdownMenuTrigger, 
     DropdownMenuSeparator, 
-    DropdownMenuPortal, 
-    DropdownMenuSub, 
-    DropdownMenuSubTrigger, 
-    DropdownMenuSubContent 
+    DropdownMenuPortal
 } from '@/components/ui/dropdown-menu';
 import { 
     AlertDialog, 
@@ -40,6 +37,7 @@ import {
     AlertDialogTitle, 
     AlertDialogTrigger 
 } from '@/components/ui/alert-dialog';
+import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -51,8 +49,6 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Badge } from '@/components/ui/badge';
@@ -271,6 +267,111 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleBulkPrint = () => {
+        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+        if (selectedOrders.length === 0) return;
+
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) {
+            toast({ variant: 'destructive', title: 'Print Blocked', description: 'Please allow pop-ups.' });
+            return;
+        }
+
+        const html = `
+            <html>
+                <head>
+                    <title>Bulk Print Invoices</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet">
+                    <style>
+                        @page { size: A4; margin: 0; }
+                        body { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+                        .invoice-page { 
+                            page-break-after: always; 
+                            width: 210mm; 
+                            min-height: 297mm; 
+                            padding: 15mm; 
+                            box-sizing: border-box;
+                            background: white;
+                        }
+                        @media print {
+                            .invoice-page { page-break-after: always; }
+                        }
+                    </style>
+                    <script src="https://cdn.tailwindcss.com"></script>
+                </head>
+                <body>
+                    ${selectedOrders.map(order => {
+                        const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
+                        const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
+                        const netTotal = subtotal - totalDiscount + (order.deductDeliveryCost ? 0 : (order.deliveryCost || 0)) + (order.codCharge || 0) - (order.advancePayment || 0);
+                        const reseller = resellers.find(r => r.userId === order.resellerId);
+                        const storeName = order.type === 'dropship' && reseller ? reseller.storeName : 'artronyx';
+
+                        return `
+                            <div class="invoice-page">
+                                <div class="flex justify-between items-start mb-8">
+                                    <div class="flex-1">
+                                        <h1 class="text-4xl font-bold uppercase text-slate-900">${storeName}</h1>
+                                        <p class="text-xs text-slate-500 mt-2">${order.type === 'dropship' ? reseller?.address : '346/A, Level 2, Khulshi Town Center, CTG'}</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <h2 class="text-5xl font-extralight text-slate-300 uppercase">Invoice</h2>
+                                        <p class="text-sm font-bold mt-2">ID: #${order.invoiceId}</p>
+                                        <p class="text-sm text-slate-500">${order.date}</p>
+                                    </div>
+                                </div>
+                                <div class="border-t-2 border-black my-8"></div>
+                                <div class="mb-12">
+                                    <h3 class="text-[8pt] font-bold text-slate-400 uppercase tracking-widest mb-2">Ship To</h3>
+                                    <p class="text-xl font-bold uppercase">${order.customerName}</p>
+                                    <p class="text-lg font-medium">${order.customerContact}</p>
+                                    <p class="text-sm text-slate-600">${order.customerAddress}</p>
+                                </div>
+                                <table class="w-full text-left mb-12">
+                                    <thead class="bg-slate-100">
+                                        <tr>
+                                            <th class="p-4 text-xs font-bold uppercase">Item</th>
+                                            <th class="p-4 text-xs font-bold uppercase text-right">Rate</th>
+                                            <th class="p-4 text-xs font-bold uppercase text-center">Qty</th>
+                                            <th class="p-4 text-xs font-bold uppercase text-right">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${(order.items || []).map(item => `
+                                            <tr class="border-b border-slate-100">
+                                                <td class="p-4 text-sm font-medium uppercase">${item.name}</td>
+                                                <td class="p-4 text-sm text-right">৳${item.price.toLocaleString()}</td>
+                                                <td class="p-4 text-sm text-center">${item.quantity}</td>
+                                                <td class="p-4 text-sm text-right font-bold">৳${(item.price * item.quantity).toLocaleString()}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                                <div class="flex justify-end">
+                                    <div class="w-64 space-y-2">
+                                        <div class="flex justify-between text-sm text-slate-500"><span>Subtotal</span><span>৳${subtotal.toLocaleString()}</span></div>
+                                        ${totalDiscount > 0 ? `<div class="flex justify-between text-sm text-red-500"><span>Discount</span><span>- ৳${totalDiscount.toLocaleString()}</span></div>` : ''}
+                                        ${!order.deductDeliveryCost ? `<div class="flex justify-between text-sm text-slate-500"><span>Delivery</span><span>+ ৳${(order.deliveryCost || 0).toLocaleString()}</span></div>` : ''}
+                                        <div class="border-t border-slate-200 pt-2 flex justify-between font-bold text-lg">
+                                            <span>Payable</span>
+                                            <span class="text-primary text-red-600">৳${Math.round(netTotal).toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                    <script>
+                        window.onload = () => { setTimeout(() => { window.print(); window.close(); }, 1000); };
+                    </script>
+                </body>
+            </html>
+        `;
+        printWindow.document.write(html);
+        printWindow.document.close();
+        setSelectedRows([]);
+    };
+
     const handleBulkDelete = async () => {
         const batch = writeBatch(db);
         selectedRows.forEach(id => {
@@ -484,71 +585,62 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
-                {/* FUTURISTIC FLOATING BULK ACTION BAR */}
+                {/* COMPACT FUTURISTIC BULK ACTION BAR */}
                 {selectedRows.length > 0 && (
-                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 p-2 bg-slate-900/95 backdrop-blur-xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[5px] animate-in slide-in-from-bottom-10">
-                        <div className="px-3 border-r border-white/10 mr-1 text-center">
-                            <p className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] leading-none">Hooked</p>
-                            <p className="text-lg font-black text-primary tracking-tighter leading-none mt-1">{selectedRows.length}</p>
+                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-1.5 p-1.5 bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl rounded-[5px] animate-in slide-in-from-bottom-10">
+                        <div className="px-3 border-r border-white/10 flex flex-col justify-center items-center mr-1">
+                            <span className="text-[14px] font-black text-primary tracking-tighter leading-none">{selectedRows.length}</span>
+                            <span className="text-[7px] font-black text-white/40 uppercase tracking-widest">HOOKED</span>
                         </div>
                         
                         <div className="flex items-center gap-1">
                             {/* Mass Status */}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button size="sm" variant="ghost" className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                                    <Button size="icon" variant="ghost" className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">
                                         <Activity className="h-4 w-4" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Status</span>
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent className="z-[150] rounded-xl bg-card shadow-2xl p-2">
-                                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (
-                                        <DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-bold text-[10px] uppercase cursor-pointer rounded-lg">Set as {s}</DropdownMenuItem>
+                                <DropdownMenuContent className="z-[150] rounded-[5px] bg-card border-none shadow-2xl">
+                                    <DropdownMenuLabel className="text-[9px] font-black opacity-30">SET STATUS</DropdownMenuLabel>
+                                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                        <DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-bold text-[10px] uppercase cursor-pointer rounded-[3px]">{s}</DropdownMenuItem>
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-                            {/* Bulk Dispatch */}
-                            <Button size="sm" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                            <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk Dispatch">
                                 {isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
-                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Dispatch</span>
                             </Button>
 
-                            {/* Bulk SMS */}
-                            <Button size="sm" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                            <Button size="icon" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk SMS">
                                 <MessageSquare className="h-4 w-4" />
-                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">SMS</span>
                             </Button>
 
-                            {/* Bulk Receipt */}
-                            <Button size="sm" variant="ghost" className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]" onClick={() => toast({ title: "Sequence Initiated", description: "Generating print buffer." })}>
+                            <Button size="icon" variant="ghost" onClick={handleBulkPrint} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk Print">
                                 <Printer className="h-4 w-4" />
-                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Print</span>
                             </Button>
 
                             <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
 
-                            {/* Bulk Purge */}
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button size="sm" variant="ghost" className="h-9 px-3 text-rose-500 hover:bg-rose-500/10 gap-2 rounded-[3px]">
+                                    <Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]" title="Purge Selection">
                                         <Trash2 className="h-4 w-4" />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Purge</span>
                                     </Button>
                                 </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-xl">
+                                <AlertDialogContent className="rounded-[5px]">
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>Purge {selectedRows.length} Records?</AlertDialogTitle>
-                                        <AlertDialogDescription>Irreversible protocol. This will remove all selected orders and linked cash entries.</AlertDialogDescription>
+                                        <AlertDialogTitle className="font-black tracking-tight uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle>
+                                        <AlertDialogDescription className="text-xs font-medium">Irreversible protocol. This will remove all selected orders and linked cash entries.</AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                        <AlertDialogCancel className="rounded-lg">Abort</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleBulkDelete} className="rounded-lg bg-destructive">Confirm Purge</AlertDialogAction>
+                                        <AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
 
-                            {/* Reset */}
                             <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]">
                                 <X className="h-4 w-4" />
                             </Button>

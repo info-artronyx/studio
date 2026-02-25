@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -90,39 +89,6 @@ export default function SupplierPaymentsPage() {
         setLoading(false);
         return () => unsubs.forEach(u => u());
     }, []);
-
-    const handleAddReceiptItem = () => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => ({
-            ...prev!,
-            items: [...(prev!.items || []), { productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
-        }));
-    };
-
-    const handleRemoveReceiptItem = (index: number) => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => {
-            const items = [...(prev!.items || [])];
-            items.splice(index, 1);
-            return { ...prev!, items };
-        });
-    };
-
-    const handleReceiptChange = (index: number, field: string, value: any) => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => {
-            const items = [...(prev!.items || [])];
-            if (field === 'productId') {
-                const product = inventory.find(p => p.id === value);
-                if (product) {
-                    items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
-                }
-            } else {
-                items[index] = { ...items[index], [field]: value };
-            }
-            return { ...prev!, items };
-        });
-    };
 
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalPurchase: number; totalSettled: number; balance: number; name: string; sourceType?: string } } = {};
@@ -328,6 +294,23 @@ export default function SupplierPaymentsPage() {
         toast({ variant: 'destructive', title: "Deleted" });
     };
 
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
+
     const renderSupplierCell = (s: Supplier, field: keyof Supplier) => {
         const isEditing = isEditingSupplier?.id === s.id;
         const val = isEditing ? isEditingSupplier![field] : s[field];
@@ -372,19 +355,17 @@ export default function SupplierPaymentsPage() {
                 </div>
                 <Card className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-[5px] p-5 shadow-2xl">
                     <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-4">Top 5 Liabilities</h3>
-                    <div className="h-32 w-full">
-                        <ChartContainer config={{ balance: { label: "Due", color: "#EF4444" } }} className="h-full w-full">
-                            <ResponsiveContainer>
-                                <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
-                                    <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
-                                    <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                                    <Bar dataKey="balance" fill="#EF4444" radius={[0, 2, 2, 0]} barSize={12} />
-                                </RechartsBarChart>
-                            </ResponsiveContainer>
-                        </ChartContainer>
-                    </div>
+                    <ChartContainer config={{ balance: { label: "Due", color: "#EF4444" } }} className="h-32 w-full">
+                        <ResponsiveContainer>
+                            <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
+                                <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
+                                <XAxis type="number" hide />
+                                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
+                                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                                <Bar dataKey="balance" fill="#EF4444" radius={[0, 2, 2, 0]} barSize={12} />
+                            </RechartsBarChart>
+                        </ResponsiveContainer>
+                    </ChartContainer>
                 </Card>
             </div>
             

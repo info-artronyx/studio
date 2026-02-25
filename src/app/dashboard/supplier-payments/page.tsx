@@ -98,7 +98,6 @@ export default function SupplierPaymentsPage() {
         orders.forEach(order => {
             if (['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus)) {
                 order.items.forEach(item => {
-                    if (item.supplierName === 'Store Stock') return;
                     const supplier = suppliers.find(s => s.name === item.supplierName);
                     if (supplier && financials[supplier.id]) financials[supplier.id].totalPurchase += (Number(item.purchasePrice) || 0) * item.quantity;
                 });
@@ -286,7 +285,7 @@ export default function SupplierPaymentsPage() {
         const cashDocs = await getDocs(cashQuery);
         cashDocs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
-        toast({ variant: 'destructive', title: 'Deleted' });
+        toast({ variant: 'destructive', title: "Deleted" });
     };
 
     const handleDeletePayment = async (paymentId: string) => {
@@ -296,7 +295,7 @@ export default function SupplierPaymentsPage() {
         const cashDocs = await getDocs(cashQuery);
         cashDocs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
-        toast({ variant: 'destructive', title: 'Payment Deleted' });
+        toast({ variant: 'destructive', title: "Payment Deleted" });
     };
 
     const handleUpdateSupplier = async () => {

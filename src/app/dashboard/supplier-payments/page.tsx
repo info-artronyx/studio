@@ -41,7 +41,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { TooltipProvider, Tooltip as UITooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
 
-const COLORS = ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899'];
+const COLORS = ['#EF4444', '#F59E0B', '#3B82F6', '#10B981', '#8B5CF6'];
 
 export default function SupplierPaymentsPage() {
     const searchParams = useSearchParams();
@@ -97,6 +97,23 @@ export default function SupplierPaymentsPage() {
         return () => unsubs.forEach(u => u());
     }, []);
 
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater((prev: any) => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
+
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
         suppliers.forEach(s => { financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType }; });
@@ -108,7 +125,7 @@ export default function SupplierPaymentsPage() {
                 });
             }
         });
-        purchaseReceipts.forEach(r => { if (r.status === 'confirmed' && financials[r.supplierId]) { const total = r.items.reduce((s,i)=>s+((Number(i.purchasePrice)||0)*i.quantity),0); financials[r.supplierId].totalDue += total; financials[r.supplierId].totalPaid += total; } });
+        purchaseReceipts.forEach(r => { if (r.status === 'confirmed' && financials[r.supplierId]) { const total = r.items.reduce((s,i)=>s+((Number(i.purchasePrice)||0)*i.quantity),0); financials[r.supplierId].totalDue += total; } });
         payments.forEach(p => { if (financials[p.supplierId]) financials[p.supplierId].totalPaid += p.amount; });
         Object.keys(financials).forEach(id => { financials[id].balance = financials[id].totalPaid - financials[id].totalDue; });
         
@@ -155,23 +172,6 @@ export default function SupplierPaymentsPage() {
         const q = stockHistorySearch.toLowerCase();
         return purchaseReceipts.filter(r => r.receiptId?.toLowerCase().includes(q) || r.notes?.toLowerCase().includes(q));
     }, [purchaseReceipts, stockHistorySearch]);
-
-    const handleAddReceiptItem = () => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => ({
-            ...prev!,
-            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
-        }));
-    };
-
-    const handleRemoveReceiptItem = (index: number) => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater((prev: any) => {
-            const items = [...(prev!.items || [])];
-            items.splice(index, 1);
-            return { ...prev!, items };
-        });
-    };
 
     const handleRecordPayment = async () => {
         if (!newPayment.supplierId || !newPayment.amount || isNaN(newPayment.amount) || newPayment.amount <= 0) {
@@ -231,11 +231,6 @@ export default function SupplierPaymentsPage() {
         editingReceipt ? setEditingReceipt(prev => ({...prev!, items})) : setNewReceipt(prev => ({ ...prev, items }));
     };
 
-    const handleRemoveSupplier = async (id: string) => {
-        await deleteDoc(doc(db, 'suppliers', id));
-        toast({ variant: 'destructive', title: 'Supplier Removed' });
-    };
-
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
         setIsSubmittingStock(true);
@@ -271,34 +266,6 @@ export default function SupplierPaymentsPage() {
         } finally { setIsSubmittingStock(false); }
     };
 
-    const renderSupplierCell = (supplier: Supplier, field: keyof Supplier) => {
-        const isCurrentEditing = isEditingSupplier?.id === supplier.id;
-        const value = isCurrentEditing && isEditingSupplier ? isEditingSupplier[field] : supplier[field];
-
-        if (isCurrentEditing) {
-             if(field === 'sourceType') {
-                return (
-                    <Select value={value as string} onValueChange={(val: any) => setIsEditingSupplier({...isEditingSupplier!, sourceType: val})}>
-                        <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Wholesale">Wholesale</SelectItem>
-                            <SelectItem value="B2B Credit/Debit">B2B Credit/Debit</SelectItem>
-                            <SelectItem value="Retail">Retail</SelectItem>
-                        </SelectContent>
-                    </Select>
-                )
-            }
-            if (field === 'notes') {
-                return <Textarea value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8" />;
-            }
-            return <Input value={value as string || ''} onChange={(e) => setIsEditingSupplier({...isEditingSupplier!, [field]: e.target.value})} className="h-8" />;
-        }
-        if(field === 'sourceType') {
-            return <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{value || 'N/A'}</span>
-        }
-        return value;
-    }
-
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -313,7 +280,6 @@ export default function SupplierPaymentsPage() {
                 </div>
             </div>
 
-            {/* Futuristic Info-graphics Section at the top */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
@@ -348,19 +314,21 @@ export default function SupplierPaymentsPage() {
                         <Badge variant="outline" className="text-[8px] font-black border-rose-500/30 text-rose-500">REAL-TIME</Badge>
                     </div>
                     <div className="h-32 w-full">
-                        <ResponsiveContainer>
-                            <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
-                                <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
-                                <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
-                                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                                <Bar dataKey="balance" radius={[0, 2, 2, 0]} barSize={12}>
-                                    {duesChartData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                    ))}
-                                </Bar>
-                            </RechartsBarChart>
-                        </ResponsiveContainer>
+                        <ChartContainer config={{}} className="h-full w-full">
+                            <ResponsiveContainer>
+                                <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
+                                    <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
+                                    <XAxis type="number" hide />
+                                    <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
+                                    <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                                    <Bar dataKey="balance" radius={[0, 2, 2, 0]} barSize={12}>
+                                        {duesChartData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </ChartContainer>
                     </div>
                 </Card>
             </div>
@@ -504,7 +472,6 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
             </Tabs>
 
-            {/* Receive Stock Dialog - Fixed References */}
             <Dialog open={isReceiveStockOpen} onOpenChange={(open) => {
                 if(!open) {
                     setIsReceiveStockOpen(false);

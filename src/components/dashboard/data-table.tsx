@@ -734,7 +734,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             return (
                 <div className="flex justify-center">
                     <TooltipProvider>
-                        <Tooltip>
+                        <UITooltip>
                             <TooltipTrigger asChild>
                                 <div className="p-1 rounded-md bg-muted/20 border border-border/10 cursor-help">
                                     {getSourceIcon(order.orderSource)}
@@ -743,7 +743,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <TooltipContent side="top">
                                 <p className="text-[10px] font-black uppercase tracking-widest">{order.orderSource || 'Direct'}</p>
                             </TooltipContent>
-                        </Tooltip>
+                        </UITooltip>
                     </TooltipProvider>
                 </div>
             );

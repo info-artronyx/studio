@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -16,7 +15,7 @@ import {
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
     Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, Store,
-    UserPlus, ShoppingCart
+    UserPlus, ShoppingCart, FileSpreadsheet, Download
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -41,6 +40,7 @@ import { sendSms } from '@/lib/communication';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import dynamic from 'next/dynamic';
 import jsbarcode from 'jsbarcode';
+import * as XLSX from 'xlsx';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
@@ -391,6 +391,41 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             setIsSendingToCourier(false);
             setIsCourierDialogOpen(false);
         }
+    };
+
+    const handleExportToExcel = () => {
+        if (filteredOrders.length === 0) {
+            toast({ variant: 'destructive', title: 'No Data', description: 'No orders found in the selected range.' });
+            return;
+        }
+
+        const dataToExport = filteredOrders.map(order => ({
+            'Invoice ID': order.invoiceId,
+            'Date': order.date,
+            'Customer Name': order.customerName,
+            'Customer Contact': order.customerContact,
+            'Customer Address': order.customerAddress,
+            'Items': order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+            'Sell Price': order.sellPrice,
+            'Purchase Price': order.purchasePrice,
+            'Delivery Cost': order.deliveryCost,
+            'Advance Payment': order.advancePayment || 0,
+            'COD Charge': order.codCharge,
+            'Profit': order.profit,
+            'Status': order.deliveryStatus,
+            'Source': order.orderSource,
+            'Courier': order.courier || 'N/A',
+            'Tracking ID': order.trackingId || 'N/A'
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
+        
+        const fileName = `Orders_Export_${format(dateRangeFilter.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRangeFilter.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
+        XLSX.writeFile(workbook, fileName);
+        
+        toast({ title: 'Export Successful', description: 'Your order ledger has been saved as an Excel file.' });
     };
 
     const handleBulkPrint = () => {
@@ -1083,15 +1118,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" />
                             <Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" />
                         </div>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto">
-                                    <CalendarIcon className="h-4 w-4 text-primary/60" />
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span>
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden border-none shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent>
-                        </Popover>
+                        <div className="flex gap-2 w-full sm:w-auto">
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto">
+                                        <CalendarIcon className="h-4 w-4 text-primary/60" />
+                                        <span className="text-[10px] font-black uppercase tracking-[0.2em]">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span>
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden border-none shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent>
+                            </Popover>
+                            <Button variant="outline" onClick={handleExportToExcel} className="h-9 rounded-[5px] bg-emerald-500/10 text-emerald-600 border-none font-black text-[10px] uppercase shadow-sm">
+                                <FileSpreadsheet className="mr-2 h-4 w-4" /> Export
+                            </Button>
+                        </div>
                     </div>
                 </div>
 

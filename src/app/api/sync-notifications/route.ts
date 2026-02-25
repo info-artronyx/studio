@@ -1,4 +1,3 @@
-
 'use server';
 
 import { NextResponse } from 'next/server';
@@ -9,7 +8,6 @@ import type { DeliveryStatus, Order } from '@/types';
 
 const BASE_URL = "https://portal.packzy.com/api/v1";
 
-// Mapping based on Steadfast V1 Documentation (GET Status API)
 const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
     const s = sfStatus.toLowerCase();
     if (s === 'delivered') return 'Delivered';
@@ -38,7 +36,7 @@ async function updateCashFlowForDeliveredOrder(orderDocId: string, orderData: Or
 
     const codCharge = orderData.applyCodCharge !== false ? Math.round(amountToCollect * 0.01) : 0;
     let finalAmountToAdd = sellPrice - codCharge;
-    if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
+    if (orderData.deductDeliveryCost) finalAmountToAdd -= deliveryCost;
 
     if (finalAmountToAdd <= 0) return;
 
@@ -59,7 +57,6 @@ export async function POST() {
             return NextResponse.json({ error: 'Steadfast API not configured.' }, { status: 400 });
         }
 
-        // Optimized query to fetch active Steadfast orders
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),
@@ -67,18 +64,7 @@ export async function POST() {
             limit(20)
         );
 
-        let snap;
-        try {
-            snap = await getDocs(q);
-        } catch (indexError: any) {
-            console.error("Firestore Index Error:", indexError.message);
-            return NextResponse.json({ 
-                error: 'Firestore Index Required', 
-                message: 'The system is deploying a new index. Please wait a few minutes and try again.',
-                link: indexError.message.match(/https:\/\/console\.firebase\.google\.com[^\s]*/)?.[0]
-            }, { status: 412 });
-        }
-
+        const snap = await getDocs(q);
         const results = [];
 
         for (const orderDoc of snap.docs) {
@@ -98,7 +84,8 @@ export async function POST() {
                         "Api-Key": config.apiKey,
                         "Secret-Key": config.secretKey,
                         "Content-Type": "application/json"
-                    }
+                    },
+                    cache: 'no-store'
                 });
 
                 const data = await resp.json();
@@ -107,12 +94,11 @@ export async function POST() {
                     const sfStatus = data.delivery_status;
                     const internalStatus = mapSteadfastStatus(sfStatus);
 
-                    // Idempotent notification ID including status to ensure feed updates
                     const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus.replace(/\s+/g, '_')}`;
                     const notifRef = doc(db, "notifications", notifId);
                     const notifSnap = await getDoc(notifRef);
                     
-                    if (!notifSnap.exists()) {
+                    if (!notifSnap.exists() || order.deliveryStatus !== internalStatus) {
                         await setDoc(notifRef, {
                             notificationId: notifId,
                             source: "steadfast",
@@ -130,13 +116,6 @@ export async function POST() {
                             metadata: { detectedBy: "poller", rawStatus: sfStatus }
                         }, { merge: true });
 
-                        await addDoc(collection(db, "logs"), {
-                            actor: "system",
-                            action: "steadfast_status_update",
-                            payload: { orderId: order.id, sfStatus, internalStatus, invoice },
-                            createdAt: serverTimestamp()
-                        });
-
                         if (order.deliveryStatus !== internalStatus) {
                             await updateDoc(orderDoc.ref, {
                                 deliveryStatus: internalStatus,
@@ -145,8 +124,6 @@ export async function POST() {
 
                             if (internalStatus === 'Delivered') {
                                 await updateCashFlowForDeliveredOrder(order.id, order);
-                            } else if (internalStatus === 'Cancelled' || internalStatus === 'Returned') {
-                                // If previously was something else, handle removal if needed
                             }
                         }
 

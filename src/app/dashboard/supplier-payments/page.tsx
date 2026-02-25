@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -382,7 +383,7 @@ export default function SupplierPaymentsPage() {
                                     <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase shadow-inner"><SelectValue placeholder="Recipient..." /></SelectTrigger>
                                     <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                 </Select>
-                                <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} className="h-12 rounded-[5px] font-black" />
+                                <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
                                 <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
                                     <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase"><SelectValue/></SelectTrigger>
                                     <SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">bKash</SelectItem></SelectContent>
@@ -434,7 +435,7 @@ export default function SupplierPaymentsPage() {
 
                 <TabsContent value="suppliers" className="mt-0">
                     <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Partner Directory</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Supplier..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Partner Directory</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Supplier..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
                         <CardContent className="p-0">
                             <Table>
                                 <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Category</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>

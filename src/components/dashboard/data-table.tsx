@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -237,7 +238,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     };
 
     const handleExportToExcel = () => {
-        const dataToExport = filteredOrders.map(order => ({ 'Invoice ID': order.invoiceId, 'Date': order.date, 'Customer': order.customerName, 'Contact': order.customerContact, 'Address': order.customerAddress, 'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '), 'Total': order.sellPrice, 'Status': order.deliveryStatus, 'Source': order.orderSource }));
+        const dataToExport = filteredOrdersMemo.map(order => ({ 'Invoice ID': order.invoiceId, 'Date': order.date, 'Customer': order.customerName, 'Contact': order.customerContact, 'Address': order.customerAddress, 'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '), 'Total': order.sellPrice, 'Status': order.deliveryStatus, 'Source': order.orderSource }));
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');

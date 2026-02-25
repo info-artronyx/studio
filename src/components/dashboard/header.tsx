@@ -17,11 +17,11 @@ import { useState } from 'react';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname, useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { ThemeToggle } from './theme-toggle';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import NotificationBell from './notification-bell';
 
 type NavItem = {
   href: string;
@@ -56,49 +56,47 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
   const allNavItems = settingsNav ? [...navItems, settingsNav] : navItems;
   
   return (
-    <>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-        
-          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-            <SheetTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden bg-transparent">
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="sm:max-w-xs bg-background/80 backdrop-blur-lg">
-              <SheetHeader className="sr-only">
-                  <SheetTitle>Navigation Menu</SheetTitle>
-                  <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
-              </SheetHeader>
-              <nav className="grid gap-6 text-lg font-medium">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-lg px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+          <SheetTrigger asChild>
+            <Button size="icon" variant="outline" className="sm:hidden bg-transparent">
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Toggle Menu</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="sm:max-w-xs bg-background/80 backdrop-blur-lg">
+            <SheetHeader className="sr-only">
+                <SheetTitle>Navigation Menu</SheetTitle>
+                <SheetDescription>Main navigation links for the dashboard.</SheetDescription>
+            </SheetHeader>
+            <nav className="grid gap-6 text-lg font-medium">
+              <Link
+                href="/dashboard"
+                className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
+                 onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <span className="text-xl transition-all group-hover:scale-110 tracking-tighter lowercase">a.</span>
+                <span className="sr-only">Artronyx Vision</span>
+              </Link>
+              {allNavItems.map(item => (
                 <Link
-                  href="/dashboard"
-                  className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full text-lg font-gebola text-primary-foreground md:text-base bg-primary"
-                   onClick={() => setIsMobileMenuOpen(false)}
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
+                    "text-primary font-semibold": pathname === item.href
+                  })}
                 >
-                  <span className="text-xl transition-all group-hover:scale-110">a.</span>
-                  <span className="sr-only">Artronyx Vision</span>
+                  <item.icon className="h-5 w-5" />
+                  {item.label}
                 </Link>
-                {allNavItems.map(item => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className={cn("flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground", {
-                      "text-primary font-semibold": pathname === item.href
-                    })}
-                  >
-                    <item.icon className="h-5 w-5" />
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-            </SheetContent>
-          </Sheet>
-        
+              ))}
+            </nav>
+          </SheetContent>
+        </Sheet>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
+           <NotificationBell />
            <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -120,7 +118,6 @@ export default function Header({ orders, navItems, settingsNav, user }: HeaderPr
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </header>
-    </>
+    </header>
   );
 }

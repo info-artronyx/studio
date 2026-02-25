@@ -1,3 +1,4 @@
+
 rules_version = '2';
  
 service cloud.firestore {
@@ -5,24 +6,25 @@ service cloud.firestore {
     
     // USERS: Can read their own data, Admins can read all.
     match /users/{userId} {
-      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
-      allow create; // Allow user creation
-      allow update: if request.auth.uid == userId; // Users can update their own data
+      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Staff'];
+      allow create;
+      allow update: if request.auth.uid == userId;
     }
     
     // DROPSHIPPERS: Can read their own data, Admins can read/write all.
     match /dropshippers/{userId} {
-      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Staff'];
       allow create: if request.auth.uid != null;
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Staff'];
     }
 
-    // COUPONS: Only Admins can read/write.
-    match /coupons/{couponId} {
-      allow read: if request.auth.uid != null; // Allow logged-in users to read for validation
-      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    // NOTIFICATIONS: Admin/Staff read, System write simulated via server-side checks.
+    match /notifications/{notificationId} {
+      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Staff'];
+      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Admin', 'Staff'];
+      allow create, write: if true; // In production, this should be restricted to service accounts
     }
-    
+
     // Allow public read/write access to all other collections for development.
     // This is not secure for production.
     match /{document=**} {

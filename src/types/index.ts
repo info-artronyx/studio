@@ -77,6 +77,8 @@ export type Order = {
   returnCharge?: number;
   createdAt: any;
   updatedAt: any;
+  courierStatus?: string;
+  lastCourierUpdate?: any;
 };
 
 
@@ -102,6 +104,27 @@ export type PreOrder = {
   createdAt: string; // ISO String
   receivedAt: string; // ISO String
   rawPayload: any;
+};
+
+export type AppNotification = {
+  id: string;
+  notificationId: string;
+  source: 'steadfast' | 'system';
+  orderId?: string;
+  invoice: string;
+  consignmentId: number | string | null;
+  trackingCode: string | null;
+  customerName: string;
+  customerPhone: string;
+  deliveryStatus: string;
+  steadfastNote: string;
+  read: boolean;
+  createdAt: any;
+  updatedAt: any;
+  metadata?: {
+    apiResponseSummary?: any;
+    detectedBy?: string;
+  };
 };
 
 export type Expense = {

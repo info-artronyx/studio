@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
 type NotificationModalProps = {
     notification: AppNotification | null;
@@ -20,8 +20,6 @@ type NotificationModalProps = {
 };
 
 export default function NotificationModal({ notification, isOpen, onOpenChange }: NotificationModalProps) {
-    const { toast } = useToast();
-
     if (!notification) return null;
 
     const handleMarkAsRead = async () => {
@@ -128,5 +126,3 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
         </Dialog>
     );
 }
-
-const Separator = ({ className }: { className?: string }) => <div className={cn("h-px w-full bg-border", className)} />;

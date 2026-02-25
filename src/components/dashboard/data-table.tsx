@@ -19,13 +19,13 @@ import {
     ShoppingCart, Palette, Link2
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, Customer } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where, getDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';

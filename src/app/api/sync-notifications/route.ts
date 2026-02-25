@@ -1,3 +1,4 @@
+
 'use server';
 
 import { NextResponse } from 'next/server';
@@ -57,11 +58,10 @@ export async function POST() {
             return NextResponse.json({ error: 'Steadfast API not configured.' }, { status: 400 });
         }
 
-        // Modified query to focus on active in-transit orders
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),
-            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer", "Returned", "Failed", "Cancelled (Pending Verification)"]),
+            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer", "Returned", "Failed"]),
             limit(20)
         );
 
@@ -94,6 +94,7 @@ export async function POST() {
                 if (data.status === 200 && data.delivery_status) {
                     const sfStatus = data.delivery_status;
                     const internalStatus = mapSteadfastStatus(sfStatus);
+                    const sfNote = data.note || `Status: ${sfStatus}`;
 
                     const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus.replace(/\s+/g, '_')}`;
                     const notifRef = doc(db, "notifications", notifId);
@@ -110,7 +111,7 @@ export async function POST() {
                             customerName: order.customerName || "Recipient",
                             customerPhone: order.customerContact || "",
                             deliveryStatus: sfStatus,
-                            steadfastNote: data.note || `Auto-detected status: ${sfStatus}`,
+                            steadfastNote: sfNote,
                             read: false,
                             createdAt: serverTimestamp(),
                             updatedAt: serverTimestamp(),

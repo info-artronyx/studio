@@ -9,16 +9,19 @@ import type { DeliveryStatus, Order } from '@/types';
 
 const BASE_URL = "https://portal.packzy.com/api/v1";
 
-// Mapping based on official Steadfast V1 Documentation
+// Mapping based on Steadfast V1 Documentation (GET Status API)
 const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
-    const status = sfStatus.toLowerCase();
-    if (status.includes('delivered') && !status.includes('pending')) return 'Delivered';
-    if (status.includes('cancelled') && !status.includes('pending')) return 'Cancelled';
-    if (status.includes('returned')) return 'Returned';
-    if (status.includes('hold')) return 'Processing';
-    if (status.includes('review')) return 'Processing';
-    if (status.includes('pending')) return 'Processing';
-    if (status.includes('assigned')) return 'Assigned to Delivery Man';
+    const s = sfStatus.toLowerCase();
+    if (s === 'delivered') return 'Delivered';
+    if (s === 'delivered_approval_pending') return 'Delivered (Pending Verification)';
+    if (s === 'partial_delivered') return 'Delivered';
+    if (s === 'partial_delivered_approval_pending') return 'Partial Delivered (Pending Verification)';
+    if (s === 'cancelled') return 'Cancelled';
+    if (s === 'cancelled_approval_pending') return 'Cancelled (Pending Verification)';
+    if (s === 'hold') return 'Processing';
+    if (s === 'in_review') return 'Processing';
+    if (s === 'pending') return 'Processing';
+    if (s.includes('assigned')) return 'Assigned to Delivery Man';
     return 'Processing';
 };
 
@@ -60,8 +63,8 @@ export async function POST() {
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),
-            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer", "Returned", "Failed"]),
-            limit(50)
+            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer", "Returned", "Failed", "Cancelled (Pending Verification)"]),
+            limit(20)
         );
 
         let snap;
@@ -104,7 +107,7 @@ export async function POST() {
                     const sfStatus = data.delivery_status;
                     const internalStatus = mapSteadfastStatus(sfStatus);
 
-                    // Idempotent notification ID
+                    // Idempotent notification ID including status to ensure feed updates
                     const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus.replace(/\s+/g, '_')}`;
                     const notifRef = doc(db, "notifications", notifId);
                     const notifSnap = await getDoc(notifRef);
@@ -120,7 +123,7 @@ export async function POST() {
                             customerName: order.customerName || "Recipient",
                             customerPhone: order.customerContact || "",
                             deliveryStatus: sfStatus,
-                            steadfastNote: data.note || "Auto-detected by intelligent poller.",
+                            steadfastNote: data.note || `Auto-detected status: ${sfStatus}`,
                             read: false,
                             createdAt: serverTimestamp(),
                             updatedAt: serverTimestamp(),
@@ -142,6 +145,8 @@ export async function POST() {
 
                             if (internalStatus === 'Delivered') {
                                 await updateCashFlowForDeliveredOrder(order.id, order);
+                            } else if (internalStatus === 'Cancelled' || internalStatus === 'Returned') {
+                                // If previously was something else, handle removal if needed
                             }
                         }
 

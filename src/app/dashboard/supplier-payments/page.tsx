@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -38,7 +39,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { TooltipProvider, Tooltip as UITooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
 
 const COLORS = ['#EF4444', '#F59E0B', '#3B82F6', '#10B981', '#8B5CF6'];
@@ -115,19 +115,44 @@ export default function SupplierPaymentsPage() {
     };
 
     const supplierFinancials = useMemo(() => {
-        const financials: { [key: string]: { totalDue: number; totalPaid: number; balance: number; name: string; sourceType?: string } } = {};
-        suppliers.forEach(s => { financials[s.id] = { totalDue: 0, totalPaid: 0, balance: 0, name: s.name, sourceType: s.sourceType }; });
+        const financials: { [key: string]: { totalPurchase: number; totalSettled: number; balance: number; name: string; sourceType?: string } } = {};
+        
+        // Initialize all suppliers
+        suppliers.forEach(s => { 
+            financials[s.id] = { totalPurchase: 0, totalSettled: 0, balance: 0, name: s.name, sourceType: s.sourceType }; 
+        });
+
+        // 1. Accumulate Purchase Volume from Orders (Delivered only)
         orders.forEach(order => {
             if (['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus)) {
                 order.items.forEach(item => {
                     const supplier = suppliers.find(s => s.name === item.supplierName);
-                    if (supplier && financials[supplier.id]) financials[supplier.id].totalDue += (Number(item.purchasePrice) || 0) * item.quantity;
+                    if (supplier && financials[supplier.id]) {
+                        financials[supplier.id].totalPurchase += (Number(item.purchasePrice) || 0) * item.quantity;
+                    }
                 });
             }
         });
-        purchaseReceipts.forEach(r => { if (r.status === 'confirmed' && financials[r.supplierId]) { const total = r.items.reduce((s,i)=>s+((Number(i.purchasePrice)||0)*i.quantity),0); financials[r.supplierId].totalDue += total; } });
-        payments.forEach(p => { if (financials[p.supplierId]) financials[p.supplierId].totalPaid += p.amount; });
-        Object.keys(financials).forEach(id => { financials[id].balance = financials[id].totalPaid - financials[id].totalDue; });
+
+        // 2. Accumulate Purchase Volume from Stock Intake (Purchase Receipts)
+        purchaseReceipts.forEach(r => { 
+            if (r.status === 'confirmed' && financials[r.supplierId]) { 
+                const total = r.items.reduce((s, i) => s + ((Number(i.purchasePrice) || 0) * i.quantity), 0);
+                financials[r.supplierId].totalPurchase += total; 
+            } 
+        });
+
+        // 3. Accumulate Settlement Volume from Manual Payments
+        payments.forEach(p => { 
+            if (financials[p.supplierId]) {
+                financials[p.supplierId].totalSettled += p.amount; 
+            }
+        });
+
+        // 4. Calculate Final Balances
+        Object.keys(financials).forEach(id => { 
+            financials[id].balance = financials[id].totalSettled - financials[id].totalPurchase; 
+        });
         
         let results = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
         if(financialsSearch) {
@@ -140,9 +165,9 @@ export default function SupplierPaymentsPage() {
     const financialTotals = useMemo(() => {
         return supplierFinancials.reduce((acc, s) => {
             if (s.balance < 0) acc.owed += Math.abs(s.balance);
-            else acc.credit += s.balance;
-            acc.purchase += s.totalDue;
-            acc.paid += s.totalPaid;
+            else if (s.balance > 0) acc.credit += s.balance;
+            acc.purchase += s.totalPurchase;
+            acc.paid += s.totalSettled;
             return acc;
         }, { owed: 0, credit: 0, purchase: 0, paid: 0 });
     }, [supplierFinancials]);
@@ -196,7 +221,7 @@ export default function SupplierPaymentsPage() {
             supplierId: supplier.id,
             supplierName: supplier.name,
             date: new Date().toISOString(),
-            amount: newPayment.amount,
+            amount: Number(newPayment.amount),
             method: newPayment.method || 'Cash',
             transactionId: newPayment.transactionId || '',
             notes: newPayment.notes || '',
@@ -219,18 +244,6 @@ export default function SupplierPaymentsPage() {
         setNewPayment({ supplierId: '', amount: undefined, method: 'Cash', notes: '', transactionId: '', proofImage: null });
     };
 
-    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem | 'sellPrice', value: any) => {
-        const currentReceipt = editingReceipt || newReceipt;
-        const items = [...(currentReceipt.items || [])];
-        if(field === 'productId'){
-            const product = inventory.find(p => p.id === value);
-            if (product) items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
-        } else {
-            items[index] = { ...items[index], [field]: value };
-        }
-        editingReceipt ? setEditingReceipt(prev => ({...prev!, items})) : setNewReceipt(prev => ({ ...prev, items }));
-    };
-
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
         setIsSubmittingStock(true);
@@ -249,12 +262,13 @@ export default function SupplierPaymentsPage() {
                 }
             }
             
+            // Purchase creates an automatic cash flow entry if it's an immediate intake
             const cashRef = doc(db, 'cashTransactions', `rp_${receiptRef.id}`);
             batch.set(cashRef, {
                 date: receiptData.date!,
                 amount: totalCost,
                 type: 'supplier_payment',
-                memo: `Stock purchase. ID: ${finalReceiptId}`,
+                memo: `Stock intake. ID: ${finalReceiptId}`,
                 supplierId: receiptData.supplierId,
                 purchaseReceiptId: receiptRef.id,
             });
@@ -276,7 +290,7 @@ export default function SupplierPaymentsPage() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Supplier Intelligence</h2>
-                    <p className="text-muted-foreground mt-1 uppercase text-[10px] font-black tracking-widest">Global Supply & Ledger Hub</p>
+                    <p className="text-muted-foreground mt-1 uppercase text-[10px] font-black tracking-widest">Supply Ledger & Settlement Portfolio</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="outline" className="shadow-lg border-primary/20 rounded-[5px] h-11 px-6 font-black uppercase text-[10px] tracking-widest" onClick={() => setIsReceiveStockOpen(true)}>
@@ -285,11 +299,12 @@ export default function SupplierPaymentsPage() {
                 </div>
             </div>
 
+            {/* Futuristic Info-graphics Section */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
                         <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"><Landmark className="h-12 w-12 text-white" /></div>
-                        <p className="text-[10px] font-black uppercase text-rose-500 tracking-widest mb-1 flex items-center gap-1.5"><AlertCircle className="h-3 w-3" /> Total Liability</p>
+                        <p className="text-[10px] font-black uppercase text-rose-500 tracking-widest mb-1 flex items-center gap-1.5"><AlertCircle className="h-3 w-3" /> Net Liability</p>
                         <div className="text-2xl font-black text-white tracking-tighter">৳{financialTotals.owed.toLocaleString()}</div>
                         <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-rose-500 w-3/4 animate-pulse"></div></div>
                     </Card>
@@ -336,29 +351,28 @@ export default function SupplierPaymentsPage() {
             
              <Tabs defaultValue="financials" className="space-y-8">
                 <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto flex flex-nowrap rounded-[5px]">
-                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Ledger</TabsTrigger>
-                    <TabsTrigger value="payments" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Payments</TabsTrigger>
-                    <TabsTrigger value="receive-stock" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Stock Log</TabsTrigger>
-                    <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Directory</TabsTrigger>
+                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Supply Ledger</TabsTrigger>
+                    <TabsTrigger value="payments" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Settlements</TabsTrigger>
+                    <TabsTrigger value="receive-stock" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Purchase Log</TabsTrigger>
+                    <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Partner Directory</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="financials" className="space-y-8 mt-0">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Supply Ledger</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Audited financial standings</CardDescription></div>
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Financial Standing</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Audited supplier balances</CardDescription></div>
                             <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Partner..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
                         </CardHeader>
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
                                 <Table>
-                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Supplier Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Class</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchase Sum</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled Sum</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Standing</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Supplier Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchase Volume</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled Volume</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Current Standing</TableHead></TableRow></TableHeader>
                                     <TableBody>
-                                        {supplierFinancials.map(s => (
+                                        {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => (
                                             <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">
                                                 <TableCell className="font-bold py-4 pl-6 uppercase text-xs">{s.name}</TableCell>
-                                                <TableCell className="text-right"><Badge variant="outline" className="text-[8px] font-black uppercase rounded-[2px]">{s.sourceType}</Badge></TableCell>
-                                                <TableCell className="text-right font-black text-xs">৳{s.totalDue.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-black text-xs">৳{s.totalPaid.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-black text-xs">৳{s.totalPurchase.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-black text-xs">৳{s.totalSettled.toLocaleString()}</TableCell>
                                                 <TableCell className={cn("text-right font-black text-xs pr-6", s.balance < 0 ? "text-rose-600" : "text-emerald-600")}>
                                                     <div className="flex flex-col items-end">
                                                         <span>৳{Math.abs(s.balance).toLocaleString()}</span>
@@ -403,7 +417,7 @@ export default function SupplierPaymentsPage() {
 
                         <Card className="lg:col-span-2 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                             <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                                <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Settlement History</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Log of manual outflows</CardDescription></div>
+                                <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Manual Settlements</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Log of manual outflows</CardDescription></div>
                                 <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
                             </CardHeader>
                             <CardContent className="p-0">
@@ -412,7 +426,7 @@ export default function SupplierPaymentsPage() {
                                     <TableBody>
                                         {filteredPayments.map(p => (
                                             <TableRow key={p.id} className="border-b border-border/20 hover:bg-muted/20 transition-colors">
-                                                <TableCell className="pl-6 py-4 text-[10px] font-black opacity-40 uppercase">{format(new Date(p.date), 'dd MMM yy, hh:mm a')}</TableCell>
+                                                <TableCell className="pl-6 py-4 text-[10px] font-black opacity-40 uppercase">{format(new Date(p.date), 'dd MMM yy')}</TableCell>
                                                 <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40 tracking-tighter">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
                                                 <TableCell className="text-right pr-6 font-black text-xs text-emerald-600">৳{p.amount.toLocaleString()}</TableCell>
                                             </TableRow>
@@ -427,12 +441,12 @@ export default function SupplierPaymentsPage() {
                 <TabsContent value="receive-stock">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Historical stock intake audit</CardDescription></div>
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Audit trail of inventory intake</CardDescription></div>
                             <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search logs..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
                         </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Investment</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Cost Volume</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {filteredPurchaseReceipts.map(r => (
                                         <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
@@ -451,12 +465,12 @@ export default function SupplierPaymentsPage() {
                 <TabsContent value="suppliers">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Supplier Directory</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Complete partner portfolio</CardDescription></div>
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Partner Directory</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Complete supplier portfolio</CardDescription></div>
                             <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search partners..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
                         </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Classification</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Control</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Category</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Control</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {filteredSuppliers.map(s => (
                                         <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">

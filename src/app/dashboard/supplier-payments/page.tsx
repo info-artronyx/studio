@@ -97,6 +97,7 @@ export default function SupplierPaymentsPage() {
         orders.forEach(order => {
             if (['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus)) {
                 order.items.forEach(item => {
+                    if (item.supplierName === 'Store Stock') return;
                     const supplier = suppliers.find(s => s.name === item.supplierName);
                     if (supplier && financials[supplier.id]) financials[supplier.id].totalPurchase += (Number(item.purchasePrice) || 0) * item.quantity;
                 });
@@ -216,6 +217,21 @@ export default function SupplierPaymentsPage() {
         await batch.commit();
         toast({ title: 'Success', description: `Payment recorded.` });
         setNewPayment({ supplierId: '', amount: undefined, method: 'Cash', notes: '', transactionId: '', proofImage: null });
+    };
+
+    const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem | 'sellPrice', value: any) => {
+        const currentReceipt = editingReceipt || newReceipt;
+        const items = [...(currentReceipt.items || [])];
+        if(field === 'productId'){
+            const product = inventory.find(p => p.id === value);
+            if (product) {
+                items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
+            }
+        } else {
+            (items[index] as any)[field] = value;
+        }
+        if(editingReceipt) setEditingReceipt(prev => ({...prev!, items}));
+        else setNewReceipt(prev => ({ ...prev, items }));
     };
 
     const handleConfirmReceive = async () => {
@@ -407,7 +423,7 @@ export default function SupplierPaymentsPage() {
                                     <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase shadow-inner border-none bg-muted/30"><SelectValue placeholder="Recipient..." /></SelectTrigger>
                                     <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                 </Select>
-                                <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} className="h-12 rounded-[5px] bg-muted/30 border-none font-black" />
+                                <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
                                 <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
                                     <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase border-none bg-muted/30"><SelectValue/></SelectTrigger>
                                     <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>

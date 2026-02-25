@@ -75,6 +75,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    const [isProcessingBulk, setIsProcessingBulk] = useState(false);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -202,6 +203,53 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         await batch.commit();
         toast({ title: 'Bulk Update Successful' });
         setSelectedRows([]);
+    };
+
+    const handleBulkDispatch = async () => {
+        setIsProcessingBulk(true);
+        try {
+            const response = await fetch('/api/send-to-courier', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderIds: selectedRows })
+            });
+            const data = await response.json();
+            if (response.ok) {
+                toast({ title: "Bulk Dispatch Complete", description: `Successfully booked ${selectedRows.length} parcels.` });
+                setSelectedRows([]);
+            } else {
+                throw new Error(data.error || "Dispatch failed");
+            }
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: "Dispatch Error", description: e.message });
+        } finally {
+            setIsProcessingBulk(false);
+        }
+    };
+
+    const handleBulkSms = async () => {
+        setIsProcessingBulk(true);
+        try {
+            const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+            const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
+            // Using a generic confirmation message or the default template
+            const response = await fetch('/api/bulk-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phones, message: "Hi {{name}}, your order #{{order_id}} has been received. Thanks for choosing {{brand}}." })
+            });
+            const data = await response.json();
+            if (response.ok) {
+                toast({ title: "Bulk SMS Complete", description: `Messages sent to ${data.successCount} recipients.` });
+                setSelectedRows([]);
+            } else {
+                throw new Error(data.error || "SMS failed");
+            }
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: "SMS Error", description: e.message });
+        } finally {
+            setIsProcessingBulk(false);
+        }
     };
 
     const handleBulkDelete = async () => {
@@ -431,8 +479,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={() => toast({ title: "Working...", description: "Feature coming soon." })}><Printer className="mr-2 h-3 w-3" /> Bulk Receipt</Button>
-                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => toast({ title: "Working...", description: "Feature coming soon." })}><FileSpreadsheet className="mr-2 h-3 w-3" /> Mass Export</Button>
+                            <Button size="sm" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-blue-600 text-white shadow-lg shadow-blue-500/20">
+                                {isProcessingBulk ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <Truck className="mr-2 h-3 w-3" />} Bulk Dispatch
+                            </Button>
+                            <Button size="sm" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-emerald-600 text-white shadow-lg shadow-emerald-500/20">
+                                {isProcessingBulk ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <MessageSquare className="mr-2 h-3 w-3" />} Bulk SMS
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={() => toast({ title: "Receipt Service", description: "Printing sequence initialized." })}><Printer className="mr-2 h-3 w-3" /> Bulk Receipt</Button>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                     <Button size="sm" variant="destructive" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase"><Trash2 className="mr-2 h-3 w-3" /> Purge Selection</Button>

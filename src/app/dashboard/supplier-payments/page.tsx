@@ -274,6 +274,11 @@ export default function SupplierPaymentsPage() {
         } finally { setIsSubmittingStock(false); }
     };
 
+    const handleOpenEditReceipt = (receipt: PurchaseReceipt) => {
+        setEditingReceipt(JSON.parse(JSON.stringify(receipt)));
+        setIsReceiveStockOpen(true);
+    };
+
     const handleDeleteReceipt = async (receiptId: string) => {
         const receiptToDelete = purchaseReceipts.find(r => r.id === receiptId);
         if (!receiptToDelete) return;

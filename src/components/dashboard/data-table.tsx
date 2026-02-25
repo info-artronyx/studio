@@ -38,6 +38,7 @@ import {
     AlertDialogTrigger 
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -72,7 +73,6 @@ type DataTableProps = {
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
-    const router = useRouter();
     const { toast } = useToast();
     
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
@@ -284,7 +284,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet">
                     <style>
                         @page { size: A4; margin: 0; }
-                        body { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+                        body { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; background: white; }
                         .invoice-page { 
                             page-break-after: always; 
                             width: 210mm; 
@@ -585,21 +585,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
-                {/* COMPACT FUTURISTIC BULK ACTION BAR */}
                 {selectedRows.length > 0 && (
                     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-1.5 p-1.5 bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl rounded-[5px] animate-in slide-in-from-bottom-10">
                         <div className="px-3 border-r border-white/10 flex flex-col justify-center items-center mr-1">
                             <span className="text-[14px] font-black text-primary tracking-tighter leading-none">{selectedRows.length}</span>
                             <span className="text-[7px] font-black text-white/40 uppercase tracking-widest">HOOKED</span>
                         </div>
-                        
                         <div className="flex items-center gap-1">
-                            {/* Mass Status */}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button size="icon" variant="ghost" className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">
-                                        <Activity className="h-4 w-4" />
-                                    </Button>
+                                    <Button size="icon" variant="ghost" className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><Activity className="h-4 w-4" /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent className="z-[150] rounded-[5px] bg-card border-none shadow-2xl">
                                     <DropdownMenuLabel className="text-[9px] font-black opacity-30">SET STATUS</DropdownMenuLabel>
@@ -608,42 +603,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
-
-                            <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk Dispatch">
-                                {isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
-                            </Button>
-
-                            <Button size="icon" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk SMS">
-                                <MessageSquare className="h-4 w-4" />
-                            </Button>
-
-                            <Button size="icon" variant="ghost" onClick={handleBulkPrint} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]" title="Bulk Print">
-                                <Printer className="h-4 w-4" />
-                            </Button>
-
+                            <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">{isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}</Button>
+                            <Button size="icon" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><MessageSquare className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={handleBulkPrint} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><Printer className="h-4 w-4" /></Button>
                             <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
-
                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]" title="Purge Selection">
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-[5px]">
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle className="font-black tracking-tight uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle>
-                                        <AlertDialogDescription className="text-xs font-medium">Irreversible protocol. This will remove all selected orders and linked cash entries.</AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
+                                <AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                                <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black tracking-tight uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription className="text-xs font-medium">Irreversible protocol.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                             </AlertDialog>
-
-                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]">
-                                <X className="h-4 w-4" />
-                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]"><X className="h-4 w-4" /></Button>
                         </div>
                     </div>
                 )}

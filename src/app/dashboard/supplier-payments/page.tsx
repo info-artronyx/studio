@@ -139,7 +139,7 @@ export default function SupplierPaymentsPage() {
 
         purchaseReceipts.forEach(r => { 
             if (r.status === 'confirmed' && financials[r.supplierId]) { 
-                const total = r.items.reduce((s, i) => s + ((Number(i.purchasePrice) || 0) * i.quantity), 0);
+                const total = r.items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * item.quantity), 0);
                 financials[r.supplierId].totalPurchase += total; 
                 financials[r.supplierId].totalSettled += total; 
             } 

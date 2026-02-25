@@ -406,7 +406,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             'Customer Name': order.customerName,
             'Customer Contact': order.customerContact,
             'Customer Address': order.customerAddress,
-            'Items': order.items.map(i => `${i.name} (x${i.quantity})`).join(', '),
+            'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '),
             'Sell Price': order.sellPrice,
             'Purchase Price': order.purchasePrice,
             'Delivery Cost': order.deliveryCost,
@@ -422,11 +422,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        
-        const fileName = `Orders_Export_${format(dateRangeFilter.from || new Date(), 'yyyy-MM-dd')}_to_${format(dateRangeFilter.to || new Date(), 'yyyy-MM-dd')}.xlsx`;
+        const fileName = `Orders_Export_${Date.now()}.xlsx`;
         XLSX.writeFile(workbook, fileName);
-        
-        toast({ title: 'Export Successful', description: 'Your order ledger has been saved as an Excel file.' });
+        toast({ title: 'Export Successful' });
     };
 
     const handleBulkPrint = () => {
@@ -509,12 +507,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setTimeout(() => { printWindow.print(); printWindow.close(); }, 800);
     };
 
-    const handleBarcodeScanned = (barcode: string) => {
-        setIsScannerOpen(false);
-        const product = inventory.find(item => item.barcode === barcode);
-        if (product) handleAddNew(); 
-    };
-
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) return;
         setCheckingFraudId(order.id);
@@ -541,9 +533,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if(!order.deductDeliveryCost) codAmount += Number(order.deliveryCost || 0);
             codAmount -= Number(order.advancePayment || 0);
             
-            const statusTemplate = smsConfig.statusTemplates?.[order.deliveryStatus];
-            const template = statusTemplate || smsConfig.template || '';
-            
+            const template = smsConfig.statusTemplates?.[order.deliveryStatus] || smsConfig.template || '';
             const message = template
                 .replace(/{{name}}/g, order.customerName)
                 .replace(/{{order_id}}/g, String(order.invoiceId))
@@ -569,10 +559,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e) {
             await updateDoc(doc(db, 'orders', smsPreviewData.order.id), { smsStatus: 'Failed' });
             toast({ variant: 'destructive', title: "SMS Failed" });
-        } finally {
-            setIsSmsSending(false);
-        }
-    }
+        } finally { setIsSmsSending(false); }
+    };
 
     const handleBulkSms = async () => {
         if (selectedRows.length === 0) return;
@@ -591,64 +579,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         toast({ title: "Intel Sync Complete" });
         setSelectedRows([]);
-    };
-
-    const handleEdit = (order: Order) => {
-        setCustomProductFlags({});
-        setEditingRowId(order.id);
-        setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
-
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) return { ...item, [field]: ['name', 'supplierName', 'color'].includes(field) ? value : parseFloat(value) || 0 };
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleProductSelect = (itemId: string, product: InventoryItem) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice };
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleAddItem = () => {
-        if (!currentRowData || !currentRowData.items) return;
-        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
-        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleRemoveItem = (itemId: string) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleChange = (field: keyof Order, value: any) => {
-        if (!currentRowData) return;
-        const updatedData = { ...currentRowData, [field]: value };
-        if (field === 'customerContact') {
-            const cleanPhone = String(value).replace(/\D/g, '');
-            if (cleanPhone.length >= 10) {
-                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
-                if (repeatCustomer) {
-                    updatedData.customerName = repeatCustomer.name;
-                    updatedData.customerAddress = repeatCustomer.address;
-                    updatedData.customerEmail = repeatCustomer.email || '';
-                    toast({ title: "Repeat Customer identified", description: `Details filled for ${repeatCustomer.name}` });
-                }
-            }
-        }
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
     const currentHeaders = useMemo(() => {
@@ -827,19 +757,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" /></div>
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
                                 <div className="md:col-span-2 space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label><Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-[5px] min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold text-xs" /></div>
-                                {isAdmin && !isRetailOrder && (
-                                    <div className="space-y-2 md:col-span-2">
-                                        <Label className="text-[10px] uppercase font-black opacity-60">Dropshipper/Reseller Assignment</Label>
-                                        <Select value={currentRowData?.resellerId} onValueChange={(val) => handleChange('resellerId', val)}>
-                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner">
-                                                <SelectValue placeholder="Select Dropshipper..." />
-                                            </SelectTrigger>
-                                            <SelectContent className="rounded-[5px]">
-                                                {resellers.map(r => <SelectItem key={r.userId} value={r.userId}>{r.storeName}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
                             </div>
                         </section>
                         <Separator className="opacity-50" />
@@ -866,7 +783,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         </div>
 
                                         <div className="flex flex-wrap items-end gap-4">
-                                            <div className="space-y-1.5 w-12">
+                                            <div className="space-y-1.5 w-14">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Qty</Label>
                                                 <Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-[5px] bg-white font-black text-center px-1" />
                                             </div>

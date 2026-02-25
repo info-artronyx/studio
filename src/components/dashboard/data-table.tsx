@@ -16,9 +16,10 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, ChevronDown, CheckCircle2, Printer, ArrowRight
+    ShoppingCart, Palette, Link2, ChevronDown, CheckCircle2, Printer
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -232,7 +233,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         try {
             const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
             const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
-            // Using a generic confirmation message or the default template
             const response = await fetch('/api/bulk-sms', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

@@ -82,8 +82,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
-    const [bulkEditField, setBulkEditField] = useState<string | ''>('');
-    const [bulkEditValue, setBulkEditValue] = useState<any>('');
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
@@ -120,13 +118,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
         const items = order.items || [];
         const purchaseTotal = items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * (item.quantity || 0)), 0);
-        const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
+        const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)), - (item.discount || 0));
         
         const advancePayment = Number(order.advancePayment) || 0;
         const isCompleted = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
         const isCodApplicable = isCompleted && order.applyCodCharge !== false;
         const codCharge = isCodApplicable ? Math.round((sellTotal - advancePayment) * 0.01) : 0;
-        const deliveryCost = Number(order.deliveryCost) || 0;
         
         let orderProfit = 0;
         let resellerProfit = 0;
@@ -140,7 +137,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             } else {
                 orderProfit = sellTotal - purchaseTotal - codCharge;
             }
-            if (order.deductDeliveryCost) orderProfit -= deliveryCost;
+            if (order.deductDeliveryCost) orderProfit -= (Number(order.deliveryCost) || 0);
         }
         
         const profitRatio = isCompleted && sellTotal > 0 ? (orderProfit / sellTotal) * 100 : 0;
@@ -208,9 +205,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             for (const item of finalData.items || []) { if (customProductFlags[item.id]) { const newProductRef = doc(collection(db, 'inventory')); batch.set(newProductRef, { name: item.name, sku: item.sku || `CUSTOM-${Date.now()}`, barcode: item.sku || `CUSTOM-${Date.now()}`, quantity: 0, purchasePrice: Number(item.purchasePrice) || 0, sellPrice: Number(item.price) || 0, imageUrl: 'https://placehold.co/400x400.png' }); } }
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
+            
             const isCompleted = finalData.deliveryStatus === 'Delivered' || finalData.deliveryStatus === 'Walk-in Customer';
             const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
-            if (isCompleted) { const fields = calculateDerivedFields(finalData); let finalAmountToAdd = fields.sellPrice - fields.codCharge; if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0); if (finalAmountToAdd > 0) { batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId }); } } else { batch.delete(cashRef); }
+            if (isCompleted) { 
+                const fields = calculateDerivedFields(finalData); 
+                let finalAmountToAdd = fields.sellPrice - fields.codCharge; 
+                if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0); 
+                if (finalAmountToAdd > 0) { 
+                    batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId }); 
+                } 
+            } else { 
+                batch.delete(cashRef); 
+            }
             await batch.commit();
             if (isNewOrder) { handleCheckFraud(finalData); }
             setEditingRowId(null); setCurrentRowData(null);

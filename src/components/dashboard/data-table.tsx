@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -506,7 +505,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if(!order.deductDeliveryCost) codAmount += Number(order.deliveryCost || 0);
             codAmount -= Number(order.advancePayment || 0);
             
-            // Correctly fetch template based on the order's CURRENT status
             const statusTemplate = smsConfig.statusTemplates?.[order.deliveryStatus];
             const template = statusTemplate || smsConfig.template || '';
             
@@ -963,7 +961,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'items', label: 'Payload', icon: Package },
         ];
 
-        // Only add Reseller column if we're NOT filtering for retail orders
         if (orderTypeFilter !== 'retail') {
             headers.push({ key: 'resellerName', label: 'Reseller', icon: UserPlus });
         }
@@ -1038,6 +1035,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     ))}
                                 </div>
                             </section>
+
+                            {viewOrderData.notes && (
+                                <section className="space-y-4">
+                                    <div className="flex items-center gap-2 px-1">
+                                        <Badge className="bg-amber-500/10 text-amber-600 border-none uppercase text-[9px] font-black">Internal Notes</Badge>
+                                    </div>
+                                    <div className="p-4 bg-amber-50/50 rounded-[5px] border border-amber-100 shadow-inner">
+                                        <p className="text-xs font-medium text-amber-900 leading-relaxed whitespace-pre-wrap">{viewOrderData.notes}</p>
+                                    </div>
+                                </section>
+                            )}
                         </div>
                     </ScrollArea>
 

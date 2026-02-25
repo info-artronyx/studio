@@ -11,16 +11,13 @@ function formatSteadfastPhone(phone: string): string {
     if (cleaned.startsWith('880')) {
         cleaned = cleaned.substring(3);
     }
-    // Ensure it starts with 0
     if (!cleaned.startsWith('0')) {
         cleaned = `0${cleaned}`;
     }
-    // Return exactly 11 digits
     return cleaned.substring(0, 11);
 }
 
 async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, storeName?: string) {
-    // 400 Error Fix: COD Amount must be an integer
     let amountToCollect = (Number(order.sellPrice) || 0);
     if (!order.deductDeliveryCost) {
         amountToCollect += (Number(order.deliveryCost) || 0);
@@ -31,16 +28,17 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
     const productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
     const brandLabel = storeName ? ` - ${storeName}` : '';
     
-    // Steadfast limit is usually around 250 chars for item_description
+    // Detailed item description for the label
     const description = `${productDetails}${brandLabel}`.substring(0, 250);
 
+    // Explicitly sync notes and all required fields
     const steadfastOrder = {
         invoice: String(order.invoiceId),
         recipient_name: order.customerName,
         recipient_phone: formatSteadfastPhone(order.customerContact),
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
-        note: order.notes || '',
+        note: order.notes || 'No special instructions.', 
         is_exchange: order.isExchange ? 1 : 0,
         item_description: description,
     };
@@ -64,7 +62,6 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
             trackingUrl: `https://steadfast.com.bd/t/${data.consignment.tracking_code}`
         };
     } else {
-        // Log detailed error for debugging 400/422 responses
         console.error("Steadfast API Error Details:", data);
         throw new Error(data.message || `Steadfast API Error: ${data.status}`);
     }
@@ -112,12 +109,12 @@ export async function POST(req: NextRequest) {
           trackingCode: courierResponse.trackingCode, 
           trackingUrl: courierResponse.trackingUrl,
           smsStatus: 'Pending',
+          updatedAt: new Date().toISOString()
         };
         
         batch.update(orderRef, updatedOrderData);
         results.push({orderId: String(order.invoiceId), success: true});
 
-        // Send Notification if configured
         if (smsConfig?.enabled) {
             let codAmount = (Number(order.sellPrice) || 0);
             if (!order.deductDeliveryCost) codAmount += (Number(order.deliveryCost) || 0);

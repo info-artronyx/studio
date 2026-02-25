@@ -86,6 +86,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
 
+    useEffect(() => {
+        const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
+            setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
+        });
+        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
+            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
+        });
+        return () => { unsubSuppliers(); unsubCustomers(); };
+    }, []);
+
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {
             case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200', badge: 'bg-emerald-500 text-white', rowColor: 'bg-emerald-500/5' };
@@ -118,7 +128,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
         const items = order.items || [];
         const purchaseTotal = items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * (item.quantity || 0)), 0);
-        const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)), - (item.discount || 0));
+        const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
         
         const advancePayment = Number(order.advancePayment) || 0;
         const isCompleted = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';

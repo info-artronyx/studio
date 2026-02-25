@@ -491,7 +491,7 @@ export default function SupplierPaymentsPage() {
                                     <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Batch ID</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Notes</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Cost Volume</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                         {filteredPurchaseReceipts.map(r => (
-                                            <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
+                                            <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">
                                                 <TableCell className="py-4 pl-8 text-[10px] font-black opacity-40 uppercase">{format(new Date(r.date), 'dd MMM yy')}</TableCell>
                                                 <TableCell className="font-bold text-xs uppercase">{suppliers.find(s=>s.id === r.supplierId)?.name}</TableCell>
                                                 <TableCell className="font-mono text-[10px] text-primary">{r.receiptId}</TableCell>

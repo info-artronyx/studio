@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -45,6 +46,16 @@ const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcod
     ssr: false,
     loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
 });
+
+type DataTableProps = {
+    orders: Order[];
+    selectedRows: string[];
+    setSelectedRows: React.Dispatch<React.SetStateAction<string[]>>;
+    inventory: InventoryItem[];
+    resellers?: Reseller[];
+    orderTypeFilter?: 'retail' | 'dropship' | 'wholesale';
+    user?: AppUser | null;
+};
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const searchParams = useSearchParams();
@@ -353,6 +364,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleFinalDelete = async (id: string) => {
+        try {
+            const batch = writeBatch(db);
+            batch.delete(doc(db, "orders", id));
+            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+            await batch.commit();
+            toast({ variant: 'destructive', title: "Purged" });
+        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
+    };
+
     const handleSendToCourierLocal = async () => {
         if (selectedRows.length === 0) return;
         setIsSendingToCourier(true);
@@ -370,16 +391,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             setIsSendingToCourier(false);
             setIsCourierDialogOpen(false);
         }
-    };
-
-    const handleFinalDelete = async (id: string) => {
-        try {
-            const batch = writeBatch(db);
-            batch.delete(doc(db, "orders", id));
-            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged" });
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
     const handleBulkPrint = () => {
@@ -747,7 +758,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const renderEditDialog = () => {
         if (!editingRowId || !currentRowData) return null;
-        const isRetail = currentRowData?.type === 'retail';
         return (
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
@@ -761,7 +771,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" /></div>
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
                                 <div className="md:col-span-2 space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Delivery Terminal*</Label><Textarea value={currentRowData?.customerAddress || ''} onChange={(e) => handleChange('customerAddress', e.target.value)} className="rounded-[5px] min-h-[80px] bg-muted/30 border-none shadow-inner p-4 font-bold text-xs" /></div>
-                                {isAdmin && !isRetail && (
+                                {isAdmin && currentRowData?.type === 'dropship' && (
                                     <div className="space-y-2 md:col-span-2">
                                         <Label className="text-[10px] uppercase font-black opacity-60">Dropshipper/Reseller Assignment</Label>
                                         <Select value={currentRowData?.resellerId} onValueChange={(val) => handleChange('resellerId', val)}>
@@ -808,12 +818,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Buy</Label>
                                                 <Input type="number" value={item.purchasePrice} onChange={e => handleItemChange(item.id, 'purchasePrice', e.target.value)} className="h-10 rounded-[5px] bg-white font-black text-center" disabled={isDropshipper} />
                                             </div>
-                                            {!isRetail && (
-                                                <div className="space-y-1.5 flex-1 min-w-[80px]">
-                                                    <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
-                                                    <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
-                                                </div>
-                                            )}
+                                            <div className="space-y-1.5 flex-1 min-w-[80px]">
+                                                <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label>
+                                                <Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" />
+                                            </div>
                                             <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                 <Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label>
                                                 <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" />

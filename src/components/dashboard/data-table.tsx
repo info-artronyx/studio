@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -39,14 +38,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Alert, AlertCircle as AlertIcon } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -671,8 +670,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </div>
                         <Alert className="bg-primary/5 border-primary/20 rounded-[5px] py-3">
                             <div className="flex items-start gap-2">
-                                <AlertIcon className="h-4 w-4 text-primary mt-0.5" />
-                                <div className="text-[10px] font-black uppercase text-primary/60 tracking-widest">
+                                <AlertCircle className="h-4 w-4 text-primary mt-0.5" />
+                                <div className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-2">
                                     Tip: Use {"{{name}}"}, {"{{order_id}}"}, {"{{brand}}"} as placeholders.
                                 </div>
                             </div>

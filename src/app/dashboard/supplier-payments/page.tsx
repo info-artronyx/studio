@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -137,14 +136,6 @@ export default function SupplierPaymentsPage() {
             acc.paid += s.totalSettled;
             return acc;
         }, { owed: 0, credit: 0, purchase: 0, paid: 0 });
-    }, [supplierFinancials]);
-
-    const duesChartData = useMemo(() => {
-        return supplierFinancials
-            .filter(s => s.balance < 0)
-            .map(s => ({ ...s, balance: Math.abs(s.balance) }))
-            .sort((a, b) => b.balance - a.balance)
-            .slice(0, 5);
     }, [supplierFinancials]);
 
     const filteredSuppliers = useMemo(() => {
@@ -291,8 +282,8 @@ export default function SupplierPaymentsPage() {
                 batch.update(doc(db, 'inventory', item.productId), { quantity: newQuantity >= 0 ? newQuantity : 0 });
             }
         }
-        const cashQuery = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
-        const cashDocs = await getDocs(cashQuery);
+        const q = query(collection(db, 'cashTransactions'), where("purchaseReceiptId", "==", receiptId));
+        const cashDocs = await getDocs(q);
         cashDocs.forEach(doc => batch.delete(doc.ref));
         await batch.commit();
         toast({ variant: 'destructive', title: "Deleted" });
@@ -380,18 +371,15 @@ export default function SupplierPaymentsPage() {
                     </Card>
                 </div>
                 <Card className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-[5px] p-5 shadow-2xl">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-4">Top 5 Liabilities</h3>
-                    <ChartContainer config={{ balance: { label: "Due", color: "#EF4444" } }} className="h-32 w-full">
-                        <ResponsiveContainer>
-                            <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
-                                <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
-                                <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
-                                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                                <Bar dataKey="balance" fill="#EF4444" radius={[0, 2, 2, 0]} barSize={12} />
-                            </RechartsBarChart>
-                        </ResponsiveContainer>
-                    </ChartContainer>
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-4">Top Liabilities</h3>
+                    <div className="space-y-3">
+                        {supplierFinancials.filter(s => s.balance < 0).sort((a,b) => a.balance - b.balance).slice(0, 3).map(s => (
+                            <div key={s.id} className="flex justify-between items-center">
+                                <span className="text-[10px] font-bold text-white uppercase truncate max-w-[120px]">{s.name}</span>
+                                <span className="text-xs font-black text-rose-500">৳{Math.abs(s.balance).toLocaleString()}</span>
+                            </div>
+                        ))}
+                    </div>
                 </Card>
             </div>
             

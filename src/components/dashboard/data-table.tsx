@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -18,8 +17,29 @@ import {
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
     ShoppingCart, Palette, Link2, ChevronDown, CheckCircle2, Printer
 } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { 
+    DropdownMenu, 
+    DropdownMenuContent, 
+    DropdownMenuItem, 
+    DropdownMenuLabel, 
+    DropdownMenuTrigger, 
+    DropdownMenuSeparator, 
+    DropdownMenuPortal, 
+    DropdownMenuSub, 
+    DropdownMenuSubTrigger, 
+    DropdownMenuSubContent 
+} from '@/components/ui/dropdown-menu';
+import { 
+    AlertDialog, 
+    AlertDialogAction, 
+    AlertDialogCancel, 
+    AlertDialogContent, 
+    AlertDialogDescription, 
+    AlertDialogFooter, 
+    AlertDialogHeader, 
+    AlertDialogTitle, 
+    AlertDialogTrigger 
+} from '@/components/ui/alert-dialog';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -56,7 +76,6 @@ type DataTableProps = {
 };
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
-    const searchParams = useSearchParams();
     const router = useRouter();
     const { toast } = useToast();
     
@@ -465,38 +484,75 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
+                {/* FUTURISTIC FLOATING BULK ACTION BAR */}
                 {selectedRows.length > 0 && (
-                    <div className="p-3 bg-primary/[0.03] border border-primary/20 rounded-[5px] flex flex-wrap items-center gap-4 animate-in slide-in-from-top-4">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary ml-2">{selectedRows.length} Items Hooked</span>
-                        <div className="flex flex-wrap gap-2">
+                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 p-2 bg-slate-900/95 backdrop-blur-xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] rounded-[5px] animate-in slide-in-from-bottom-10">
+                        <div className="px-3 border-r border-white/10 mr-1 text-center">
+                            <p className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] leading-none">Hooked</p>
+                            <p className="text-lg font-black text-primary tracking-tighter leading-none mt-1">{selectedRows.length}</p>
+                        </div>
+                        
+                        <div className="flex items-center gap-1">
+                            {/* Mass Status */}
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button size="sm" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase"><Activity className="mr-2 h-3 w-3" /> Mass Update <ChevronDown className="ml-2 h-3 w-3" /></Button>
+                                    <Button size="sm" variant="ghost" className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                                        <Activity className="h-4 w-4" />
+                                        <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Status</span>
+                                    </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent className="rounded-xl p-2 z-[150] shadow-2xl">
+                                <DropdownMenuContent className="z-[150] rounded-xl bg-card shadow-2xl p-2">
                                     {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (
-                                        <DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-black text-[9px] uppercase cursor-pointer rounded-lg">Set as {s}</DropdownMenuItem>
+                                        <DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-bold text-[10px] uppercase cursor-pointer rounded-lg">Set as {s}</DropdownMenuItem>
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                            <Button size="sm" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-blue-600 text-white shadow-lg shadow-blue-500/20">
-                                {isProcessingBulk ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <Truck className="mr-2 h-3 w-3" />} Bulk Dispatch
+
+                            {/* Bulk Dispatch */}
+                            <Button size="sm" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                                {isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
+                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Dispatch</span>
                             </Button>
-                            <Button size="sm" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-emerald-600 text-white shadow-lg shadow-emerald-500/20">
-                                {isProcessingBulk ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <MessageSquare className="mr-2 h-3 w-3" />} Bulk SMS
+
+                            {/* Bulk SMS */}
+                            <Button size="sm" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]">
+                                <MessageSquare className="h-4 w-4" />
+                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">SMS</span>
                             </Button>
-                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={() => toast({ title: "Receipt Service", description: "Printing sequence initialized." })}><Printer className="mr-2 h-3 w-3" /> Bulk Receipt</Button>
+
+                            {/* Bulk Receipt */}
+                            <Button size="sm" variant="ghost" className="h-9 px-3 text-white hover:bg-white/10 gap-2 rounded-[3px]" onClick={() => toast({ title: "Sequence Initiated", description: "Generating print buffer." })}>
+                                <Printer className="h-4 w-4" />
+                                <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Print</span>
+                            </Button>
+
+                            <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
+
+                            {/* Bulk Purge */}
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                    <Button size="sm" variant="destructive" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase"><Trash2 className="mr-2 h-3 w-3" /> Purge Selection</Button>
+                                    <Button size="sm" variant="ghost" className="h-9 px-3 text-rose-500 hover:bg-rose-500/10 gap-2 rounded-[3px]">
+                                        <Trash2 className="h-4 w-4" />
+                                        <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:inline">Purge</span>
+                                    </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent className="rounded-xl">
-                                    <AlertDialogHeader><AlertDialogTitle>Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription>This action will permanently remove selected orders and linked transactions. Irreversible protocol.</AlertDialogDescription></AlertDialogHeader>
-                                    <AlertDialogFooter><AlertDialogCancel className="rounded-lg">Abort</AlertDialogCancel><AlertDialogAction className="rounded-lg bg-destructive" onClick={handleBulkDelete}>Confirm Purge</AlertDialogAction></AlertDialogFooter>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Purge {selectedRows.length} Records?</AlertDialogTitle>
+                                        <AlertDialogDescription>Irreversible protocol. This will remove all selected orders and linked cash entries.</AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel className="rounded-lg">Abort</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleBulkDelete} className="rounded-lg bg-destructive">Confirm Purge</AlertDialogAction>
+                                    </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
+
+                            {/* Reset */}
+                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]">
+                                <X className="h-4 w-4" />
+                            </Button>
                         </div>
-                        <Button variant="ghost" size="sm" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase ml-auto" onClick={() => setSelectedRows([])}>Reset Selection</Button>
                     </div>
                 )}
 

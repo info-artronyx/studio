@@ -2,7 +2,6 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,7 +15,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, ChevronDown, CheckCircle2, Printer
+    ShoppingCart, Palette, Link2, ChevronDown, Printer
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -40,16 +39,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
+import { Alert, AlertCircle as AlertIcon } from '@/components/ui/alert';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, getDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
@@ -75,7 +75,6 @@ type DataTableProps = {
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const { toast } = useToast();
-    
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
@@ -221,7 +220,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkUpdateStatus = async (status: DeliveryStatus) => {
         const batch = writeBatch(db);
-        selectedRows.forEach(id => batch.update(doc(db, 'orders', id), { deliveryStatus: status, updatedAt: new Date().toISOString() }));
+        selectedRows.forEach(id => {
+            const ref = doc(db, 'orders', id);
+            batch.update(ref, { deliveryStatus: status, updatedAt: new Date().toISOString() });
+        });
         await batch.commit();
         toast({ title: 'Bulk Update Successful' });
         setSelectedRows([]);
@@ -668,9 +670,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             />
                         </div>
                         <Alert className="bg-primary/5 border-primary/20 rounded-[5px] py-3">
-                            <AlertCircle className="h-4 w-4 text-primary" />
-                            <div className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-2">
-                                Tip: Use {"{{name}}"}, {"{{order_id}}"}, {"{{brand}}"} as placeholders.
+                            <div className="flex items-start gap-2">
+                                <AlertIcon className="h-4 w-4 text-primary mt-0.5" />
+                                <div className="text-[10px] font-black uppercase text-primary/60 tracking-widest">
+                                    Tip: Use {"{{name}}"}, {"{{order_id}}"}, {"{{brand}}"} as placeholders.
+                                </div>
                             </div>
                         </Alert>
                     </div>

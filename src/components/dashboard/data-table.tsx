@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -555,6 +554,64 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         toast({ title: "Intel Sync Complete" });
         setSelectedRows([]);
+    };
+
+    const handleEdit = (order: Order) => {
+        setCustomProductFlags({});
+        setEditingRowId(order.id);
+        setCurrentRowData(JSON.parse(JSON.stringify(order)));
+    };
+
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, [field]: ['name', 'supplierName', 'color'].includes(field) ? value : parseFloat(value) || 0 };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleProductSelect = (itemId: string, product: InventoryItem) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleAddItem = () => {
+        if (!currentRowData || !currentRowData.items) return;
+        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
+        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleChange = (field: keyof Order, value: any) => {
+        if (!currentRowData) return;
+        const updatedData = { ...currentRowData, [field]: value };
+        if (field === 'customerContact') {
+            const cleanPhone = String(value).replace(/\D/g, '');
+            if (cleanPhone.length >= 10) {
+                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
+                if (repeatCustomer) {
+                    updatedData.customerName = repeatCustomer.name;
+                    updatedData.customerAddress = repeatCustomer.address;
+                    updatedData.customerEmail = repeatCustomer.email || '';
+                    toast({ title: "Repeat Customer identified", description: `Details filled for ${repeatCustomer.name}` });
+                }
+            }
+        }
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
     const currentHeaders = isDropshipper 

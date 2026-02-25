@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -40,6 +39,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TooltipProvider, Tooltip as UITooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { format } from 'date-fns';
 
 export default function SupplierPaymentsPage() {
     const searchParams = useSearchParams();
@@ -292,14 +292,16 @@ export default function SupplierPaymentsPage() {
                                 <div className="space-y-4">
                                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Supplier Portfolio</Label>
                                         <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
-                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase"><SelectValue placeholder="Choose Recipient..." /></SelectTrigger>
+                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner">
+                                                <SelectValue placeholder="Choose Recipient..." />
+                                            </SelectTrigger>
                                             <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                         </Select>
                                     </div>
                                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" placeholder="5000" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
                                     <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Method</Label>
                                         <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
-                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase"><SelectValue/></SelectTrigger>
+                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner"><SelectValue/></SelectTrigger>
                                             <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>
                                         </Select>
                                     </div>

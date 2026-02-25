@@ -399,10 +399,10 @@ export default function SupplierPaymentsPage() {
                 </TabsList>
                 
                 <TabsContent value="financials" className="mt-0">
-                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
-                        <CardHeader className="flex flex-row items-center justify-between bg-card/50 backdrop-blur-md p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase tracking-tight">Financial Standings</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Supplier balance audit</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Partner..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-x-auto w-full">
+                    <div className="overflow-x-auto border rounded-[5px] bg-card/50 backdrop-blur-md">
+                        <Card className="border-none shadow-none bg-transparent">
+                            <CardHeader className="flex flex-row items-center justify-between p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase tracking-tight">Financial Standings</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Supplier balance audit</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Partner..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
+                            <CardContent className="p-0">
                                 <Table className="min-w-[800px]">
                                     <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchased</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Standing</TableHead></TableRow></TableHeader>
                                     <TableBody>
@@ -416,9 +416,9 @@ export default function SupplierPaymentsPage() {
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </div>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="payments" className="mt-0">
@@ -439,10 +439,10 @@ export default function SupplierPaymentsPage() {
                                 <Button onClick={handleRecordPayment} className="w-full h-12 rounded-[5px] font-black uppercase text-[10px] shadow-xl shadow-primary/20"><HandCoins className="mr-2 h-4 w-4" /> Commit Payment</Button>
                             </CardContent>
                         </Card>
-                        <Card className="lg:col-span-8 rounded-[5px] shadow-2xl border-none overflow-hidden">
-                            <CardHeader className="flex flex-row items-center justify-between p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Manual Settlements</CardTitle><CardDescription className="text-xs font-bold uppercase opacity-50">Detailed payout audit log</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
-                            <CardContent className="p-0">
-                                <div className="overflow-x-auto w-full">
+                        <div className="lg:col-span-8 overflow-x-auto border rounded-[5px] bg-card/50 shadow-2xl">
+                            <Card className="border-none shadow-none bg-transparent">
+                                <CardHeader className="flex flex-row items-center justify-between p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Manual Settlements</CardTitle><CardDescription className="text-xs font-bold uppercase opacity-50">Detailed payout audit log</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
+                                <CardContent className="p-0">
                                     <Table className="min-w-[800px]">
                                         <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Timestamp</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Recipient</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Amount</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-8">Control</TableHead></TableRow></TableHeader>
                                         <TableBody>
@@ -458,24 +458,24 @@ export default function SupplierPaymentsPage() {
                                             ))}
                                         </TableBody>
                                     </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
+                                </CardContent>
+                            </Card>
+                        </div>
                     </div>
                 </TabsContent>
 
                 <TabsContent value="receive-stock" className="mt-0">
-                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
-                        <CardHeader className="flex flex-col sm:flex-row items-center justify-between p-6 gap-4">
-                            <div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Purchase Logs (Always Paid)</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Stock intake audit and product history</CardDescription></div>
-                            <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                                <div className="w-full sm:w-64"><ProductSearchCombobox inventory={inventory} value={searchedProduct?.name || ''} onSelect={(p) => setSearchedProduct(p)} /></div>
-                                {searchedProduct && <Button variant="ghost" size="sm" onClick={() => setSearchedProduct(null)} className="text-[10px] font-black uppercase"><X className="h-3 w-3 mr-1" /> Clear</Button>}
-                                <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Receipt..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-x-auto w-full">
+                    <div className="overflow-x-auto border rounded-[5px] bg-card/50 shadow-2xl">
+                        <Card className="border-none shadow-none bg-transparent">
+                            <CardHeader className="flex flex-col sm:flex-row items-center justify-between p-6 gap-4">
+                                <div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Purchase Logs</CardTitle><CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Stock intake audit and product history</CardDescription></div>
+                                <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                                    <div className="w-full sm:w-64"><ProductSearchCombobox inventory={inventory} value={searchedProduct?.name || ''} onSelect={(p) => setSearchedProduct(p)} /></div>
+                                    {searchedProduct && <Button variant="ghost" size="sm" onClick={() => setSearchedProduct(null)} className="text-[10px] font-black uppercase"><X className="h-3 w-3 mr-1" /> Clear</Button>}
+                                    <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Receipt..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-0">
                                 {searchedProduct ? (
                                     <Table className="min-w-[800px]">
                                         <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Batch ID</TableHead><TableHead className="text-center text-[9px] font-black uppercase text-white/60">Qty</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Buy Rate</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Voucher</TableHead></TableRow></TableHeader>
@@ -490,7 +490,6 @@ export default function SupplierPaymentsPage() {
                                                     <TableCell className="text-right pr-8"><Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => setReceiptToView(item.fullReceipt)}><FileText className="h-4 w-4" /></Button></TableCell>
                                                 </TableRow>
                                             ))}
-                                            {productPurchaseHistory.length === 0 && <TableRow><TableCell colSpan={6} className="text-center py-20 opacity-20 font-black text-xs uppercase tracking-widest">No intake history found for this item</TableCell></TableRow>}
                                         </TableBody>
                                     </Table>
                                 ) : (
@@ -505,45 +504,33 @@ export default function SupplierPaymentsPage() {
                                                     <TableCell className="text-[11px] truncate max-w-[150px] opacity-60 italic">"{r.notes || 'Routine intake'}"</TableCell>
                                                     <TableCell className="text-right font-black text-xs">৳{r.items.reduce((s,i)=>s+((Number(i.purchasePrice)||0)*i.quantity),0).toLocaleString()}</TableCell>
                                                     <TableCell className="text-right pr-8">
-                                                        <div className="flex justify-end gap-1">
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger asChild>
-                                                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10">
-                                                                        <MoreHorizontal className="h-4 w-4" />
-                                                                    </Button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuPortal>
-                                                                    <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100]">
-                                                                        <DropdownMenuItem onClick={() => setReceiptToView(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer">
-                                                                            <FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher
-                                                                        </DropdownMenuItem>
-                                                                        <DropdownMenuItem onClick={() => { setEditingReceipt(r); setIsReceiveStockOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600">
-                                                                            <Edit className="mr-3 h-4 w-4 opacity-50" /> Edit
-                                                                        </DropdownMenuItem>
-                                                                        <DropdownMenuSeparator className="bg-border/30" />
-                                                                        <DropdownMenuItem onClick={() => handleDeleteReceipt(r.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600">
-                                                                            <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete
-                                                                        </DropdownMenuItem>
-                                                                    </DropdownMenuContent>
-                                                                </DropdownMenuPortal>
-                                                            </DropdownMenu>
-                                                        </div>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                            <DropdownMenuPortal>
+                                                                <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100]">
+                                                                    <DropdownMenuItem onClick={() => setReceiptToView(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher</DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleOpenEditReceipt(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
+                                                                    <DropdownMenuSeparator className="bg-border/30" />
+                                                                    <DropdownMenuItem onClick={() => handleDeleteReceipt(r.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete</DropdownMenuItem>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenuPortal>
+                                                        </DropdownMenu>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
                                     </Table>
                                 )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="suppliers" className="mt-0">
-                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
-                        <CardHeader className="flex flex-row items-center justify-between bg-card/50 p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Partner Directory</CardTitle><CardDescription className="text-xs font-bold uppercase opacity-50">Contact and notes management</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Supplier..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
-                        <CardContent className="p-0">
-                            <div className="overflow-x-auto w-full">
+                    <div className="overflow-x-auto border rounded-[5px] bg-card/50 shadow-2xl">
+                        <Card className="border-none shadow-none bg-transparent">
+                            <CardHeader className="flex flex-row items-center justify-between p-6"><div className="space-y-1"><CardTitle className="text-xl font-black uppercase">Partner Directory</CardTitle><CardDescription className="text-xs font-bold uppercase opacity-50">Contact and notes management</CardDescription></div><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Supplier..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
+                            <CardContent className="p-0">
                                 <Table className="min-w-[800px]">
                                     <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8 py-4">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Category</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Notes</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>
                                     <TableBody>
@@ -564,9 +551,9 @@ export default function SupplierPaymentsPage() {
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </div>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </TabsContent>
             </Tabs>
 

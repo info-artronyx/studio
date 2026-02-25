@@ -16,9 +16,9 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2
+    ShoppingCart, Palette, Link2, ChevronDown, CheckCircle2, Printer, ArrowRight
 } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
@@ -196,6 +196,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         toast({ title: 'Export Successful' });
     };
 
+    const handleBulkUpdateStatus = async (status: DeliveryStatus) => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => batch.update(doc(db, 'orders', id), { deliveryStatus: status, updatedAt: new Date().toISOString() }));
+        await batch.commit();
+        toast({ title: 'Bulk Update Successful' });
+        setSelectedRows([]);
+    };
+
+    const handleBulkDelete = async () => {
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            batch.delete(doc(db, 'orders', id));
+            batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+        });
+        await batch.commit();
+        toast({ variant: 'destructive', title: 'Bulk Delete Successful' });
+        setSelectedRows([]);
+    };
+
     const handleChange = (field: keyof Order, value: any) => { if (!currentRowData) return; const updatedData = { ...currentRowData, [field]: value }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
     const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 }; return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
     const handleProductSelect = (itemId: string, product: InventoryItem) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) { return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice }; } return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
@@ -242,7 +261,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             case 'Cancelled': return { color: 'text-rose-600 bg-rose-50', icon: PackageX, filterColor: 'bg-rose-50 text-rose-700 border-rose-200', badge: 'bg-rose-600 text-white', rowColor: 'bg-rose-500/5' };
             case 'Returned': return { color: 'text-slate-600 bg-slate-50', icon: RotateCcw, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Failed': return { color: 'text-slate-600 bg-slate-50', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
-            case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50', icon: ShieldQuestion, filterColor: 'bg-yellow-50 text-yellow-700 border-yellow-200', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
+            case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50', icon: ShieldQuestion, filterColor: 'bg-yellow-700 text-white border-yellow-600', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
             default: return { color: 'text-slate-600 bg-slate-50', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
         }
     };
@@ -398,6 +417,36 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
+                {selectedRows.length > 0 && (
+                    <div className="p-3 bg-primary/[0.03] border border-primary/20 rounded-[5px] flex flex-wrap items-center gap-4 animate-in slide-in-from-top-4">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-primary ml-2">{selectedRows.length} Items Hooked</span>
+                        <div className="flex flex-wrap gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="sm" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase"><Activity className="mr-2 h-3 w-3" /> Mass Update <ChevronDown className="ml-2 h-3 w-3" /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="rounded-xl p-2 z-[150] shadow-2xl">
+                                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (
+                                        <DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-black text-[9px] uppercase cursor-pointer rounded-lg">Set as {s}</DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-primary/20 text-primary hover:bg-primary/5" onClick={() => toast({ title: "Working...", description: "Feature coming soon." })}><Printer className="mr-2 h-3 w-3" /> Bulk Receipt</Button>
+                            <Button size="sm" variant="outline" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase bg-white border-emerald-200 text-emerald-600 hover:bg-emerald-50" onClick={() => toast({ title: "Working...", description: "Feature coming soon." })}><FileSpreadsheet className="mr-2 h-3 w-3" /> Mass Export</Button>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button size="sm" variant="destructive" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase"><Trash2 className="mr-2 h-3 w-3" /> Purge Selection</Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="rounded-xl">
+                                    <AlertDialogHeader><AlertDialogTitle>Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription>This action will permanently remove selected orders and linked transactions. Irreversible protocol.</AlertDialogDescription></AlertDialogHeader>
+                                    <AlertDialogFooter><AlertDialogCancel className="rounded-lg">Abort</AlertDialogCancel><AlertDialogAction className="rounded-lg bg-destructive" onClick={handleBulkDelete}>Confirm Purge</AlertDialogAction></AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
+                        <Button variant="ghost" size="sm" className="h-8 px-4 rounded-[5px] font-black text-[9px] uppercase ml-auto" onClick={() => setSelectedRows([])}>Reset Selection</Button>
+                    </div>
+                )}
+
                 <div className="relative mt-2">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardContent className="p-0">
@@ -476,7 +525,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             )}
 
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
-            {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={(b) => { setIsScannerOpen(false); handleAddNew(); }} />}
+            {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={() => { setIsScannerOpen(false); handleAddNew(); }} />}
         </TooltipProvider>
     );
 }

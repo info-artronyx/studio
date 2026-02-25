@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -12,9 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2, X, BarChart3, Activity, Landmark, ShieldAlert, Sparkles } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Check, Save, XCircle, Link2, X, Sparkles, Landmark } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
   AlertDialog,
@@ -27,22 +26,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import PurchaseReceiptDialog from '@/components/dashboard/purchase-receipt-dialog';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
 
 export default function SupplierPaymentsPage() {
-    const searchParams = useSearchParams();
     const [orders, setOrders] = useState<Order[]>([]);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [payments, setPayments] = useState<SupplierPayment[]>([]);
@@ -50,7 +45,6 @@ export default function SupplierPaymentsPage() {
     const [purchaseReceipts, setPurchaseReceipts] = useState<PurchaseReceipt[]>([]);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
-    const isMobile = useIsMobile();
     
     const [isEditingSupplier, setIsEditingSupplier] = useState<Supplier | null>(null);
     const [newSupplier, setNewSupplier] = useState<Omit<Supplier, 'id'>>({ name: '', contactNumber: '', address: '', notes: '', sourceType: 'Wholesale' });
@@ -77,7 +71,6 @@ export default function SupplierPaymentsPage() {
         status: 'draft'
     });
     const [isSubmittingStock, setIsSubmittingStock] = useState(false);
-    const [receiptToView, setReceiptToView] = useState<PurchaseReceipt | null>(null);
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
@@ -98,7 +91,7 @@ export default function SupplierPaymentsPage() {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
         receiptUpdater((prev: any) => ({
             ...prev!,
-            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+            items: [...(prev!.items || []), { productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
         }));
     };
 
@@ -129,42 +122,28 @@ export default function SupplierPaymentsPage() {
 
     const supplierFinancials = useMemo(() => {
         const financials: { [key: string]: { totalPurchase: number; totalSettled: number; balance: number; name: string; sourceType?: string } } = {};
-        
-        suppliers.forEach(s => { 
-            financials[s.id] = { totalPurchase: 0, totalSettled: 0, balance: 0, name: s.name, sourceType: s.sourceType }; 
-        });
+        suppliers.forEach(s => { financials[s.id] = { totalPurchase: 0, totalSettled: 0, balance: 0, name: s.name, sourceType: s.sourceType }; });
 
-        // 1. Orders (Liability)
         orders.forEach(order => {
             if (['Delivered', 'Walk-in Customer'].includes(order.deliveryStatus)) {
                 order.items.forEach(item => {
                     const supplier = suppliers.find(s => s.name === item.supplierName);
-                    if (supplier && financials[supplier.id]) {
-                        financials[supplier.id].totalPurchase += (Number(item.purchasePrice) || 0) * item.quantity;
-                    }
+                    if (supplier && financials[supplier.id]) financials[supplier.id].totalPurchase += (Number(item.purchasePrice) || 0) * item.quantity;
                 });
             }
         });
 
-        // 2. Stock Purchase (Always Paid - Adds to both sides)
         purchaseReceipts.forEach(r => { 
             if (r.status === 'confirmed' && financials[r.supplierId]) { 
                 const total = r.items.reduce((s, i) => s + ((Number(i.purchasePrice) || 0) * i.quantity), 0);
                 financials[r.supplierId].totalPurchase += total; 
-                financials[r.supplierId].totalSettled += total; // Logic: Stock purchase is always paid
+                financials[r.supplierId].totalSettled += total; // Always Paid Stock
             } 
         });
 
-        // 3. Manual Settlements
-        payments.forEach(p => { 
-            if (financials[p.supplierId]) {
-                financials[p.supplierId].totalSettled += p.amount; 
-            }
-        });
+        payments.forEach(p => { if (financials[p.supplierId]) financials[p.supplierId].totalSettled += p.amount; });
 
-        Object.keys(financials).forEach(id => { 
-            financials[id].balance = financials[id].totalSettled - financials[id].totalPurchase; 
-        });
+        Object.keys(financials).forEach(id => { financials[id].balance = financials[id].totalSettled - financials[id].totalPurchase; });
         
         let results = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
         if(financialsSearch) {
@@ -194,7 +173,7 @@ export default function SupplierPaymentsPage() {
 
     const handleRecordPayment = async () => {
         if (!newPayment.supplierId || !newPayment.amount || isNaN(newPayment.amount) || newPayment.amount <= 0) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Invalid amount or supplier.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Invalid payment data.' });
             return;
         }
         const supplier = suppliers.find(s => s.id === newPayment.supplierId);
@@ -206,7 +185,7 @@ export default function SupplierPaymentsPage() {
                 const storageRef = ref(getStorage(), `payment_proofs/${Date.now()}-${newPayment.proofImage.name}`);
                 const snapshot = await uploadBytes(storageRef, newPayment.proofImage);
                 proofImageUrl = await getDownloadURL(snapshot.ref);
-            } catch (e) { toast({ variant: 'destructive', title: 'Upload Error' }); }
+            } catch (e) { console.error(e); }
         }
         
         const batch = writeBatch(db);
@@ -261,7 +240,7 @@ export default function SupplierPaymentsPage() {
                 date: receiptData.date!,
                 amount: totalCost,
                 type: 'supplier_payment',
-                memo: `Stock intake: ${finalReceiptId} (Always Paid)`,
+                memo: `Stock intake: ${finalReceiptId} (Paid)`,
                 supplierId: receiptData.supplierId,
                 purchaseReceiptId: receiptRef.id,
             });
@@ -273,76 +252,62 @@ export default function SupplierPaymentsPage() {
         } finally { setIsSubmittingStock(false); }
     };
 
+    const handleUpdateSupplier = async () => {
+        if (!isEditingSupplier) return;
+        await setDoc(doc(db, 'suppliers', isEditingSupplier.id), isEditingSupplier);
+        toast({ title: 'Updated' });
+        setIsEditingSupplier(null);
+    };
+
     const handleRemoveSupplier = async (id: string) => {
         await deleteDoc(doc(db, "suppliers", id));
         toast({ variant: 'destructive', title: "Deleted" });
     };
 
-    const filteredSuppliers = useMemo(() => {
-        if (!supplierSearch) return suppliers;
-        const q = supplierSearch.toLowerCase();
-        return suppliers.filter(s => s.name.toLowerCase().includes(q) || s.contactNumber?.includes(q));
-    }, [suppliers, supplierSearch]);
-
-    const filteredPayments = useMemo(() => {
-        if (!paymentSearch) return payments;
-        const q = paymentSearch.toLowerCase();
-        return payments.filter(p => p.supplierName.toLowerCase().includes(q) || p.transactionId?.toLowerCase().includes(q));
-    }, [payments, paymentSearch]);
-
-    const filteredPurchaseReceipts = useMemo(() => {
-        if (!stockHistorySearch) return purchaseReceipts;
-        const q = stockHistorySearch.toLowerCase();
-        return purchaseReceipts.filter(r => r.receiptId?.toLowerCase().includes(q) || r.notes?.toLowerCase().includes(q));
-    }, [purchaseReceipts, stockHistorySearch]);
+    const renderSupplierCell = (s: Supplier, field: keyof Supplier) => {
+        const isEditing = isEditingSupplier?.id === s.id;
+        const val = isEditing ? isEditingSupplier![field] : s[field];
+        if (isEditing) {
+            if (field === 'sourceType') return <Select value={val as string} onValueChange={v => setIsEditingSupplier({ ...isEditingSupplier!, sourceType: v as any })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Wholesale">Wholesale</SelectItem><SelectItem value="B2B Credit/Debit">B2B</SelectItem></SelectContent></Select>;
+            return <Input value={val as string || ''} onChange={e => setIsEditingSupplier({ ...isEditingSupplier!, [field]: e.target.value })} className="h-8" />;
+        }
+        if (field === 'sourceType') return <Badge variant="outline" className="text-[8px] font-black uppercase rounded-[2px]">{val}</Badge>;
+        return val as string;
+    };
 
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Supplier Intelligence</h2>
-                    <p className="text-muted-foreground mt-1 uppercase text-[10px] font-black tracking-widest">Stock & Settlement Hub</p>
+                    <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Supplier Hub</h2>
+                    <p className="text-muted-foreground mt-1 uppercase text-[10px] font-black tracking-widest">Inventory & Cash Intelligence</p>
                 </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" className="shadow-lg border-primary/20 rounded-[5px] h-11 px-6 font-black uppercase text-[10px] tracking-widest" onClick={() => setIsReceiveStockOpen(true)}>
-                        <PlusCircle className="mr-2 h-4 w-4 text-primary" /> Receive Stock
-                    </Button>
-                </div>
+                <Button variant="outline" className="shadow-lg border-primary/20 rounded-[5px] h-11 px-6 font-black uppercase text-[10px] tracking-widest" onClick={() => setIsReceiveStockOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4 text-primary" /> Receive Stock
+                </Button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
-                        <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"><Landmark className="h-12 w-12 text-white" /></div>
                         <p className="text-[10px] font-black uppercase text-rose-500 tracking-widest mb-1 flex items-center gap-1.5"><AlertCircle className="h-3 w-3" /> Net Liability</p>
                         <div className="text-2xl font-black text-white tracking-tighter">৳{financialTotals.owed.toLocaleString()}</div>
-                        <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-rose-500 w-3/4"></div></div>
                     </Card>
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
-                        <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"><Check className="h-12 w-12 text-white" /></div>
                         <p className="text-[10px] font-black uppercase text-emerald-500 tracking-widest mb-1 flex items-center gap-1.5"><HandCoins className="h-3 w-3" /> Total Settled</p>
                         <div className="text-2xl font-black text-white tracking-tighter">৳{financialTotals.paid.toLocaleString()}</div>
-                        <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-emerald-500 w-full"></div></div>
                     </Card>
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
-                        <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"><TrendingUp className="h-12 w-12 text-white" /></div>
                         <p className="text-[10px] font-black uppercase text-blue-500 tracking-widest mb-1 flex items-center gap-1.5"><Truck className="h-3 w-3" /> Total Purchase</p>
                         <div className="text-2xl font-black text-white tracking-tighter">৳{financialTotals.purchase.toLocaleString()}</div>
-                        <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-blue-500 w-4/5"></div></div>
                     </Card>
                     <Card className="bg-slate-900 border border-slate-800 p-5 rounded-[5px] relative overflow-hidden group shadow-2xl">
-                        <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform"><Sparkles className="h-12 w-12 text-white" /></div>
-                        <p className="text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1 flex items-center gap-1.5"><TrendingUp className="h-3 w-3" /> Advance Pool</p>
+                        <p className="text-[10px] font-black uppercase text-amber-500 tracking-widest mb-1 flex items-center gap-1.5"><Sparkles className="h-3 w-3" /> Advance Pool</p>
                         <div className="text-2xl font-black text-white tracking-tighter">৳{financialTotals.credit.toLocaleString()}</div>
-                        <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-amber-500 w-1/4"></div></div>
                     </Card>
                 </div>
-
                 <Card className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-[5px] p-5 shadow-2xl">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60">Top Liabilities</h3>
-                        <Badge variant="outline" className="text-[8px] font-black border-rose-500/30 text-rose-500">REAL-TIME</Badge>
-                    </div>
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 mb-4">Top 5 Liabilities</h3>
                     <div className="h-32 w-full">
                         <ChartContainer config={{ balance: { label: "Due", color: "#EF4444" } }} className="h-full w-full">
                             <ResponsiveContainer>
@@ -359,85 +324,63 @@ export default function SupplierPaymentsPage() {
                 </Card>
             </div>
             
-             <Tabs defaultValue="financials" className="space-y-8">
+            <Tabs defaultValue="financials" className="space-y-8">
                 <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto flex flex-nowrap rounded-[5px]">
-                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Supply Ledger</TabsTrigger>
+                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Ledger</TabsTrigger>
                     <TabsTrigger value="payments" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Settlements</TabsTrigger>
                     <TabsTrigger value="receive-stock" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Purchase Log</TabsTrigger>
-                    <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Partner Directory</TabsTrigger>
+                    <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Directory</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="financials" className="space-y-8 mt-0">
-                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Financial Standing</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Audited supplier balances</CardDescription></div>
-                            <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Partner..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
-                        </CardHeader>
+                <TabsContent value="financials" className="mt-0">
+                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Financial Standings</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Partner..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner font-bold text-xs" /></div></CardHeader>
                         <CardContent className="p-0">
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Supplier Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchase Volume</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled Volume</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Current Standing</TableHead></TableRow></TableHeader>
-                                    <TableBody>
-                                        {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => (
-                                            <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">
-                                                <TableCell className="font-bold py-4 pl-6 uppercase text-xs">{s.name}</TableCell>
-                                                <TableCell className="text-right font-black text-xs">৳{s.totalPurchase.toLocaleString()}</TableCell>
-                                                <TableCell className="text-right font-black text-xs">৳{s.totalSettled.toLocaleString()}</TableCell>
-                                                <TableCell className={cn("text-right font-black text-xs pr-6", s.balance < 0 ? "text-rose-600" : "text-emerald-600")}>
-                                                    <div className="flex flex-col items-end">
-                                                        <span>৳{Math.abs(s.balance).toLocaleString()}</span>
-                                                        <span className="text-[8px] uppercase tracking-tighter opacity-40">{s.balance < 0 ? 'Owed' : 'Credit'}</span>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
+                            <Table>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6">Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchased</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Standing</TableHead></TableRow></TableHeader>
+                                <TableBody>
+                                    {supplierFinancials.sort((a,b) => a.balance - b.balance).map(s => (
+                                        <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
+                                            <TableCell className="font-bold py-4 pl-6 uppercase text-xs">{s.name}</TableCell>
+                                            <TableCell className="text-right font-black text-xs">৳{s.totalPurchase.toLocaleString()}</TableCell>
+                                            <TableCell className="text-right font-black text-xs">৳{s.totalSettled.toLocaleString()}</TableCell>
+                                            <TableCell className={cn("text-right font-black text-xs pr-6", s.balance < 0 ? "text-rose-600" : "text-emerald-600")}>৳{Math.abs(s.balance).toLocaleString()}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="payments" className="space-y-8">
+                <TabsContent value="payments" className="mt-0">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <Card className="lg:col-span-1 rounded-[5px] border-none shadow-xl bg-card/50 backdrop-blur-xl">
-                            <CardHeader><CardTitle className="text-lg font-black uppercase tracking-tight">Record Settlement</CardTitle><CardDescription className="text-[10px] font-bold uppercase tracking-widest opacity-50">Authorize manual fund transfer</CardDescription></CardHeader>
-                            <CardContent className="space-y-6">
-                                <div className="space-y-4">
-                                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Supplier Portfolio</Label>
-                                        <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
-                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner">
-                                                <SelectValue placeholder="Choose Recipient..." />
-                                            </SelectTrigger>
-                                            <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Sum (BDT)*</Label><Input type="number" placeholder="5000" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
-                                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Method</Label>
-                                        <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
-                                            <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner"><SelectValue/></SelectTrigger>
-                                            <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">TXID / Ref</Label><Input placeholder="Ref Number" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none font-mono text-xs" /></div>
-                                </div>
-                                <Button onClick={handleRecordPayment} className="w-full h-12 rounded-[5px] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20"><HandCoins className="mr-2 h-4 w-4" /> Commit Payment</Button>
+                        <Card className="rounded-[5px] shadow-xl border-none bg-card/50">
+                            <CardHeader><CardTitle className="text-lg font-black uppercase">Record Settlement</CardTitle></CardHeader>
+                            <CardContent className="space-y-4">
+                                <Select onValueChange={(val) => setNewPayment({...newPayment, supplierId: val })} value={newPayment.supplierId}>
+                                    <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase shadow-inner"><SelectValue placeholder="Recipient..." /></SelectTrigger>
+                                    <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                                </Select>
+                                <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} className="h-12 rounded-[5px] font-black" />
+                                <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
+                                    <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase"><SelectValue/></SelectTrigger>
+                                    <SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">bKash</SelectItem></SelectContent>
+                                </Select>
+                                <Input placeholder="TXID / Ref" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="h-12 rounded-[5px] font-mono text-xs" />
+                                <Button onClick={handleRecordPayment} className="w-full h-12 rounded-[5px] font-black uppercase text-[10px] shadow-xl shadow-primary/20"><HandCoins className="mr-2 h-4 w-4" /> Commit Payment</Button>
                             </CardContent>
                         </Card>
-
-                        <Card className="lg:col-span-2 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                            <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                                <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Manual Settlements</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Log of manual outflows</CardDescription></div>
-                                <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
-                            </CardHeader>
+                        <Card className="lg:col-span-2 rounded-[5px] shadow-2xl border-none overflow-hidden">
+                            <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Manual Settlements</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
                             <CardContent className="p-0">
                                 <Table>
-                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Timestamp</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Recipient</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Amount</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6">Timestamp</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Recipient</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Amount</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                         {filteredPayments.map(p => (
-                                            <TableRow key={p.id} className="border-b border-border/20 hover:bg-muted/20 transition-colors">
+                                            <TableRow key={p.id} className="border-b border-border/20 hover:bg-muted/20">
                                                 <TableCell className="pl-6 py-4 text-[10px] font-black opacity-40 uppercase">{format(new Date(p.date), 'dd MMM yy')}</TableCell>
-                                                <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40 tracking-tighter">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
+                                                <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
                                                 <TableCell className="text-right pr-6 font-black text-xs text-emerald-600">৳{p.amount.toLocaleString()}</TableCell>
                                             </TableRow>
                                         ))}
@@ -448,15 +391,12 @@ export default function SupplierPaymentsPage() {
                     </div>
                 </TabsContent>
 
-                <TabsContent value="receive-stock">
-                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Inventory intake logs (Always Paid)</CardDescription></div>
-                            <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search logs..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
-                        </CardHeader>
-                        <CardContent className="p-0 overflow-x-auto">
+                <TabsContent value="receive-stock" className="mt-0">
+                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Purchase Logs (Paid)</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Trace records..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
+                        <CardContent className="p-0">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Cost Volume</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Cost Volume</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {filteredPurchaseReceipts.map(r => (
                                         <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
@@ -472,22 +412,25 @@ export default function SupplierPaymentsPage() {
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="suppliers">
-                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
-                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Partner Directory</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Complete supplier portfolio</CardDescription></div>
-                            <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search partners..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
-                        </CardHeader>
-                        <CardContent className="p-0 overflow-x-auto">
+                <TabsContent value="suppliers" className="mt-0">
+                    <Card className="rounded-[5px] overflow-hidden shadow-2xl border-none">
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase">Partner Directory</CardTitle><div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Find Supplier..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div></CardHeader>
+                        <CardContent className="p-0">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Category</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Control</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Category</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {filteredSuppliers.map(s => (
                                         <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">
-                                            <TableCell className="py-4 pl-6 font-bold text-xs uppercase">{s.name}</TableCell>
-                                            <TableCell className="text-xs font-mono opacity-60">{s.contactNumber}</TableCell>
-                                            <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase rounded-[2px] border-primary/20 text-primary/60">{s.sourceType}</Badge></TableCell>
-                                            <TableCell className="text-right pr-6"><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleRemoveSupplier(s.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                                            <TableCell className="py-4 pl-6 font-bold text-xs uppercase">{renderSupplierCell(s, 'name')}</TableCell>
+                                            <TableCell className="text-xs font-mono opacity-60">{renderSupplierCell(s, 'contactNumber')}</TableCell>
+                                            <TableCell>{renderSupplierCell(s, 'sourceType')}</TableCell>
+                                            <TableCell className="text-right pr-6">
+                                                {isEditingSupplier?.id === s.id ? (
+                                                    <div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-emerald-600" /></Button><Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-rose-600" /></Button></div>
+                                                ) : (
+                                                    <div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(s)} className="hover:bg-primary/10 text-primary"><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-rose-100" onClick={() => handleRemoveSupplier(s.id)}><Trash2 className="h-4 w-4" /></Button></div>
+                                                )}
+                                            </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -497,38 +440,27 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
             </Tabs>
 
-            <Dialog open={isReceiveStockOpen} onOpenChange={(open) => {
-                if(!open) {
-                    setIsReceiveStockOpen(false);
-                    setEditingReceipt(null);
-                    setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
-                }
-            }}>
+            <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
                 <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px]">
-                    <div className="bg-primary p-6 text-white flex items-center justify-between">
-                        <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tighter">Inventory Intake (Paid)</DialogTitle>
-                        <Button variant="ghost" size="icon" onClick={() => setIsReceiveStockOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
-                    </div>
+                    <div className="bg-primary p-6 text-white flex items-center justify-between"><DialogTitle className="text-2xl font-black uppercase tracking-tighter">Inventory Intake (Always Paid)</DialogTitle><Button variant="ghost" size="icon" onClick={() => setIsReceiveStockOpen(false)} className="text-white/60 hover:text-white"><X className="h-5 w-5"/></Button></div>
                     <ScrollArea className="max-h-[70vh]">
                         <div className="p-8 space-y-8">
                             <section className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Source Supplier</Label>
+                                <Label className="text-[10px] font-black uppercase opacity-40">Source Supplier</Label>
                                 <Select onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} value={editingReceipt?.supplierId || newReceipt.supplierId}>
                                     <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
                                     <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                 </Select>
                             </section>
                             <section className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Items Portfolio</Label>
+                                <Label className="text-[10px] font-black uppercase opacity-40">Items Portfolio</Label>
                                 {(editingReceipt?.items || newReceipt.items)?.map((item, index) => (
                                     <div key={index} className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
                                         <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleReceiptChange(index, 'productId', p.id)} />
                                         <div className="grid grid-cols-3 gap-4">
                                             <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} className="h-10 rounded-[5px]" />
                                             <Input type="number" placeholder="Buy Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} className="h-10 rounded-[5px]" />
-                                            <div className="flex justify-end items-center gap-2">
-                                                <Button size="icon" variant="ghost" className="text-destructive h-10 w-10" onClick={() => handleRemoveReceiptItem(index)} disabled={(newReceipt.items?.length || editingReceipt?.items?.length || 0) <= 1}><MinusCircle className="h-4 w-4"/></Button>
-                                            </div>
+                                            <div className="flex justify-end items-center"><Button size="icon" variant="ghost" className="text-destructive" onClick={() => handleRemoveReceiptItem(index)} disabled={(newReceipt.items?.length || editingReceipt?.items?.length || 0) <= 1}><MinusCircle className="h-4 w-4"/></Button></div>
                                         </div>
                                     </div>
                                 ))}
@@ -536,23 +468,9 @@ export default function SupplierPaymentsPage() {
                             </section>
                         </div>
                     </ScrollArea>
-                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-[5px] font-black uppercase text-[10px]">Cancel</Button>
-                        <Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 h-12 rounded-[5px] shadow-xl font-black uppercase text-[10px] bg-primary text-white">
-                            {isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Confirm & Paid
-                        </Button>
-                    </DialogFooter>
+                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3"><Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-[5px] font-black uppercase text-[10px]">Cancel</Button><Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 h-12 rounded-[5px] shadow-xl font-black uppercase text-[10px] bg-primary text-white">{isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Confirm & Paid</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
-            
-             {receiptToView && (
-                <PurchaseReceiptDialog
-                    isOpen={!!receiptToView}
-                    onOpenChange={(open) => !open && setReceiptToView(null)}
-                    receipt={receiptToView}
-                    supplier={suppliers.find(s => s.id === receiptToView.supplierId)}
-                />
-            )}
         </div>
     );
 }

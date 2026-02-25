@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -14,7 +15,7 @@ import {
     BadgePercent, User, List, PackageCheck, Hourglass, PackageX, 
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
-    Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, ShoppingCart, Store,
+    Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, Store,
     UserPlus
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
@@ -1079,6 +1080,35 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             </Dialog>
         );
     };
+
+    const currentHeaders = isDropshipper 
+        ? [
+            { key: 'date', label: 'Date', icon: Calendar },
+            { key: 'invoiceId', label: 'ID', icon: Hash },
+            { key: 'customerName', label: 'Recipient', icon: User },
+            { key: 'items', label: 'Payload', icon: Package },
+            { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
+            { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
+            { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+            { key: 'deliveryStatus', label: 'Status', icon: Activity },
+            { key: 'courierInfo', label: 'Network', icon: Truck },
+        ]
+        : [
+            { key: 'date', label: 'Date', icon: Calendar },
+            { key: 'invoiceId', label: 'ID', icon: Hash },
+            { key: 'customerName', label: 'Recipient', icon: User },
+            { key: 'items', label: 'Payload', icon: Package },
+            ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]),
+            { key: 'orderSource', label: '', icon: Globe },
+            { key: 'courierInfo', label: 'Trace ID', icon: Truck },
+            { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown },
+            { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
+            { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+            { key: 'profit', label: 'Net Gain', icon: DollarSign },
+            { key: 'profitRatio', label: '%', icon: BadgePercent },
+            { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
+            { key: 'smsStatus', label: '', icon: MessageSquare },
+        ];
 
     return (
         <TooltipProvider delayDuration={0}>

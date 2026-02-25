@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2 } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -74,8 +75,7 @@ export default function SupplierPaymentsPage() {
         date: new Date().toISOString().split('T')[0],
         items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }],
         notes: '',
-        status: 'draft',
-        paymentStatus: 'paid'
+        status: 'draft'
     });
     const [isSubmittingStock, setIsSubmittingStock] = useState(false);
     const [receiptToView, setReceiptToView] = useState<PurchaseReceipt | null>(null);
@@ -152,6 +152,28 @@ export default function SupplierPaymentsPage() {
         editingReceipt ? setEditingReceipt(prev => ({...prev!, items})) : setNewReceipt(prev => ({ ...prev, items }));
     };
 
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater(prev => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater(prev => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
+
+    const handleRemoveSupplier = async (id: string) => {
+        await deleteDoc(doc(db, 'suppliers', id));
+        toast({ variant: 'destructive', title: 'Supplier Removed' });
+    };
+
     const handleConfirmReceive = async () => {
         let receiptData = editingReceipt || newReceipt;
         setIsSubmittingStock(true);
@@ -161,7 +183,7 @@ export default function SupplierPaymentsPage() {
             const finalReceiptId = receiptData.receiptId || `#RCPT-${receiptRef.id.slice(-6).toUpperCase()}`;
             
             let totalCost = 0;
-            for (const [index, item] of (receiptData.items || []).entries()) {
+            for (const item of (receiptData.items || [])) {
                 totalCost += (item.purchasePrice || 0) * (item.quantity || 0);
                 if (item.productId) {
                     const invRef = doc(db, 'inventory', item.productId);

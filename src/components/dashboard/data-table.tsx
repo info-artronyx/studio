@@ -615,19 +615,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
-    const currentHeaders = isDropshipper 
-        ? [
-            { key: 'date', label: 'Date', icon: Calendar },
-            { key: 'invoiceId', label: 'ID', icon: Hash },
-            { key: 'customerName', label: 'Recipient', icon: User },
-            { key: 'items', label: 'Payload', icon: Package },
-            { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
-            { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
-            { key: 'deliveryCost', label: 'Logistics', icon: Truck },
-            { key: 'deliveryStatus', label: 'Status', icon: Activity },
-            { key: 'courierInfo', label: 'Network', icon: Truck },
-        ]
-        : [
+    const currentHeaders = useMemo(() => {
+        if (isDropshipper) {
+            return [
+                { key: 'date', label: 'Date', icon: Calendar },
+                { key: 'invoiceId', label: 'ID', icon: Hash },
+                { key: 'customerName', label: 'Recipient', icon: User },
+                { key: 'items', label: 'Payload', icon: Package },
+                { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign },
+                { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp },
+                { key: 'deliveryCost', label: 'Logistics', icon: Truck },
+                { key: 'deliveryStatus', label: 'Status', icon: Activity },
+                { key: 'courierInfo', label: 'Network', icon: Truck },
+            ];
+        }
+        return [
             { key: 'date', label: 'Date', icon: Calendar },
             { key: 'invoiceId', label: 'ID', icon: Hash },
             { key: 'customerName', label: 'Recipient', icon: User },
@@ -643,6 +645,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert },
             { key: 'smsStatus', label: '', icon: MessageSquare },
         ];
+    }, [isDropshipper, orderTypeFilter]);
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') {
@@ -1165,7 +1168,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                             <DropdownMenuPortal>
-                                                                <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
+                                                                <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95">
                                                                     <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
                                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => handleEdit(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>

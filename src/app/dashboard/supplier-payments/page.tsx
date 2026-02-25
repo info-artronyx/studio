@@ -96,6 +96,24 @@ export default function SupplierPaymentsPage() {
         return () => unsubs.forEach(u => u());
     }, []);
 
+    const filteredSuppliers = useMemo(() => {
+        if (!supplierSearch) return suppliers;
+        const q = supplierSearch.toLowerCase();
+        return suppliers.filter(s => s.name.toLowerCase().includes(q) || s.contactNumber?.includes(q));
+    }, [suppliers, supplierSearch]);
+
+    const filteredPayments = useMemo(() => {
+        if (!paymentSearch) return payments;
+        const q = paymentSearch.toLowerCase();
+        return payments.filter(p => p.supplierName.toLowerCase().includes(q) || p.transactionId?.toLowerCase().includes(q));
+    }, [payments, paymentSearch]);
+
+    const filteredPurchaseReceipts = useMemo(() => {
+        if (!stockHistorySearch) return purchaseReceipts;
+        const q = stockHistorySearch.toLowerCase();
+        return purchaseReceipts.filter(r => r.receiptId?.toLowerCase().includes(q) || r.notes?.toLowerCase().includes(q));
+    }, [purchaseReceipts, stockHistorySearch]);
+
     const handleAddReceiptItem = () => {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
         receiptUpdater((prev: any) => ({
@@ -225,8 +243,14 @@ export default function SupplierPaymentsPage() {
         purchaseReceipts.forEach(r => { if (r.status === 'confirmed' && financials[r.supplierId]) { const total = r.items.reduce((s,i)=>s+(i.purchasePrice*i.quantity),0); financials[r.supplierId].totalDue += total; financials[r.supplierId].totalPaid += total; } });
         payments.forEach(p => { if (financials[p.supplierId]) financials[p.supplierId].totalPaid += p.amount; });
         Object.keys(financials).forEach(id => { financials[id].balance = financials[id].totalPaid - financials[id].totalDue; });
-        return Object.entries(financials).map(([id, data]) => ({ id, ...data }));
-    }, [suppliers, orders, payments, purchaseReceipts]);
+        
+        let results = Object.entries(financials).map(([id, data]) => ({ id, ...data }));
+        if(financialsSearch) {
+            const q = financialsSearch.toLowerCase();
+            results = results.filter(r => r.name.toLowerCase().includes(q));
+        }
+        return results;
+    }, [suppliers, orders, payments, purchaseReceipts, financialsSearch]);
 
     const financialTotals = useMemo(() => {
         return supplierFinancials.reduce((acc, s) => {
@@ -415,7 +439,13 @@ export default function SupplierPaymentsPage() {
                 </TabsContent>
             </Tabs>
 
-            <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
+            <Dialog open={isReceiveStockOpen} onOpenChange={(open) => {
+                if(!open) {
+                    setIsReceiveStockOpen(false);
+                    setEditingReceipt(null);
+                    setNewReceipt({ supplierId: '', invoiceNo: '', date: new Date().toISOString().split('T')[0], items: [{ productId: '', name: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }], notes: '', status: 'draft' });
+                }
+            }}>
                 <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px]">
                     <div className="bg-primary p-6 text-white flex items-center justify-between">
                         <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tighter">Inventory Intake</DialogTitle>
@@ -425,20 +455,22 @@ export default function SupplierPaymentsPage() {
                         <div className="p-8 space-y-8">
                             <section className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-40">Source Supplier</Label>
-                                <Select onValueChange={(val) => setNewReceipt(prev => ({...prev, supplierId: val}))} value={newReceipt.supplierId}>
+                                <Select onValueChange={(val) => editingReceipt ? setEditingReceipt({...editingReceipt, supplierId: val}) : setNewReceipt(prev => ({...prev, supplierId: val}))} value={editingReceipt?.supplierId || newReceipt.supplierId}>
                                     <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
                                     <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                 </Select>
                             </section>
                             <section className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-40">Items Portfolio</Label>
-                                {newReceipt.items?.map((item, index) => (
+                                {(editingReceipt?.items || newReceipt.items)?.map((item, index) => (
                                     <div key={index} className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
                                         <ProductSearchCombobox inventory={inventory} value={item.name} onSelect={(p) => handleReceiptChange(index, 'productId', p.id)} />
                                         <div className="grid grid-cols-3 gap-4">
                                             <Input type="number" placeholder="Qty" value={item.quantity} onChange={e => handleReceiptChange(index, 'quantity', parseInt(e.target.value) || 0)} className="h-10 rounded-[5px]" />
                                             <Input type="number" placeholder="Buy Price" value={item.purchasePrice} onChange={e => handleReceiptChange(index, 'purchasePrice', parseFloat(e.target.value) || 0)} className="h-10 rounded-[5px]" />
-                                            <Button size="icon" variant="ghost" className="text-destructive h-10 w-10" onClick={() => handleRemoveReceiptItem(index)} disabled={(newReceipt.items?.length || 0) <= 1}><MinusCircle className="h-4 w-4"/></Button>
+                                            <div className="flex justify-end items-center gap-2">
+                                                <Button size="icon" variant="ghost" className="text-destructive h-10 w-10" onClick={() => handleRemoveReceiptItem(index)} disabled={(newReceipt.items?.length || editingReceipt?.items?.length || 0) <= 1}><MinusCircle className="h-4 w-4"/></Button>
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
@@ -454,6 +486,15 @@ export default function SupplierPaymentsPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            
+             {receiptToView && (
+                <PurchaseReceiptDialog
+                    isOpen={!!receiptToView}
+                    onOpenChange={(open) => !open && setReceiptToView(null)}
+                    receipt={receiptToView}
+                    supplier={suppliers.find(s => s.id === receiptToView.supplierId)}
+                />
+            )}
         </div>
     );
 }

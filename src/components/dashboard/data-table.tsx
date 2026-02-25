@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -39,7 +40,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { Label } from '@/components/ui/label';
@@ -48,7 +49,7 @@ import { db } from '@/lib/firebase';
 import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
@@ -92,6 +93,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [isProcessingBulk, setIsProcessingBulk] = useState(false);
+
+    // SMS Preview States
+    const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
+    const [smsMessage, setSmsMessage] = useState('');
+    const [smsTargetOrders, setSmsTargetOrders] = useState<Order[]>([]);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -243,19 +249,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleBulkSms = async () => {
+    const openSmsPreview = (targetOrders: Order[]) => {
+        setSmsTargetOrders(targetOrders);
+        setSmsMessage("Hi {{name}}, your order #{{order_id}} has been received. Thanks for choosing {{brand}}.");
+        setIsSmsPreviewOpen(true);
+    };
+
+    const handleSendSmsFinal = async () => {
         setIsProcessingBulk(true);
         try {
-            const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-            const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
+            const phones = smsTargetOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
             const response = await fetch('/api/bulk-sms', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phones, message: "Hi {{name}}, your order #{{order_id}} has been received. Thanks for choosing {{brand}}." })
+                body: JSON.stringify({ phones, message: smsMessage })
             });
             const data = await response.json();
             if (response.ok) {
-                toast({ title: "Bulk SMS Complete", description: `Messages sent to ${data.successCount} recipients.` });
+                toast({ title: "SMS Sent", description: `Messages sent to ${data.successCount} recipients.` });
+                setIsSmsPreviewOpen(false);
                 setSelectedRows([]);
             } else {
                 throw new Error(data.error || "SMS failed");
@@ -604,12 +616,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">{isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}</Button>
-                            <Button size="icon" variant="ghost" onClick={handleBulkSms} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><MessageSquare className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => openSmsPreview(orders.filter(o => selectedRows.includes(o.id)))} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><MessageSquare className="h-4 w-4" /></Button>
                             <Button size="icon" variant="ghost" onClick={handleBulkPrint} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><Printer className="h-4 w-4" /></Button>
                             <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
                             <AlertDialog>
                                 <AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black tracking-tight uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription className="text-xs font-medium">Irreversible protocol.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                                <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black tracking-tight uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription className="text-xs font-medium">Irreversible protocol. This will delete all selected orders permanently.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                             </AlertDialog>
                             <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]"><X className="h-4 w-4" /></Button>
                         </div>
@@ -625,7 +637,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <TableBody>
                                         {filteredOrdersMemo.map(order => {
                                             const statusInfo = getStatusInfo(order.deliveryStatus);
-                                            return (<TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}><TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>{currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}<TableCell className="text-right pr-8 py-1"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuPortal><DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95"><DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel><DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem><DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem><DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>{isAdmin && (<><DropdownMenuSeparator className="bg-border/30 my-2" /><DropdownMenuItem onSelect={() => handleFinalDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></>)}</DropdownMenuContent></DropdownMenuPortal></DropdownMenu></TableCell></TableRow>);
+                                            return (<TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}><TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>{currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}<TableCell className="text-right pr-8 py-1"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuPortal><DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95"><DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel><DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem><DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem><DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem><DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>{isAdmin && (<><DropdownMenuSeparator className="bg-border/30 my-2" /><AlertDialog><AlertDialogTrigger asChild><DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>)}</DropdownMenuContent></DropdownMenuPortal></DropdownMenu></TableCell></TableRow>);
                                         })}
                                     </TableBody>
                                 </Table>
@@ -635,10 +647,46 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
+            {/* SMS Preview Dialog */}
+            <Dialog open={isSmsPreviewOpen} onOpenChange={setIsSmsPreviewOpen}>
+                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-xl">
+                    <div className="bg-primary p-6 text-white flex items-center justify-between">
+                        <div>
+                            <DialogTitle className="text-xl font-black tracking-tight uppercase">SMS Preview</DialogTitle>
+                            <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Review message for {smsTargetOrders.length} recipient(s)</DialogDescription>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => setIsSmsPreviewOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+                    </div>
+                    <div className="p-6 space-y-4">
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase opacity-40">Editable Message</Label>
+                            <Textarea 
+                                value={smsMessage} 
+                                onChange={(e) => setSmsMessage(e.target.value)}
+                                className="min-h-[150px] rounded-[5px] bg-muted/30 border-none shadow-inner p-4 font-medium text-sm"
+                                placeholder="Type your message..."
+                            />
+                        </div>
+                        <Alert className="bg-primary/5 border-primary/20 rounded-[5px] py-3">
+                            <AlertCircle className="h-4 w-4 text-primary" />
+                            <div className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-2">
+                                Tip: Use {"{{name}}"}, {"{{order_id}}"}, {"{{brand}}"} as placeholders.
+                            </div>
+                        </Alert>
+                    </div>
+                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+                        <Button variant="ghost" onClick={() => setIsSmsPreviewOpen(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button>
+                        <Button onClick={handleSendSmsFinal} disabled={isProcessingBulk} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
+                            {isProcessingBulk ? <Loader2 className="animate-spin h-4 w-4" /> : <><Send className="mr-2 h-4 w-4" /> Send Now</>}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {editingRowId && currentRowData && (
                 <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                     <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
-                        <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Settings2 className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
+                        <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Activity className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
                         <div className="p-4 md:p-8 space-y-8 md:space-y-10">
                             <section className="space-y-4">
                                 <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Recipient Identity</h3></div>

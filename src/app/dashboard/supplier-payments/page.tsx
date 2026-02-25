@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -456,7 +457,10 @@ export default function SupplierPaymentsPage() {
                                                     <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40 uppercase">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
                                                     <TableCell className="text-right font-black text-xs text-emerald-600">৳{p.amount.toLocaleString()}</TableCell>
                                                     <TableCell className="text-right pr-8">
-                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive hover:bg-rose-50" onClick={() => handleDeletePayment(p.id)}><Trash2 className="h-4 w-4" /></Button>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive hover:bg-rose-50"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                                                            <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Delete Settlement?</AlertDialogTitle><AlertDialogDescription className="text-xs">Irreversible action. This will remove the payment and update the cash ledger.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeletePayment(p.id)} className="bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                                                        </AlertDialog>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -482,7 +486,7 @@ export default function SupplierPaymentsPage() {
                             <CardContent className="p-0">
                                 {searchedProduct ? (
                                     <Table className="min-w-[800px]">
-                                        <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Batch ID</TableHead><TableHead className="text-center text-[9px] font-black uppercase text-white/60">Qty</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Buy Rate</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Voucher</TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-8">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Batch ID</TableHead><TableHead className="text-center text-[9px] font-black uppercase text-white/60">Qty</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Buy Rate</TableHead><TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {productPurchaseHistory.map((item, idx) => (
                                                 <TableRow key={`${item.receiptId}-${idx}`} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
@@ -491,7 +495,9 @@ export default function SupplierPaymentsPage() {
                                                     <TableCell className="font-mono text-[10px] text-primary">{item.receiptId}</TableCell>
                                                     <TableCell className="text-center font-black text-xs">{item.quantity}</TableCell>
                                                     <TableCell className="text-right font-black text-xs">৳{item.purchasePrice.toLocaleString()}</TableCell>
-                                                    <TableCell className="text-right pr-8"><Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => setReceiptToView(item.fullReceipt)}><FileText className="h-4 w-4" /></Button></TableCell>
+                                                    <TableCell className="text-right pr-8">
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => setReceiptToView(item.fullReceipt)}><FileText className="h-4 w-4" /></Button>
+                                                    </TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -515,7 +521,12 @@ export default function SupplierPaymentsPage() {
                                                                     <DropdownMenuItem onClick={() => setReceiptToView(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher</DropdownMenuItem>
                                                                     <DropdownMenuItem onClick={() => handleOpenEditReceipt(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
                                                                     <DropdownMenuSeparator className="bg-border/30" />
-                                                                    <DropdownMenuItem onClick={() => handleDeleteReceipt(r.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete</DropdownMenuItem>
+                                                                    <AlertDialog>
+                                                                        <AlertDialogTrigger asChild>
+                                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete</DropdownMenuItem>
+                                                                        </AlertDialogTrigger>
+                                                                        <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Purge Stock Intake?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will delete the purchase record, deduct stock from inventory, and reverse the cash transaction. Irreversible.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteReceipt(r.id)} className="bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                                                                    </AlertDialog>
                                                                 </DropdownMenuContent>
                                                             </DropdownMenuPortal>
                                                         </DropdownMenu>
@@ -548,7 +559,13 @@ export default function SupplierPaymentsPage() {
                                                     {isEditingSupplier?.id === s.id ? (
                                                         <div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" onClick={handleUpdateSupplier}><Save className="h-4 w-4 text-emerald-600" /></Button><Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(null)}><XCircle className="h-4 w-4 text-rose-600" /></Button></div>
                                                     ) : (
-                                                        <div className="flex gap-1 justify-end"><Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(s)} className="hover:bg-primary/10 text-primary transition-colors"><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-rose-100 transition-colors" onClick={() => handleRemoveSupplier(s.id)}><Trash2 className="h-4 w-4" /></Button></div>
+                                                        <div className="flex gap-1 justify-end">
+                                                            <Button variant="ghost" size="icon" onClick={() => setIsEditingSupplier(s)} className="hover:bg-primary/10 text-primary transition-colors"><Edit className="h-4 w-4" /></Button>
+                                                            <AlertDialog>
+                                                                <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-rose-100 transition-colors"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
+                                                                <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Remove Partner?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will permanently delete {s.name}. Historial ledger will remain but unlinked.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveSupplier(s.id)} className="bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                                                            </AlertDialog>
+                                                        </div>
                                                     )}
                                                 </TableCell>
                                             </TableRow>

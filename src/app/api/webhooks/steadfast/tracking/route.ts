@@ -2,13 +2,13 @@
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
-import {collection, query, where, getDocs, writeBatch, doc} from 'firebase/firestore';
+import {collection, query, where, getDocs, writeBatch, doc, serverTimestamp} from 'firebase/firestore';
 import type {Order, DeliveryStatus, CashTransaction} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 
-// Mapping Steadfast's status to our internal DeliveryStatus
-const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliveryStatus | null => {
-    const status = steadfastStatus.toLowerCase();
+// Comprehensive mapping based on official Steadfast V1 Statuses
+const mapSteadfastStatus = (sfStatus: string): DeliveryStatus | null => {
+    const status = sfStatus.toLowerCase();
     switch (status) {
         case 'delivered':
             return 'Delivered';
@@ -16,14 +16,18 @@ const mapSteadfastStatusToDeliveryStatus = (steadfastStatus: string): DeliverySt
             return 'Delivered'; 
         case 'cancelled':
             return 'Cancelled';
-        case 'in_review':
+        case 'delivered_approval_pending':
+            return 'Delivered (Pending Verification)';
+        case 'partial_delivered_approval_pending':
+            return 'Partial Delivered (Pending Verification)';
+        case 'cancelled_approval_pending':
+            return 'Cancelled (Pending Verification)';
+        case 'hold':
             return 'Processing'; 
-        case 'returned_to_merchant':
-            return 'Returned';
+        case 'in_review':
+            return 'Processing';
         case 'pending':
             return 'Processing';
-        case 'shipped':
-            return 'Booked';
         default:
             return null; 
     }
@@ -42,7 +46,7 @@ async function updateCashFlowForDeliveredOrder(batch: any, orderDocId: string, o
     amountToCollect -= advancePayment;
     amountToCollect = Math.max(0, amountToCollect);
 
-    const codCharge = amountToCollect * 0.01;
+    const codCharge = Math.round(amountToCollect * 0.01);
     
     let finalAmountToAdd = sellPrice - codCharge;
     if (deductDeliveryCost) finalAmountToAdd -= deliveryCost;
@@ -68,21 +72,13 @@ export async function POST(req: NextRequest) {
         const authTokenHeader = req.headers.get('Authorization');
         const authToken = authTokenHeader?.startsWith('Bearer ') ? authTokenHeader.split(' ')[1] : null;
 
+        // Security check
         if (steadfastConfig?.webhookAuthToken && authToken !== steadfastConfig.webhookAuthToken) {
             return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
         }
 
-        const bodyText = await req.text();
-        if (!bodyText) return NextResponse.json({status: 'error', message: 'Empty body'}, {status: 400});
-        
-        let body;
-        try {
-            body = JSON.parse(bodyText);
-        } catch (e) {
-            return NextResponse.json({status: 'error', message: 'Invalid JSON'}, {status: 400});
-        }
-
-        const { invoice, status } = body;
+        const body = await req.json();
+        const { invoice, status, consignment_id, note } = body;
         
         if (!invoice) return NextResponse.json({status: 'error', message: 'Invalid invoice'}, {status: 400});
         
@@ -98,16 +94,37 @@ export async function POST(req: NextRequest) {
         
         for (const orderDoc of querySnapshot.docs) {
              const order = { id: orderDoc.id, ...orderDoc.data() } as Order;
-             const mappedStatus = mapSteadfastStatusToDeliveryStatus(status);
+             const mappedStatus = mapSteadfastStatus(status);
              
              if (mappedStatus && order.deliveryStatus !== mappedStatus) {
                  batch.update(orderDoc.ref, { 
                     deliveryStatus: mappedStatus,
                     updatedAt: new Date().toISOString()
                  });
+
+                 // Create a corresponding notification for this status change
+                 const notifId = `steadfast:consignment:${consignment_id || order.trackingCode || invoice}:${status}`;
+                 const notifRef = doc(db, "notifications", notifId);
+                 batch.set(notifRef, {
+                    notificationId: notifId,
+                    source: "steadfast",
+                    orderId: orderDoc.id,
+                    invoice: String(invoice),
+                    consignmentId: consignment_id || null,
+                    trackingCode: order.trackingCode || null,
+                    customerName: order.customerName,
+                    customerPhone: order.customerContact,
+                    deliveryStatus: status,
+                    steadfastNote: note || "Status updated via webhook.",
+                    read: false,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                    metadata: { detectedBy: "webhook" }
+                 }, { merge: true });
+
                  if (mappedStatus === 'Delivered') {
                      await updateCashFlowForDeliveredOrder(batch, orderDoc.id, order);
-                 } else {
+                 } else if (mappedStatus === 'Cancelled' || mappedStatus === 'Returned') {
                      batch.delete(doc(db, 'cashTransactions', `reserve_${orderDoc.id}`));
                  }
              }

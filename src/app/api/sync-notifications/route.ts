@@ -3,10 +3,27 @@
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, updateDoc, serverTimestamp, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, updateDoc, serverTimestamp, limit, addDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
+import type { DeliveryStatus } from '@/types';
 
 const BASE_URL = "https://portal.packzy.com/api/v1";
+
+// Status mapping based on official Steadfast documentation
+const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
+    switch (sfStatus) {
+        case 'delivered': return 'Delivered';
+        case 'partial_delivered': return 'Delivered';
+        case 'cancelled': return 'Cancelled';
+        case 'delivered_approval_pending': return 'Delivered (Pending Verification)';
+        case 'partial_delivered_approval_pending': return 'Partial Delivered (Pending Verification)';
+        case 'cancelled_approval_pending': return 'Cancelled (Pending Verification)';
+        case 'hold': return 'Processing';
+        case 'in_review': return 'Processing';
+        case 'pending': return 'Processing';
+        default: return 'Processing';
+    }
+};
 
 export async function POST() {
     try {
@@ -15,12 +32,12 @@ export async function POST() {
             return NextResponse.json({ error: 'Steadfast API not configured.' }, { status: 400 });
         }
 
-        // Query orders needing status checks (not delivered, recent)
+        // Query orders that are booked but not yet delivered/cancelled
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),
-            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer"]),
-            limit(20)
+            where("deliveryStatus", "not-in", ["Delivered", "Cancelled", "Walk-in Customer", "Failed"]),
+            limit(25)
         );
 
         const snap = await getDocs(q);
@@ -34,6 +51,7 @@ export async function POST() {
             if (!tracking) continue;
 
             try {
+                // Using Tracking Code as per documentation for reliable status pulling
                 const endpoint = `/status_by_trackingcode/${tracking}`;
                 const resp = await fetch(`${BASE_URL}${endpoint}`, {
                     headers: {
@@ -46,45 +64,51 @@ export async function POST() {
                 const data = await resp.json();
                 
                 if (data.status === 200 && data.delivery_status) {
-                    const status = data.delivery_status;
-                    const note = data.note || "";
+                    const sfStatus = data.delivery_status;
+                    const internalStatus = mapSteadfastStatus(sfStatus);
 
-                    // Idempotent notification ID
-                    const notifId = `steadfast:consignment:${data.consignment_id || tracking || invoice}`;
+                    // Idempotent notification ID: deterministic per consignment and status change
+                    const notifId = `steadfast:consignment:${tracking}:${sfStatus}`;
                     const notifRef = doc(db, "notifications", notifId);
 
-                    // Check if notification already exists with this status
+                    // Check if this specific status notification already exists
                     const notifSnap = await getDocs(query(collection(db, "notifications"), where("notificationId", "==", notifId)));
-                    const exists = !notifSnap.empty;
-                    const prevStatus = exists ? notifSnap.docs[0].data().deliveryStatus : null;
-
-                    if (!exists || prevStatus !== status) {
+                    
+                    if (notifSnap.empty) {
                         await setDoc(notifRef, {
                             notificationId: notifId,
                             source: "steadfast",
                             orderId: orderDoc.id,
                             invoice: String(invoice),
-                            consignmentId: data.consignment_id || null,
+                            consignmentId: null, // CID not always available in status call
                             trackingCode: tracking,
-                            customerName: order.customerName || data.recipient_name || "Unknown",
-                            customerPhone: order.customerContact || data.recipient_phone || "",
-                            deliveryStatus: status,
-                            steadfastNote: note,
+                            customerName: order.customerName || "Recipient",
+                            customerPhone: order.customerContact || "",
+                            deliveryStatus: sfStatus, // Original SF status for detailed display
+                            steadfastNote: data.note || "No courier notes provided.",
                             read: false,
                             createdAt: serverTimestamp(),
                             updatedAt: serverTimestamp(),
-                            metadata: { detectedBy: "poller" }
+                            metadata: { detectedBy: "poller", rawStatus: sfStatus }
                         }, { merge: true });
 
-                        // Log audit
+                        // Log activity
                         await addDoc(collection(db, "logs"), {
                             actor: "system",
-                            action: "steadfast_notification_created",
-                            payload: { orderId: orderDoc.id, status, invoice },
+                            action: "steadfast_status_detected",
+                            payload: { orderId: orderDoc.id, sfStatus, internalStatus, invoice },
                             createdAt: serverTimestamp()
                         });
 
-                        results.push({ invoice, status, updated: true });
+                        // Optionally update the order itself if needed for global stats
+                        if (order.deliveryStatus !== internalStatus) {
+                            await updateDoc(orderDoc.ref, {
+                                deliveryStatus: internalStatus,
+                                updatedAt: new Date().toISOString()
+                            });
+                        }
+
+                        results.push({ invoice, sfStatus, updated: true });
                     }
                 }
             } catch (err: any) {
@@ -98,9 +122,4 @@ export async function POST() {
         console.error('Steadfast Poller Error:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
-}
-
-async function addDoc(colRef: any, data: any) {
-    const newDoc = doc(colRef);
-    await setDoc(newDoc, data);
 }

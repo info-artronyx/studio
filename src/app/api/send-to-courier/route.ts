@@ -1,3 +1,4 @@
+
 'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
@@ -25,13 +26,12 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
     amountToCollect -= (Number(order.advancePayment) || 0);
     amountToCollect = Math.round(Math.max(0, amountToCollect));
 
+    // Combine item details for description as per API requirement
     const productDetails = (order.items || []).map(item => `${item.name}${item.color ? ` (${item.color})` : ''} (x${item.quantity})`).join('; ');
     const brandLabel = storeName ? ` - ${storeName}` : '';
-    
-    // Detailed item description for the label
     const description = `${productDetails}${brandLabel}`.substring(0, 250);
 
-    // Explicitly sync notes and all required fields
+    // Explicitly sync notes and all required fields according to documentation
     const steadfastOrder = {
         invoice: String(order.invoiceId),
         recipient_name: order.customerName,
@@ -39,8 +39,8 @@ async function sendToSteadfast(order: Order, apiKey: string, secretKey: string, 
         recipient_address: order.customerAddress,
         cod_amount: amountToCollect,
         note: order.notes || 'No special instructions.', 
-        is_exchange: order.isExchange ? 1 : 0,
         item_description: description,
+        delivery_type: 0 // Default home delivery
     };
 
     const response = await fetch('https://portal.packzy.com/api/v1/create_order', {

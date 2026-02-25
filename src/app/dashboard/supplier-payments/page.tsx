@@ -266,6 +266,11 @@ export default function SupplierPaymentsPage() {
         } finally { setIsSubmittingStock(false); }
     };
 
+    const handleRemoveSupplier = async (id: string) => {
+        await deleteDoc(doc(db, "suppliers", id));
+        toast({ variant: 'destructive', title: "Deleted" });
+    };
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -314,18 +319,14 @@ export default function SupplierPaymentsPage() {
                         <Badge variant="outline" className="text-[8px] font-black border-rose-500/30 text-rose-500">REAL-TIME</Badge>
                     </div>
                     <div className="h-32 w-full">
-                        <ChartContainer config={{}} className="h-full w-full">
+                        <ChartContainer config={{ balance: { label: "Due", color: "hsl(var(--destructive))" } }} className="h-full w-full">
                             <ResponsiveContainer>
                                 <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -30 }}>
                                     <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.05} />
                                     <XAxis type="number" hide />
                                     <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 8, fontWeight: 900, fill: "#fff" }} axisLine={false} />
                                     <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                                    <Bar dataKey="balance" radius={[0, 2, 2, 0]} barSize={12}>
-                                        {duesChartData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Bar>
+                                    <Bar dataKey="balance" fill="#EF4444" radius={[0, 2, 2, 0]} barSize={12} />
                                 </RechartsBarChart>
                             </ResponsiveContainer>
                         </ChartContainer>
@@ -341,7 +342,7 @@ export default function SupplierPaymentsPage() {
                     <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Directory</TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="financials" className="space-y-8">
+                <TabsContent value="financials" className="space-y-8 mt-0">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
                             <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Supply Ledger</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Audited financial standings</CardDescription></div>

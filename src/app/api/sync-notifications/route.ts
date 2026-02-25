@@ -2,7 +2,7 @@
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, updateDoc, serverTimestamp, limit, getDoc, addDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, updateDoc, serverTimestamp, limit, getDoc } from 'firebase/firestore';
 import { getIntegration } from '@/lib/integrations';
 import type { DeliveryStatus, Order } from '@/types';
 
@@ -57,6 +57,7 @@ export async function POST() {
             return NextResponse.json({ error: 'Steadfast API not configured.' }, { status: 400 });
         }
 
+        // Modified query to focus on active in-transit orders
         const q = query(
             collection(db, "orders"),
             where("courier", "==", "Steadfast"),

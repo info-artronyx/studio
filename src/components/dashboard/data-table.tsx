@@ -1,42 +1,47 @@
 
 'use client';
 
-import { useState, useRef, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MoreHorizontal, PlusCircle, Trash2, Save, XCircle, FileText, Edit, Search, Barcode as BarcodeIcon, Truck, Printer, Calendar, Package, Hash, TrendingUp, TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, Sparkles, MapPin, Copy, ExternalLink, Check, Link2, Settings2, Palette, Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, ShoppingCart } from 'lucide-react';
+import { 
+    MoreHorizontal, PlusCircle, Trash2, Save, FileText, Edit, Search, 
+    Barcode as BarcodeIcon, Truck, Calendar, Package, Hash, TrendingUp, 
+    TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, 
+    Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
+    MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
+    Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
+    ShoppingCart, Palette, Link2
+} from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, Customer } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, onSnapshot, getDocs, query, orderBy, limit, updateDoc, where, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, subDays } from 'date-fns';
-import { getIntegration } from '@/lib/integrations';
 import { AppCalendar } from '@/components/ui/app-calendar';
 import { Badge } from '@/components/ui/badge';
-import { sendSms } from '@/lib/communication';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import dynamic from 'next/dynamic';
 import * as XLSX from 'xlsx';
 
 const BarcodeScannerDialog = dynamic(() => import('@/components/dashboard/barcode-scanner-dialog'), {
     ssr: false,
-    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse">Initializing...</p>,
+    loading: () => <p className="text-[10px] p-2 font-black uppercase tracking-widest animate-pulse text-primary text-center">Initializing Hardware...</p>,
 });
 
 type DataTableProps = {
@@ -70,7 +75,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-    const [customers, setCustomers] = useState<Customer[]>([]);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
 
@@ -78,26 +82,20 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        const unsubCustomers = onSnapshot(collection(db, 'customers'), (snapshot) => {
-            setCustomers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)));
-        });
-        return () => { unsubSuppliers(); unsubCustomers(); };
+        return () => unsubSuppliers();
     }, []);
 
     const calculateDerivedFields = (order: Partial<Order>): { purchasePrice: number; sellPrice: number; resellerProfit: number; profit: number; profitRatio: number; codCharge: number; } => {
         const items = order.items || [];
         const purchaseTotal = items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * (item.quantity || 0)), 0);
         const sellTotal = items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (item.quantity || 0)) - (item.discount || 0), 0);
-        
         const advancePayment = Number(order.advancePayment) || 0;
         const isCompleted = order.deliveryStatus === 'Delivered' || order.deliveryStatus === 'Walk-in Customer';
         const isCodApplicable = isCompleted && order.applyCodCharge !== false;
         const codCharge = isCodApplicable ? Math.round((sellTotal - advancePayment) * 0.01) : 0;
-        
         let orderProfit = 0;
         let resellerProfit = 0;
         const status = order.deliveryStatus;
-
         if (status !== 'Cancelled' && status !== 'Failed' && status !== 'Returned' && status !== 'Unapproved') {
             if (order.type === 'dropship') {
                 const resellerPriceTotal = items.reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0);
@@ -108,7 +106,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
             if (order.deductDeliveryCost) orderProfit -= (Number(order.deliveryCost) || 0);
         }
-        
         const profitRatio = isCompleted && sellTotal > 0 ? (orderProfit / sellTotal) * 100 : 0;
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
@@ -132,13 +129,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             applyCodCharge: true,
             type: orderTypeFilter || (user?.role === 'dropshipper' ? 'dropship' : 'retail'),
         };
-        
         if (newOrderData.type === 'dropship') {
             newOrderData.deliveryCost = 130;
             newOrderData.advancePayment = 200;
             if (user?.role === 'dropshipper') newOrderData.resellerId = user.id;
         }
-
         setCurrentRowData({ ...newOrderData, ...calculateDerivedFields(newOrderData) });
         setEditingRowId('new_order');
     };
@@ -157,23 +152,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             for (const item of finalData.items || []) { if (customProductFlags[item.id]) { const newProductRef = doc(collection(db, 'inventory')); batch.set(newProductRef, { name: item.name, sku: item.sku || `CUSTOM-${Date.now()}`, barcode: item.sku || `CUSTOM-${Date.now()}`, quantity: 0, purchasePrice: Number(item.purchasePrice) || 0, sellPrice: Number(item.price) || 0, imageUrl: 'https://placehold.co/400x400.png' }); } }
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
-            
             const isCompleted = finalData.deliveryStatus === 'Delivered' || finalData.deliveryStatus === 'Walk-in Customer';
             const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
-            if (isCompleted) { 
-                const fields = calculateDerivedFields(finalData); 
-                let finalAmountToAdd = fields.sellPrice - fields.codCharge; 
-                if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0); 
-                if (finalAmountToAdd > 0) { 
-                    batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId }); 
-                } 
-            } else { 
-                batch.delete(cashRef); 
-            }
+            if (isCompleted) {
+                const fields = calculateDerivedFields(finalData);
+                let finalAmountToAdd = fields.sellPrice - fields.codCharge;
+                if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0);
+                if (finalAmountToAdd > 0) {
+                    batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId });
+                }
+            } else { batch.delete(cashRef); }
             await batch.commit();
-            if (isNewOrder) { handleCheckFraud(finalData); }
-            setEditingRowId(null); setCurrentRowData(null);
-            toast({ title: "Success" });
+            if (isNewOrder && finalData.customerContact) handleCheckFraud(finalData);
+            setEditingRowId(null); setCurrentRowData(null); toast({ title: "Success" });
         } catch (error: any) { toast({ variant: 'destructive', title: 'Save Failed', description: error.message }); } finally { setIsSaving(false); }
     };
 
@@ -410,8 +401,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 <div className="relative mt-2">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardContent className="p-0">
-                            <div className="overflow-x-auto">
-                                <Table className="w-full">
+                            <div className="overflow-x-auto w-full">
+                                <Table className="w-full min-w-[1000px]">
                                     <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase py-2 text-white/60"><div className="flex items-center justify-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                         {filteredOrdersMemo.map(order => {

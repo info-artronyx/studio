@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Check, Save, XCircle, Link2, X, Sparkles, Landmark, Filter, RefreshCw } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, Check, Save, XCircle, Link2, X, Sparkles, Landmark, Filter, RefreshCw, Palette } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";

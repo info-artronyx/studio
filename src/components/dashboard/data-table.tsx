@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -59,8 +60,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<DeliveryStatus | 'all'>('all');
     const [isScannerOpen, setIsScannerOpen] = useState(false);
-    const [isCourierDialogOpen, setIsCourierDialogOpen] = useState(false);
-    const [selectedCourier, setSelectedCourier] = useState<Courier>("Steadfast");
     const [isViewOrderOpen, setIsViewOrderOpen] = useState(false);
     const [viewOrderData, setViewOrderData] = useState<Order | null>(null);
     const [dateRangeFilter, setDateRangeFilter] = useState<{from: Date | undefined, to: Date | undefined}>({
@@ -70,7 +69,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [isSendingToCourier, setIsSendingToCourier] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
 

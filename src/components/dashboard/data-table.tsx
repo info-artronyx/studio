@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -840,7 +839,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             )}
                                         </div>
 
-                                        {/* Financial Row (Qty, Buy, Drop, Sell side by side) */}
                                         <div className="flex flex-wrap items-end gap-4">
                                             <div className="space-y-1.5 w-12">
                                                 <Label className="text-[9px] uppercase font-black opacity-40">Qty</Label>
@@ -951,7 +949,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <Separator className="bg-white/10" />
                                         <div className="flex justify-between items-end pt-4">
                                             <div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div>
-                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + Number(currentRowData?.deliveryCost || 0) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
+                                            <span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -982,8 +980,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (!viewOrderData) return null;
         return (
             <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
-                <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl overflow-hidden p-0">
-                    <div className="bg-primary/90 p-6 text-white flex items-center justify-between">
+                <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+                    <div className="bg-primary p-6 text-white flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
                                 <Package className="h-6 w-6 text-white" />
@@ -1061,13 +1059,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     const phone = viewOrderData.customerContact.replace(/\D/g, '');
                                     const cleanPhone = phone.length === 11 && phone.startsWith('0') ? '88' + phone : phone;
                                     const itemNames = viewOrderData.items.map(i => i.name).join(', ');
-                                    const template = `হ্যালো স্যার/ম্যাম,
-আশা করি আপনি ভালো আছেন।
-আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${itemNames}” অর্ডার করেছেন।
-আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
-আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
-
-ধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
+                                    const template = `হ্যালো স্যার/ম্যাম,\nআশা করি আপনি ভালো আছেন।\nআমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${itemNames}” অর্ডার করেছেন।\nআপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}\nআপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?\n\nধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`;
                                     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(template)}`, '_blank');
                                 }} className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-12 bg-[#25D366] text-white hover:bg-[#128C7E] shadow-lg shadow-emerald-500/20">
                                     <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp

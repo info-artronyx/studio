@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2 } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2, X } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -95,6 +95,23 @@ export default function SupplierPaymentsPage() {
         return () => unsubs.forEach(u => u());
     }, []);
 
+    const handleAddReceiptItem = () => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater(prev => ({
+            ...prev!,
+            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
+        }));
+    };
+
+    const handleRemoveReceiptItem = (index: number) => {
+        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
+        receiptUpdater(prev => {
+            const items = [...(prev!.items || [])];
+            items.splice(index, 1);
+            return { ...prev!, items };
+        });
+    };
+
     const handleRecordPayment = async () => {
         if (!newPayment.supplierId || !newPayment.amount || isNaN(newPayment.amount) || newPayment.amount <= 0) {
             toast({ variant: 'destructive', title: 'Error', description: 'Invalid amount or supplier.' });
@@ -150,23 +167,6 @@ export default function SupplierPaymentsPage() {
             items[index] = { ...items[index], [field]: value };
         }
         editingReceipt ? setEditingReceipt(prev => ({...prev!, items})) : setNewReceipt(prev => ({ ...prev, items }));
-    };
-
-    const handleAddReceiptItem = () => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater(prev => ({
-            ...prev!,
-            items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
-        }));
-    };
-
-    const handleRemoveReceiptItem = (index: number) => {
-        const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater(prev => {
-            const items = [...(prev!.items || [])];
-            items.splice(index, 1);
-            return { ...prev!, items };
-        });
     };
 
     const handleRemoveSupplier = async (id: string) => {
@@ -374,13 +374,16 @@ export default function SupplierPaymentsPage() {
 
             <Dialog open={isReceiveStockOpen} onOpenChange={setIsReceiveStockOpen}>
                 <DialogContent className="max-w-4xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px]">
-                    <div className="bg-primary p-6 text-white"><DialogTitle className="text-2xl font-black uppercase tracking-tighter">Inventory Intake</DialogTitle></div>
+                    <div className="bg-primary p-6 text-white flex items-center justify-between">
+                        <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tighter">Inventory Intake</DialogTitle>
+                        <Button variant="ghost" size="icon" onClick={() => setIsReceiveStockOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+                    </div>
                     <ScrollArea className="max-h-[70vh]">
                         <div className="p-8 space-y-8">
                             <section className="space-y-4">
                                 <Label className="text-[10px] font-black uppercase opacity-40">Source Supplier</Label>
                                 <Select onValueChange={(val) => setNewReceipt(prev => ({...prev, supplierId: val}))} value={newReceipt.supplierId}>
-                                    <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
+                                    <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-bold text-[10px] uppercase shadow-inner"><SelectValue placeholder="Choose Supplier" /></SelectTrigger>
                                     <SelectContent className="rounded-[5px]">{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                 </Select>
                             </section>

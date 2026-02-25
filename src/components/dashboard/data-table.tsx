@@ -16,7 +16,7 @@ import {
     RotateCcw, X, ShieldQuestion, UserCheck, Send, MessageSquare, AlertCircle, 
     Loader2, View, CalendarIcon, ShieldAlert, Copy, Link2, Settings2, Palette, 
     Check, TrendingUp, TrendingDown, MessageCircle, Globe, Facebook, Instagram, Store,
-    UserPlus
+    UserPlus, ShoppingCart
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, SMSStatus, CashTransaction, Courier, Customer } from '@/types';
@@ -555,78 +555,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
         toast({ title: "Intel Sync Complete" });
         setSelectedRows([]);
-    };
-
-    const handleEdit = (order: Order) => {
-        setCustomProductFlags({});
-        setEditingRowId(order.id);
-        setCurrentRowData(JSON.parse(JSON.stringify(order)));
-    };
-
-    const handleChange = (field: keyof Order, value: any) => {
-        if (!currentRowData) return;
-        const updatedData = { ...currentRowData, [field]: value };
-        if (field === 'customerContact') {
-            const cleanPhone = String(value).replace(/\D/g, '');
-            if (cleanPhone.length >= 10) {
-                const repeatCustomer = customers.find(c => c.phone.includes(cleanPhone) || cleanPhone.includes(c.phone));
-                if (repeatCustomer) {
-                    updatedData.customerName = repeatCustomer.name;
-                    updatedData.customerAddress = repeatCustomer.address;
-                    updatedData.customerEmail = repeatCustomer.email || '';
-                    toast({ title: "Repeat Customer identified", description: `Details filled for ${repeatCustomer.name}` });
-                }
-            }
-        }
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 };
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleProductSelect = (itemId: string, product: InventoryItem) => {
-        if (!currentRowData || !currentRowData.items) return;
-        let lastPurchasePrice = product.purchasePrice;
-        const previousOrderWithProduct = orders.find(o => o.items.some(i => i.name === product.name));
-        if (previousOrderWithProduct) {
-            const item = previousOrderWithProduct.items.find(i => i.name === product.name);
-            if (item && item.purchasePrice) lastPurchasePrice = item.purchasePrice;
-        }
-        const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) {
-                return {
-                    ...item,
-                    name: product.name,
-                    price: product.sellPrice,
-                    purchasePrice: lastPurchasePrice,
-                    priceToReseller: product.priceToReseller || lastPurchasePrice,
-                };
-            }
-            return item;
-        });
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleAddItem = () => {
-        if (!currentRowData || !currentRowData.items) return;
-        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: '', color: '' };
-        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
-    };
-
-    const handleRemoveItem = (itemId: string) => {
-        if (!currentRowData || !currentRowData.items) return;
-        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
-        const updatedData = { ...currentRowData, items: updatedItems };
-        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
     };
 
     const currentHeaders = isDropshipper 

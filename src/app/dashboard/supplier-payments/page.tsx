@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -11,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, addDoc, writeBatch, setDoc, deleteDoc, getDocs, query, where, orderBy, getDoc } from 'firebase/firestore';
 import type { Order, Supplier, SupplierPayment, CashTransaction, PurchaseReceipt, InventoryItem, PurchaseReceiptItem } from '@/types';
-import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2, X } from 'lucide-react';
+import { PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, MoreHorizontal, PackagePlus, UserPlus, Check, Calendar as CalendarIcon, Save, XCircle, Pencil, Image as LucideImage, Link2, X, BarChart3 } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -97,7 +98,7 @@ export default function SupplierPaymentsPage() {
 
     const handleAddReceiptItem = () => {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater(prev => ({
+        receiptUpdater((prev: any) => ({
             ...prev!,
             items: [...(prev!.items || []), { productId: '', name: '', sku: '', quantity: 1, purchasePrice: 0, sellPrice: 0 }]
         }));
@@ -105,7 +106,7 @@ export default function SupplierPaymentsPage() {
 
     const handleRemoveReceiptItem = (index: number) => {
         const receiptUpdater = editingReceipt ? setEditingReceipt : setNewReceipt;
-        receiptUpdater(prev => {
+        receiptUpdater((prev: any) => {
             const items = [...(prev!.items || [])];
             items.splice(index, 1);
             return { ...prev!, items };
@@ -159,7 +160,8 @@ export default function SupplierPaymentsPage() {
     };
 
     const handleReceiptChange = (index: number, field: keyof PurchaseReceiptItem | 'sellPrice', value: any) => {
-        const items = [...(editingReceipt?.items || newReceipt.items || [])];
+        const currentReceipt = editingReceipt || newReceipt;
+        const items = [...(currentReceipt.items || [])];
         if(field === 'productId'){
             const product = inventory.find(p => p.id === value);
             if (product) items[index] = { ...items[index], productId: product.id, name: product.name, sku: product.sku, purchasePrice: product.purchasePrice, sellPrice: product.sellPrice };
@@ -236,6 +238,14 @@ export default function SupplierPaymentsPage() {
         }, { owed: 0, credit: 0, purchase: 0, paid: 0 });
     }, [supplierFinancials]);
 
+    const duesChartData = useMemo(() => {
+        return supplierFinancials
+            .filter(s => s.balance < 0)
+            .map(s => ({ ...s, balance: Math.abs(s.balance) }))
+            .sort((a, b) => b.balance - a.balance)
+            .slice(0, 10);
+    }, [supplierFinancials]);
+
     return (
         <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -250,7 +260,7 @@ export default function SupplierPaymentsPage() {
             
              <Tabs defaultValue="financials" className="space-y-8">
                 <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto flex flex-nowrap rounded-[5px]">
-                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest">Overview</TabsTrigger>
+                    <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest">Financials</TabsTrigger>
                     <TabsTrigger value="payments" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest">Payments</TabsTrigger>
                     <TabsTrigger value="receive-stock" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest">Stock History</TabsTrigger>
                     <TabsTrigger value="suppliers" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest">Directory</TabsTrigger>
@@ -264,24 +274,46 @@ export default function SupplierPaymentsPage() {
                         <Card className="bg-gradient-to-br from-purple-600 to-fuchsia-800 text-white p-6 rounded-[5px] border-none shadow-xl"><p className="text-[9px] font-black uppercase tracking-widest opacity-60">Total Settled</p><div className="text-3xl font-black tracking-tighter mt-1">৳{financialTotals.paid.toLocaleString()}</div></Card>
                     </div>
 
-                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px]">
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase tracking-tighter">Financial Ledger</CardTitle></CardHeader>
-                        <CardContent className="p-0 sm:p-6 overflow-x-auto">
-                            <Table>
-                                <TableHeader><TableRow className="bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchase Sum</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled Sum</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Balance</TableHead></TableRow></TableHeader>
-                                <TableBody>
-                                    {supplierFinancials.map(s => (
-                                        <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20">
-                                            <TableCell className="font-bold py-4 uppercase text-xs">{s.name}</TableCell>
-                                            <TableCell className="text-right font-black text-xs">৳{s.totalDue.toLocaleString()}</TableCell>
-                                            <TableCell className="text-right font-black text-xs">৳{s.totalPaid.toLocaleString()}</TableCell>
-                                            <TableCell className={cn("text-right font-black text-xs", s.balance < 0 ? "text-destructive" : "text-emerald-600")}>৳{Math.abs(s.balance).toLocaleString()}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <Card className="lg:col-span-2 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                            <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
+                                <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Financial Ledger</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Detailed due/paid summary</CardDescription></div>
+                                <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Supplier..." value={financialsSearch} onChange={e => setFinancialsSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                            </CardHeader>
+                            <CardContent className="p-0 overflow-x-auto">
+                                <Table>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Supplier Identity</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Purchase Sum</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60">Settled Sum</TableHead><TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Balance</TableHead></TableRow></TableHeader>
+                                    <TableBody>
+                                        {supplierFinancials.map(s => (
+                                            <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
+                                                <TableCell className="font-bold py-4 pl-6 uppercase text-xs">{s.name}</TableCell>
+                                                <TableCell className="text-right font-black text-xs">৳{s.totalDue.toLocaleString()}</TableCell>
+                                                <TableCell className="text-right font-black text-xs">৳{s.totalPaid.toLocaleString()}</TableCell>
+                                                <TableCell className={cn("text-right font-black text-xs pr-6", s.balance < 0 ? "text-destructive" : "text-emerald-600")}>৳{Math.abs(s.balance).toLocaleString()}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                            <CardHeader className="border-b border-border/10"><CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2"><BarChart3 className="h-5 w-5 text-primary" /> Top Liabilities</CardTitle></CardHeader>
+                            <CardContent className="p-6">
+                                <ChartContainer config={{ balance: { label: "Owed", color: "#ef4444" } }} className="h-[300px] w-full">
+                                    <ResponsiveContainer>
+                                        <RechartsBarChart data={duesChartData} layout="vertical" margin={{ left: -20 }}>
+                                            <CartesianGrid horizontal={false} strokeDasharray="3 3" opacity={0.1} />
+                                            <XAxis type="number" hide />
+                                            <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 10, fontWeight: 700, fill: "currentColor" }} />
+                                            <ChartTooltip content={<ChartTooltipContent formatter={(value) => `৳${Number(value).toLocaleString()}`} />} />
+                                            <Bar dataKey="balance" fill="#ef4444" radius={[0, 4, 4, 0]} barSize={25} />
+                                        </RechartsBarChart>
+                                    </ResponsiveContainer>
+                                </ChartContainer>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="payments" className="space-y-8">
@@ -312,15 +344,18 @@ export default function SupplierPaymentsPage() {
                         </Card>
 
                         <Card className="lg:col-span-2 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                            <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase tracking-tighter">Settlement History</CardTitle></CardHeader>
+                            <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
+                                <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Settlement History</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Log of manual outflows</CardDescription></div>
+                                <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find Record..." value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                            </CardHeader>
                             <CardContent className="p-0">
                                 <Table>
-                                    <TableHeader><TableRow className="bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-3">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Recipient</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Amount</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 pl-6 py-4">Timestamp</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Recipient</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Amount</TableHead></TableRow></TableHeader>
                                     <TableBody>
-                                        {payments.map(p => (
-                                            <TableRow key={p.id} className="border-b border-border/20 hover:bg-muted/20">
-                                                <TableCell className="pl-6 py-4 text-[10px] font-black opacity-40 uppercase">{format(new Date(p.date), 'dd MMM yy')}</TableCell>
-                                                <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
+                                        {filteredPayments.map(p => (
+                                            <TableRow key={p.id} className="border-b border-border/20 hover:bg-muted/20 transition-colors">
+                                                <TableCell className="pl-6 py-4 text-[10px] font-black opacity-40 uppercase">{format(new Date(p.date), 'dd MMM yy, hh:mm a')}</TableCell>
+                                                <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40 tracking-tighter">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
                                                 <TableCell className="text-right pr-6 font-black text-xs text-emerald-600">৳{p.amount.toLocaleString()}</TableCell>
                                             </TableRow>
                                         ))}
@@ -333,13 +368,16 @@ export default function SupplierPaymentsPage() {
 
                 <TabsContent value="receive-stock">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle></CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Purchase Logs</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Historical stock intake audit</CardDescription></div>
+                            <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search logs..." value={stockHistorySearch} onChange={e => setStockHistorySearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                        </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 py-3 pl-6">Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Investment</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Intake Date</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Supplier</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Record ID</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Investment</TableHead></TableRow></TableHeader>
                                 <TableBody>
-                                    {purchaseReceipts.map(r => (
-                                        <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20">
+                                    {filteredPurchaseReceipts.map(r => (
+                                        <TableRow key={r.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors">
                                             <TableCell className="py-4 pl-6 text-[10px] font-black opacity-40 uppercase">{format(new Date(r.date), 'dd MMM yy')}</TableCell>
                                             <TableCell className="font-bold text-xs uppercase">{suppliers.find(s=>s.id === r.supplierId)?.name}</TableCell>
                                             <TableCell className="font-mono text-[10px] text-primary">{r.receiptId}</TableCell>
@@ -354,17 +392,20 @@ export default function SupplierPaymentsPage() {
 
                 <TabsContent value="suppliers">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
-                        <CardHeader><CardTitle className="text-xl font-black uppercase tracking-tighter">Directory</CardTitle></CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/10 pb-6">
+                            <div><CardTitle className="text-xl font-black uppercase tracking-tighter">Supplier Directory</CardTitle><CardDescription className="text-[10px] font-bold uppercase opacity-50">Complete partner portfolio</CardDescription></div>
+                            <div className="relative w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Search partners..." value={supplierSearch} onChange={e => setSupplierSearch(e.target.value)} className="h-10 pl-10 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-bold" /></div>
+                        </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader><TableRow className="bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 py-3 pl-6">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60 py-3">Type</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 py-3 pr-6">Control</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900"><TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-6">Name</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Contact</TableHead><TableHead className="text-[9px] font-black uppercase text-white/60">Classification</TableHead><TableHead className="text-right text-[9px] font-black uppercase text-white/60 pr-6">Control</TableHead></TableRow></TableHeader>
                                 <TableBody>
-                                    {suppliers.map(s => (
-                                        <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20">
+                                    {filteredSuppliers.map(s => (
+                                        <TableRow key={s.id} className="hover:bg-muted/20 border-b border-border/20 transition-colors group">
                                             <TableCell className="py-4 pl-6 font-bold text-xs uppercase">{s.name}</TableCell>
-                                            <TableCell className="text-xs font-mono">{s.contactNumber}</TableCell>
+                                            <TableCell className="text-xs font-mono opacity-60">{s.contactNumber}</TableCell>
                                             <TableCell><Badge variant="outline" className="text-[8px] font-black uppercase rounded-[3px] border-primary/20 text-primary/60">{s.sourceType}</Badge></TableCell>
-                                            <TableCell className="text-right pr-6"><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleRemoveSupplier(s.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                                            <TableCell className="text-right pr-6"><Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => handleRemoveSupplier(s.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -406,7 +447,7 @@ export default function SupplierPaymentsPage() {
                         </div>
                     </ScrollArea>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 h-12 rounded-[5px] font-black uppercase text-[10px]">Cancel</Button>
+                        <Button variant="ghost" onClick={() => setIsReceiveStockOpen(false)} className="flex-1 rounded-[5px] font-black uppercase text-[10px]">Cancel</Button>
                         <Button onClick={handleConfirmReceive} disabled={isSubmittingStock} className="flex-1 h-12 rounded-[5px] shadow-xl font-black uppercase text-[10px] bg-primary text-white">
                             {isSubmittingStock ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Commit Intake
                         </Button>

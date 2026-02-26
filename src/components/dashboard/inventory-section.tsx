@@ -107,6 +107,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       }
   };
 
+  const handleCancel = () => {
+      setEditingRowId(null);
+      setCurrentRowData(null);
+  };
+
   const handleAddProduct = async () => {
     const quantity = parseInt(newProduct.quantity, 10);
     const buy = parseFloat(newProduct.purchasePrice);
@@ -169,9 +174,16 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
           setEditingRowId(null);
           setCurrentRowData(null);
           toast({ title: "Updated", description: "Intelligence record refined." });
+      } catch (e: any) {
+          toast({ variant: 'destructive', title: 'Update Failed', description: e.message });
       } finally {
           setIsSubmitting(false);
       }
+  };
+
+  const handleChange = (field: keyof InventoryItem, value: any) => {
+      if (!currentRowData) return;
+      setCurrentRowData({ ...currentRowData, [field]: value });
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {

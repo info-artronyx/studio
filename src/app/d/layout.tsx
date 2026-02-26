@@ -7,7 +7,7 @@ import type { User } from '@/types';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone, ListChecks } from 'lucide-react';
+import { ShoppingBag, Package, Menu, LayoutDashboard, Box, HandCoins, Truck, LogOut, Phone, ListChecks, MessageCircle } from 'lucide-react';
 import { ThemeToggle } from '@/components/dashboard/theme-toggle';
 import {
   DropdownMenu,
@@ -130,6 +130,7 @@ function HeaderContent() {
     { href: '/d/products', label: 'Products', icon: Box },
     { href: '/d/instructions', label: 'Instructions', icon: ListChecks },
     { href: '/d/payouts', label: 'Payouts', icon: HandCoins },
+    { href: '/d/support', label: 'Support', icon: MessageCircle },
     { href: '/d/track', label: 'Track Order', icon: Truck },
   ];
 

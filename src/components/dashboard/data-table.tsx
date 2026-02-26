@@ -51,7 +51,7 @@ import { AppCalendar } from '@/components/ui/app-calendar';
 import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { cn } from "@/lib/utils";
@@ -227,6 +227,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             for (const item of finalData.items || []) { if (customProductFlags[item.id]) { const newProductRef = doc(collection(db, 'inventory')); batch.set(newProductRef, { name: item.name, sku: item.sku || `CUSTOM-${Date.now()}`, barcode: item.sku || `CUSTOM-${Date.now()}`, quantity: 0, purchasePrice: Number(item.purchasePrice) || 0, sellPrice: Number(item.price) || 0, imageUrl: 'https://placehold.co/400x400.png' }); } }
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
+            
+            // Sync with Cash Flow
             const isCompleted = finalData.deliveryStatus === 'Delivered' || finalData.deliveryStatus === 'Walk-in Customer';
             const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
             if (isCompleted) {
@@ -237,6 +239,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId });
                 }
             } else { batch.delete(cashRef); }
+
+            // Notification for Dropshipper Order
+            if (isNewOrder && isDropshipper) {
+                const notifRef = doc(collection(db, 'notifications'));
+                const reseller = resellers.find(r => r.userId === user?.id);
+                batch.set(notifRef, {
+                    notificationId: notifRef.id,
+                    source: 'order',
+                    orderId: orderId,
+                    invoice: String(finalData.invoiceId),
+                    customerName: finalData.customerName,
+                    customerPhone: finalData.customerContact,
+                    deliveryStatus: 'New Order',
+                    steadfastNote: `New order submitted by ${reseller?.storeName || user?.name}`,
+                    read: false,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                });
+            }
+
             await batch.commit();
             if (isNewOrder && finalData.customerContact) handleCheckFraud(finalData);
             setEditingRowId(null); setCurrentRowData(null); toast({ title: "Success" });
@@ -663,7 +685,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="ded-d" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} className="h-4 w-4" /><label htmlFor="ded-d" className="text-[9px] font-black uppercase cursor-pointer">Deduct Del</label></div>
                                                 </div>
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label><Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label><Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
                                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned', 'Hold', 'In Review'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select></div>
                                                 </div>
                                             </>
@@ -685,7 +707,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             {isViewOrderOpen && viewOrderData && (
                 <Dialog open={isViewOrderOpen} onOpenChange={setIsViewOrderOpen}>
                     <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
-                        <div className="bg-primary p-6 text-white flex items-center justify-between"><div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Truck className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Intelligence Report</DialogDescription></div></div><Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button></div>
+                        <div className="bg-primary p-6 text-white flex items-center justify-between"><div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Truck className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Intelligence Report</DialogDescription></div></div><Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button></div>
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
                                 <section className="space-y-4"><div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>

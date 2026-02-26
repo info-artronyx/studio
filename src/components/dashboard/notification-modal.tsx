@@ -1,16 +1,19 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import type { AppNotification } from '@/types';
-import { Truck, MapPin, Phone, Hash, ExternalLink, CheckCircle2, AlertCircle, Clock, X, MessageSquare, Link2, Info } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import type { AppNotification, Ticket, User } from '@/types';
+import { Truck, MapPin, Phone, Hash, ExternalLink, CheckCircle2, AlertCircle, Clock, X, MessageSquare, Link2, Info, Send, User as UserIcon, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { doc, updateDoc, onSnapshot, getDoc, addDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { Separator } from '@/components/ui/separator';
 
 type NotificationModalProps = {
@@ -20,6 +23,41 @@ type NotificationModalProps = {
 };
 
 export default function NotificationModal({ notification, isOpen, onOpenChange }: NotificationModalProps) {
+    const [user, setUser] = useState<User | null>(null);
+    const [ticket, setTicket] = useState<Ticket | null>(null);
+    const [replyText, setReplyText] = useState('');
+    const [isSending, setIsSending] = useState(false);
+    const scrollRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+            if (firebaseUser) {
+                const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+                if (userDoc.exists()) {
+                    setUser({ id: userDoc.id, ...userDoc.data() } as User);
+                }
+            }
+        });
+        return () => unsubscribeAuth();
+    }, []);
+
+    useEffect(() => {
+        if (notification?.source === 'ticket' && notification.ticketId) {
+            const unsub = onSnapshot(doc(db, 'tickets', notification.ticketId), (docSnap) => {
+                if (docSnap.exists()) {
+                    setTicket({ id: docSnap.id, ...docSnap.data() } as Ticket);
+                }
+            });
+            return () => unsub();
+        }
+    }, [notification]);
+
+    useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [ticket?.messages]);
+
     if (!notification) return null;
 
     const handleMarkAsRead = async () => {
@@ -31,6 +69,32 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
         }
     };
 
+    const handleSendReply = async () => {
+        if (!replyText.trim() || !ticket || !user) return;
+        setIsSending(true);
+        try {
+            const message = {
+                id: Date.now().toString(),
+                senderId: user.id,
+                senderName: user.name,
+                text: replyText,
+                createdAt: new Date().toISOString()
+            };
+            
+            await updateDoc(doc(db, 'tickets', ticket.id), {
+                messages: [...ticket.messages, message],
+                updatedAt: serverTimestamp(),
+                status: 'replied'
+            });
+
+            setReplyText('');
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setIsSending(false);
+        }
+    };
+
     const getStatusColor = (status: string) => {
         const s = status.toLowerCase();
         if (s.includes('delivered')) return 'bg-emerald-500 text-white';
@@ -39,87 +103,114 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
         return 'bg-blue-500 text-white';
     };
 
-    const trackingUrl = notification.trackingCode 
-        ? `https://steadfast.com.bd/t/${notification.trackingCode}`
-        : null;
+    const isTicket = notification.source === 'ticket';
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+            <DialogContent className={cn("rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl", isTicket ? "max-w-xl" : "max-w-sm")}>
                 <div className="bg-primary p-6 text-white flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
-                            <Truck className="h-6 w-6 text-white" />
+                            {isTicket ? <MessageCircle className="h-6 w-6 text-white" /> : <Truck className="h-6 w-6 text-white" />}
                         </div>
                         <div>
-                            <DialogTitle className="text-xl font-black tracking-tight uppercase">Intelligence Alert</DialogTitle>
-                            <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Steadfast Logistics Sync</DialogDescription>
+                            <DialogTitle className="text-xl font-black tracking-tight uppercase">{isTicket ? 'Support Discussion' : 'Intelligence Alert'}</DialogTitle>
+                            <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">
+                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : 'Steadfast Logistics Sync'}
+                            </DialogDescription>
                         </div>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
                 </div>
 
-                <div className="p-6 space-y-6">
-                    <section className="space-y-4">
-                        <div className="p-4 bg-muted/30 rounded-xl space-y-3 border border-border/50 shadow-inner">
-                            <div className="flex justify-between items-start">
-                                <span className="text-[10px] font-black uppercase opacity-40">Customer</span>
-                                <div className="text-right">
-                                    <p className="font-black text-sm">{notification.customerName}</p>
-                                    <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1"><Phone className="h-3 w-3" /> {notification.customerPhone}</p>
+                <div className="p-0">
+                    {isTicket ? (
+                        <div className="flex flex-col h-[500px]">
+                            <ScrollArea className="flex-1 p-6">
+                                <div className="space-y-6">
+                                    {ticket?.messages.map((m, idx) => {
+                                        const isMe = m.senderId === user?.id;
+                                        return (
+                                            <div key={idx} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ml-auto items-end" : "mr-auto items-start")}>
+                                                <span className="text-[8px] font-black uppercase tracking-widest opacity-40 px-1">{m.senderName}</span>
+                                                <div className={cn(
+                                                    "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
+                                                    isMe ? "bg-primary text-white rounded-tr-none" : "bg-muted/50 text-foreground rounded-tl-none border border-border/50"
+                                                )}>
+                                                    {m.text}
+                                                </div>
+                                                <span className="text-[8px] font-black opacity-30 px-1">{format(new Date(m.createdAt), 'hh:mm a')}</span>
+                                            </div>
+                                        );
+                                    })}
+                                    <div ref={scrollRef} />
                                 </div>
-                            </div>
-                            <Separator className="opacity-20" />
-                            <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                    <span className="text-[10px] font-black uppercase opacity-40">Invoice</span>
-                                    <p className="text-xs font-bold">#{notification.invoice}</p>
-                                </div>
-                                <div className="text-right">
-                                    <span className="text-[10px] font-black uppercase opacity-40">Tracking</span>
-                                    <p className="text-xs font-bold">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
+                            </ScrollArea>
+                            <div className="p-6 bg-muted/30 border-t border-border/20">
+                                <div className="flex gap-3">
+                                    <Input 
+                                        placeholder="Type reply..." 
+                                        value={replyText} 
+                                        onChange={e => setReplyText(e.target.value)} 
+                                        onKeyDown={e => e.key === 'Enter' && handleSendReply()}
+                                        className="flex-1 h-12 rounded-[5px] bg-background border-none shadow-inner font-medium text-sm"
+                                    />
+                                    <Button onClick={handleSendReply} disabled={isSending || !replyText.trim()} className="h-12 w-12 rounded-[5px] shadow-xl shadow-primary/20 bg-primary p-0">
+                                        {isSending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+                                    </Button>
                                 </div>
                             </div>
                         </div>
-                    </section>
-
-                    <section className="space-y-3">
-                        <div className="flex items-center gap-2">
-                            <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Live Pulse</Badge>
-                        </div>
-                        <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
-                            <div className="flex justify-between items-center">
-                                <span className="text-[10px] font-black uppercase opacity-40">Current Status</span>
-                                <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
-                                    {notification.deliveryStatus}
-                                </Badge>
-                            </div>
-                            
-                            {notification.steadfastNote && (
-                                <div className="space-y-1.5">
-                                    <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
-                                        <MessageSquare className="h-3 w-3" /> 
-                                        {notification.metadata?.notificationType === 'tracking_update' ? 'Tracking Update' : 'Courier Comment'}
-                                    </span>
-                                    <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
-                                        "{notification.steadfastNote}"
-                                    </p>
+                    ) : (
+                        <div className="p-6 space-y-6">
+                            <section className="space-y-4">
+                                <div className="p-4 bg-muted/30 rounded-xl space-y-3 border border-border/50 shadow-inner">
+                                    <div className="flex justify-between items-start">
+                                        <span className="text-[10px] font-black uppercase opacity-40">Identity</span>
+                                        <div className="text-right">
+                                            <p className="font-black text-sm">{notification.customerName}</p>
+                                            <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1"><Phone className="h-3 w-3" /> {notification.customerPhone}</p>
+                                        </div>
+                                    </div>
+                                    <Separator className="opacity-20" />
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <span className="text-[10px] font-black uppercase opacity-40">Record</span>
+                                            <p className="text-xs font-bold">#{notification.invoice}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <span className="text-[10px] font-black uppercase opacity-40">Tracking</span>
+                                            <p className="text-xs font-bold truncate">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
+                            </section>
 
-                            <div className="flex justify-between items-center pt-2">
-                                <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1"><Clock className="h-3 w-3" /> Event Time</span>
-                                <span className="text-[10px] font-bold text-muted-foreground">
-                                    {notification.createdAt ? format(new Date(notification.createdAt?.seconds * 1000), 'dd MMM, hh:mm a') : 'Now'}
-                                </span>
-                            </div>
+                            <section className="space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Live Pulse</Badge>
+                                </div>
+                                <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-[10px] font-black uppercase opacity-40">Status Signal</span>
+                                        <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
+                                            {notification.deliveryStatus}
+                                        </Badge>
+                                    </div>
+                                    
+                                    {notification.steadfastNote && (
+                                        <div className="space-y-1.5">
+                                            <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
+                                                <MessageSquare className="h-3 w-3" /> Note Detail
+                                            </span>
+                                            <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
+                                                "{notification.steadfastNote}"
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
                         </div>
-                    </section>
-
-                    {trackingUrl && (
-                        <Button variant="outline" className="w-full h-11 rounded-[5px] font-black uppercase text-[10px] tracking-widest gap-2" onClick={() => window.open(trackingUrl, '_blank')}>
-                            <Link2 className="h-4 w-4" /> Trace on Portal
-                        </Button>
                     )}
                 </div>
 

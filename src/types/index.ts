@@ -109,8 +109,9 @@ export type PreOrder = {
 export type AppNotification = {
   id: string;
   notificationId: string;
-  source: 'steadfast' | 'system';
+  source: 'steadfast' | 'system' | 'order' | 'ticket';
   orderId?: string;
+  ticketId?: string;
   invoice: string;
   consignmentId: number | string | null;
   trackingCode: string | null;
@@ -125,7 +126,31 @@ export type AppNotification = {
     apiResponseSummary?: any;
     detectedBy?: string;
     notificationType?: 'delivery_status' | 'tracking_update';
+    senderName?: string;
+    messageText?: string;
   };
+};
+
+export type TicketStatus = 'open' | 'closed' | 'replied';
+
+export type TicketMessage = {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  createdAt: any;
+};
+
+export type Ticket = {
+  id: string;
+  subject: string;
+  resellerId: string;
+  resellerName: string;
+  status: TicketStatus;
+  lastMessage?: string;
+  createdAt: any;
+  updatedAt: any;
+  messages: TicketMessage[];
 };
 
 export type Expense = {
@@ -143,17 +168,6 @@ export type Expense = {
   isCOGS?: boolean;
   isSupplierPayment?: boolean;
 };
-
-export type AdCampaign = {
-    id: string;
-    name: string;
-    startDate: string;
-    endDate: string;
-    cost: number;
-    productIds: string[];
-    productNames: string[];
-    expenseId: string;
-}
 
 export type CashTransaction = {
   id:string;

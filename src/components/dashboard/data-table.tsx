@@ -39,21 +39,20 @@ import {
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
-import { useToast } from "@/hooks/use-toast";
-import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { Label } from '@/components/ui/label';
-import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
-import { db } from '@/lib/firebase';
-import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
+import { useToast } from "@/hooks/use-toast";
+import { db } from '@/lib/firebase';
+import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
+import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
+import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import dynamic from 'next/dynamic';
 import * as XLSX from 'xlsx';
 
@@ -790,10 +789,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-10 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xl shadow-emerald-500/20"
                                     onClick={() => {
                                         const phone = viewOrderData.customerContact.replace(/\D/g, '');
-                                        const products = viewOrderData.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+                                        const productsList = viewOrderData.items.map(i => `- ${i.name}`).join('\n');
                                         const msg = encodeURIComponent(`হ্যালো স্যার/ম্যাম,
 আশা করি আপনি ভালো আছেন।
-আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${products}” অর্ডার করেছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি
+
+${productsList}
+
+অর্ডার করেছেন।
 আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
 আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
 

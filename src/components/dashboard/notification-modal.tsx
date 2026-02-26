@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { AppNotification, Ticket, User, Reseller } from '@/types';
-import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2, ShoppingBag, Store, User as UserIcon } from 'lucide-react';
+import { Truck, MessageCircle, Send, X, Loader2, ShoppingBag, Store } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { doc, updateDoc, onSnapshot, getDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Separator } from '@/components/ui/separator';
@@ -49,7 +49,6 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                     const ticketData = { id: docSnap.id, ...docSnap.data() } as Ticket;
                     setTicket(ticketData);
                     
-                    // Fetch Reseller Details to get Store Name and Dropshipper ID
                     const resellerSnap = await getDoc(doc(db, 'dropshippers', ticketData.resellerId));
                     if (resellerSnap.exists()) {
                         setReseller({ id: resellerSnap.id, ...resellerSnap.data() } as Reseller);
@@ -140,7 +139,6 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                 <div className="p-0">
                     {isTicket ? (
                         <div className="flex flex-col h-[550px]">
-                            {/* Dropshipper Store Info Header */}
                             <div className="px-6 py-3 bg-muted/30 border-b border-border/20 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -197,7 +195,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                         <span className="text-[10px] font-black uppercase opacity-40">Client Intel</span>
                                         <div className="text-right">
                                             <p className="font-black text-sm">{notification.customerName}</p>
-                                            <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1"><Phone className="h-3 w-3" /> {notification.customerPhone}</p>
+                                            <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1">{notification.customerPhone}</p>
                                         </div>
                                     </div>
                                     <Separator className="opacity-20" />

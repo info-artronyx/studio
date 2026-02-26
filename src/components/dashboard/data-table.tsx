@@ -228,7 +228,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const { id, ...dataToSave } = finalData;
             batch.set(doc(db, "orders", orderId), dataToSave);
             
-            // Sync with Cash Flow
             const isCompleted = finalData.deliveryStatus === 'Delivered' || finalData.deliveryStatus === 'Walk-in Customer';
             const cashRef = doc(db, 'cashTransactions', `reserve_${orderId}`);
             if (isCompleted) {
@@ -240,7 +239,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 }
             } else { batch.delete(cashRef); }
 
-            // Notification for New Dropshipper Order
             if (isNewOrder && isDropshipper) {
                 const notifRef = doc(collection(db, 'notifications'));
                 const resellerData = resellers.find(r => r.userId === user?.id);
@@ -272,6 +270,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
             await batch.commit();
             toast({ variant: 'destructive', title: "Purged" });
+        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
+    };
+
+    const handleBulkDelete = async () => {
+        try {
+            const batch = writeBatch(db);
+            selectedRows.forEach(id => {
+                batch.delete(doc(db, "orders", id));
+                batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
+            });
+            await batch.commit();
+            toast({ variant: 'destructive', title: "Purged", description: `${selectedRows.length} records removed.` });
+            setSelectedRows([]);
         } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
@@ -569,8 +580,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                                 <AlertDialogContent className="rounded-[5px]">
                                                                                     <AlertDialogHeader>
                                                                                         <AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle>
-                                                                                        <AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription>
-                                                                                    </AlertDialogHeader>
+                                                                                        <AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription>                                                                                    </AlertDialogHeader>
                                                                                     <AlertDialogFooter>
                                                                                         <AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel>
                                                                                         <AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction>
@@ -734,7 +744,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="bg-primary p-6 text-white flex items-center justify-between"><div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Truck className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Intelligence Report</DialogDescription></div></div><Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button></div>
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
-                                <section className="space-y-4"><div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>
+                                <section className="space-y-4"><div className="p-4 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>
                                 <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div><div className="space-y-2">{(viewOrderData.items || []).map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0">x{i.quantity}</span></div></div>))}</div></section>
                                 {viewOrderData.notes && (<section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Internal Notes</Badge></div><div className="p-4 bg-muted/30 rounded-xl border italic text-xs text-muted-foreground leading-relaxed">"{viewOrderData.notes}"</div></section>)}
                             </div>
@@ -746,7 +756,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-10 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xl shadow-emerald-500/20"
                                     onClick={() => {
                                         const phone = viewOrderData.customerContact.replace(/\D/g, '');
-                                        const productsList = viewOrderData.items.map(i => `- ${i.name}`).join('\n');
+                                        const productsList = viewOrderData.items.map(i => `- ${i.name}${i.color ? ` (${i.color})` : ''}`).join('\n');
                                         const msg = encodeURIComponent(`হ্যালো স্যার/ম্যাম,
 আশা করি আপনি ভালো আছেন।
 আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি

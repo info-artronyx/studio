@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Bell, Truck, Check, Loader2, RefreshCw, Clock, X, ShoppingBag, MessageCircle } from 'lucide-react';
+import { Bell, Truck, Check, Loader2, RefreshCw, X, ShoppingBag, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -22,7 +22,7 @@ export default function NotificationBell() {
     const [isSyncing, setIsSyncing] = useState(false);
     const { toast } = useToast();
 
-    // Prune old notifications (simulated cleanup on admin mount)
+    // Permanently delete notifications older than 7 days from cloud
     useEffect(() => {
         const pruneOldNotifications = async () => {
             try {
@@ -33,7 +33,7 @@ export default function NotificationBell() {
                     const batch = writeBatch(db);
                     snap.docs.forEach(d => batch.delete(d.ref));
                     await batch.commit();
-                    console.log(`Pruned ${snap.size} old notifications.`);
+                    console.log(`Pruned ${snap.size} old notifications from Firestore.`);
                 }
             } catch (e) {
                 console.error("Cleanup Error:", e);

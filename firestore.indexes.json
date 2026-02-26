@@ -50,15 +50,11 @@
       ]
     },
     {
-      "collectionGroup": "orders",
+      "collectionGroup": "tickets",
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "courier",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "deliveryStatus",
+          "fieldPath": "resellerId",
           "order": "ASCENDING"
         },
         {

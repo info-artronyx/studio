@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc, Timestamp, limit } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { Ticket, User } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Send, PlusCircle, Loader2, User as UserIcon, Bot, X, Search, Hash, Clock } from 'lucide-react';
+import { MessageCircle, Send, PlusCircle, Loader2, Bot, X, Clock } from 'lucide-react';
 import { format, subDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -45,18 +45,22 @@ export default function SupportPage() {
     useEffect(() => {
         if (!user?.id) return;
 
-        // Only show tickets updated in the last 7 days
+        // Show conversations from the last 7 days
         const oneWeekAgo = Timestamp.fromDate(subDays(new Date(), 7));
         
         const q = query(
             collection(db, 'tickets'),
             where('resellerId', '==', user.id),
             where('updatedAt', '>=', oneWeekAgo),
-            orderBy('updatedAt', 'desc')
+            orderBy('updatedAt', 'desc'),
+            limit(20)
         );
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
             setTickets(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket)));
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching tickets:", error);
             setLoading(false);
         });
 

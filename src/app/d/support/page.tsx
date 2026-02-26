@@ -1,22 +1,21 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { db, auth } from '@/lib/firebase';
 import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
-import type { Ticket, User, AppNotification } from '@/types';
+import type { Ticket, User } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Send, PlusCircle, Loader2, User as UserIcon, Bot, Clock, ChevronRight, X } from 'lucide-react';
+import { MessageCircle, Send, PlusCircle, Loader2, User as UserIcon, Bot, X, Search, Hash } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 export default function SupportPage() {
     const [user, setUser] = useState<User | null>(null);
@@ -80,16 +79,15 @@ export default function SupportPage() {
                     id: Date.now().toString(),
                     senderId: user.id,
                     senderName: user.name,
-                    text: `New support request: ${newTicketSubject}`,
+                    text: `Assistance requested for: ${newTicketSubject}`,
                     createdAt: new Date().toISOString()
                 }]
             };
             const ticketRef = await addDoc(collection(db, 'tickets'), ticketData);
             
             // Notification for Admin
-            const notifRef = doc(collection(db, 'notifications'));
             await addDoc(collection(db, 'notifications'), {
-                notificationId: notifRef.id,
+                notificationId: `ticket_${ticketRef.id}`,
                 source: 'ticket',
                 ticketId: ticketRef.id,
                 invoice: 'SUPPORT',
@@ -108,7 +106,7 @@ export default function SupportPage() {
 
             setIsCreating(false);
             setNewSubject('');
-            toast({ title: 'Ticket Opened', description: 'Support will respond shortly.' });
+            toast({ title: 'Protocol Initiated', description: 'Support will respond within 4-6 hours.' });
         } catch (e) {
             toast({ variant: 'destructive', title: 'Error', description: 'Could not open ticket.' });
         } finally {
@@ -136,9 +134,8 @@ export default function SupportPage() {
             });
 
             // Notification for Admin
-            const notifRef = doc(collection(db, 'notifications'));
             await addDoc(collection(db, 'notifications'), {
-                notificationId: notifRef.id,
+                notificationId: `msg_${Date.now()}`,
                 source: 'ticket',
                 ticketId: selectedTicket.id,
                 invoice: 'SUPPORT',
@@ -164,11 +161,11 @@ export default function SupportPage() {
     };
 
     return (
-        <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50 min-h-[calc(100-64px)]">
+        <div className="p-4 sm:p-8 pt-6 space-y-8 bg-background/50 min-h-[calc(100vh-64px)]">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Support Hub</h2>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Dedicated assistance channel</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Authorized assistance channel</p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} className="rounded-[5px] shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">
                     <PlusCircle className="mr-2 h-4 w-4" /> Open New Ticket
@@ -178,15 +175,15 @@ export default function SupportPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <Card className="lg:col-span-4 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <CardHeader className="border-b border-border/20 p-6">
-                        <CardTitle className="text-lg font-black uppercase tracking-tight">My Tickets</CardTitle>
-                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Active & Resolved Discussions</CardDescription>
+                        <CardTitle className="text-lg font-black uppercase tracking-tight">Active Logs</CardTitle>
+                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Current and resolved discussions</CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
                         <ScrollArea className="h-[500px]">
                             {loading ? (
-                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px]">Syncing logs...</div>
+                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Syncing encrypted logs...</div>
                             ) : tickets.length === 0 ? (
-                                <div className="p-12 text-center text-muted-foreground italic text-xs">No active tickets found.</div>
+                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">Zero signals detected.</div>
                             ) : (
                                 tickets.map(t => (
                                     <button
@@ -204,10 +201,12 @@ export default function SupportPage() {
                                             )}>
                                                 {t.status}
                                             </Badge>
-                                            <span className="text-[9px] font-bold text-muted-foreground">{format(new Date(t.updatedAt?.seconds * 1000 || Date.now()), 'dd MMM')}</span>
+                                            <span className="text-[9px] font-bold text-muted-foreground uppercase opacity-40">
+                                                {t.updatedAt?.seconds ? format(new Date(t.updatedAt.seconds * 1000), 'dd MMM') : 'Now'}
+                                            </span>
                                         </div>
                                         <p className="font-black text-sm tracking-tight uppercase group-hover:text-primary transition-colors truncate">{t.subject}</p>
-                                        <p className="text-[10px] text-muted-foreground line-clamp-1 opacity-60 italic">"{t.messages[t.messages.length - 1]?.text}"</p>
+                                        <p className="text-[10px] text-muted-foreground line-clamp-1 opacity-60 italic leading-relaxed">"{t.messages[t.messages.length - 1]?.text}"</p>
                                     </button>
                                 ))
                             )}
@@ -238,14 +237,17 @@ export default function SupportPage() {
                                         {selectedTicket.messages.map((m, idx) => {
                                             const isMe = m.senderId === user?.id;
                                             return (
-                                                <div key={idx} className={cn("flex flex-col gap-1.5 max-w-[80%]", isMe ? "ml-auto items-end" : "mr-auto items-start")}>
+                                                <div key={idx} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ml-auto items-end" : "mr-auto items-start")}>
+                                                    <span className="text-[8px] font-black uppercase tracking-widest opacity-40 px-1">{m.senderName}</span>
                                                     <div className={cn(
                                                         "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
                                                         isMe ? "bg-primary text-white rounded-tr-none" : "bg-muted/50 text-foreground rounded-tl-none border border-border/50"
                                                     )}>
                                                         {m.text}
                                                     </div>
-                                                    <span className="text-[8px] font-black uppercase tracking-widest opacity-40 px-1">{format(new Date(m.createdAt), 'hh:mm a')}</span>
+                                                    <span className="text-[8px] font-black uppercase tracking-widest opacity-30 px-1">
+                                                        {m.createdAt ? format(new Date(m.createdAt), 'hh:mm a') : 'Now'}
+                                                    </span>
                                                 </div>
                                             );
                                         })}
@@ -255,7 +257,7 @@ export default function SupportPage() {
                                 <div className="p-6 bg-muted/30 border-t border-border/20">
                                     <div className="flex gap-3">
                                         <Input 
-                                            placeholder="Write your message..." 
+                                            placeholder="Compose message..." 
                                             value={newMessage} 
                                             onChange={e => setNewMessage(e.target.value)} 
                                             onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
@@ -269,7 +271,9 @@ export default function SupportPage() {
                             </>
                         ) : (
                             <div className="flex-1 flex flex-col items-center justify-center py-32 text-muted-foreground opacity-30">
-                                <MessageCircle className="h-20 w-20 mb-4" />
+                                <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
+                                    <MessageCircle className="h-20 w-20" />
+                                </div>
                                 <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin assistance</p>
                             </div>
                         )}
@@ -280,28 +284,28 @@ export default function SupportPage() {
             <Dialog open={isCreating} onOpenChange={setIsCreating}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                     <div className="bg-primary p-6 text-white">
-                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Assistance Request</DialogTitle>
+                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Request</DialogTitle>
                         <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Authorized Support Opening Protocol</DialogDescription>
                     </div>
                     <div className="p-8 space-y-6">
                         <div className="space-y-2">
                             <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Assistance Subject*</Label>
                             <Input 
-                                placeholder="e.g., Payment Inquiry, Product Sourcing" 
+                                placeholder="e.g., Payout Status, Inventory Sourcing" 
                                 value={newTicketSubject} 
                                 onChange={e => setNewSubject(e.target.value)}
-                                className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-sm"
+                                className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-sm uppercase"
                             />
                         </div>
-                        <Alert className="bg-primary/5 border-primary/20 rounded-[5px]">
-                            <Bot className="h-4 w-4 text-primary" />
-                            <AlertDescription className="text-[10px] font-bold uppercase text-primary/60 tracking-widest ml-2">Support typically responds within 4-6 business hours.</AlertDescription>
-                        </Alert>
+                        <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 flex items-center gap-3">
+                            <Bot className="h-5 w-5 text-primary" />
+                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Support staff typically responds within 4-6 business hours.</p>
+                        </div>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
                         <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Abort</Button>
                         <Button onClick={handleCreateTicket} disabled={isSending || !newTicketSubject.trim()} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
-                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Confirm Protocol'}
+                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Protocol'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

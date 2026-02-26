@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { AppNotification, Ticket, User } from '@/types';
-import { Truck, MapPin, Phone, Hash, ExternalLink, CheckCircle2, AlertCircle, Clock, X, MessageSquare, Link2, Info, Send, User as UserIcon, Loader2 } from 'lucide-react';
+import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { doc, updateDoc, onSnapshot, getDoc, addDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Separator } from '@/components/ui/separator';
@@ -139,7 +139,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                                 )}>
                                                     {m.text}
                                                 </div>
-                                                <span className="text-[8px] font-black opacity-30 px-1">{format(new Date(m.createdAt), 'hh:mm a')}</span>
+                                                <span className="text-[8px] font-black opacity-30 px-1">{m.createdAt ? format(new Date(m.createdAt), 'hh:mm a') : 'Now'}</span>
                                             </div>
                                         );
                                     })}
@@ -187,9 +187,6 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             </section>
 
                             <section className="space-y-3">
-                                <div className="flex items-center gap-2">
-                                    <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Live Pulse</Badge>
-                                </div>
                                 <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
                                     <div className="flex justify-between items-center">
                                         <span className="text-[10px] font-black uppercase opacity-40">Status Signal</span>
@@ -201,7 +198,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     {notification.steadfastNote && (
                                         <div className="space-y-1.5">
                                             <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
-                                                <MessageSquare className="h-3 w-3" /> Note Detail
+                                                <MessageCircle className="h-3 w-3" /> Note Detail
                                             </span>
                                             <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
                                                 "{notification.steadfastNote}"

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -48,7 +47,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
@@ -546,7 +545,78 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 )}
 
                 <div className="relative mt-2">
-                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden"><CardContent className="p-0"><div className="overflow-x-auto w-full"><Table className="w-full min-w-[1000px]"><TableHeader><TableRow className="bg-slate-900 hover:bg-slate-900 border-none"><TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>{currentHeaders.map(h => (<TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase py-2 text-white/60"><div className="flex items-center justify-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}<TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase text-white/60">Control</TableHead></TableRow></TableHeader><TableBody>{filteredOrdersMemo.map(order => { const statusInfo = getStatusInfo(order.deliveryStatus); return (<TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}><TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>{currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}<TableCell className="text-right pr-8 py-1"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuPortal><DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95"><DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel><DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem><DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem><DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem><DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>{isAdmin && (<><DropdownMenuSeparator className="bg-border/30 my-2" /><AlertDialog><AlertDialogTrigger asChild><DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>)}</DropdownMenuContent></DropdownMenuPortal></DropdownMenu></TableCell></TableRow>); })}</TableBody></Table></div></CardContent></Card>
+                    <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                        <CardContent className="p-0">
+                            <div className="overflow-x-auto w-full">
+                                <Table className="w-full min-w-[1000px]">
+                                    <TableHeader>
+                                        <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
+                                            <TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>
+                                            {currentHeaders.map(h => (
+                                                <TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase py-2 text-white/60">
+                                                    <div className="flex items-center justify-center gap-2">
+                                                        {h.icon && <h.icon className="h-3 w-3 text-primary" />}
+                                                        {h.label}
+                                                    </div>
+                                                </TableHead>
+                                            ))}
+                                            <TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase text-white/60">Control</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredOrdersMemo.map(order => {
+                                            const statusInfo = getStatusInfo(order.deliveryStatus);
+                                            return (
+                                                <TableRow key={order.id} className={cn("group border-b border-border/20 transition-all duration-300 hover:bg-muted/40", statusInfo.rowColor)}>
+                                                    <TableCell className="pl-8 py-1"><Checkbox checked={selectedRows.includes(order.id)} onCheckedChange={(c) => handleRowSelect(order.id, !!c)} className="border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                                                    {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}<TableCell className="text-right pr-8 py-1">
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
+                                                                    <MoreHorizontal className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuPortal>
+                                                                <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95">
+                                                                    <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
+                                                                    <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>
+                                                                    {isAdmin && (
+                                                                        <>
+                                                                            <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                                            <AlertDialog>
+                                                                                <AlertDialogTrigger asChild>
+                                                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer">
+                                                                                        <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle
+                                                                                    </DropdownMenuItem>
+                                                                                </AlertDialogTrigger>
+                                                                                <AlertDialogContent className="rounded-[5px]">
+                                                                                    <AlertDialogHeader>
+                                                                                        <AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle>
+                                                                                        <AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription>
+                                                                                    </AlertDialogHeader>
+                                                                                    <AlertDialogFooter>
+                                                                                        <AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel>
+                                                                                        <AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction>
+                                                                                    </AlertDialogFooter>
+                                                                                </AlertDialogContent>
+                                                                            </AlertDialog>
+                                                                        </>
+                                                                    )}
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenuPortal>
+                                                        </DropdownMenu>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
 
@@ -586,8 +656,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
                                                         {!isDropshipper && (
                                                             <div className="flex items-center space-x-2">
-                                                                <Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/>
-                                                                <label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
+                                                                <Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/><label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
                                                             </div>
                                                         )}
                                                     </div>
@@ -611,13 +680,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                         <Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell Price</Label>
                                                         <Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" />
-                                                        {inventoryProduct && !isDropshipper && (
+                                                        {inventoryProduct && (
                                                             <p className="text-[8px] font-black uppercase text-muted-foreground mt-1 tracking-widest text-center">Suggest: ৳{inventoryProduct.sellPrice}</p>
                                                         )}
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-1 md:grid-cols-4 items-end gap-3 pt-2">
-                                                    <div className="md:col-span-2 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation (Color/Size)</Label><Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-9 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
+                                                    <div className="md:col-span-2 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-9 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
                                                     {!isDropshipper && (
                                                         <div className="md:col-span-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Source</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}><SelectTrigger className="h-9 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Source"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
                                                     )}
@@ -639,40 +708,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                             <div className="space-y-4">
                                                 <div className="space-y-2">
                                                     <Label className="text-[10px] uppercase font-black opacity-60">Delivery Area</Label>
-                                                    <Select 
-                                                        value={currentRowData?.deliveryCost === 70 ? 'inside' : 'outside'} 
-                                                        onValueChange={v => handleChange('deliveryCost', v === 'inside' ? 70 : 130)}
-                                                    >
-                                                        <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase">
-                                                            <SelectValue placeholder="Select Area" />
-                                                        </SelectTrigger>
-                                                        <SelectContent className="rounded-[5px]">
-                                                            <SelectItem value="inside">Inside Chittagong (৳70)</SelectItem>
-                                                            <SelectItem value="outside">Outside Chittagong (৳130)</SelectItem>
-                                                        </SelectContent>
+                                                    <Select value={currentRowData?.deliveryCost === 70 ? 'inside' : 'outside'} onValueChange={v => handleChange('deliveryCost', v === 'inside' ? 70 : 130)}>
+                                                        <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue placeholder="Select Area" /></SelectTrigger>
+                                                        <SelectContent className="rounded-[5px]"><SelectItem value="inside">Inside Chittagong (৳70)</SelectItem><SelectItem value="outside">Outside Chittagong (৳130)</SelectItem></SelectContent>
                                                     </Select>
                                                 </div>
                                                 <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 animate-in fade-in zoom-in-95 duration-500">
-                                                    <div className="flex items-center gap-2 mb-2">
-                                                        <AlertCircle className="h-4 w-4 text-primary" />
-                                                        <p className="text-[10px] font-black uppercase text-primary tracking-widest">Payment Protocol</p>
-                                                    </div>
-                                                    <p className="text-xs font-bold text-foreground leading-relaxed mb-3">
-                                                        ২০০ টাকা অগ্রিম পেমেন্ট করে ট্রানজেকশন আইডি নিচের নোট বক্সে লিখে অর্ডারটি সাবমিট করুন।
-                                                    </p>
+                                                    <div className="flex items-center gap-2 mb-2"><AlertCircle className="h-4 w-4 text-primary" /><p className="text-[10px] font-black uppercase text-primary tracking-widest">Payment Protocol</p></div>
+                                                    <p className="text-xs font-bold text-foreground leading-relaxed mb-3">২০০ টাকা অগ্রিম পেমেন্ট করে ট্রানজেকশন আইডি নিচে লিখে অর্ডারটি সাবমিট করুন।</p>
                                                     <div className="flex items-center justify-between p-2 bg-white rounded-md border border-primary/10">
-                                                        <div className="flex items-center gap-2">
-                                                            <Smartphone className="h-3 w-3 text-primary" />
-                                                            <span className="text-[10px] font-mono font-bold">01615923340 (bKash)</span>
-                                                        </div>
-                                                        <Button size="sm" variant="ghost" className="h-6 px-2 text-[8px] font-black uppercase bg-primary/10 text-primary rounded-sm" onClick={() => { navigator.clipboard.writeText("01615923340"); toast({ title: "Copied", description: "bKash number copied." }); }}>
-                                                            <Copy className="h-3 w-3 mr-1" /> Copy
-                                                        </Button>
+                                                        <div className="flex items-center gap-2"><Smartphone className="h-3 w-3 text-primary" /><span className="text-[10px] font-mono font-bold">01615923340 (bKash)</span></div>
+                                                        <Button size="sm" variant="ghost" className="h-6 px-2 text-[8px] font-black uppercase bg-primary/10 text-primary rounded-sm" onClick={() => { navigator.clipboard.writeText("01615923340"); toast({ title: "Copied", description: "bKash number copied." }); }}><Copy className="h-3 w-3 mr-1" /> Copy</Button>
                                                     </div>
                                                 </div>
                                             </div>
                                         )}
-                                        
                                         {!isDropshipper && (
                                             <>
                                                 <div className="grid grid-cols-2 gap-4">

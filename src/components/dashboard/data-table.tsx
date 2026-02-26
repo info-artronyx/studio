@@ -138,6 +138,46 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
+    const handleAddItem = () => {
+        if (!currentRowData || !currentRowData.items) return;
+        const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: 'Store Stock', color: '' };
+        const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.filter(item => item.id !== itemId);
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, [field]: (field === 'name' || field === 'supplierName' || field === 'color') ? value : (parseFloat(value) || 0) };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleProductSelect = (itemId: string, product: InventoryItem) => {
+        if (!currentRowData || !currentRowData.items) return;
+        const updatedItems = currentRowData.items.map(item => {
+            if (item.id === itemId) return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice };
+            return item;
+        });
+        const updatedData = { ...currentRowData, items: updatedItems };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
+    const handleChange = (field: keyof Order, value: any) => {
+        if (!currentRowData) return;
+        const updatedData = { ...currentRowData, [field]: value };
+        setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) });
+    };
+
     const handleAddNew = async () => {
         setCustomProductFlags({});
         const ordersRef = collection(db, 'orders');
@@ -333,11 +373,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setSelectedRows([]);
     };
 
-    const handleChange = (field: keyof Order, value: any) => { if (!currentRowData) return; const updatedData = { ...currentRowData, [field]: value }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 }; return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleProductSelect = (itemId: string, product: InventoryItem) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice }; return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleAddItem = () => { if (!currentRowData || !currentRowData.items) return; const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: 'Store Stock', color: '' }; const updatedData = { ...currentRowData, items: [...currentRowData.items, newItem] }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleRemoveItem = (itemId: string) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.filter(item => item.id !== itemId); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
     const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
     const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
 
@@ -355,6 +390,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (searchQuery) { const q = searchQuery.toLowerCase(); filtered = filtered.filter(order => String(order.invoiceId).toLowerCase().includes(q) || (order.customerName && order.customerName.toLowerCase().includes(q)) || (order.customerContact && order.customerContact.includes(q))); }
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user]);
+
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {

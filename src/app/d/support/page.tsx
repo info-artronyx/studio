@@ -268,16 +268,16 @@ export default function SupportPage() {
                                         </Button>
                                     </div>
                                 </div>
-                            </>
-                        ) : (
-                            <div className="flex-1 flex flex-col items-center justify-center py-32 text-muted-foreground opacity-30">
-                                <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
-                                    <MessageCircle className="h-20 w-20" />
-                                </div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin assistance</p>
+                            </CardContent>
+                        </>
+                    ) : (
+                        <div className="flex-1 flex flex-col items-center justify-center py-32 text-muted-foreground opacity-30">
+                            <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
+                                <MessageCircle className="h-20 w-20" />
                             </div>
-                        )}
-                    </CardContent>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin assistance</p>
+                        </div>
+                    )}
                 </Card>
             </div>
 

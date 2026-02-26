@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo } from 'react';
 import type { InventoryItem } from '@/types';
@@ -7,9 +6,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Search, ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
-import { Button } from '../ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../ui/dialog';
-import { Badge } from '../ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 type DropshipperInventoryTableProps = {
@@ -47,7 +46,7 @@ export default function DropshipperInventoryTable({ inventory }: DropshipperInve
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div className="space-y-1">
                 <CardTitle className="text-xl font-black uppercase tracking-tighter">Product Catalog</CardTitle>
-                <CardDescription className="text-xs uppercase font-bold tracking-widest opacity-50">Select items to list on your platform</CardDescription>
+                <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Select items to list on your platform</CardDescription>
               </div>
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />

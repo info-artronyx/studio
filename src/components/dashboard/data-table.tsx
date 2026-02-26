@@ -240,10 +240,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 }
             } else { batch.delete(cashRef); }
 
-            // Notification for Dropshipper Order
+            // Notification for New Dropshipper Order
             if (isNewOrder && isDropshipper) {
                 const notifRef = doc(collection(db, 'notifications'));
-                const reseller = resellers.find(r => r.userId === user?.id);
+                const resellerData = resellers.find(r => r.userId === user?.id);
                 batch.set(notifRef, {
                     notificationId: notifRef.id,
                     source: 'order',
@@ -251,8 +251,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     invoice: String(finalData.invoiceId),
                     customerName: finalData.customerName,
                     customerPhone: finalData.customerContact,
-                    deliveryStatus: 'New Order Submited',
-                    steadfastNote: `New dropX order from ${reseller?.storeName || user?.name}`,
+                    deliveryStatus: 'New Order Submitted',
+                    steadfastNote: `New dropX order from ${resellerData?.storeName || user?.name}`,
                     read: false,
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp(),
@@ -376,34 +376,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleBulkPrint = () => {
-        const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-        if (selectedOrders.length === 0) return;
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) { toast({ variant: 'destructive', title: 'Print Blocked' }); return; }
-        const html = `<html><head><title>Bulk Invoices</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;600&display=swap" rel="stylesheet"><style>@page { size: A4; margin: 0; } body { margin: 0; padding: 0; font-family: 'Poppins', sans-serif; background: white; } .invoice-page { page-break-after: always; width: 210mm; min-height: 297mm; padding: 15mm; box-sizing: border-box; background: white; } @media print { .invoice-page { page-break-after: always; } }</style><script src="https://cdn.tailwindcss.com"></script></head><body>${selectedOrders.map(order => {
-            const subtotal = (order.items || []).reduce((sum, item) => sum + (item.quantity * item.price), 0);
-            const totalDiscount = (order.items || []).reduce((sum, item) => sum + (item.discount || 0), 0);
-            const netTotal = subtotal - totalDiscount + (order.deductDeliveryCost ? 0 : (order.deliveryCost || 0)) + (order.codCharge || 0) - (order.advancePayment || 0);
-            const reseller = resellers.find(r => r.userId === order.resellerId);
-            const storeName = order.type === 'dropship' && reseller ? reseller.storeName : 'artronyx';
-            return `<div class="invoice-page"><div class="flex justify-between items-start mb-8"><div class="flex-1"><h1 class="text-4xl font-bold uppercase text-slate-900">${storeName}</h1><p class="text-xs text-slate-500 mt-2">${order.type === 'dropship' ? reseller?.address : '346/A, Level 2, Khulshi Town Center, CTG'}</p></div><div class="text-right"><h2 class="text-5xl font-extralight text-slate-300 uppercase">Invoice</h2><p class="text-sm font-bold mt-2">ID: #${order.invoiceId}</p><p class="text-sm text-slate-500">${order.date}</p></div></div><div class="border-t-2 border-black my-8"></div><div class="mb-12"><h3 class="text-[8pt] font-bold text-slate-400 uppercase tracking-widest mb-2">Ship To</h3><p class="text-xl font-bold uppercase">${order.customerName}</p><p class="text-lg font-medium">${order.customerContact}</p><p class="text-sm text-slate-600">${order.customerAddress}</p></div><table class="w-full text-left mb-12"><thead class="bg-slate-100"><tr><th class="p-4 text-xs font-bold uppercase">Item</th><th class="p-4 text-xs font-bold uppercase text-right">Rate</th><th class="p-4 text-xs font-bold uppercase text-center">Qty</th><th class="p-4 text-xs font-bold uppercase text-right">Total</th></tr></thead><tbody>${(order.items || []).map(item => `<tr class="border-b border-slate-100"><td class="p-4 text-sm font-medium uppercase">${item.name}</td><td class="p-4 text-sm text-right">৳${item.price.toLocaleString()}</td><td class="p-4 text-sm text-center">${item.quantity}</td><td class="p-4 text-sm text-right font-bold">৳${(item.price * item.quantity).toLocaleString()}</td></tr>`).join('')}</tbody></table><div class="flex justify-end"><div class="w-64 space-y-2"><div class="flex justify-between text-sm text-slate-500"><span>Subtotal</span><span>৳${subtotal.toLocaleString()}</span></div>${totalDiscount > 0 ? `<div class="flex justify-between text-sm text-red-500"><span>Discount</span><span>- ৳${totalDiscount.toLocaleString()}</span></div>` : ''}${!order.deductDeliveryCost ? `<div class="flex justify-between text-sm text-slate-500"><span>Delivery</span><span>+ ৳${(order.deliveryCost || 0).toLocaleString()}</span></div>` : ''}<div class="border-t border-slate-200 pt-2 flex justify-between font-bold text-lg"><span>Payable</span><span class="text-red-600">৳${Math.round(netTotal).toLocaleString()}</span></div></div></div></div>`;
-        }).join('')}<script>window.onload = () => { setTimeout(() => { window.print(); window.close(); }, 1000); };</script></body></html>`;
-        printWindow.document.write(html);
-        printWindow.document.close();
-        setSelectedRows([]);
-    };
-
-    const handleBulkDelete = async () => {
-        const batch = writeBatch(db);
-        selectedRows.forEach(id => { batch.delete(doc(db, 'orders', id)); batch.delete(doc(db, 'cashTransactions', `reserve_${id}`)); });
-        await batch.commit();
-        toast({ variant: 'destructive', title: 'Bulk Delete Successful' });
-        setSelectedRows([]);
-    };
-
     const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
     const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
+
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
     const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     const filteredOrdersMemo = useMemo(() => {
@@ -419,8 +395,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (searchQuery) { const q = searchQuery.toLowerCase(); filtered = filtered.filter(order => String(order.invoiceId).toLowerCase().includes(q) || (order.customerName && order.customerName.toLowerCase().includes(q)) || (order.customerContact && order.customerContact.includes(q))); }
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
-
-    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {
@@ -537,7 +511,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">{isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}</Button>
                             )}
                             <Button size="icon" variant="ghost" onClick={() => openSmsPreview(orders.filter(o => selectedRows.includes(o.id)))} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><MessageSquare className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="ghost" onClick={handleBulkPrint} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><Printer className="h-4 w-4" /></Button>
                             <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
                             <AlertDialog><AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription className="text-xs">Irreversible protocol. This will delete all selected orders permanently.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
                             <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]"><X className="h-4 w-4" /></Button>

@@ -6,8 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import type { AppNotification, Ticket, User } from '@/types';
-import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2, ShoppingBag } from 'lucide-react';
+import type { AppNotification, Ticket, User, Reseller } from '@/types';
+import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2, ShoppingBag, Store, User as UserIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -25,6 +25,7 @@ type NotificationModalProps = {
 export default function NotificationModal({ notification, isOpen, onOpenChange }: NotificationModalProps) {
     const [user, setUser] = useState<User | null>(null);
     const [ticket, setTicket] = useState<Ticket | null>(null);
+    const [reseller, setReseller] = useState<Reseller | null>(null);
     const [replyText, setReplyText] = useState('');
     const [isSending, setIsSending] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -43,12 +44,22 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
 
     useEffect(() => {
         if (notification?.source === 'ticket' && notification.ticketId) {
-            const unsub = onSnapshot(doc(db, 'tickets', notification.ticketId), (docSnap) => {
+            const unsub = onSnapshot(doc(db, 'tickets', notification.ticketId), async (docSnap) => {
                 if (docSnap.exists()) {
-                    setTicket({ id: docSnap.id, ...docSnap.data() } as Ticket);
+                    const ticketData = { id: docSnap.id, ...docSnap.data() } as Ticket;
+                    setTicket(ticketData);
+                    
+                    // Fetch Reseller Details to get Store Name and Dropshipper ID
+                    const resellerSnap = await getDoc(doc(db, 'dropshippers', ticketData.resellerId));
+                    if (resellerSnap.exists()) {
+                        setReseller({ id: resellerSnap.id, ...resellerSnap.data() } as Reseller);
+                    }
                 }
             });
             return () => unsub();
+        } else {
+            setTicket(null);
+            setReseller(null);
         }
     }, [notification]);
 
@@ -87,7 +98,6 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                 status: 'replied'
             });
 
-            // If admin replies, notify the dropshipper (optional, handled by dropshipper's onSnapshot)
             setReplyText('');
         } catch (e) {
             console.error(e);
@@ -129,7 +139,21 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
 
                 <div className="p-0">
                     {isTicket ? (
-                        <div className="flex flex-col h-[500px]">
+                        <div className="flex flex-col h-[550px]">
+                            {/* Dropshipper Store Info Header */}
+                            <div className="px-6 py-3 bg-muted/30 border-b border-border/20 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                        <Store className="h-4 w-4" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-xs font-black uppercase tracking-tight">{reseller?.storeName || ticket?.resellerName}</span>
+                                        <span className="text-[9px] font-mono font-bold text-primary opacity-70">ID: {reseller?.dropshipperId || '---'}</span>
+                                    </div>
+                                </div>
+                                <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary/60">{ticket?.status}</Badge>
+                            </div>
+
                             <ScrollArea className="flex-1 p-6">
                                 <div className="space-y-6">
                                     {ticket?.messages.map((m, idx) => {

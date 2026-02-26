@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -6,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Search, FileDown, Settings, MoreHorizontal, Printer, Box, TrendingUp, AlertTriangle, Sparkles, Image as ImageIcon, Check, Loader2, X, Globe } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Barcode, Upload, Link2, Search, FileDown, Settings, MoreHorizontal, Printer, Box, TrendingUp, AlertTriangle, Sparkles, Image as ImageIcon, Check, Loader2, X, Globe, Pencil } from 'lucide-react';
 import type { InventoryItem } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
@@ -97,6 +96,15 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const handleRowSelect = (id: string, checked: boolean) => {
       if (checked) setSelectedRows(prev => [...prev, id]);
       else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+  };
+
+  const handleToggleDropship = async (id: string, currentStatus: boolean) => {
+      try {
+          await updateDoc(doc(db, 'inventory', id), { isDropship: !currentStatus });
+          toast({ title: "Protocol Updated", description: `Product ${!currentStatus ? 'added to' : 'removed from'} DROPX.` });
+      } catch (e: any) {
+          toast({ variant: 'destructive', title: "Update Failed", description: e.message });
+      }
   };
 
   const handleAddProduct = async () => {
@@ -225,11 +233,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             <StatCard title="DROPX Catalog" value={stats.dropshipItems} icon={Sparkles} color="bg-primary" />
         </div>
 
-        <Card className="rounded-[5px] border-none shadow-2xl bg-card/50 backdrop-blur-xl">
+        <Card className="rounded-[5px] border-none shadow-2xl bg-card/50 backdrop-blur-xl overflow-hidden">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                 <div>
-                    <CardTitle className="text-xl font-black uppercase tracking-tight">Active Catalog</CardTitle>
-                    <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Manage inventory and DROPX status.</CardDescription>
+                    <CardTitle className="text-xl font-black uppercase tracking-tight">Inventory Intelligence</CardTitle>
+                    <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-50">Manage stock and DROPX distribution.</CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
                     <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".xlsx, .csv" />
@@ -266,17 +274,18 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
 
                 <div className="relative overflow-hidden border border-border/50 rounded-[5px] bg-background/30 shadow-inner">
                     <div className="overflow-x-auto w-full">
-                        <Table className="min-w-[1100px]">
+                        <Table className="min-w-[1200px]">
                             <TableHeader>
                                 <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
                                     <TableHead className="w-[50px] pl-6 py-3"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>
                                     <TableHead className="w-[60px] text-[9px] font-black uppercase text-white/60">Asset</TableHead>
                                     <TableHead className="text-[9px] font-black uppercase text-white/60">Product Detail</TableHead>
-                                    <TableHead className="text-[9px] font-black uppercase text-white/60">Identifier (SKU)</TableHead>
-                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60">Stock Level</TableHead>
-                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60">Retail Sum</TableHead>
-                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60 text-primary">Drop Cost</TableHead>
-                                    <TableHead className="text-center text-[9px] font-black uppercase text-white/60">Protocol</TableHead>
+                                    <TableHead className="text-[9px] font-black uppercase text-white/60">SKU</TableHead>
+                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60">Stock</TableHead>
+                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60">Buy Rate</TableHead>
+                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60">Retail Rate</TableHead>
+                                    <TableHead className="text-right text-[9px] font-black uppercase text-white/60 text-primary">Drop Rate</TableHead>
+                                    <TableHead className="text-center text-[9px] font-black uppercase text-white/60">DROPX</TableHead>
                                     <TableHead className="text-right pr-6 text-[9px] font-black uppercase text-white/60">Control</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -293,28 +302,39 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                         <TableCell className="text-[10px] font-mono text-muted-foreground opacity-60 font-bold uppercase">{item.sku}</TableCell>
                                         <TableCell className="text-right">
                                             <Badge variant={item.quantity > 0 ? 'outline' : 'destructive'} className={cn("rounded-[3px] text-[9px] font-black px-2 py-0.5 border-none", item.quantity > 5 ? "bg-emerald-500/10 text-emerald-600" : item.quantity > 0 ? "bg-amber-500/10 text-amber-600" : "bg-rose-500 text-white")}>
-                                                {item.quantity} UNITS
+                                                {item.quantity}
                                             </Badge>
                                         </TableCell>
+                                        <TableCell className="text-right font-black text-xs tracking-tighter">৳{item.purchasePrice.toLocaleString()}</TableCell>
                                         <TableCell className="text-right font-black text-xs tracking-tighter">৳{item.sellPrice.toLocaleString()}</TableCell>
                                         <TableCell className="text-right font-black text-xs tracking-tighter text-primary">৳{(item.priceToReseller || item.purchasePrice || 0).toLocaleString()}</TableCell>
                                         <TableCell className="text-center">
-                                            {item.isDropship ? <Badge className="bg-primary/10 text-primary border-none rounded-[3px] text-[8px] font-black tracking-widest px-2 py-0.5 shadow-none">DROPX</Badge> : <span className="opacity-10">-</span>}
+                                            <div className="flex justify-center">
+                                                <Checkbox 
+                                                    checked={!!item.isDropship} 
+                                                    onCheckedChange={() => handleToggleDropship(item.id, !!item.isDropship)}
+                                                    className="border-primary/20 data-[state=checked]:bg-primary"
+                                                />
+                                            </div>
                                         </TableCell>
                                         <TableCell className="text-right pr-6">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 transition-colors"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                <DropdownMenuPortal>
-                                                    <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
-                                                        <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">ASSET CONTROL</DropdownMenuLabel>
-                                                        <DropdownMenuItem onSelect={() => handleEdit(item)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><Edit className="mr-3 h-4 w-4 opacity-50" /> Refine Asset</DropdownMenuItem>
-                                                        <DropdownMenuItem onSelect={() => setProductToPrint(item)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Barcode className="mr-3 h-4 w-4 opacity-50" /> Print Label</DropdownMenuItem>
-                                                        {item.websiteUrl && <DropdownMenuItem onSelect={() => window.open(item.websiteUrl, '_blank')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Globe className="mr-3 h-4 w-4 opacity-50" /> Link Origin</DropdownMenuItem>}
-                                                        <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                        <DropdownMenuItem onSelect={() => handleDelete(item.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-destructive"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Catalog</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenuPortal>
-                                            </DropdownMenu>
+                                            <div className="flex items-center justify-end gap-1">
+                                                <Button variant="ghost" size="icon" onClick={() => handleEdit(item)} className="h-8 w-8 rounded-full text-blue-600 hover:bg-blue-50">
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10 transition-colors"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuPortal>
+                                                        <DropdownMenuContent align="end" className="w-[180px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
+                                                            <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2 uppercase tracking-widest">Controls</DropdownMenuLabel>
+                                                            <DropdownMenuItem onSelect={() => setProductToPrint(item)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Barcode className="mr-3 h-4 w-4 opacity-50" /> Print Label</DropdownMenuItem>
+                                                            {item.websiteUrl && <DropdownMenuItem onSelect={() => window.open(item.websiteUrl, '_blank')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Globe className="mr-3 h-4 w-4 opacity-50" /> View Origin</DropdownMenuItem>}
+                                                            <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                            <DropdownMenuItem onSelect={() => handleDelete(item.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-destructive"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Asset</DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenuPortal>
+                                                </DropdownMenu>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -338,13 +358,13 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogContent className="max-w-3xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px] bg-card/95 backdrop-blur-2xl">
                 <div className="bg-primary p-6 text-white flex items-center justify-between">
-                    <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">New Protocol</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Asset Registration System</DialogDescription></div>
+                    <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">Asset Registration</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Manual Inventory Protocol</DialogDescription></div>
                     <Button variant="ghost" size="icon" onClick={() => setIsAddDialogOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
                 </div>
                 <ScrollArea className="max-h-[75vh]">
                     <div className="p-6 md:p-8 space-y-10">
                         <section className="space-y-4">
-                            <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Asset Identity</h3></div>
+                            <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Identity & Media</h3></div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Product Name*</Label><Input value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div>
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Master SKU*</Label><Input value={newProduct.sku} onChange={e => setNewProduct({...newProduct, sku: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono font-bold text-primary" /></div>
@@ -358,9 +378,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                         <section className="space-y-4">
                             <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Market Parameters</h3></div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Stock Reserve*</Label><Input type="number" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
-                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Purchase Price*</Label><Input type="number" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
-                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Retail Price*</Label><Input type="number" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
+                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Initial Stock*</Label><Input type="number" value={newProduct.quantity} onChange={e => setNewProduct({...newProduct, quantity: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
+                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Buy Rate (BDT)*</Label><Input type="number" value={newProduct.purchasePrice} onChange={e => setNewProduct({...newProduct, purchasePrice: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div>
+                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Retail Rate (BDT)*</Label><Input type="number" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
                             </div>
                         </section>
 
@@ -373,7 +393,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                     <div className="p-2 rounded-lg bg-white/10"><Sparkles className="h-5 w-5 text-primary" /></div>
                                     <div className="space-y-0.5">
                                         <h4 className="text-sm font-black uppercase tracking-tight">DROPX Protocol</h4>
-                                        <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Mark for dropshipper catalog</p>
+                                        <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Mark for dropshipper distribution</p>
                                     </div>
                                 </div>
                                 <Switch checked={newProduct.isDropship} onCheckedChange={c => setNewProduct({...newProduct, isDropship: !!c})} />
@@ -381,8 +401,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                             
                             {newProduct.isDropship && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-top-4 duration-500 relative z-10">
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black text-white/60">Drop Rate (BDT)*</Label><Input type="number" placeholder="Enter reseller cost..." value={newProduct.priceToReseller} onChange={e => setNewProduct({...newProduct, priceToReseller: e.target.value})} className="h-12 rounded-[5px] bg-white/5 border-white/10 text-primary font-black" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black text-white/60">Origin Link</Label><Input value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} className="h-12 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" placeholder="Source URL" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black text-white/60">Reseller Rate (Drop Price)*</Label><Input type="number" placeholder="Enter cost to dropshipper..." value={newProduct.priceToReseller} onChange={e => setNewProduct({...newProduct, priceToReseller: e.target.value})} className="h-12 rounded-[5px] bg-white/5 border-white/10 text-primary font-black" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black text-white/60">Origin Origin (URL)</Label><Input value={newProduct.websiteUrl} onChange={e => setNewProduct({...newProduct, websiteUrl: e.target.value})} className="h-12 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" placeholder="Link to public store" /></div>
                                 </div>
                             )}
                         </section>
@@ -391,7 +411,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
                     <Button variant="ghost" onClick={() => setIsAddDialogOpen(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-14">Cancel</Button>
                     <Button onClick={handleAddProduct} disabled={isSubmitting} className="flex-1 rounded-[5px] h-14 shadow-2xl font-black uppercase text-[10px] bg-primary text-white">
-                        {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Check className="mr-2 h-4 w-4" />} Authorize Asset
+                        {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Check className="mr-2 h-4 w-4" />} Authorize Record
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -401,7 +421,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
                 <DialogContent className="max-w-3xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px] bg-card/95 backdrop-blur-2xl">
                     <div className="bg-blue-600 p-6 text-white flex items-center justify-between">
-                        <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">Refine Asset</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Catalog Adjustment Hub</DialogDescription></div>
+                        <div><DialogTitle className="text-xl md:text-2xl font-black tracking-tight uppercase">Refine Asset</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Catalog Sync Intelligence</DialogDescription></div>
                         <Button variant="ghost" size="icon" onClick={handleCancel} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
                     </div>
                     <ScrollArea className="max-h-[75vh]">
@@ -411,8 +431,8 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Product Name</Label><Input value={currentRowData.name} onChange={e => handleChange('name', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none font-bold" /></div>
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">SKU</Label><Input value={currentRowData.sku} onChange={e => handleChange('sku', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none font-mono font-bold" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Image URL</Label><Input value={currentRowData.imageUrl} onChange={e => handleChange('imageUrl', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none text-xs" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Stock Level</Label><Input type="number" value={currentRowData.quantity} onChange={e => handleChange('quantity', parseInt(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Asset Visual (URL)</Label><Input value={currentRowData.imageUrl} onChange={e => handleChange('imageUrl', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none text-xs" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Stock Reserve</Label><Input type="number" value={currentRowData.quantity} onChange={e => handleChange('quantity', parseInt(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black" /></div>
                                 </div>
                             </section>
                             
@@ -422,7 +442,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                 <div className="flex items-center gap-2"><Badge className="bg-blue-500/10 text-blue-600 border-none uppercase text-[9px] font-black">Economy</Badge></div>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Buy Rate</Label><Input type="number" value={currentRowData.purchasePrice} onChange={e => handleChange('purchasePrice', parseFloat(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black" /></div>
-                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Sell Rate</Label><Input type="number" value={currentRowData.sellPrice} onChange={e => handleChange('sellPrice', parseFloat(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-emerald-600" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Retail Rate</Label><Input type="number" value={currentRowData.sellPrice} onChange={e => handleChange('sellPrice', parseFloat(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-emerald-600" /></div>
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Drop Rate</Label><Input type="number" value={currentRowData.priceToReseller || currentRowData.purchasePrice} onChange={e => handleChange('priceToReseller', parseFloat(e.target.value) || 0)} className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-primary" /></div>
                                 </div>
                             </section>
@@ -433,12 +453,12 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                 <div className="flex items-center justify-between relative z-10">
                                     <div className="flex items-center gap-3">
                                         <div className="p-2 rounded-lg bg-white/10"><Sparkles className="h-5 w-5 text-primary" /></div>
-                                        <h4 className="text-sm font-black uppercase tracking-tight">DROPX Protocol</h4>
+                                        <h4 className="text-sm font-black uppercase tracking-tight">DROPX Distribution</h4>
                                     </div>
                                     <Switch checked={currentRowData.isDropship} onCheckedChange={c => handleChange('isDropship', !!c)} />
                                 </div>
                                 {currentRowData.isDropship && (
-                                    <div className="space-y-2 animate-in slide-in-from-top-4 duration-500"><Label className="text-[10px] uppercase font-black text-white/60">Origin Catalog Link</Label><Input value={currentRowData.websiteUrl} onChange={e => handleChange('websiteUrl', e.target.value)} className="h-12 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
+                                    <div className="space-y-2 animate-in slide-in-from-top-4 duration-500"><Label className="text-[10px] uppercase font-black text-white/60">Origin Origin Link</Label><Input value={currentRowData.websiteUrl} onChange={e => handleChange('websiteUrl', e.target.value)} className="h-12 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                 )}
                             </section>
                         </div>
@@ -458,7 +478,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             const q = b.toLowerCase();
             setSearchQuery(q);
             setIsScannerOpen(false);
-            toast({ title: "Scanner Synchronized", description: `Searching for SKU: ${b}` });
+            toast({ title: "Sensor Linked", description: `Searching SKU: ${b}` });
         }} />}
     </div>
   );

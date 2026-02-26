@@ -53,6 +53,7 @@ import { db } from '@/lib/firebase';
 import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
+import { cn } from "@/lib/utils";
 import dynamic from 'next/dynamic';
 import * as XLSX from 'xlsx';
 

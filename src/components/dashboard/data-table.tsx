@@ -748,18 +748,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                         <div className="bg-primary p-6 text-white flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-white/20"><Package className="h-6 w-6 text-white" /></div>
-                                <div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase">Intelligence Report</DialogDescription></div>
+                                <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
+                                    <Truck className="h-6 w-6 text-white" />
+                                </div>
+                                <div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Intelligence Report</DialogDescription></div>
                             </div>
                             <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
                         </div>
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
                                 <section className="space-y-4">
-                                    <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50">
-                                        <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client</span> <span className="font-black text-sm">{viewOrderData.customerName}</span></div>
-                                        <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span> <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div>
-                                        <div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span> <p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div>
+                                    <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner">
+                                        <div className="flex justify-between items-start">
+                                            <span className="text-[10px] font-black uppercase opacity-40">Client</span>
+                                            <span className="font-black text-sm">{viewOrderData.customerName}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-[10px] font-black uppercase opacity-40">Dial</span>
+                                            <span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span>
+                                        </div>
+                                        <div className="space-y-2 pt-2 border-t border-border/30">
+                                            <span className="text-[10px] font-black uppercase opacity-40">Drop</span>
+                                            <p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p>
+                                        </div>
                                     </div>
                                 </section>
                                 <section className="space-y-4">
@@ -780,7 +791,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     onClick={() => {
                                         const phone = viewOrderData.customerContact.replace(/\D/g, '');
                                         const products = viewOrderData.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
-                                        const msg = encodeURIComponent(`Hi ${viewOrderData.customerName}, We’ve received your order (#${viewOrderData.invoiceId}) for ${products}. To confirm and get fast delivery, please confirm now. Thanks for choosing ARTRONYX ❤`);
+                                        const msg = encodeURIComponent(`হ্যালো স্যার/ম্যাম,
+আশা করি আপনি ভালো আছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি “${products}” অর্ডার করেছেন।
+আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${viewOrderData.invoiceId}
+আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
+
+ধন্যবাদান্তে, টিম আর্ট্রোনিক্স। ❤️`);
                                         window.open(`https://wa.me/88${phone}?text=${msg}`, '_blank');
                                     }}
                                 >

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -250,8 +251,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     invoice: String(finalData.invoiceId),
                     customerName: finalData.customerName,
                     customerPhone: finalData.customerContact,
-                    deliveryStatus: 'New Order',
-                    steadfastNote: `New order submitted by ${reseller?.storeName || user?.name}`,
+                    deliveryStatus: 'New Order Submited',
+                    steadfastNote: `New dropX order from ${reseller?.storeName || user?.name}`,
                     read: false,
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp(),
@@ -718,7 +719,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <p className="text-xs font-bold text-foreground leading-relaxed mb-3">২০০ টাকা অগ্রিম পেমেন্ট করে ট্রানজেকশন আইডি নিচে লিখে অর্ডারটি সাবমিট করুন।</p>
                                                     <div className="flex items-center justify-between p-2 bg-white rounded-md border border-primary/10">
                                                         <div className="flex items-center gap-2"><Smartphone className="h-3 w-3 text-primary" /><span className="text-[10px] font-mono font-bold">01615923340 (bKash)</span></div>
-                                                        <Button size="sm" variant="ghost" className="h-6 px-2 text-[8px] font-black uppercase bg-primary/10 text-primary rounded-sm" onClick={() => { navigator.clipboard.writeText("01615923340"); toast({ title: "Copied", description: "bKash number copied." }); }}><Copy className="h-3 w-3 mr-1" /> Copy</Button>
+                                                        <Button size="sm" variant="ghost" className="h-6 px-2 text-[8px] font-black uppercase bg-primary/10 text-primary rounded-sm" onClick={() => { navigator.clipboard.writeText("01615923340"); toast({ title: "Copied" }); }}><Copy className="h-3 w-3 mr-1" /> Copy</Button>
                                                     </div>
                                                 </div>
                                             </div>

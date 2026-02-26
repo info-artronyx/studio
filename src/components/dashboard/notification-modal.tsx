@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { AppNotification, Ticket, User } from '@/types';
-import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2 } from 'lucide-react';
+import { Truck, MapPin, Phone, MessageCircle, Send, X, Loader2, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { doc, updateDoc, onSnapshot, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot, getDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Separator } from '@/components/ui/separator';
@@ -87,6 +87,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                 status: 'replied'
             });
 
+            // If admin replies, notify the dropshipper (optional, handled by dropshipper's onSnapshot)
             setReplyText('');
         } catch (e) {
             console.error(e);
@@ -98,25 +99,28 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
     const getStatusColor = (status: string) => {
         const s = status.toLowerCase();
         if (s.includes('delivered')) return 'bg-emerald-500 text-white';
-        if (s.includes('review') || s.includes('hold') || s.includes('processing')) return 'bg-amber-500 text-white';
+        if (s.includes('review') || s.includes('hold') || s.includes('processing') || s.includes('new')) return 'bg-amber-500 text-white';
         if (s.includes('cancel') || s.includes('return')) return 'bg-rose-500 text-white';
         return 'bg-blue-500 text-white';
     };
 
     const isTicket = notification.source === 'ticket';
+    const isOrder = notification.source === 'order';
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className={cn("rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl", isTicket ? "max-w-xl" : "max-w-sm")}>
+            <DialogContent className={cn("rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl", (isTicket || isOrder) ? "max-w-xl" : "max-w-sm")}>
                 <div className="bg-primary p-6 text-white flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
-                            {isTicket ? <MessageCircle className="h-6 w-6 text-white" /> : <Truck className="h-6 w-6 text-white" />}
+                            {isTicket ? <MessageCircle className="h-6 w-6 text-white" /> : isOrder ? <ShoppingBag className="h-6 w-6 text-white" /> : <Truck className="h-6 w-6 text-white" />}
                         </div>
                         <div>
-                            <DialogTitle className="text-xl font-black tracking-tight uppercase">{isTicket ? 'Support Discussion' : 'Intelligence Alert'}</DialogTitle>
+                            <DialogTitle className="text-xl font-black tracking-tight uppercase">
+                                {isTicket ? 'Support Discussion' : isOrder ? 'New Cycle Alert' : 'Logistics Intelligence'}
+                            </DialogTitle>
                             <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">
-                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : 'Steadfast Logistics Sync'}
+                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : `Source: ${notification.source.toUpperCase()}`}
                             </DialogDescription>
                         </div>
                     </div>
@@ -166,7 +170,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <section className="space-y-4">
                                 <div className="p-4 bg-muted/30 rounded-xl space-y-3 border border-border/50 shadow-inner">
                                     <div className="flex justify-between items-start">
-                                        <span className="text-[10px] font-black uppercase opacity-40">Identity</span>
+                                        <span className="text-[10px] font-black uppercase opacity-40">Client Intel</span>
                                         <div className="text-right">
                                             <p className="font-black text-sm">{notification.customerName}</p>
                                             <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1"><Phone className="h-3 w-3" /> {notification.customerPhone}</p>
@@ -175,11 +179,11 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     <Separator className="opacity-20" />
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <span className="text-[10px] font-black uppercase opacity-40">Record</span>
+                                            <span className="text-[10px] font-black uppercase opacity-40">Invoice</span>
                                             <p className="text-xs font-bold">#{notification.invoice}</p>
                                         </div>
                                         <div className="text-right">
-                                            <span className="text-[10px] font-black uppercase opacity-40">Tracking</span>
+                                            <span className="text-[10px] font-black uppercase opacity-40">Network ID</span>
                                             <p className="text-xs font-bold truncate">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
                                         </div>
                                     </div>
@@ -189,7 +193,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <section className="space-y-3">
                                 <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
                                     <div className="flex justify-between items-center">
-                                        <span className="text-[10px] font-black uppercase opacity-40">Status Signal</span>
+                                        <span className="text-[10px] font-black uppercase opacity-40">Current Signal</span>
                                         <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
                                             {notification.deliveryStatus}
                                         </Badge>
@@ -198,7 +202,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     {notification.steadfastNote && (
                                         <div className="space-y-1.5">
                                             <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
-                                                <MessageCircle className="h-3 w-3" /> Note Detail
+                                                <MessageCircle className="h-3 w-3" /> System Memo
                                             </span>
                                             <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
                                                 "{notification.steadfastNote}"

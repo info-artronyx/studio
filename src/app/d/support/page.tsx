@@ -1,8 +1,9 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { Ticket, User } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,8 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Send, PlusCircle, Loader2, User as UserIcon, Bot, X, Search, Hash } from 'lucide-react';
-import { format } from 'date-fns';
+import { MessageCircle, Send, PlusCircle, Loader2, User as UserIcon, Bot, X, Search, Hash, Clock } from 'lucide-react';
+import { format, subDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -44,9 +45,13 @@ export default function SupportPage() {
     useEffect(() => {
         if (!user?.id) return;
 
+        // Only show tickets updated in the last 7 days
+        const oneWeekAgo = Timestamp.fromDate(subDays(new Date(), 7));
+        
         const q = query(
             collection(db, 'tickets'),
             where('resellerId', '==', user.id),
+            where('updatedAt', '>=', oneWeekAgo),
             orderBy('updatedAt', 'desc')
         );
 
@@ -79,7 +84,7 @@ export default function SupportPage() {
                     id: Date.now().toString(),
                     senderId: user.id,
                     senderName: user.name,
-                    text: `Assistance requested for: ${newTicketSubject}`,
+                    text: `Initial Query: ${newTicketSubject}`,
                     createdAt: new Date().toISOString()
                 }]
             };
@@ -93,22 +98,18 @@ export default function SupportPage() {
                 invoice: 'SUPPORT',
                 customerName: user.name,
                 customerPhone: user.phone || '',
-                deliveryStatus: 'New Ticket',
-                steadfastNote: `New support ticket from ${user.name}: ${newTicketSubject}`,
+                deliveryStatus: 'New Support Request',
+                steadfastNote: `New chat initiated by ${user.name}: ${newTicketSubject}`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-                metadata: {
-                    senderName: user.name,
-                    messageText: newTicketSubject
-                }
             });
 
             setIsCreating(false);
             setNewSubject('');
-            toast({ title: 'Protocol Initiated', description: 'Support will respond within 4-6 hours.' });
+            toast({ title: 'Conversation Started' });
         } catch (e) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not open ticket.' });
+            toast({ variant: 'destructive', title: 'Error' });
         } finally {
             setIsSending(false);
         }
@@ -142,19 +143,13 @@ export default function SupportPage() {
                 customerName: user.name,
                 customerPhone: user.phone || '',
                 deliveryStatus: 'New Message',
-                steadfastNote: `${user.name} sent a message in support ticket.`,
+                steadfastNote: `${user.name} sent a message in support chat.`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-                metadata: {
-                    senderName: user.name,
-                    messageText: newMessage
-                }
             });
 
             setNewMessage('');
-        } catch (e) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Message failed to send.' });
         } finally {
             setIsSending(false);
         }
@@ -165,25 +160,27 @@ export default function SupportPage() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Support Hub</h2>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Authorized assistance channel</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
+                        <Clock className="h-3.5 w-3.5 text-primary" /> Active discussions (7 days history)
+                    </p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} className="rounded-[5px] shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Open New Ticket
+                    <PlusCircle className="mr-2 h-4 w-4" /> Start Conversation
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <Card className="lg:col-span-4 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <CardHeader className="border-b border-border/20 p-6">
-                        <CardTitle className="text-lg font-black uppercase tracking-tight">Active Logs</CardTitle>
-                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Current and resolved discussions</CardDescription>
+                        <CardTitle className="text-lg font-black uppercase tracking-tight">Chat History</CardTitle>
+                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Authorized Support Logs</CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
                         <ScrollArea className="h-[500px]">
                             {loading ? (
-                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Syncing encrypted logs...</div>
+                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Establishing secure link...</div>
                             ) : tickets.length === 0 ? (
-                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">Zero signals detected.</div>
+                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">No active signals.</div>
                             ) : (
                                 tickets.map(t => (
                                     <button
@@ -206,7 +203,9 @@ export default function SupportPage() {
                                             </span>
                                         </div>
                                         <p className="font-black text-sm tracking-tight uppercase group-hover:text-primary transition-colors truncate">{t.subject}</p>
-                                        <p className="text-[10px] text-muted-foreground line-clamp-1 opacity-60 italic leading-relaxed">"{t.messages[t.messages.length - 1]?.text}"</p>
+                                        <p className="text-[10px] text-muted-foreground line-clamp-1 opacity-60 italic leading-relaxed">
+                                            {t.messages[t.messages.length - 1]?.text}
+                                        </p>
                                     </button>
                                 ))
                             )}
@@ -214,7 +213,7 @@ export default function SupportPage() {
                     </CardContent>
                 </Card>
 
-                <Card className="lg:col-span-8 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden flex flex-col">
+                <Card className="lg:col-span-8 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden flex flex-col h-[650px]">
                     {selectedTicket ? (
                         <>
                             <CardHeader className="bg-primary p-6 text-white flex flex-row items-center justify-between">
@@ -224,14 +223,12 @@ export default function SupportPage() {
                                     </div>
                                     <div>
                                         <CardTitle className="text-xl font-black uppercase tracking-tighter">{selectedTicket.subject}</CardTitle>
-                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">ID: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
+                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Support Thread: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
                                     </div>
                                 </div>
-                                <Button variant="ghost" size="icon" onClick={() => setSelectedTicket(null)} className="text-white/60 hover:text-white rounded-full">
-                                    <X className="h-5 w-5" />
-                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => setSelectedTicket(null)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5" /></Button>
                             </CardHeader>
-                            <CardContent className="flex-1 p-0 flex flex-col h-[500px]">
+                            <CardContent className="flex-1 p-0 flex flex-col">
                                 <ScrollArea className="flex-1 p-6">
                                     <div className="space-y-6">
                                         {selectedTicket.messages.map((m, idx) => {
@@ -257,7 +254,7 @@ export default function SupportPage() {
                                 <div className="p-6 bg-muted/30 border-t border-border/20">
                                     <div className="flex gap-3">
                                         <Input 
-                                            placeholder="Compose message..." 
+                                            placeholder="Compose signal..." 
                                             value={newMessage} 
                                             onChange={e => setNewMessage(e.target.value)} 
                                             onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
@@ -275,7 +272,7 @@ export default function SupportPage() {
                             <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
                                 <MessageCircle className="h-20 w-20" />
                             </div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin assistance</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin support</p>
                         </div>
                     )}
                 </Card>
@@ -284,14 +281,14 @@ export default function SupportPage() {
             <Dialog open={isCreating} onOpenChange={setIsCreating}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                     <div className="bg-primary p-6 text-white">
-                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Request</DialogTitle>
-                        <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Authorized Support Opening Protocol</DialogDescription>
+                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Conversation</DialogTitle>
+                        <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Initialize Authorized Signal</DialogDescription>
                     </div>
                     <div className="p-8 space-y-6">
                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Assistance Subject*</Label>
+                            <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Reason / Subject*</Label>
                             <Input 
-                                placeholder="e.g., Payout Status, Inventory Sourcing" 
+                                placeholder="e.g., Payout verification, Stock query" 
                                 value={newTicketSubject} 
                                 onChange={e => setNewSubject(e.target.value)}
                                 className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-sm uppercase"
@@ -299,13 +296,13 @@ export default function SupportPage() {
                         </div>
                         <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 flex items-center gap-3">
                             <Bot className="h-5 w-5 text-primary" />
-                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Support staff typically responds within 4-6 business hours.</p>
+                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Support is available 10AM - 10PM (BST).</p>
                         </div>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Abort</Button>
+                        <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button>
                         <Button onClick={handleCreateTicket} disabled={isSending || !newTicketSubject.trim()} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
-                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Protocol'}
+                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Start Chat'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

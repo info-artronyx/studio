@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -138,6 +137,37 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const profitRatio = isCompleted && sellTotal > 0 ? (orderProfit / sellTotal) * 100 : 0;
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
+
+    const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
+    
+    const filteredOrdersMemo = useMemo(() => {
+        let filtered = processedOrdersMemo;
+        if (isDropshipper) filtered = filtered.filter(order => order.resellerId === user?.id);
+        else if (orderTypeFilter) { 
+            if (orderTypeFilter === 'retail') filtered = filtered.filter(order => !order.type || order.type === 'retail'); 
+            else filtered = filtered.filter(order => order.type === orderTypeFilter); 
+        }
+        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
+        if (dateRangeFilter?.from) {
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => { const orderDate = new Date(order.date); return orderDate >= dateRangeFilter.from! && orderDate <= toDate; });
+        }
+        if (searchQuery) { 
+            const q = searchQuery.toLowerCase(); 
+            filtered = filtered.filter(order => 
+                String(order.invoiceId).toLowerCase().includes(q) || 
+                (order.customerName && order.customerName.toLowerCase().includes(q)) || 
+                (order.customerContact && order.customerContact.includes(q))
+            ); 
+        }
+        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
+    }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
+
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
+
+    const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
+    const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
 
     const handleAddItem = () => {
         if (!currentRowData || !currentRowData.items) return;
@@ -295,15 +325,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
     };
 
-    const handleExportToExcel = () => {
-        const dataToExport = filteredOrdersMemo.map(order => ({ 'Invoice ID': order.invoiceId, 'Date': order.date, 'Customer': order.customerName, 'Contact': order.customerContact, 'Address': order.customerAddress, 'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '), 'Total': order.sellPrice, 'Status': order.deliveryStatus, 'Source': order.orderSource }));
-        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
-        XLSX.writeFile(workbook, `Orders_Export_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`);
-        toast({ title: 'Export Successful' });
-    };
-
     const handleBulkUpdateStatus = async (status: DeliveryStatus) => {
         const batch = writeBatch(db);
         selectedRows.forEach(id => {
@@ -386,27 +407,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             setIsProcessingBulk(false);
         }
     };
-
-    const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
-    
-    const filteredOrdersMemo = useMemo(() => {
-        let filtered = processedOrdersMemo;
-        if (isDropshipper) filtered = filtered.filter(order => order.resellerId === user?.id);
-        else if (orderTypeFilter) { if (orderTypeFilter === 'retail') filtered = filtered.filter(order => !order.type || order.type === 'retail'); else filtered = filtered.filter(order => order.type === orderTypeFilter); }
-        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
-        if (dateRangeFilter?.from) {
-             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
-             toDate.setHours(23, 59, 59, 999);
-             filtered = filtered.filter(order => { const orderDate = new Date(order.date); return orderDate >= dateRangeFilter.from! && orderDate <= toDate; });
-        }
-        if (searchQuery) { const q = searchQuery.toLowerCase(); filtered = filtered.filter(order => String(order.invoiceId).toLowerCase().includes(q) || (order.customerName && order.customerName.toLowerCase().includes(q)) || (order.customerContact && order.customerContact.includes(q))); }
-        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
-
-    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
-
-    const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
-    const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {
@@ -745,7 +745,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="bg-primary p-6 text-white flex items-center justify-between"><div className="flex items-center gap-3"><div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md"><Truck className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Intelligence Report</DialogDescription></div></div><Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button></div>
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
-                                <section className="space-y-4"><div className="p-4 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>
+                                <section className="space-y-4"><div className="p-4 bg-muted/30 rounded-xl space-y-3 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>
                                 <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div><div className="space-y-2">{(viewOrderData.items || []).map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0">x{i.quantity}</span></div></div>))}</div></section>
                                 {viewOrderData.notes && (<section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Internal Notes</Badge></div><div className="p-4 bg-muted/30 rounded-xl border italic text-xs text-muted-foreground leading-relaxed">"{viewOrderData.notes}"</div></section>)}
                             </div>

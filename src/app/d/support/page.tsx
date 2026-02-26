@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -38,6 +37,8 @@ export default function SupportPage() {
                 if (userDoc.exists()) {
                     setUser({ id: userDoc.id, ...userDoc.data() } as User);
                 }
+            } else {
+                setLoading(false);
             }
         });
         return () => unsubscribeAuth();
@@ -46,24 +47,22 @@ export default function SupportPage() {
     useEffect(() => {
         if (!user?.id) return;
 
-        // Show conversations from the last 7 days only
-        const oneWeekAgo = Timestamp.fromDate(subDays(new Date(), 7));
-        
+        // Lenient query: Show all relevant tickets for the user
         const q = query(
             collection(db, 'tickets'),
             where('resellerId', '==', user.id),
-            where('updatedAt', '>=', oneWeekAgo),
             orderBy('updatedAt', 'desc'),
-            limit(20)
+            limit(30)
         );
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
-            setTickets(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket)));
+            const fetchedTickets = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket));
+            setTickets(fetchedTickets);
             setLoading(false);
             setError(null);
         }, (err) => {
             console.error("Signal Sync Error:", err);
-            setError("Secure link restricted. (Possible missing index)");
+            setError("Secure link restricted. (Index required)");
             setLoading(false);
         });
 
@@ -168,7 +167,7 @@ export default function SupportPage() {
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Support Hub</h2>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
-                        <Clock className="h-3.5 w-3.5 text-primary" /> Active Discussions (Last 7 Days)
+                        <Clock className="h-3.5 w-3.5 text-primary" /> Active Discussions
                     </p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} className="rounded-[5px] shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">

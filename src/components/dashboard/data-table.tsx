@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -164,7 +165,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
 
-    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
+    const isAllSelected = useMemo(() => filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length, [filteredOrdersMemo, selectedRows]);
 
     const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
     const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
@@ -321,7 +322,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCheckingFraudId(order.id);
         try {
             const response = await fetch('/api/check-fraud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.id, phone: order.customerContact }) });
-            if (response.ok) { const data = await response.json(); await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); }
+            if (response.ok) { 
+                const data = await response.json(); 
+                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); 
+                toast({ title: "Intelligence Captured", description: `Updated report for ${order.customerName}` });
+            }
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
     };
 
@@ -408,6 +413,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const handleExportToExcel = () => {
+        const dataToExport = filteredOrdersMemo.map(order => ({
+            'Invoice ID': order.invoiceId,
+            'Date': order.date,
+            'Customer': order.customerName,
+            'Contact': order.customerContact,
+            'Address': order.customerAddress,
+            'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '),
+            'Total': order.sellPrice,
+            'Status': order.deliveryStatus,
+            'Source': order.orderSource
+        }));
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
+        XLSX.writeFile(workbook, `Orders_Export_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`);
+        toast({ title: 'Export Successful', description: 'Filtered orders saved to Excel.' });
+    };
+
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {
             case 'Delivered': return { color: 'text-emerald-600 bg-emerald-50', icon: PackageCheck, filterColor: 'bg-emerald-50 text-emerald-700 border-emerald-200', badge: 'bg-emerald-500 text-white', rowColor: 'bg-emerald-500/5' };
@@ -461,7 +485,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'orderSource') { return (<div className="flex justify-center"><TooltipProvider><UITooltip><TooltipTrigger asChild><div className="p-1 rounded-md bg-muted/20 border border-border/10 cursor-help">{getSourceIcon(order.orderSource)}</div></TooltipTrigger><TooltipContent side="top"><p className="text-[10px] font-black uppercase tracking-widest">{order.orderSource || 'Direct'}</p></TooltipContent></UITooltip></TooltipProvider></div>); }
         if (field === 'courierInfo') { if (!order.courier) return <span className="text-[8px] font-black opacity-20 tracking-[0.2em] uppercase">Unbooked</span>; return <span className="font-black uppercase tracking-tighter text-[9px] text-primary hover:underline cursor-pointer flex items-center gap-1" onClick={() => order.trackingUrl && window.open(order.trackingUrl, '_blank')}><Link2 className="h-3 w-3" />{order.trackingId || 'PENDING'}</span>; }
         if (field === 'fraudCheck') {
-            if (checkingFraudId === order.id) return <Loader2 className="h-3 w-3 animate-spin opacity-40" />;
+            if (checkingFraudId === order.id) return <div className="flex justify-center"><Loader2 className="h-3 w-3 animate-spin text-primary" /></div>;
             if (!order.fraudCheck) return <span className="opacity-10">-</span>;
             const indicator = order.fraudCheck.indicator || 'neutral';
             const config = { green: { bg: 'bg-emerald-500', glow: 'shadow-emerald-500/40' }, yellow: { bg: 'bg-amber-500', glow: 'shadow-amber-500/40' }, red: { bg: 'bg-rose-500', glow: 'shadow-rose-500/40' }, neutral: { bg: 'bg-slate-500', glow: 'shadow-slate-500/40' } }[indicator] || { bg: 'bg-slate-500', glow: '' };
@@ -567,7 +591,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                     <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
                                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
-                                                                    <DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><ShieldAlert className="mr-3 h-4 w-4 opacity-50" /> Run Intelligence</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-500"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>
                                                                     {isAdmin && (
                                                                         <>

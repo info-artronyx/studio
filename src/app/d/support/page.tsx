@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircle, Send, PlusCircle, Loader2, Bot, X, Clock } from 'lucide-react';
+import { MessageCircle, Send, PlusCircle, Loader2, Bot, X, Clock, AlertCircle } from 'lucide-react';
 import { format, subDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -27,6 +27,7 @@ export default function SupportPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [newTicketSubject, setNewSubject] = useState('');
     const [isSending, setIsSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -45,7 +46,7 @@ export default function SupportPage() {
     useEffect(() => {
         if (!user?.id) return;
 
-        // Show conversations from the last 7 days
+        // Show conversations from the last 7 days only
         const oneWeekAgo = Timestamp.fromDate(subDays(new Date(), 7));
         
         const q = query(
@@ -59,8 +60,10 @@ export default function SupportPage() {
         const unsubscribe = onSnapshot(q, (snapshot) => {
             setTickets(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket)));
             setLoading(false);
-        }, (error) => {
-            console.error("Error fetching tickets:", error);
+            setError(null);
+        }, (err) => {
+            console.error("Signal Sync Error:", err);
+            setError("Secure link restricted. (Possible missing index)");
             setLoading(false);
         });
 
@@ -88,7 +91,7 @@ export default function SupportPage() {
                     id: Date.now().toString(),
                     senderId: user.id,
                     senderName: user.name,
-                    text: `Initial Query: ${newTicketSubject}`,
+                    text: `Support Signal Initialized: ${newTicketSubject}`,
                     createdAt: new Date().toISOString()
                 }]
             };
@@ -102,8 +105,8 @@ export default function SupportPage() {
                 invoice: 'SUPPORT',
                 customerName: user.name,
                 customerPhone: user.phone || '',
-                deliveryStatus: 'New Support Request',
-                steadfastNote: `New chat initiated by ${user.name}: ${newTicketSubject}`,
+                deliveryStatus: 'New Discussion',
+                steadfastNote: `${user.name} initiated a secure signal: ${newTicketSubject}`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -111,9 +114,9 @@ export default function SupportPage() {
 
             setIsCreating(false);
             setNewSubject('');
-            toast({ title: 'Conversation Started' });
+            toast({ title: 'Discussion Authorized' });
         } catch (e) {
-            toast({ variant: 'destructive', title: 'Error' });
+            toast({ variant: 'destructive', title: 'Transmission Error' });
         } finally {
             setIsSending(false);
         }
@@ -146,8 +149,8 @@ export default function SupportPage() {
                 invoice: 'SUPPORT',
                 customerName: user.name,
                 customerPhone: user.phone || '',
-                deliveryStatus: 'New Message',
-                steadfastNote: `${user.name} sent a message in support chat.`,
+                deliveryStatus: 'Incoming Signal',
+                steadfastNote: `${user.name} transmitted a new message.`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -165,26 +168,31 @@ export default function SupportPage() {
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Support Hub</h2>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
-                        <Clock className="h-3.5 w-3.5 text-primary" /> Active discussions (7 days history)
+                        <Clock className="h-3.5 w-3.5 text-primary" /> Active Discussions (Last 7 Days)
                     </p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} className="rounded-[5px] shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Start Conversation
+                    <PlusCircle className="mr-2 h-4 w-4" /> Start New Signal
                 </Button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <Card className="lg:col-span-4 border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <CardHeader className="border-b border-border/20 p-6">
-                        <CardTitle className="text-lg font-black uppercase tracking-tight">Chat History</CardTitle>
-                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Authorized Support Logs</CardDescription>
+                        <CardTitle className="text-lg font-black uppercase tracking-tight">Signal Records</CardTitle>
+                        <CardDescription className="text-[10px] font-bold uppercase opacity-50">Authorized Hub Logs</CardDescription>
                     </CardHeader>
                     <CardContent className="p-0">
                         <ScrollArea className="h-[500px]">
                             {loading ? (
-                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Establishing secure link...</div>
+                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Synchronizing Data...</div>
+                            ) : error ? (
+                                <div className="p-12 text-center text-rose-500 font-black text-[10px] uppercase tracking-widest flex flex-col items-center gap-2">
+                                    <AlertCircle className="h-6 w-6" />
+                                    {error}
+                                </div>
                             ) : tickets.length === 0 ? (
-                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">No active signals.</div>
+                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">No Active Waves.</div>
                             ) : (
                                 tickets.map(t => (
                                     <button
@@ -227,7 +235,7 @@ export default function SupportPage() {
                                     </div>
                                     <div>
                                         <CardTitle className="text-xl font-black uppercase tracking-tighter">{selectedTicket.subject}</CardTitle>
-                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Support Thread: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
+                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Discussion Code: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="icon" onClick={() => setSelectedTicket(null)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5" /></Button>
@@ -241,12 +249,12 @@ export default function SupportPage() {
                                                 <div key={idx} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ml-auto items-end" : "mr-auto items-start")}>
                                                     <span className="text-[8px] font-black uppercase tracking-widest opacity-40 px-1">{m.senderName}</span>
                                                     <div className={cn(
-                                                        "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
+                                                        "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm shadow-black/5",
                                                         isMe ? "bg-primary text-white rounded-tr-none" : "bg-muted/50 text-foreground rounded-tl-none border border-border/50"
                                                     )}>
                                                         {m.text}
                                                     </div>
-                                                    <span className="text-[8px] font-black uppercase tracking-widest opacity-30 px-1">
+                                                    <span className="text-[8px] font-black opacity-30 px-1">
                                                         {m.createdAt ? format(new Date(m.createdAt), 'hh:mm a') : 'Now'}
                                                     </span>
                                                 </div>
@@ -258,7 +266,7 @@ export default function SupportPage() {
                                 <div className="p-6 bg-muted/30 border-t border-border/20">
                                     <div className="flex gap-3">
                                         <Input 
-                                            placeholder="Compose signal..." 
+                                            placeholder="Compose transmission..." 
                                             value={newMessage} 
                                             onChange={e => setNewMessage(e.target.value)} 
                                             onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
@@ -276,7 +284,7 @@ export default function SupportPage() {
                             <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
                                 <MessageCircle className="h-20 w-20" />
                             </div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a discussion to begin support</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a Discussion Channel</p>
                         </div>
                     )}
                 </Card>
@@ -285,14 +293,14 @@ export default function SupportPage() {
             <Dialog open={isCreating} onOpenChange={setIsCreating}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                     <div className="bg-primary p-6 text-white">
-                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Conversation</DialogTitle>
+                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New discussion</DialogTitle>
                         <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Initialize Authorized Signal</DialogDescription>
                     </div>
                     <div className="p-8 space-y-6">
                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Reason / Subject*</Label>
+                            <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Context / Reason*</Label>
                             <Input 
-                                placeholder="e.g., Payout verification, Stock query" 
+                                placeholder="e.g., Settlement query, Stock verification" 
                                 value={newTicketSubject} 
                                 onChange={e => setNewSubject(e.target.value)}
                                 className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-sm uppercase"
@@ -300,13 +308,13 @@ export default function SupportPage() {
                         </div>
                         <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 flex items-center gap-3">
                             <Bot className="h-5 w-5 text-primary" />
-                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Support is available 10AM - 10PM (BST).</p>
+                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Central Support active 10AM - 10PM (BST).</p>
                         </div>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button>
+                        <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Abort</Button>
                         <Button onClick={handleCreateTicket} disabled={isSending || !newTicketSubject.trim()} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
-                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Start Chat'}
+                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Discuss'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -126,10 +126,10 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                         </div>
                         <div>
                             <DialogTitle className="text-xl font-black tracking-tight uppercase">
-                                {isTicket ? 'Support Discussion' : isOrder ? 'New Cycle Alert' : 'Logistics Intelligence'}
+                                {isTicket ? 'Support Link' : isOrder ? 'Cycle Intelligence' : 'Courier Signal'}
                             </DialogTitle>
                             <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">
-                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : `Source: ${notification.source.toUpperCase()}`}
+                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : `Source Channel: ${notification.source.toUpperCase()}`}
                             </DialogDescription>
                         </div>
                     </div>
@@ -175,7 +175,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <div className="p-6 bg-muted/30 border-t border-border/20">
                                 <div className="flex gap-3">
                                     <Input 
-                                        placeholder="Type reply..." 
+                                        placeholder="Secure reply..." 
                                         value={replyText} 
                                         onChange={e => setReplyText(e.target.value)} 
                                         onKeyDown={e => e.key === 'Enter' && handleSendReply()}
@@ -205,7 +205,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                             <p className="text-xs font-bold">#{notification.invoice}</p>
                                         </div>
                                         <div className="text-right">
-                                            <span className="text-[10px] font-black uppercase opacity-40">Network ID</span>
+                                            <span className="text-[10px] font-black uppercase opacity-40">Network Trace</span>
                                             <p className="text-xs font-bold truncate">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
                                         </div>
                                     </div>
@@ -215,7 +215,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <section className="space-y-3">
                                 <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
                                     <div className="flex justify-between items-center">
-                                        <span className="text-[10px] font-black uppercase opacity-40">Current Signal</span>
+                                        <span className="text-[10px] font-black uppercase opacity-40">Terminal Status</span>
                                         <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
                                             {notification.deliveryStatus}
                                         </Badge>
@@ -224,7 +224,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     {notification.steadfastNote && (
                                         <div className="space-y-1.5">
                                             <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
-                                                <MessageCircle className="h-3 w-3" /> System Memo
+                                                <MessageCircle className="h-3 w-3" /> Relay Memo
                                             </span>
                                             <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
                                                 "{notification.steadfastNote}"

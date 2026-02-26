@@ -22,7 +22,7 @@ export default function NotificationBell() {
     const [isSyncing, setIsSyncing] = useState(false);
     const { toast } = useToast();
 
-    // Permanently delete notifications older than 7 days from cloud
+    // Prune notifications older than 7 days from Firestore permanently
     useEffect(() => {
         const pruneOldNotifications = async () => {
             try {
@@ -33,10 +33,10 @@ export default function NotificationBell() {
                     const batch = writeBatch(db);
                     snap.docs.forEach(d => batch.delete(d.ref));
                     await batch.commit();
-                    console.log(`Pruned ${snap.size} old notifications from Firestore.`);
+                    console.log(`Cleaned up ${snap.size} legacy notifications.`);
                 }
             } catch (e) {
-                console.error("Cleanup Error:", e);
+                console.error("Auto-Prune failed:", e);
             }
         };
         pruneOldNotifications();
@@ -64,7 +64,7 @@ export default function NotificationBell() {
             batch.update(doc(db, 'notifications', n.id), { read: true });
         });
         await batch.commit();
-        toast({ title: 'Marked as Read' });
+        toast({ title: 'Acknowledge Complete' });
     };
 
     const handleSync = async () => {
@@ -73,7 +73,7 @@ export default function NotificationBell() {
             const response = await fetch('/api/sync-notifications', { method: 'POST' });
             const data = await response.json();
             if (response.ok) {
-                toast({ title: 'Sync Complete', description: `Processed ${data.processed} updates.` });
+                toast({ title: 'Intelligence Synced', description: `Processed ${data.processed} logistics updates.` });
             }
         } finally {
             setIsSyncing(false);
@@ -97,7 +97,7 @@ export default function NotificationBell() {
                     <div className="p-4 bg-primary text-white flex items-center justify-between rounded-t-[5px]">
                         <div className="flex items-center gap-2">
                             <Truck className="h-4 w-4" />
-                            <h3 className="text-xs font-black uppercase tracking-widest">Intelligence Hub</h3>
+                            <h3 className="text-xs font-black uppercase tracking-widest">Intelligence Link</h3>
                         </div>
                         <div className="flex items-center gap-2">
                             <Button variant="ghost" size="icon" className="h-7 w-7 text-white/60 hover:text-white hover:bg-white/10" onClick={handleSync} disabled={isSyncing}>
@@ -116,7 +116,7 @@ export default function NotificationBell() {
                             {notifications.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-24 text-muted-foreground opacity-30">
                                     <Bell className="h-12 w-12 mb-4" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest">No Recent Signals</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest">Quiet Signal</p>
                                 </div>
                             ) : (
                                 notifications.map((n) => {
@@ -146,7 +146,7 @@ export default function NotificationBell() {
                                             <p className="text-xs font-black uppercase tracking-tight text-foreground">{n.customerName}</p>
                                             <div className="flex items-center justify-between mt-1">
                                                 <span className="text-[10px] font-bold text-muted-foreground truncate max-w-[200px]">
-                                                    {isCourier ? `SF: ${n.deliveryStatus}` : `INV: #${n.invoice} — ${n.deliveryStatus}`}
+                                                    {isCourier ? `SF Status: ${n.deliveryStatus}` : `INV: #${n.invoice} — ${n.deliveryStatus}`}
                                                 </span>
                                             </div>
                                         </button>
@@ -157,7 +157,7 @@ export default function NotificationBell() {
                     </ScrollArea>
                     <div className="p-3 bg-muted/30 text-center border-t">
                         <Button variant="link" className="text-[10px] font-black uppercase tracking-widest text-primary h-auto p-0 hover:no-underline" asChild>
-                            <a href="/dashboard/notifications">Open Command Vault</a>
+                            <a href="/dashboard/notifications">Access Full Vault</a>
                         </Button>
                     </div>
                 </PopoverContent>

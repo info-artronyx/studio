@@ -387,12 +387,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
-    const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
-
-    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
-
     const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
+    
     const filteredOrdersMemo = useMemo(() => {
         let filtered = processedOrdersMemo;
         if (isDropshipper) filtered = filtered.filter(order => order.resellerId === user?.id);
@@ -406,6 +402,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (searchQuery) { const q = searchQuery.toLowerCase(); filtered = filtered.filter(order => String(order.invoiceId).toLowerCase().includes(q) || (order.customerName && order.customerName.toLowerCase().includes(q)) || (order.customerContact && order.customerContact.includes(q))); }
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
+
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
+
+    const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
+    const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {
@@ -659,7 +660,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
                                                     <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                         <Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop Price</Label>
-                                                        <Input type="number" value={item.priceToReseller} className="h-10 rounded-[5px] bg-muted/20 border-primary/20 font-black text-primary text-center cursor-not-allowed" readOnly disabled={isDropshipper} />
+                                                        <Input type="number" value={item.priceToReseller} className="h-10 rounded-[5px] bg-muted/20 border-primary/20 font-black text-primary text-center cursor-not-allowed" readOnly disabled={true} />
                                                     </div>
                                                     <div className="space-y-1.5 flex-1 min-w-[80px]">
                                                         <Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell Price</Label>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -54,6 +55,7 @@ import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, ge
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { cn } from "@/lib/utils";
+import { getIntegration } from '@/lib/integrations';
 import dynamic from 'next/dynamic';
 import * as XLSX from 'xlsx';
 
@@ -91,6 +93,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [isProcessingBulk, setIsProcessingBulk] = useState(false);
+    const [smsConfig, setSmsConfig] = useState<any>(null);
 
     // SMS Preview States
     const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
@@ -103,6 +106,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
+        const loadSmsConfig = async () => {
+            const config = await getIntegration('sms');
+            setSmsConfig(config);
+        };
+        loadSmsConfig();
         return () => unsubSuppliers();
     }, []);
 
@@ -252,7 +260,16 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const openSmsPreview = (targetOrders: Order[]) => {
         setSmsTargetOrders(targetOrders);
-        setSmsMessage("Hi {{name}}, We’ve received your order (#{{order_id}}) for {{product_list}}. To confirm and get fast delivery, please confirm now. Thanks for choosing ARTRONYX ❤");
+        let template = "Hi {{name}}, thanks for your order #{{order_id}}! - ARTRONYX"; // Absolute fallback
+        
+        if (smsConfig) {
+            const firstStatus = targetOrders[0]?.deliveryStatus;
+            template = (smsConfig.statusTemplates && smsConfig.statusTemplates[firstStatus]) 
+                ? smsConfig.statusTemplates[firstStatus] 
+                : (smsConfig.template || template);
+        }
+        
+        setSmsMessage(template);
         setIsSmsPreviewOpen(true);
     };
 
@@ -362,7 +379,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 </table>
                                 <div class="flex justify-end">
                                     <div class="w-64 space-y-2">
-                                        <div class="flex justify-between text-sm text-slate-500"><span>Subtotal</span><span>৳${subtotal.toLocaleString()}</span></div>
+                                        <div className="flex justify-between text-sm text-slate-500"><span>Subtotal</span><span>৳${subtotal.toLocaleString()}</span></div>
                                         ${totalDiscount > 0 ? `<div class="flex justify-between text-sm text-red-500"><span>Discount</span><span>- ৳${totalDiscount.toLocaleString()}</span></div>` : ''}
                                         ${!order.deductDeliveryCost ? `<div class="flex justify-between text-sm text-slate-500"><span>Delivery</span><span>+ ৳${(order.deliveryCost || 0).toLocaleString()}</span></div>` : ''}
                                         <div class="border-t border-slate-200 pt-2 flex justify-between font-bold text-lg">
@@ -395,12 +412,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         toast({ variant: 'destructive', title: 'Bulk Delete Successful' });
         setSelectedRows([]);
     };
-
-    const handleChange = (field: keyof Order, value: any) => { if (!currentRowData) return; const updatedData = { ...currentRowData, [field]: value }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleItemChange = (itemId: string, field: keyof OrderItem, value: any) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) return { ...item, [field]: field === 'name' || field === 'supplierName' || field === 'color' ? value : parseFloat(value) || 0 }; return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleProductSelect = (itemId: string, product: InventoryItem) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.map(item => { if (item.id === itemId) { return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice }; } return item; }); const updatedData = { ...currentRowData, items: updatedItems }; setCurrentRowData({ ...updatedData, ...calculateDerivedFields(updatedData) }); };
-    const handleAddItem = () => { if (!currentRowData || !currentRowData.items) return; const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: 'Store Stock', color: '' }; setCurrentRowData({ ...currentRowData, items: [...currentRowData.items, newItem] }); };
-    const handleRemoveItem = (itemId: string) => { if (!currentRowData || !currentRowData.items) return; const updatedItems = currentRowData.items.filter(item => item.id !== itemId); setCurrentRowData({ ...currentRowData, items: updatedItems }); };
 
     const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
 
@@ -736,7 +747,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
                                 <section className="space-y-4"><div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner"><div className="flex justify-between items-start"><span className="text-[10px] font-black uppercase opacity-40">Client</span><span className="font-black text-sm">{viewOrderData.customerName}</span></div><div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Dial</span><span className="font-mono text-sm font-bold text-primary">{viewOrderData.customerContact}</span></div><div className="space-y-2 pt-2 border-t border-border/30"><span className="text-[10px] font-black uppercase opacity-40">Drop</span><p className="text-muted-foreground font-bold text-xs bg-background/50 p-4 rounded-xl border border-border/30">{viewOrderData.customerAddress}</p></div></div></section>
-                                <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div><div className="space-y-2">{(viewOrderData.items || []).map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg">x{i.quantity}</span></div></div>))}</div></section>
+                                <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Ledger</Badge></div><div className="space-y-2">{(viewOrderData.items || []).map((i, idx) => (<div key={idx} className="flex justify-between items-center p-4 rounded-xl bg-muted/20 border border-border/30"><div className="flex flex-col"><span className="font-black text-sm uppercase truncate max-w-[120px]">{i.name}</span>{i.color && <span className="text-[9px] font-black uppercase text-primary/60">{i.color}</span>}</div><div className="flex items-center gap-4"><div className="text-right"><p className="font-black text-xs">৳{(i.price * i.quantity).toLocaleString()}</p></div><span className="font-black text-xs text-primary bg-primary/10 h-8 w-8 flex items-center justify-center rounded-lg flex-shrink-0">x{i.quantity}</span></div></div>))}</div></section>
                                 {viewOrderData.notes && (<section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Internal Notes</Badge></div><div className="p-4 bg-muted/30 rounded-xl border italic text-xs text-muted-foreground leading-relaxed">"{viewOrderData.notes}"</div></section>)}
                             </div>
                         </ScrollArea>

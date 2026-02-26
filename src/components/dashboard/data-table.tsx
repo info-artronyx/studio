@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -15,7 +14,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, ChevronDown, Printer
+    ShoppingCart, Palette, Link2, ChevronDown, Printer, Check
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -253,7 +252,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const openSmsPreview = (targetOrders: Order[]) => {
         setSmsTargetOrders(targetOrders);
-        setSmsMessage("Hi {{name}}, your order #{{order_id}} has been received. Thanks for choosing {{brand}}.");
+        setSmsMessage("Hi {{name}}, We’ve received your order (#{{order_id}}) for {{product_list}}. To confirm and get fast delivery, please confirm now. Thanks for choosing ARTRONYX ❤");
         setIsSmsPreviewOpen(true);
     };
 
@@ -324,7 +323,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         return `
                             <div class="invoice-page">
                                 <div class="flex justify-between items-start mb-8">
-                                    <div className="flex-1">
+                                    <div class="flex-1">
                                         <h1 class="text-4xl font-bold uppercase text-slate-900">${storeName}</h1>
                                         <p class="text-xs text-slate-500 mt-2">${order.type === 'dropship' ? reseller?.address : '346/A, Level 2, Khulshi Town Center, CTG'}</p>
                                     </div>
@@ -582,9 +581,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase text-[10px] bg-background/50 border-border/50 w-full sm:w-auto"><BarcodeIcon className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
+                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
                         <div className="flex gap-2 w-full sm:w-auto">
-                            <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
+                            <Popover>
+                                <PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger>
+                                <PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent>
+                            </Popover>
                             <Button variant="outline" onClick={handleExportToExcel} className="h-9 rounded-[5px] bg-emerald-500/10 text-emerald-600 border-none font-black text-[10px] uppercase shadow-sm"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
                         </div>
                     </div>
@@ -774,11 +776,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             </div>
                             <div className="flex gap-2">
                                 <Button 
-                                    variant="outline" 
-                                    className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-10 border-emerald-500/50 text-emerald-600 hover:bg-emerald-50"
+                                    className="flex-1 rounded-[5px] font-black uppercase text-[10px] h-10 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xl shadow-emerald-500/20"
                                     onClick={() => {
                                         const phone = viewOrderData.customerContact.replace(/\D/g, '');
-                                        const msg = encodeURIComponent(`Hi ${viewOrderData.customerName}, your order #${viewOrderData.invoiceId} is being processed.`);
+                                        const products = viewOrderData.items.map(i => i.name.split(' ').slice(0, 3).join(' ')).join(', ');
+                                        const msg = encodeURIComponent(`Hi ${viewOrderData.customerName}, We’ve received your order (#${viewOrderData.invoiceId}) for ${products}. To confirm and get fast delivery, please confirm now. Thanks for choosing ARTRONYX ❤`);
                                         window.open(`https://wa.me/88${phone}?text=${msg}`, '_blank');
                                     }}
                                 >

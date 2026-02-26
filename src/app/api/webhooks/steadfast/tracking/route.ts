@@ -1,26 +1,24 @@
 
-'use client';
+'use server';
 import {NextRequest, NextResponse} from 'next/server';
 import {db} from '@/lib/firebase';
 import {collection, query, where, getDocs, writeBatch, doc, serverTimestamp} from 'firebase/firestore';
 import type {Order, DeliveryStatus, CashTransaction} from '@/types';
 import {getIntegration} from '@/lib/integrations';
 
-const mapSteadfastWebhookStatus = (status: string): DeliveryStatus | null => {
+const mapSteadfastStatus = (status: string): DeliveryStatus | null => {
     const s = status.toLowerCase();
     switch (s) {
-        case 'delivered':
-            return 'Delivered';
-        case 'partial_delivered':
-            return 'Delivered'; 
-        case 'cancelled':
-            return 'Cancelled';
-        case 'pending':
-            return 'Processing';
-        case 'unknown':
-            return 'Processing';
-        default:
-            return null; 
+        case 'delivered': return 'Delivered';
+        case 'partial_delivered': return 'Delivered'; 
+        case 'cancelled': return 'Cancelled';
+        case 'pending': return 'Processing';
+        case 'hold': return 'Hold';
+        case 'in_review': return 'In Review';
+        case 'delivered_approval_pending': return 'Delivered (Pending Verification)';
+        case 'partial_delivered_approval_pending': return 'Partial Delivered (Pending Verification)';
+        case 'cancelled_approval_pending': return 'Cancelled (Pending Verification)';
+        default: return null; 
     }
 };
 
@@ -62,7 +60,6 @@ export async function POST(req: NextRequest) {
         const authHeader = req.headers.get('Authorization');
         const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
 
-        // Security check
         if (steadfastConfig?.apiKey && token !== steadfastConfig.apiKey) {
             console.warn("Steadfast Webhook: Unauthorized access attempt.");
             return NextResponse.json({status: 'error', message: 'Unauthorized'}, {status: 401});
@@ -75,7 +72,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({status: 'error', message: 'Invalid payload'}, {status: 400});
         }
         
-        // Match by invoice ID (numeric) or consignment ID
         let orderRef;
         let orderData: Order | null = null;
         
@@ -86,7 +82,6 @@ export async function POST(req: NextRequest) {
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
-            // Fallback: search by trackingCode or trackingId
             const q2 = query(collection(db, 'orders'), where('trackingId', '==', String(consignment_id)));
             const snap2 = await getDocs(q2);
             if (!snap2.empty) {
@@ -102,10 +97,8 @@ export async function POST(req: NextRequest) {
         
         const batch = writeBatch(db);
         
-        // Handle based on notification type
         if (notification_type === 'delivery_status' && status) {
-            const mappedStatus = mapSteadfastWebhookStatus(status);
-            
+            const mappedStatus = mapSteadfastStatus(status);
             if (mappedStatus && orderData.deliveryStatus !== mappedStatus) {
                 batch.update(orderRef, { 
                     deliveryStatus: mappedStatus,
@@ -120,7 +113,6 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        // Create a universal notification entry for the feed
         const notifId = `steadfast:consignment:${consignment_id || invoice}:${notification_type}:${status || 'update'}:${updated_at?.replace(/[:\s-]/g, '')}`;
         const notifRef = doc(db, "notifications", notifId);
         
@@ -133,7 +125,7 @@ export async function POST(req: NextRequest) {
             trackingCode: orderData.trackingCode || null,
             customerName: orderData.customerName,
             customerPhone: orderData.customerContact,
-            deliveryStatus: status || (notification_type === 'tracking_update' ? 'In Transit' : 'Update'),
+            deliveryStatus: status || (notification_type === 'tracking_update' ? 'Update' : 'Tracking Update'),
             steadfastNote: tracking_message || "No message provided.",
             read: false,
             createdAt: serverTimestamp(),

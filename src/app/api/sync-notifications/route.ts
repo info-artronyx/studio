@@ -17,8 +17,8 @@ const mapSteadfastStatus = (sfStatus: string): DeliveryStatus => {
     if (s === 'partial_delivered_approval_pending') return 'Partial Delivered (Pending Verification)';
     if (s === 'cancelled') return 'Cancelled';
     if (s === 'cancelled_approval_pending') return 'Cancelled (Pending Verification)';
-    if (s === 'hold') return 'Processing';
-    if (s === 'in_review') return 'Processing';
+    if (s === 'hold') return 'Hold';
+    if (s === 'in_review') return 'In Review';
     if (s === 'pending') return 'Processing';
     if (s.includes('assigned')) return 'Assigned to Delivery Man';
     return 'Processing';
@@ -94,7 +94,7 @@ export async function POST() {
                 if (data.status === 200 && data.delivery_status) {
                     const sfStatus = data.delivery_status;
                     const internalStatus = mapSteadfastStatus(sfStatus);
-                    const sfNote = data.note || `Status: ${sfStatus}`;
+                    const sfNote = data.note || `Status Update: ${sfStatus}`;
 
                     const notifId = `steadfast:consignment:${tracking || invoice}:${sfStatus.replace(/\s+/g, '_')}`;
                     const notifRef = doc(db, "notifications", notifId);

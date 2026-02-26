@@ -5,7 +5,7 @@ import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { AppNotification } from '@/types';
-import { Truck, MapPin, Phone, Hash, ExternalLink, CheckCircle2, AlertCircle, Clock, X, MessageSquare, Link2 } from 'lucide-react';
+import { Truck, MapPin, Phone, Hash, ExternalLink, CheckCircle2, AlertCircle, Clock, X, MessageSquare, Link2, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -52,7 +52,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <Truck className="h-6 w-6 text-white" />
                         </div>
                         <div>
-                            <DialogTitle className="text-xl font-black tracking-tight uppercase">Delivery Update</DialogTitle>
+                            <DialogTitle className="text-xl font-black tracking-tight uppercase">Intelligence Alert</DialogTitle>
                             <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">Steadfast Logistics Sync</DialogDescription>
                         </div>
                     </div>
@@ -76,8 +76,8 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     <p className="text-xs font-bold">#{notification.invoice}</p>
                                 </div>
                                 <div className="text-right">
-                                    <span className="text-[10px] font-black uppercase opacity-40">Consignment</span>
-                                    <p className="text-xs font-bold">{notification.consignmentId || 'N/A'}</p>
+                                    <span className="text-[10px] font-black uppercase opacity-40">Tracking</span>
+                                    <p className="text-xs font-bold">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
                                 </div>
                             </div>
                         </div>
@@ -85,11 +85,11 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
 
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Current Intel</Badge>
+                            <Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Live Pulse</Badge>
                         </div>
                         <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
                             <div className="flex justify-between items-center">
-                                <span className="text-[10px] font-black uppercase opacity-40">Live Status</span>
+                                <span className="text-[10px] font-black uppercase opacity-40">Current Status</span>
                                 <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
                                     {notification.deliveryStatus}
                                 </Badge>
@@ -97,27 +97,34 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             
                             {notification.steadfastNote && (
                                 <div className="space-y-1.5">
-                                    <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1"><MessageSquare className="h-3 w-3" /> Steadfast Message</span>
-                                    <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic">"{notification.steadfastNote}"</p>
+                                    <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
+                                        <MessageSquare className="h-3 w-3" /> 
+                                        {notification.metadata?.notificationType === 'tracking_update' ? 'Tracking Update' : 'Courier Comment'}
+                                    </span>
+                                    <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
+                                        "{notification.steadfastNote}"
+                                    </p>
                                 </div>
                             )}
 
                             <div className="flex justify-between items-center pt-2">
-                                <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1"><Clock className="h-3 w-3" /> Updated</span>
-                                <span className="text-[10px] font-bold text-muted-foreground">{notification.updatedAt ? format(new Date(notification.updatedAt?.seconds * 1000), 'dd MMM, hh:mm a') : 'Just now'}</span>
+                                <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1"><Clock className="h-3 w-3" /> Event Time</span>
+                                <span className="text-[10px] font-bold text-muted-foreground">
+                                    {notification.createdAt ? format(new Date(notification.createdAt?.seconds * 1000), 'dd MMM, hh:mm a') : 'Now'}
+                                </span>
                             </div>
                         </div>
                     </section>
 
                     {trackingUrl && (
                         <Button variant="outline" className="w-full h-11 rounded-[5px] font-black uppercase text-[10px] tracking-widest gap-2" onClick={() => window.open(trackingUrl, '_blank')}>
-                            <Link2 className="h-4 w-4" /> Track on Steadfast
+                            <Link2 className="h-4 w-4" /> Trace on Portal
                         </Button>
                     )}
                 </div>
 
                 <DialogFooter className="p-4 bg-muted/30 border-t flex flex-row gap-3">
-                    <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Close</Button>
+                    <Button variant="ghost" onClick={() => onOpenChange(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Dismiss</Button>
                     <Button onClick={handleMarkAsRead} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
                         {notification.read ? 'Acknowledge' : 'Mark as Read'}
                     </Button>

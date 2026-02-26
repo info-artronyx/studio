@@ -1,8 +1,9 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { db, auth } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc, Timestamp, limit } from 'firebase/firestore';
+import { collection, onSnapshot, query, where, orderBy, doc, addDoc, serverTimestamp, updateDoc, getDoc, limit, Timestamp } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import type { Ticket, User } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -37,32 +38,32 @@ export default function SupportPage() {
                 if (userDoc.exists()) {
                     setUser({ id: userDoc.id, ...userDoc.data() } as User);
                 }
-            } else {
-                setLoading(false);
-            }
+            } else { setLoading(false); }
         });
         return () => unsubscribeAuth();
     }, []);
 
     useEffect(() => {
         if (!user?.id) return;
-
-        // Lenient query: Show all relevant tickets for the user
+        
+        // Show last 30 days of conversations for context
+        const thirtyDaysAgo = Timestamp.fromDate(subDays(new Date(), 30));
         const q = query(
             collection(db, 'tickets'),
             where('resellerId', '==', user.id),
+            where('updatedAt', '>=', thirtyDaysAgo),
             orderBy('updatedAt', 'desc'),
-            limit(30)
+            limit(20)
         );
 
         const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedTickets = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket));
-            setTickets(fetchedTickets);
+            const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Ticket));
+            setTickets(fetched);
             setLoading(false);
             setError(null);
         }, (err) => {
-            console.error("Signal Sync Error:", err);
-            setError("Secure link restricted. (Index required)");
+            console.error("Sync Error", err);
+            setError("Synchronizing Secure Link...");
             setLoading(false);
         });
 
@@ -90,13 +91,12 @@ export default function SupportPage() {
                     id: Date.now().toString(),
                     senderId: user.id,
                     senderName: user.name,
-                    text: `Support Signal Initialized: ${newTicketSubject}`,
+                    text: `Discussion Initialized: ${newTicketSubject}`,
                     createdAt: new Date().toISOString()
                 }]
             };
             const ticketRef = await addDoc(collection(db, 'tickets'), ticketData);
             
-            // Notification for Admin
             await addDoc(collection(db, 'notifications'), {
                 notificationId: `ticket_${ticketRef.id}`,
                 source: 'ticket',
@@ -104,8 +104,8 @@ export default function SupportPage() {
                 invoice: 'SUPPORT',
                 customerName: user.name,
                 customerPhone: user.phone || '',
-                deliveryStatus: 'New Discussion',
-                steadfastNote: `${user.name} initiated a secure signal: ${newTicketSubject}`,
+                deliveryStatus: 'New Discussion Link',
+                steadfastNote: `${user.name} initiated a support signal.`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
@@ -113,12 +113,8 @@ export default function SupportPage() {
 
             setIsCreating(false);
             setNewSubject('');
-            toast({ title: 'Discussion Authorized' });
-        } catch (e) {
-            toast({ variant: 'destructive', title: 'Transmission Error' });
-        } finally {
-            setIsSending(false);
-        }
+            toast({ title: 'Signal Established' });
+        } catch (e) { toast({ variant: 'destructive', title: 'Error' }); } finally { setIsSending(false); }
     };
 
     const handleSendMessage = async () => {
@@ -140,7 +136,6 @@ export default function SupportPage() {
                 status: 'open'
             });
 
-            // Notification for Admin
             await addDoc(collection(db, 'notifications'), {
                 notificationId: `msg_${Date.now()}`,
                 source: 'ticket',
@@ -148,17 +143,15 @@ export default function SupportPage() {
                 invoice: 'SUPPORT',
                 customerName: user.name,
                 customerPhone: user.phone || '',
-                deliveryStatus: 'Incoming Signal',
-                steadfastNote: `${user.name} transmitted a new message.`,
+                deliveryStatus: 'New Message',
+                steadfastNote: `${user.name} transmitted a reply.`,
                 read: false,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
             });
 
             setNewMessage('');
-        } finally {
-            setIsSending(false);
-        }
+        } finally { setIsSending(false); }
     };
 
     return (
@@ -167,7 +160,7 @@ export default function SupportPage() {
                 <div>
                     <h2 className="text-4xl font-black tracking-tighter uppercase text-primary">Support Hub</h2>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
-                        <Clock className="h-3.5 w-3.5 text-primary" /> Active Discussions
+                        <Clock className="h-3.5 w-3.5 text-primary" /> Last 30 Days Activity
                     </p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} className="rounded-[5px] shadow-xl shadow-primary/20 h-11 px-6 font-black uppercase tracking-widest text-[10px]">
@@ -184,14 +177,14 @@ export default function SupportPage() {
                     <CardContent className="p-0">
                         <ScrollArea className="h-[500px]">
                             {loading ? (
-                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Synchronizing Data...</div>
-                            ) : error ? (
+                                <div className="p-12 text-center opacity-20 uppercase font-black tracking-widest text-[10px] animate-pulse">Establishing Secure Link...</div>
+                            ) : error && tickets.length === 0 ? (
                                 <div className="p-12 text-center text-rose-500 font-black text-[10px] uppercase tracking-widest flex flex-col items-center gap-2">
                                     <AlertCircle className="h-6 w-6" />
                                     {error}
                                 </div>
                             ) : tickets.length === 0 ? (
-                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">No Active Waves.</div>
+                                <div className="p-12 text-center text-muted-foreground italic text-xs uppercase tracking-widest opacity-40 font-black">No Active Signals.</div>
                             ) : (
                                 tickets.map(t => (
                                     <button
@@ -230,16 +223,16 @@ export default function SupportPage() {
                             <CardHeader className="bg-primary p-6 text-white flex flex-row items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <div className="p-3 rounded-xl bg-white/20 backdrop-blur-md">
-                                        <MessageCircle className="h-6 w-6" />
+                                        <MessageCircle className="h-6 w-6 text-white" />
                                     </div>
                                     <div>
                                         <CardTitle className="text-xl font-black uppercase tracking-tighter">{selectedTicket.subject}</CardTitle>
-                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Discussion Code: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
+                                        <CardDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest">Signal: #{selectedTicket.id.slice(-6).toUpperCase()}</CardDescription>
                                     </div>
                                 </div>
                                 <Button variant="ghost" size="icon" onClick={() => setSelectedTicket(null)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5" /></Button>
                             </CardHeader>
-                            <CardContent className="flex-1 p-0 flex flex-col">
+                            <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
                                 <ScrollArea className="flex-1 p-6">
                                     <div className="space-y-6">
                                         {selectedTicket.messages.map((m, idx) => {
@@ -248,7 +241,7 @@ export default function SupportPage() {
                                                 <div key={idx} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ml-auto items-end" : "mr-auto items-start")}>
                                                     <span className="text-[8px] font-black uppercase tracking-widest opacity-40 px-1">{m.senderName}</span>
                                                     <div className={cn(
-                                                        "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm shadow-black/5",
+                                                        "p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
                                                         isMe ? "bg-primary text-white rounded-tr-none" : "bg-muted/50 text-foreground rounded-tl-none border border-border/50"
                                                     )}>
                                                         {m.text}
@@ -265,7 +258,7 @@ export default function SupportPage() {
                                 <div className="p-6 bg-muted/30 border-t border-border/20">
                                     <div className="flex gap-3">
                                         <Input 
-                                            placeholder="Compose transmission..." 
+                                            placeholder="Transmit message..." 
                                             value={newMessage} 
                                             onChange={e => setNewMessage(e.target.value)} 
                                             onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
@@ -283,7 +276,7 @@ export default function SupportPage() {
                             <div className="p-6 rounded-full bg-muted/20 mb-4 animate-in zoom-in duration-500">
                                 <MessageCircle className="h-20 w-20" />
                             </div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a Discussion Channel</p>
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em]">Select a Discussion Link</p>
                         </div>
                     )}
                 </Card>
@@ -292,14 +285,14 @@ export default function SupportPage() {
             <Dialog open={isCreating} onOpenChange={setIsCreating}>
                 <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                     <div className="bg-primary p-6 text-white">
-                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New discussion</DialogTitle>
-                        <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Initialize Authorized Signal</DialogDescription>
+                        <DialogTitle className="text-2xl font-black tracking-tight uppercase">New Signal</DialogTitle>
+                        <DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Initialize Authorized Discussion</DialogDescription>
                     </div>
                     <div className="p-8 space-y-6">
                         <div className="space-y-2">
                             <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Context / Reason*</Label>
                             <Input 
-                                placeholder="e.g., Settlement query, Stock verification" 
+                                placeholder="e.g., Settlement, Stock, Delivery" 
                                 value={newTicketSubject} 
                                 onChange={e => setNewSubject(e.target.value)}
                                 className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-sm uppercase"
@@ -307,13 +300,13 @@ export default function SupportPage() {
                         </div>
                         <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 flex items-center gap-3">
                             <Bot className="h-5 w-5 text-primary" />
-                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">Central Support active 10AM - 10PM (BST).</p>
+                            <p className="text-[10px] font-bold uppercase text-primary/60 tracking-widest leading-relaxed">System Link active 10AM - 10PM (BST).</p>
                         </div>
                     </div>
                     <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
                         <Button variant="ghost" onClick={() => setIsCreating(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Abort</Button>
                         <Button onClick={handleCreateTicket} disabled={isSending || !newTicketSubject.trim()} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
-                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Authorize Discuss'}
+                            {isSending ? <Loader2 className="animate-spin h-4 w-4" /> : 'Establish Signal'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

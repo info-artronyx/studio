@@ -22,7 +22,7 @@ export default function NotificationBell() {
     const [isSyncing, setIsSyncing] = useState(false);
     const { toast } = useToast();
 
-    // Prune notifications older than 7 days from Firestore permanently
+    // Auto-prune logic for cloud hygiene
     useEffect(() => {
         const pruneOldNotifications = async () => {
             try {
@@ -33,11 +33,8 @@ export default function NotificationBell() {
                     const batch = writeBatch(db);
                     snap.docs.forEach(d => batch.delete(d.ref));
                     await batch.commit();
-                    console.log(`Cleaned up ${snap.size} legacy notifications.`);
                 }
-            } catch (e) {
-                console.error("Auto-Prune failed:", e);
-            }
+            } catch (e) { console.error("Prune failed", e); }
         };
         pruneOldNotifications();
     }, []);
@@ -73,11 +70,9 @@ export default function NotificationBell() {
             const response = await fetch('/api/sync-notifications', { method: 'POST' });
             const data = await response.json();
             if (response.ok) {
-                toast({ title: 'Intelligence Synced', description: `Processed ${data.processed} logistics updates.` });
+                toast({ title: 'Intelligence Synced', description: `Processed ${data.processed} updates.` });
             }
-        } finally {
-            setIsSyncing(false);
-        }
+        } finally { setIsSyncing(false); }
     };
 
     return (
@@ -120,8 +115,7 @@ export default function NotificationBell() {
                                 </div>
                             ) : (
                                 notifications.map((n) => {
-                                    const isCourier = n.source === 'steadfast';
-                                    const label = isCourier ? 'STEADFAST' : 'DROPX';
+                                    const sourceLabel = n.source === 'steadfast' ? 'STEADFAST' : 'DROPX';
                                     return (
                                         <button
                                             key={n.id}
@@ -135,9 +129,9 @@ export default function NotificationBell() {
                                             <div className="flex justify-between items-center mb-1">
                                                 <Badge variant="outline" className={cn(
                                                     "text-[7px] font-black tracking-[0.2em] h-4 rounded-[2px] border-none px-1.5",
-                                                    isCourier ? "bg-blue-500/10 text-blue-600" : "bg-primary/10 text-primary"
+                                                    n.source === 'steadfast' ? "bg-blue-500/10 text-blue-600" : "bg-primary/10 text-primary"
                                                 )}>
-                                                    {label}
+                                                    {sourceLabel}
                                                 </Badge>
                                                 <span className="text-[9px] font-bold text-muted-foreground">
                                                     {n.createdAt ? format(new Date(n.createdAt?.seconds * 1000), 'hh:mm a') : 'Now'}
@@ -146,7 +140,7 @@ export default function NotificationBell() {
                                             <p className="text-xs font-black uppercase tracking-tight text-foreground">{n.customerName}</p>
                                             <div className="flex items-center justify-between mt-1">
                                                 <span className="text-[10px] font-bold text-muted-foreground truncate max-w-[200px]">
-                                                    {isCourier ? `SF Status: ${n.deliveryStatus}` : `INV: #${n.invoice} — ${n.deliveryStatus}`}
+                                                    {n.deliveryStatus}
                                                 </span>
                                             </div>
                                         </button>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -48,6 +49,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                     const ticketData = { id: docSnap.id, ...docSnap.data() } as Ticket;
                     setTicket(ticketData);
                     
+                    // Fetch reseller specific details for admin context
                     const resellerSnap = await getDoc(doc(db, 'dropshippers', ticketData.resellerId));
                     if (resellerSnap.exists()) {
                         setReseller({ id: resellerSnap.id, ...resellerSnap.data() } as Reseller);
@@ -73,9 +75,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
         try {
             await updateDoc(doc(db, 'notifications', notification.id), { read: true });
             onOpenChange(false);
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) { console.error(e); }
     };
 
     const handleSendReply = async () => {
@@ -97,19 +97,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
             });
 
             setReplyText('');
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setIsSending(false);
-        }
-    };
-
-    const getStatusColor = (status: string) => {
-        const s = status.toLowerCase();
-        if (s.includes('delivered')) return 'bg-emerald-500 text-white';
-        if (s.includes('review') || s.includes('hold') || s.includes('processing') || s.includes('new')) return 'bg-amber-500 text-white';
-        if (s.includes('cancel') || s.includes('return')) return 'bg-rose-500 text-white';
-        return 'bg-blue-500 text-white';
+        } catch (e) { console.error(e); } finally { setIsSending(false); }
     };
 
     const isTicket = notification.source === 'ticket';
@@ -125,10 +113,10 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                         </div>
                         <div>
                             <DialogTitle className="text-xl font-black tracking-tight uppercase">
-                                {isTicket ? 'Support Link' : isOrder ? 'Cycle Intelligence' : 'Courier Signal'}
+                                {isTicket ? 'Support Signal' : isOrder ? 'New Asset Alert' : 'Courier Relay'}
                             </DialogTitle>
                             <DialogDescription className="text-white/60 text-[10px] font-bold uppercase tracking-widest mt-1">
-                                {isTicket ? `Subject: ${ticket?.subject || '...'}` : `Source Channel: ${notification.source.toUpperCase()}`}
+                                {isTicket ? `Discussing: ${ticket?.subject || '...'}` : `Channel: ${notification.source.toUpperCase()}`}
                             </DialogDescription>
                         </div>
                     </div>
@@ -145,7 +133,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                     </div>
                                     <div className="flex flex-col">
                                         <span className="text-xs font-black uppercase tracking-tight">{reseller?.storeName || ticket?.resellerName}</span>
-                                        <span className="text-[9px] font-mono font-bold text-primary opacity-70">ID: {reseller?.dropshipperId || '---'}</span>
+                                        <span className="text-[9px] font-mono font-bold text-primary opacity-70">DS-ID: {reseller?.dropshipperId || '---'}</span>
                                     </div>
                                 </div>
                                 <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary/60">{ticket?.status}</Badge>
@@ -194,7 +182,7 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                         <span className="text-[10px] font-black uppercase opacity-40">Client Intel</span>
                                         <div className="text-right">
                                             <p className="font-black text-sm">{notification.customerName}</p>
-                                            <p className="text-[10px] font-mono text-primary flex items-center justify-end gap-1">{notification.customerPhone}</p>
+                                            <p className="text-[10px] font-mono text-primary">{notification.customerPhone}</p>
                                         </div>
                                     </div>
                                     <Separator className="opacity-20" />
@@ -204,8 +192,8 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                                             <p className="text-xs font-bold">#{notification.invoice}</p>
                                         </div>
                                         <div className="text-right">
-                                            <span className="text-[10px] font-black uppercase opacity-40">Network Trace</span>
-                                            <p className="text-xs font-bold truncate">{notification.trackingCode || notification.consignmentId || 'N/A'}</p>
+                                            <span className="text-[10px] font-black uppercase opacity-40">Trace ID</span>
+                                            <p className="text-xs font-bold truncate">{notification.trackingCode || 'N/A'}</p>
                                         </div>
                                     </div>
                                 </div>
@@ -214,18 +202,15 @@ export default function NotificationModal({ notification, isOpen, onOpenChange }
                             <section className="space-y-3">
                                 <div className="p-4 rounded-xl border border-border/50 bg-muted/10 space-y-4">
                                     <div className="flex justify-between items-center">
-                                        <span className="text-[10px] font-black uppercase opacity-40">Terminal Status</span>
-                                        <Badge className={cn("rounded-md border-none text-[10px] font-black uppercase px-3 py-1", getStatusColor(notification.deliveryStatus))}>
+                                        <span className="text-[10px] font-black uppercase opacity-40">Current Status</span>
+                                        <Badge className="bg-primary text-white text-[10px] font-black uppercase px-3 py-1 border-none rounded-md">
                                             {notification.deliveryStatus}
                                         </Badge>
                                     </div>
-                                    
                                     {notification.steadfastNote && (
                                         <div className="space-y-1.5">
-                                            <span className="text-[10px] font-black uppercase opacity-40 flex items-center gap-1">
-                                                <MessageCircle className="h-3 w-3" /> Relay Memo
-                                            </span>
-                                            <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic leading-relaxed">
+                                            <span className="text-[10px] font-black uppercase opacity-40">Relay Memo</span>
+                                            <p className="text-xs font-medium text-foreground bg-white/50 p-3 rounded-lg border border-border/30 italic">
                                                 "{notification.steadfastNote}"
                                             </p>
                                         </div>

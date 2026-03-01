@@ -141,7 +141,10 @@ export default function InvoiceDialog({ isOpen, onOpenChange, order: initialOrde
                                             {(order.items || []).map((item, idx) => (
                                                 <tr key={idx} className="border-b border-[#F0F0F0] font-light">
                                                     <td className="py-5 px-4 text-sm text-muted-foreground text-center">{(idx + 1).toString().padStart(2, '0')}</td>
-                                                    <td className="py-5 px-4"><p className="font-normal text-base leading-tight uppercase">{item.name}</p></td>
+                                                    <td className="py-5 px-4">
+                                                        <p className="font-normal text-base leading-tight uppercase">{item.name}</p>
+                                                        {item.color && <p className="text-[8pt] text-primary/70 font-medium uppercase mt-1">Var: {item.color}</p>}
+                                                    </td>
                                                     <td className="py-5 px-4 text-right text-sm">৳{item.price.toLocaleString()}</td>
                                                     <td className="py-5 px-4 text-center text-sm">{item.quantity}</td>
                                                     <td className="py-5 px-4 text-right font-light text-base">৳{(item.price * item.quantity).toLocaleString()}</td>

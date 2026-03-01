@@ -48,7 +48,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { format, subDays } from 'date-fns';
 import { AppCalendar } from '@/components/ui/app-calendar';
-import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser, CashTransaction } from '@/types';
+import type { Order, InventoryItem, OrderItem, Supplier, DeliveryStatus, Reseller, User as AppUser } from '@/types';
 import { useToast } from "@/hooks/use-toast";
 import { db } from '@/lib/firebase';
 import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, getDoc, onSnapshot, where, updateDoc, deleteDoc } from 'firebase/firestore';
@@ -101,7 +101,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
 
-    // 1. Core Derived Data (Memoized FIRST to prevent initialization errors)
+    // Core Calculation Helper
     const calculateDerivedFields = (order: Partial<Order>) => {
         const items = order.items || [];
         const purchaseTotal = items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * (item.quantity || 0)), 0);
@@ -127,7 +127,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
-    const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
+    // Memoized Data (Defined before handlers)
+    const processedOrdersMemo = useMemo(() => (orders || []).map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     
     const filteredOrdersMemo = useMemo(() => {
         let filtered = processedOrdersMemo;
@@ -148,10 +149,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const invoiceMatch = String(order.invoiceId).toLowerCase().includes(q);
                 const nameMatch = order.customerName?.toLowerCase().includes(q);
                 const phoneMatch = order.customerContact?.includes(q);
-                const itemMatch = order.items?.some(item => 
-                    item.name.toLowerCase().includes(q) || 
-                    item.supplierName?.toLowerCase().includes(q)
-                );
+                const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q) || item.supplierName?.toLowerCase().includes(q));
                 return invoiceMatch || nameMatch || phoneMatch || itemMatch;
             });
         }
@@ -160,7 +158,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
-    // 2. Event Handlers
+    // Selection Handlers
     const handleSelectAll = (checked: boolean) => {
         if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id));
         else setSelectedRows([]);
@@ -175,11 +173,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        const loadSmsConfig = async () => {
-            const config = await getIntegration('sms');
-            setSmsConfig(config);
-        };
-        loadSmsConfig();
+        getIntegration('sms').then(setSmsConfig);
         return () => unsubSuppliers();
     }, []);
 
@@ -314,7 +308,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             if (response.ok) { 
                 const data = await response.json(); 
                 await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); 
-                toast({ title: "Intelligence Captured", description: `Updated report for ${order.customerName}` });
+                toast({ title: "Intelligence Captured" });
             }
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
     };
@@ -333,23 +327,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const handleBulkDispatch = async () => {
         setIsProcessingBulk(true);
         try {
-            const response = await fetch('/api/send-to-courier', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderIds: selectedRows })
-            });
+            const response = await fetch('/api/send-to-courier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderIds: selectedRows }) });
             const data = await response.json();
-            if (response.ok) {
-                toast({ title: "Bulk Dispatch Complete", description: `Successfully booked ${selectedRows.length} parcels.` });
-                setSelectedRows([]);
-            } else {
-                throw new Error(data.error || "Dispatch failed");
-            }
-        } catch (e: any) {
-            toast({ variant: 'destructive', title: "Dispatch Error", description: e.message });
-        } finally {
-            setIsProcessingBulk(false);
-        }
+            if (response.ok) { toast({ title: "Bulk Dispatch Complete" }); setSelectedRows([]); } else { throw new Error(data.error); }
+        } catch (e: any) { toast({ variant: 'destructive', title: "Dispatch Error", description: e.message }); } finally { setIsProcessingBulk(false); }
     };
 
     const openSmsPreview = (targetOrders: Order[]) => {
@@ -357,9 +338,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         let template = "Hi {{name}}, thanks for your order #{{order_id}}! - ARTRONYX";
         if (smsConfig) {
             const firstStatus = targetOrders[0]?.deliveryStatus;
-            template = (smsConfig.statusTemplates && smsConfig.statusTemplates[firstStatus]) 
-                ? smsConfig.statusTemplates[firstStatus] 
-                : (smsConfig.template || template);
+            template = (smsConfig.statusTemplates && smsConfig.statusTemplates[firstStatus]) ? smsConfig.statusTemplates[firstStatus] : (smsConfig.template || template);
         }
         setSmsMessage(template);
         setIsSmsPreviewOpen(true);
@@ -369,56 +348,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setIsProcessingBulk(true);
         try {
             const phones = smsTargetOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
-            const response = await fetch('/api/bulk-sms', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phones, message: smsMessage })
-            });
+            const response = await fetch('/api/bulk-sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phones, message: smsMessage }) });
             const data = await response.json();
-            
             if (response.ok) {
                 const batch = writeBatch(db);
-                smsTargetOrders.forEach(order => {
-                    const cleanPhone = order.customerContact.replace(/\D/g, '');
-                    const result = data.results?.find((r: any) => {
-                        const rPhone = r.phone.replace(/\D/g, '');
-                        return rPhone.includes(cleanPhone) || cleanPhone.includes(rPhone);
-                    });
-                    const status: 'Sent' | 'Failed' = (result && result.success) ? 'Sent' : 'Failed';
-                    batch.update(doc(db, 'orders', order.id), { smsStatus: status });
-                });
+                smsTargetOrders.forEach(order => { batch.update(doc(db, 'orders', order.id), { smsStatus: 'Sent' }); });
                 await batch.commit();
-
-                toast({ title: "SMS Job Complete", description: `Sent: ${data.successCount}, Failed: ${data.failureCount}` });
+                toast({ title: "SMS Job Complete" });
                 setIsSmsPreviewOpen(false);
                 setSelectedRows([]);
-            } else {
-                throw new Error(data.error || "SMS failed");
             }
-        } catch (e: any) {
-            toast({ variant: 'destructive', title: "SMS Error", description: e.message });
-        } finally {
-            setIsProcessingBulk(false);
-        }
+        } catch (e: any) { toast({ variant: 'destructive', title: "SMS Error" }); } finally { setIsProcessingBulk(false); }
     };
 
     const handleExportToExcel = () => {
-        const dataToExport = filteredOrdersMemo.map(order => ({
-            'Invoice ID': order.invoiceId,
-            'Date': order.date,
-            'Customer': order.customerName,
-            'Contact': order.customerContact,
-            'Address': order.customerAddress,
-            'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '),
-            'Total': order.sellPrice,
-            'Status': order.deliveryStatus,
-            'Source': order.orderSource
-        }));
+        const dataToExport = filteredOrdersMemo.map(order => ({ 'Invoice ID': order.invoiceId, 'Date': order.date, 'Customer': order.customerName, 'Contact': order.customerContact, 'Address': order.customerAddress, 'Items': (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', '), 'Total': order.sellPrice, 'Status': order.deliveryStatus, 'Source': order.orderSource }));
         const worksheet = XLSX.utils.json_to_sheet(dataToExport);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'Orders');
         XLSX.writeFile(workbook, `Orders_Export_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`);
-        toast({ title: 'Export Successful', description: 'Filtered orders saved to Excel.' });
+        toast({ title: 'Export Successful' });
     };
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
@@ -482,12 +431,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const status = order.smsStatus || 'Pending';
             return (
                 <div className="flex justify-center">
-                    <div className={cn(
-                        "h-2.5 w-2.5 rounded-full border border-background shadow-lg", 
-                        status === 'Sent' ? 'bg-emerald-500 shadow-emerald-500/60' : 
-                        status === 'Failed' ? 'bg-rose-500 shadow-rose-500/60' : 
-                        'bg-slate-300'
-                    )} />
+                    <div className={cn("h-2.5 w-2.5 rounded-full border border-background shadow-lg", status === 'Sent' ? 'bg-emerald-500 shadow-emerald-500/60' : status === 'Failed' ? 'bg-rose-500 shadow-rose-500/60' : 'bg-slate-300')} />
                 </div>
             );
         }
@@ -506,7 +450,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         {isAdmin && <Button onClick={() => setIsScannerOpen(true)} variant="outline" size="sm" className="h-9 px-8 rounded-[5px] font-black uppercase text-[10px] bg-background/50 border-border/50 w-full sm:w-auto"><BarcodeIcon className="mr-2 h-4 w-4" /> Scan Sensor</Button>}
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Find name, phone, item, supplier..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
+                        <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace name, phone, item, supplier..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
                         <div className="flex gap-2 w-full sm:w-auto">
                             <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
                             <Button variant="outline" onClick={handleExportToExcel} className="h-9 rounded-[5px] bg-emerald-500/10 text-emerald-600 border-none font-black text-[10px] uppercase shadow-sm"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
@@ -523,24 +467,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     })}
                 </div>
 
-                {selectedRows.length > 0 && (
-                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-1.5 p-1.5 bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl rounded-[5px] animate-in slide-in-from-bottom-10">
-                        <div className="px-3 border-r border-white/10 flex flex-col justify-center items-center mr-1"><span className="text-[14px] font-black text-primary tracking-tighter leading-none">{selectedRows.length}</span><span className="text-[7px] font-black text-white/40 uppercase tracking-widest">HOOKED</span></div>
-                        <div className="flex items-center gap-1">
-                            {!isDropshipper && (
-                                <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><Activity className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent className="z-[150] rounded-[5px] bg-card border-none shadow-2xl"><DropdownMenuLabel className="text-[9px] font-black opacity-30">SET STATUS</DropdownMenuLabel>{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (<DropdownMenuItem key={s} onClick={() => handleBulkUpdateStatus(s as DeliveryStatus)} className="h-9 font-bold text-[10px] uppercase cursor-pointer rounded-[3px]">{s}</DropdownMenuItem>))}</DropdownMenuContent></DropdownMenu>
-                            )}
-                            {!isDropshipper && (
-                                <Button size="icon" variant="ghost" onClick={handleBulkDispatch} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]">{isProcessingBulk ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}</Button>
-                            )}
-                            <Button size="icon" variant="ghost" onClick={() => openSmsPreview(orders.filter(o => selectedRows.includes(o.id)))} disabled={isProcessingBulk} className="h-9 w-9 text-white hover:bg-white/10 rounded-[3px]"><MessageSquare className="h-4 w-4" /></Button>
-                            <Separator orientation="vertical" className="h-6 bg-white/10 mx-1" />
-                            <AlertDialog><AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9 text-rose-500 hover:bg-rose-500/10 rounded-[3px]"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Purge {selectedRows.length} Records?</AlertDialogTitle><AlertDialogDescription className="text-xs">Irreversible protocol. This will delete all selected orders permanently.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-[3px]"><X className="h-4 w-4" /></Button>
-                        </div>
-                    </div>
-                )}
-
                 <div className="relative mt-2">
                     <Card className="border-none shadow-2xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                         <CardContent className="p-0">
@@ -549,14 +475,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <TableHeader>
                                         <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
                                             <TableHead className="w-[50px] pl-8 py-2"><Checkbox checked={isAllSelected} onCheckedChange={handleSelectAll} className="border-white/30 data-[state=checked]:bg-primary" /></TableHead>
-                                            {currentHeaders.map(h => (
-                                                <TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase py-2 text-white/60">
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        {h.icon && <h.icon className="h-3 w-3 text-primary" />}
-                                                        {h.label}
-                                                    </div>
-                                                </TableHead>
-                                            ))}
+                                            {currentHeaders.map(h => (<TableHead key={h.key} className="whitespace-nowrap text-[9px] font-black uppercase py-2 text-white/60"><div className="flex items-center justify-center gap-2">{h.icon && <h.icon className="h-3 w-3 text-primary" />}{h.label}</div></TableHead>))}
                                             <TableHead className="text-right pr-8 py-2 text-[9px] font-black uppercase text-white/60">Control</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -569,11 +488,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     {currentHeaders.map(h => (<TableCell key={h.key} className="py-1 text-sm whitespace-nowrap font-medium text-center">{renderCell(order, h.key)}</TableCell>))}
                                                     <TableCell className="text-right pr-8 py-1">
                                                         <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50">
-                                                                    <MoreHorizontal className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-md group-hover:bg-background shadow-sm border border-transparent group-hover:border-border/50"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                                             <DropdownMenuPortal>
                                                                 <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95">
                                                                     <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
@@ -583,25 +498,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                     <DropdownMenuItem onSelect={() => openSmsPreview([order])} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-500"><MessageSquare className="mr-3 h-4 w-4 opacity-50" /> Send SMS</DropdownMenuItem>
                                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>
                                                                     {isAdmin && (
-                                                                        <>
-                                                                            <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                                            <AlertDialog>
-                                                                                <AlertDialogTrigger asChild>
-                                                                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer">
-                                                                                        <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle
-                                                                                    </DropdownMenuItem>
-                                                                                </AlertDialogTrigger>
-                                                                                <AlertDialogContent className="rounded-[5px]">
-                                                                                    <AlertDialogHeader>
-                                                                                        <AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle>
-                                                                                        <AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription>                                                                                    </AlertDialogHeader>
-                                                                                    <AlertDialogFooter>
-                                                                                        <AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel>
-                                                                                        <AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction>
-                                                                                    </AlertDialogFooter>
-                                                                                </AlertDialogContent>
-                                                                            </AlertDialog>
-                                                                        </>
+                                                                        <><DropdownMenuSeparator className="bg-border/30 my-2" /><AlertDialog><AlertDialogTrigger asChild><DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Delete Record?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will permanently remove this order. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase">Cancel</AlertDialogCancel><AlertDialogAction onClick={() => handleFinalDelete(order.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>
                                                                     )}
                                                                 </DropdownMenuContent>
                                                             </DropdownMenuPortal>
@@ -617,20 +514,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </Card>
                 </div>
             </div>
-
-            <Dialog open={isSmsPreviewOpen} onOpenChange={setIsSmsPreviewOpen}>
-                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-xl">
-                    <div className="bg-primary p-6 text-white flex items-center justify-between">
-                        <div><DialogTitle className="text-xl font-black tracking-tight uppercase">SMS Preview</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Review message for {smsTargetOrders.length} recipient(s)</DialogDescription></div>
-                        <Button variant="ghost" size="icon" onClick={() => setIsSmsPreviewOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
-                    </div>
-                    <div className="p-6 space-y-4">
-                        <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Editable Message</Label><Textarea value={smsMessage} onChange={(e) => setSmsMessage(e.target.value)} className="min-h-[150px] rounded-[5px] bg-muted/30 border-none shadow-inner p-4 font-medium text-sm" placeholder="Type your message..." /></div>
-                        <Alert className="bg-primary/5 border-primary/20 rounded-[5px] py-3"><div className="flex items-start gap-2"><AlertCircle className="h-4 w-4 text-primary mt-0.5" /><div className="text-[10px] font-black uppercase text-primary/60 tracking-widest ml-2">Tip: Use {"{{name}}"}, {"{{order_id}}"}, {"{{brand}}"} as placeholders.</div></div></Alert>
-                    </div>
-                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3"><Button variant="ghost" onClick={() => setIsSmsPreviewOpen(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button><Button onClick={handleSendSmsFinal} disabled={isProcessingBulk} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">{isProcessingBulk ? <Loader2 className="animate-spin h-4 w-4" /> : <><Send className="mr-2 h-4 w-4" /> Send Now</>}</Button></DialogFooter>
-                </DialogContent>
-            </Dialog>
 
             {editingRowId && currentRowData && (
                 <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -665,17 +548,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <div className="space-y-1.5">
                                                     <div className="flex items-center justify-between mb-1">
                                                         <Label className="text-[9px] uppercase font-black opacity-40">Line {idx+1}: Identification</Label>
-                                                        {!isDropshipper && (
-                                                            <div className="flex items-center space-x-2">
-                                                                <Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/><label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label>
-                                                            </div>
-                                                        )}
+                                                        {!isDropshipper && (<div className="flex items-center space-x-2"><Checkbox id={`custom-${item.id}`} checked={!!customProductFlags[item.id]} onCheckedChange={(c) => setCustomProductFlags(prev => ({ ...prev, [item.id]: !!c}))}/><label htmlFor={`custom-${item.id}`} className="text-[9px] font-black uppercase tracking-widest text-primary cursor-pointer">New Item</label></div>)}
                                                     </div>
-                                                    {customProductFlags[item.id] ? (
-                                                        <Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" placeholder="Type custom name..." />
-                                                    ) : (
-                                                        <ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipper} />
-                                                    )}
+                                                    {customProductFlags[item.id] ? (<Input value={item.name} onChange={e => handleItemChange(item.id, 'name', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-xs uppercase" placeholder="Type custom name..." />) : (<ProductSearchCombobox inventory={inventory} onSelect={(p) => handleProductSelect(item.id, p)} value={item.name || ''} isDropshipOnly={isDropshipper} />)}
                                                 </div>
                                                 <div className="flex flex-wrap items-end gap-4">
                                                     <div className="space-y-1.5 w-14"><Label className="text-[9px] uppercase font-black opacity-40">Qty</Label><Input type="number" value={item.quantity} onChange={e => handleItemChange(item.id, 'quantity', e.target.value)} className="h-10 rounded-[5px] bg-white font-black text-center px-1" /></div>

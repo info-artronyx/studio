@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Eye, Edit, Trash2, HandCoins, History, Save, X } from 'lucide-react';
+import { PlusCircle, Loader2, Send, Copy, Link as LinkIcon, MoreHorizontal, MessageSquare, Eye, Edit, Trash2, HandCoins, History, Save, X, ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuPortal } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -112,6 +112,15 @@ export default function DropshipPage() {
       return () => unsubs.forEach(unsub => unsub());
   }, []);
 
+  const handleUpdateStatus = async (userId: string, status: 'approved' | 'suspended') => {
+      try {
+          await updateDoc(doc(db, 'dropshippers', userId), { status });
+          toast({ title: 'Status Updated', description: `Partner is now ${status}.` });
+      } catch (error: any) {
+          toast({ variant: 'destructive', title: 'Error', description: error.message });
+      }
+  };
+
   const handleInviteUser = async () => {
         const { name, email, password, phone, storeName, address, nidNumber } = newReseller;
         if (!name || !email || !password || !phone || !storeName || !address || !nidNumber) {
@@ -157,7 +166,6 @@ export default function DropshipPage() {
             };
             batch.set(withdrawalRef, withdrawalData);
 
-            // Deterministic ID for Cash Flow sync
             const cashRef = doc(db, 'cashTransactions', `wd_${withdrawalRef.id}`);
             batch.set(cashRef, {
                 date: today.split('T')[0],
@@ -264,6 +272,16 @@ export default function DropshipPage() {
                                                         <DropdownMenuContent align="end" className="w-[220px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100]">
                                                             <DropdownMenuItem asChild className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Link href={`/d?impersonate=${ds.userId}`}><Eye className="mr-3 h-4 w-4 opacity-50" /> See Dashboard</Link></DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => setWithdrawalReseller(ds)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-primary"><HandCoins className="mr-3 h-4 w-4 opacity-50" /> Record Settlement</DropdownMenuItem>
+                                                            <DropdownMenuSeparator className="bg-border/30" />
+                                                            <DropdownMenuSub>
+                                                                <DropdownMenuSubTrigger className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><ShieldCheck className="mr-3 h-4 w-4 opacity-50" /> Set Status</DropdownMenuSubTrigger>
+                                                                <DropdownMenuPortal>
+                                                                    <DropdownMenuSubContent className="z-[110] bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2">
+                                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(ds.userId, 'approved')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><CheckCircle2 className="mr-3 h-4 w-4 opacity-50" /> Approve</DropdownMenuItem>
+                                                                        <DropdownMenuItem onClick={() => handleUpdateStatus(ds.userId, 'suspended')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><XCircle className="mr-3 h-4 w-4 opacity-50" /> Suspend</DropdownMenuItem>
+                                                                    </DropdownMenuSubContent>
+                                                                </DropdownMenuPortal>
+                                                            </DropdownMenuSub>
                                                         </DropdownMenuContent>
                                                     </DropdownMenuPortal>
                                                 </DropdownMenu>

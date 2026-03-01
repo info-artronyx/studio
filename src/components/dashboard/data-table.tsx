@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -159,14 +160,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const invoiceMatch = String(order.invoiceId).toLowerCase().includes(q);
                 const nameMatch = order.customerName?.toLowerCase().includes(q);
                 const phoneMatch = order.customerContact?.includes(q);
-                
-                // Enhanced Item and Supplier Search
-                const itemMatch = order.items?.some(item => 
-                    item.name.toLowerCase().includes(q) || 
-                    item.supplierName?.toLowerCase().includes(q) ||
-                    item.sku?.toLowerCase().includes(q)
-                );
-
+                const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q) || item.supplierName?.toLowerCase().includes(q));
                 return invoiceMatch || nameMatch || phoneMatch || itemMatch;
             });
         }
@@ -205,13 +199,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const handleProductSelect = (itemId: string, product: InventoryItem) => {
         if (!currentRowData || !currentRowData.items) return;
         const updatedItems = currentRowData.items.map(item => {
-            if (item.id === itemId) return { 
-                ...item, 
-                name: product.name, 
-                price: product.sellPrice, 
-                purchasePrice: product.purchasePrice, 
-                priceToReseller: product.priceToReseller || product.purchasePrice 
-            };
+            if (item.id === itemId) return { ...item, name: product.name, price: product.sellPrice, purchasePrice: product.purchasePrice, priceToReseller: product.priceToReseller || product.purchasePrice };
             return item;
         });
         const updatedData = { ...currentRowData, items: updatedItems };
@@ -277,24 +265,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId });
                 }
             } else { batch.delete(cashRef); }
-
-            if (isNewOrder && isDropshipper) {
-                const notifRef = doc(collection(db, 'notifications'));
-                const resellerData = resellers.find(r => r.userId === user?.id);
-                batch.set(notifRef, {
-                    notificationId: notifRef.id,
-                    source: 'order',
-                    orderId: orderId,
-                    invoice: String(finalData.invoiceId),
-                    customerName: finalData.customerName,
-                    customerPhone: finalData.customerContact,
-                    deliveryStatus: 'New Order Submitted',
-                    steadfastNote: `New dropX order from ${resellerData?.storeName || user?.name}`,
-                    read: false,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp(),
-                });
-            }
 
             await batch.commit();
             if (isNewOrder && finalData.customerContact) handleCheckFraud(finalData);
@@ -452,8 +422,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             case 'Returned': return { color: 'text-slate-600 bg-slate-50', icon: RotateCcw, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Failed': return { color: 'text-slate-600 bg-slate-50', icon: AlertCircle, filterColor: 'bg-slate-700 text-slate-100 border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-rose-500/5' };
             case 'Unapproved': return { color: 'text-yellow-600 bg-yellow-50', icon: ShieldQuestion, filterColor: 'bg-yellow-700 text-white border-yellow-600', badge: 'bg-yellow-500 text-white', rowColor: 'bg-yellow-500/5' };
-            case 'Hold': return { color: 'text-amber-600 bg-amber-50', icon: Clock, filterColor: 'bg-amber-700 text-white border-amber-600', badge: 'bg-amber-500 text-white', rowColor: 'bg-amber-500/5' };
-            case 'In Review': return { color: 'text-slate-600 bg-slate-50', icon: ShieldAlert, filterColor: 'bg-slate-700 text-white border-slate-600', badge: 'bg-slate-500 text-white', rowColor: 'bg-slate-500/5' };
             default: return { color: 'text-slate-600 bg-slate-50', icon: List, filterColor: 'bg-slate-900 text-white border-slate-800', badge: 'bg-slate-900 text-white', rowColor: '' };
         }
     };

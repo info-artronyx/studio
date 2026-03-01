@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -60,6 +59,10 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Double Confirmation States
+  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+  const [itemToPurgeId, setItemToPurgeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get('add-product') === 'true') {
@@ -351,7 +354,9 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                                             <DropdownMenuItem onSelect={() => setProductToPrint(item)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Barcode className="mr-3 h-4 w-4 opacity-50" /> Print Label</DropdownMenuItem>
                                                             {item.websiteUrl && <DropdownMenuItem onSelect={() => window.open(item.websiteUrl, '_blank')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Globe className="mr-3 h-4 w-4 opacity-50" /> View Origin</DropdownMenuItem>}
                                                             <DropdownMenuSeparator className="bg-border/30 my-2" />
-                                                            <DropdownMenuItem onSelect={() => handleDelete(item.id)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-destructive"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Asset</DropdownMenuItem>
+                                                            <DropdownMenuItem onSelect={() => { setItemToPurgeId(item.id); setDeleteStep(1); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-destructive">
+                                                                <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Asset
+                                                            </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenuPortal>
                                                 </DropdownMenu>
@@ -365,6 +370,39 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                 </div>
             </CardContent>
         </Card>
+
+        {/* Double Confirmation Dialog */}
+        <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
+            <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
+                <AlertDialogHeader>
+                    <AlertDialogTitle className="font-black uppercase tracking-tight flex items-center gap-2">
+                        <AlertTriangle className={cn("h-5 w-5", deleteStep === 2 ? "text-destructive" : "text-amber-500")} />
+                        {deleteStep === 1 ? "Confirm Deletion" : "Final Warning: Absolute Purge"}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+                        {deleteStep === 1 
+                            ? "Are you sure you want to remove this product asset from the inventory? This cannot be undone." 
+                            : "CRITICAL: This is the second confirmation. This product and all its history will be permanently wiped. Proceed?"}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex flex-row gap-3">
+                    <AlertDialogCancel onClick={() => setDeleteStep(0)} className="flex-1 rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel>
+                    <AlertDialogAction 
+                        onClick={() => {
+                            if (deleteStep === 1) setDeleteStep(2);
+                            else {
+                                handleDelete(itemToPurgeId!);
+                                setDeleteStep(0);
+                                setItemToPurgeId(null);
+                            }
+                        }} 
+                        className={cn("flex-1 rounded-[3px] text-[10px] font-black uppercase h-12", deleteStep === 2 ? "bg-destructive text-white" : "bg-primary text-white")}
+                    >
+                        {deleteStep === 1 ? "Yes, Proceed" : "Execute Purge"}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogContent className="max-w-3xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px] bg-card/95 backdrop-blur-2xl">
@@ -478,7 +516,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                             {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Update Asset
                         </Button>
                     </DialogFooter>
-                </DialogContent>
+                </Dialog>
             </Dialog>
         )}
 

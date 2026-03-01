@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -15,7 +14,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, Settings2, Zap
+    ShoppingCart, Palette, Link2, Settings2, Zap, AlertTriangle
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -74,6 +73,8 @@ type DataTableProps = {
 
 export function DataTable({ orders, selectedRows, setSelectedRows, inventory, resellers = [], orderTypeFilter, user }: DataTableProps) {
     const { toast } = useToast();
+    
+    // States
     const [editingRowId, setEditingRowId] = useState<string | null>(null);
     const [currentRowData, setCurrentRowData] = useState<Partial<Order> | null>(null);
     const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
@@ -91,6 +92,10 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [bookingCourierId, setBookingCourierId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+    
+    // Double Confirmation States
+    const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+    const [orderToPurgeId, setOrderToPurgeId] = useState<string | null>(null);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
@@ -461,7 +466,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                     )}
                                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>
                                                                     {isAdmin && (
-                                                                        <><DropdownMenuSeparator className="bg-border/30 my-2" /><DropdownMenuItem onSelect={() => handleFinalDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></>
+                                                                        <>
+                                                                            <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                                            <DropdownMenuItem onSelect={() => { setOrderToPurgeId(order.id); setDeleteStep(1); }} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer">
+                                                                                <Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle
+                                                                            </DropdownMenuItem>
+                                                                        </>
                                                                     )}
                                                                 </DropdownMenuContent>
                                                             </DropdownMenuPortal>
@@ -477,6 +487,39 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     </Card>
                 </div>
             </div>
+
+            {/* Double Confirmation Dialog */}
+            <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
+                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="font-black uppercase tracking-tight flex items-center gap-2">
+                            <AlertTriangle className={cn("h-5 w-5", deleteStep === 2 ? "text-destructive" : "text-amber-500")} />
+                            {deleteStep === 1 ? "Confirm Deletion" : "Final Warning: Absolute Purge"}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+                            {deleteStep === 1 
+                                ? "Are you sure you want to remove this order record from the system? This will clear all linked logs." 
+                                : "CRITICAL ACTION: This is the second and final confirmation. This record will be permanently wiped from the cloud. Proceed?"}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex flex-row gap-3">
+                        <AlertDialogCancel onClick={() => setDeleteStep(0)} className="flex-1 rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={() => {
+                                if (deleteStep === 1) setDeleteStep(2);
+                                else {
+                                    handleFinalDelete(orderToPurgeId!);
+                                    setDeleteStep(0);
+                                    setOrderToPurgeId(null);
+                                }
+                            }} 
+                            className={cn("flex-1 rounded-[3px] text-[10px] font-black uppercase h-12", deleteStep === 2 ? "bg-destructive text-white" : "bg-primary text-white")}
+                        >
+                            {deleteStep === 1 ? "Yes, Proceed" : "Execute Purge"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {editingRowId && currentRowData && (
                 <Dialog open={!!editingRowId} onOpenChange={(open) => !open && handleCancel()}>
@@ -559,7 +602,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
                                 <section className="space-y-4">
-                                    <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50">
+                                    <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner">
                                         <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client</span> <span className="font-black text-sm">{viewOrderData.customerName}</span></div>
                                         <div className="flex justify-between items-center">
                                             <span className="text-[10px] font-black uppercase opacity-40">Dial</span> 

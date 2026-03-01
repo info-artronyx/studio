@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -6,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet, Search, Copy, Calendar as CalendarIcon } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, Save, XCircle, Filter, Banknote, FileSpreadsheet, Search, Copy, Calendar as CalendarIcon, AlertTriangle } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CashTransaction } from '@/types';
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +20,16 @@ import { format, subDays } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import { 
+    AlertDialog, 
+    AlertDialogAction, 
+    AlertDialogCancel, 
+    AlertDialogContent, 
+    AlertDialogDescription, 
+    AlertDialogFooter, 
+    AlertDialogHeader, 
+    AlertDialogTitle 
+} from '@/components/ui/alert-dialog';
 
 type CashFlowSectionProps = {
   transactions: CashTransaction[];
@@ -37,8 +46,10 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
   const [currentRowData, setCurrentRowData] = useState<Partial<CashTransaction> | null>(null);
   const [filter, setFilter] = useState<'all' | 'inflow' | 'outflow' | 'reserve' | 'withdraw' | 'supplier_payment' | 'manual_expense'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
-  const [exportDateRange, setExportDateRange] = useState<DateRange | undefined>({ from: subDays(new Date(), 30), to: new Date() });
+  
+  // Double Confirmation States
+  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+  const [txToPurgeId, setTxToPurgeId] = useState<string | null>(null);
   
   useEffect(() => {
     if (searchParams.get('add-transaction') === 'true') {
@@ -125,7 +136,6 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'CashFlow');
         XLSX.writeFile(workbook, `cash_flow_${Date.now()}.xlsx`);
-        setIsExportPopoverOpen(false);
     };
 
   const renderCell = (transaction: CashTransaction, field: keyof CashTransaction | 'sourceId') => {
@@ -188,7 +198,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
                     ) : (
                         <div className="flex gap-1 justify-end">
                           {['inflow', 'outflow', 'reserve', 'withdraw'].includes(t.type) ? (
-                            <><Button variant="ghost" size="icon" onClick={() => { setEditingRowId(t.id); setCurrentRowData(t); }}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDelete(t.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></>
+                            <><Button variant="ghost" size="icon" onClick={() => { setEditingRowId(t.id); setCurrentRowData(t); }}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => { setTxToPurgeId(t.id); setDeleteStep(1); }}><Trash2 className="h-4 w-4 text-destructive" /></Button></>
                           ) : <span className="text-[10px] opacity-30 italic">System Auto</span>}
                         </div>
                     )}
@@ -200,6 +210,39 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
         </div>
       </CardContent>
     </Card>
+
+    {/* Double Confirmation Dialog */}
+    <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
+        <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
+            <AlertDialogHeader>
+                <AlertDialogTitle className="font-black uppercase tracking-tight flex items-center gap-2">
+                    <AlertTriangle className={cn("h-5 w-5", deleteStep === 2 ? "text-destructive" : "text-amber-500")} />
+                    {deleteStep === 1 ? "Confirm Transaction Deletion" : "Final Warning: Absolute Wipe"}
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+                    {deleteStep === 1 
+                        ? "Are you sure you want to delete this cash transaction? It will affect your total liquid balance." 
+                        : "CRITICAL: This is the final step. This transaction record will be permanently erased. Proceed?"}
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex flex-row gap-3">
+                <AlertDialogCancel onClick={() => setDeleteStep(0)} className="flex-1 rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel>
+                <AlertDialogAction 
+                    onClick={() => {
+                        if (deleteStep === 1) setDeleteStep(2);
+                        else {
+                            handleDelete(txToPurgeId!);
+                            setDeleteStep(0);
+                            setTxToPurgeId(null);
+                        }
+                    }} 
+                    className={cn("flex-1 rounded-[3px] text-[10px] font-black uppercase h-12", deleteStep === 2 ? "bg-destructive text-white" : "bg-primary text-white")}
+                >
+                    {deleteStep === 1 ? "Yes, Proceed" : "Execute Wipe"}
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
 
     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="sm:max-w-md rounded-[5px]">

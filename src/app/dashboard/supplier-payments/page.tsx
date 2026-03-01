@@ -14,7 +14,7 @@ import {
     PlusCircle, HandCoins, Truck, AlertCircle, TrendingUp, Loader2, MinusCircle, 
     Search, FileText, CreditCard, Banknote, Smartphone, Edit, Trash2, 
     MoreHorizontal, Check, Save, XCircle, Link2, X, Sparkles, Landmark, 
-    Filter, RefreshCw, Palette 
+    Filter, RefreshCw, Palette, AlertTriangle
 } from 'lucide-react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -82,6 +82,10 @@ export default function SupplierPaymentsPage() {
     const [isAddingNewSupplier, setIsAddingNewSupplier] = useState(false);
     const [customNewSupplier, setCustomNewSupplier] = useState({ name: '', contactNumber: '' });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: number]: boolean }>({});
+    
+    // Double Confirmation States
+    const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+    const [purgeTarget, setPurgeTarget] = useState<{ id: string, type: 'payment' | 'receipt' } | null>(null);
 
     useEffect(() => {
         const unsubs = [
@@ -383,6 +387,40 @@ export default function SupplierPaymentsPage() {
                 </Card>
             </div>
             
+            {/* Double Confirmation Dialog */}
+            <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
+                <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="font-black uppercase tracking-tight flex items-center gap-2">
+                            <AlertTriangle className={cn("h-5 w-5", deleteStep === 2 ? "text-destructive" : "text-amber-500")} />
+                            {deleteStep === 1 ? "Confirm Deletion" : "Final Warning: Absolute Purge"}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+                            {deleteStep === 1 
+                                ? `Are you sure you want to delete this ${purgeTarget?.type}? This will reverse the accounting logs.` 
+                                : "CRITICAL: This is the second confirmation. Data will be permanently wiped and cash balance will be adjusted. Proceed?"}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="flex flex-row gap-3">
+                        <AlertDialogCancel onClick={() => setDeleteStep(0)} className="flex-1 rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={() => {
+                                if (deleteStep === 1) setDeleteStep(2);
+                                else {
+                                    if (purgeTarget?.type === 'payment') handleDeletePayment(purgeTarget.id);
+                                    else if (purgeTarget?.type === 'receipt') handleDeleteReceipt(purgeTarget.id);
+                                    setDeleteStep(0);
+                                    setPurgeTarget(null);
+                                }
+                            }} 
+                            className={cn("flex-1 rounded-[3px] text-[10px] font-black uppercase h-12", deleteStep === 2 ? "bg-destructive text-white" : "bg-primary text-white")}
+                        >
+                            {deleteStep === 1 ? "Yes, Proceed" : "Execute Purge"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <Tabs defaultValue="financials" className="space-y-8">
                 <TabsList className="bg-muted/50 p-1 border border-border/50 w-full sm:w-auto overflow-x-auto flex flex-nowrap rounded-[5px]">
                     <TabsTrigger value="financials" className="flex-1 sm:flex-none rounded-[3px] font-black uppercase text-[10px] tracking-widest px-6">Ledger</TabsTrigger>
@@ -445,10 +483,7 @@ export default function SupplierPaymentsPage() {
                                                     <TableCell><div className="flex flex-col"><span className="font-bold text-xs uppercase">{p.supplierName}</span><span className="text-[9px] font-mono opacity-40 uppercase">{p.method} — {p.transactionId || '---'}</span></div></TableCell>
                                                     <TableCell className="text-right font-black text-xs text-emerald-600">৳{p.amount.toLocaleString()}</TableCell>
                                                     <TableCell className="text-right pr-8">
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive hover:bg-rose-50"><Trash2 className="h-4 w-4" /></Button></AlertDialogTrigger>
-                                                            <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Delete Settlement?</AlertDialogTitle><AlertDialogDescription className="text-xs">Irreversible action. This will remove the payment and update the cash ledger.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeletePayment(p.id)} className="bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-                                                        </AlertDialog>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-destructive hover:bg-rose-50" onClick={() => { setPurgeTarget({ id: p.id, type: 'payment' }); setDeleteStep(1); }}><Trash2 className="h-4 w-4" /></Button>
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -509,12 +544,7 @@ export default function SupplierPaymentsPage() {
                                                                     <DropdownMenuItem onClick={() => setReceiptToView(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><FileText className="mr-3 h-4 w-4 opacity-50" /> Voucher</DropdownMenuItem>
                                                                     <DropdownMenuItem onClick={() => handleOpenEditReceipt(r)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
                                                                     <DropdownMenuSeparator className="bg-border/30" />
-                                                                    <AlertDialog>
-                                                                        <AlertDialogTrigger asChild>
-                                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Delete</DropdownMenuItem>
-                                                                        </AlertDialogTrigger>
-                                                                        <AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase">Purge Stock Intake?</AlertDialogTitle><AlertDialogDescription className="text-xs">This will delete the purchase record, deduct stock from inventory, and reverse the cash transaction. Irreversible.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="text-[10px] font-black uppercase">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteReceipt(r.id)} className="bg-destructive text-[10px] font-black uppercase">Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-                                                                    </AlertDialog>
+                                                                    <DropdownMenuItem onSelect={() => { setPurgeTarget({ id: r.id, type: 'receipt' }); setDeleteStep(1); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge</DropdownMenuItem>
                                                                 </DropdownMenuContent>
                                                             </DropdownMenuPortal>
                                                         </DropdownMenu>

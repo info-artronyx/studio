@@ -166,7 +166,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
 
-    const isAllSelected = useMemo(() => filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length, [filteredOrdersMemo, selectedRows]);
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
     const handleSelectAll = (checked: boolean) => { if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id)); else setSelectedRows([]); };
     const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
@@ -671,7 +671,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         )}
                                                     </div>
                                                 </div>
-                                                {/* Updated Line: Variation and Source side-by-side */}
                                                 <div className="grid grid-cols-12 items-end gap-3 pt-2">
                                                     <div className="col-span-12 md:col-span-6 space-y-1.5">
                                                         <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
@@ -704,7 +703,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 03</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Logistics & Settlement</h3></div>
                                     <div className="space-y-6">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            {/* New Date Selector */}
                                             <div className="space-y-2">
                                                 <Label className="text-[10px] uppercase font-black opacity-60">Order Date*</Label>
                                                 <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" />

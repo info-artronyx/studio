@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
 
@@ -261,7 +262,10 @@ export default function IntegrationsPage() {
                                 <Alert className="bg-blue-500/5 border-blue-500/20 rounded-[5px] py-4">
                                     <Info className="h-4 w-4 text-blue-500" />
                                     <AlertTitle className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-2">Dynamic Variables</AlertTitle>
-                                    <AlertDescription className="text-[9px] font-mono text-blue-600/70 overflow-x-auto whitespace-nowrap">{"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_link}}"}</AlertDescription>
+                                    <ScrollArea className="w-full whitespace-nowrap">
+                                        <AlertDescription className="text-[9px] font-mono text-blue-600/70 pb-2">{"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_link}}"}</AlertDescription>
+                                        <ScrollBar orientation="horizontal" />
+                                    </ScrollArea>
                                 </Alert>
                                 <Button onClick={() => handleSave('sms')} disabled={loading['sms']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 bg-blue-600 text-white shadow-xl shadow-blue-500/20">
                                     {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Comm Protocol

@@ -200,16 +200,16 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             ordersSnapshot.forEach(doc => batch.delete(doc.ref));
             const collectionsToDelete = ['expenses', 'cashTransactions', 'supplierPayments', 'partnerWithdrawals'];
             for (const collectionName of collectionsToDelete) {
-                const snapshot = await getDocs(collection(collectionName));
+                const snapshot = await getDocs(collection(db, collectionName));
                 snapshot.forEach(doc => batch.delete(doc.ref));
             }
             const customersSnapshot = await getDocs(collection(db, 'customers'));
             customersSnapshot.forEach(customerDoc => { batch.update(customerDoc.ref, { orderHistory: [] }); });
             await batch.commit();
-            toast({ title: 'History Reset Successful', description: 'All calculations and non-processing orders have been deleted.' });
+            toast({ title: 'History Reset Successful', description: 'All completed data wiped.' });
         } catch (error) {
-            console.error("Error resetting history:", error);
-            toast({ variant: 'destructive', title: 'Reset Failed', description: 'An error occurred while resetting the history.' });
+            console.error(error);
+            toast({ variant: 'destructive', title: 'Reset Failed' });
         } finally {
             setIsResetting(false);
         }

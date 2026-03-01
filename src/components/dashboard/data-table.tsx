@@ -14,7 +14,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, Settings2
+    ShoppingCart, Palette, Link2, Settings2, Zap
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -87,6 +87,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     });
     const [customProductFlags, setCustomProductFlags] = useState<{ [itemId: string]: boolean }>({});
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
+    const [bookingCourierId, setBookingCourierId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
 
@@ -118,6 +119,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
+    // VITAL: processedOrdersMemo and filteredOrdersMemo must be defined before handleSelectAll
     const processedOrdersMemo = useMemo(() => (orders || []).map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     
     const filteredOrdersMemo = useMemo(() => {
@@ -280,8 +282,29 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCheckingFraudId(order.id);
         try {
             const response = await fetch('/api/check-fraud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.id, phone: order.customerContact }) });
-            if (response.ok) { const data = await response.json(); await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); toast({ title: "Intelligence Captured" }); }
+            if (response.ok) { 
+                const data = await response.json(); 
+                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); 
+                toast({ title: "Intelligence Captured" }); 
+            }
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
+    };
+
+    const handleBookCourier = async (order: Order) => {
+        setBookingCourierId(order.id);
+        try {
+            const response = await fetch('/api/send-to-courier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderIds: [order.id] }) });
+            const data = await response.json();
+            if (response.ok) {
+                toast({ title: "Booking Successful", description: "Consignment created in Steadfast portal." });
+            } else {
+                throw new Error(data.error || "Booking Failed");
+            }
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: "Courier Error", description: e.message });
+        } finally {
+            setBookingCourierId(null);
+        }
     };
 
     const handleExportToExcel = () => {
@@ -416,7 +439,15 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                                 <DropdownMenuContent align="end" className="w-[240px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2.5 z-[100] animate-in fade-in zoom-in-95">
                                                                     <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2">Cycle Control</DropdownMenuLabel>
                                                                     <DropdownMenuItem onSelect={() => { setViewOrderData(order); setIsViewOrderOpen(true); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-blue-600"><View className="mr-3 h-4 w-4 opacity-50" /> See Order</DropdownMenuItem>
-                                                                    <DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => { setEditingRowId(order.id); setCurrentRowData(JSON.parse(JSON.stringify(order))); }} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Edit Record</DropdownMenuItem>
+                                                                    <DropdownMenuItem onSelect={() => handleCheckFraud(order)} disabled={!!checkingFraudId} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600">
+                                                                        {checkingFraudId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <Zap className="mr-3 h-4 w-4 opacity-50" />} Run Intelligence
+                                                                    </DropdownMenuItem>
+                                                                    {isAdmin && (
+                                                                        <DropdownMenuItem onSelect={() => handleBookCourier(order)} disabled={!!bookingCourierId} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-primary">
+                                                                            {bookingCourierId === order.id ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : <Truck className="mr-3 h-4 w-4 opacity-50" />} Dispatch Courier
+                                                                        </DropdownMenuItem>
+                                                                    )}
                                                                     <DropdownMenuItem onSelect={() => setInvoiceOrder(order)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-purple-600"><FileText className="mr-3 h-4 w-4 opacity-50" /> Invoice</DropdownMenuItem>
                                                                     {isAdmin && (
                                                                         <><DropdownMenuSeparator className="bg-border/30 my-2" /><DropdownMenuItem onSelect={() => handleFinalDelete(order.id)} className="rounded-lg h-10 font-black text-[10px] uppercase text-destructive cursor-pointer"><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Cycle</DropdownMenuItem></>
@@ -441,7 +472,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
                         <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Settings2 className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
                         <div className="p-4 md:p-8 space-y-8 md:space-y-10">
-                            {/* NEW: Date Selector on Top */}
+                            {/* Order Date Selector on TOP */}
                             <section className="bg-muted/20 p-4 rounded-xl border border-border/50">
                                 <div className="max-w-xs space-y-2">
                                     <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
@@ -474,7 +505,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" /></div>
                                             </div>
                                             
-                                            {/* FIXED: Variation, Supplier and Add Button in SAME LINE */}
+                                            {/* Variation, Supplier and Buttons in SAME LINE */}
                                             <div className="flex items-end gap-3 pt-2">
                                                 <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
                                                 {!isDropshipper && (

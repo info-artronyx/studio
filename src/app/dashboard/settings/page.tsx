@@ -45,6 +45,7 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 type SettingsPageProps = {
   user: User | null;
@@ -329,7 +330,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
                     </CardHeader>
                     <CardContent className="p-0">
                         <div className="overflow-hidden border border-border/50 rounded-[5px] bg-background/30 shadow-inner">
-                            <div className="overflow-x-auto w-full">
+                            <ScrollArea className="w-full overflow-x-auto">
                                 <Table className="min-w-[600px]">
                                     <TableHeader>
                                         <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
@@ -409,7 +410,8 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </div>
+                                <ScrollBar orientation="horizontal" />
+                            </ScrollArea>
                         </div>
                     </CardContent>
                 </Card>

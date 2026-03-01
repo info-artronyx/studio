@@ -366,16 +366,6 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
             </CardContent>
         </Card>
 
-        {selectedRows.length > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-3 p-2 bg-slate-900/90 backdrop-blur-xl border border-white/10 shadow-2xl rounded-[5px] animate-in slide-in-from-bottom-10">
-                <div className="px-4 border-r border-white/10 flex flex-col justify-center items-center"><span className="text-[14px] font-black text-primary tracking-tighter leading-none">{selectedRows.length}</span><span className="text-[7px] font-black text-white/40 uppercase tracking-widest">ASSETS</span></div>
-                <div className="flex items-center gap-2">
-                    <AlertDialog><AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-10 w-10 text-rose-500 hover:bg-rose-500/10 rounded-[3px]"><Trash2 className="h-5 w-5" /></Button></AlertDialogTrigger><AlertDialogContent className="rounded-[5px]"><AlertDialogHeader><AlertDialogTitle className="font-black uppercase tracking-tight text-xl">Purge Selection?</AlertDialogTitle><AlertDialogDescription className="text-xs font-medium">Irreversible catalog destruction. This will remove {selectedRows.length} products permanently.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel><AlertDialogAction onClick={handleBulkDelete} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase h-12">Execute Purge</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-                    <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-10 w-10 text-white/40 hover:text-white rounded-[3px]"><X className="h-5 w-5" /></Button>
-                </div>
-            </div>
-        )}
-
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogContent className="max-w-3xl p-0 overflow-hidden border-none shadow-2xl rounded-[5px] bg-card/95 backdrop-blur-2xl">
                 <div className="bg-primary p-6 text-white flex items-center justify-between">

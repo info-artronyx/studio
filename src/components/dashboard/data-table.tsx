@@ -39,7 +39,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -92,16 +91,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-    const [isProcessingBulk, setIsProcessingBulk] = useState(false);
     const [smsConfig, setSmsConfig] = useState<any>(null);
-    const [isSmsPreviewOpen, setIsSmsPreviewOpen] = useState(false);
-    const [smsMessage, setSmsMessage] = useState('');
-    const [smsTargetOrders, setSmsTargetOrders] = useState<Order[]>([]);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
 
-    // Core Calculation Helper
     const calculateDerivedFields = (order: Partial<Order>) => {
         const items = order.items || [];
         const purchaseTotal = items.reduce((sum, item) => sum + ((Number(item.purchasePrice) || 0) * (item.quantity || 0)), 0);
@@ -127,7 +121,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
-    // Memoized Data (Defined before handlers)
     const processedOrdersMemo = useMemo(() => (orders || []).map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     
     const filteredOrdersMemo = useMemo(() => {
@@ -158,7 +151,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
-    // Selection Handlers
     const handleSelectAll = (checked: boolean) => {
         if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id));
         else setSelectedRows([]);
@@ -287,19 +279,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
     };
 
-    const handleBulkDelete = async () => {
-        try {
-            const batch = writeBatch(db);
-            selectedRows.forEach(id => {
-                batch.delete(doc(db, "orders", id));
-                batch.delete(doc(db, 'cashTransactions', `reserve_${id}`));
-            });
-            await batch.commit();
-            toast({ variant: 'destructive', title: "Purged", description: `${selectedRows.length} records removed.` });
-            setSelectedRows([]);
-        } catch (e: any) { toast({ variant: 'destructive', title: 'Error', description: e.message }); }
-    };
-
     const handleCheckFraud = async (order: Order) => {
         if (!order.customerContact) return;
         setCheckingFraudId(order.id);
@@ -313,52 +292,13 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
     };
 
-    const handleBulkUpdateStatus = async (status: DeliveryStatus) => {
-        const batch = writeBatch(db);
-        selectedRows.forEach(id => {
-            const ref = doc(db, 'orders', id);
-            batch.update(ref, { deliveryStatus: status, updatedAt: new Date().toISOString() });
-        });
-        await batch.commit();
-        toast({ title: 'Bulk Update Successful' });
-        setSelectedRows([]);
-    };
-
-    const handleBulkDispatch = async () => {
-        setIsProcessingBulk(true);
-        try {
-            const response = await fetch('/api/send-to-courier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderIds: selectedRows }) });
-            const data = await response.json();
-            if (response.ok) { toast({ title: "Bulk Dispatch Complete" }); setSelectedRows([]); } else { throw new Error(data.error); }
-        } catch (e: any) { toast({ variant: 'destructive', title: "Dispatch Error", description: e.message }); } finally { setIsProcessingBulk(false); }
-    };
-
     const openSmsPreview = (targetOrders: Order[]) => {
-        setSmsTargetOrders(targetOrders);
         let template = "Hi {{name}}, thanks for your order #{{order_id}}! - ARTRONYX";
         if (smsConfig) {
             const firstStatus = targetOrders[0]?.deliveryStatus;
             template = (smsConfig.statusTemplates && smsConfig.statusTemplates[firstStatus]) ? smsConfig.statusTemplates[firstStatus] : (smsConfig.template || template);
         }
-        setSmsMessage(template);
-        setIsSmsPreviewOpen(true);
-    };
-
-    const handleSendSmsFinal = async () => {
-        setIsProcessingBulk(true);
-        try {
-            const phones = smsTargetOrders.map(o => ({ name: o.customerName, phone: o.customerContact }));
-            const response = await fetch('/api/bulk-sms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phones, message: smsMessage }) });
-            const data = await response.json();
-            if (response.ok) {
-                const batch = writeBatch(db);
-                smsTargetOrders.forEach(order => { batch.update(doc(db, 'orders', order.id), { smsStatus: 'Sent' }); });
-                await batch.commit();
-                toast({ title: "SMS Job Complete" });
-                setIsSmsPreviewOpen(false);
-                setSelectedRows([]);
-            }
-        } catch (e: any) { toast({ variant: 'destructive', title: "SMS Error" }); } finally { setIsProcessingBulk(false); }
+        toast({ title: "SMS Protocol Ready", description: "This feature is being linked." });
     };
 
     const handleExportToExcel = () => {
@@ -538,7 +478,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             <section className="space-y-6">
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 02</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Payload Selection</h3></div>
-                                    {!isDropshipper && <Button variant="ghost" size="sm" onClick={handleAddItem} className="h-8 text-[9px] font-black uppercase tracking-widest bg-primary/10 text-primary rounded-[3px]"><PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Add Line</Button>}
                                 </div>
                                 <div className="space-y-6">
                                     {currentRowData?.items?.map((item, idx) => {
@@ -561,11 +500,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <div className="flex flex-col sm:flex-row items-end gap-4 pt-2">
                                                     <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
                                                     {!isDropshipper && (
-                                                        <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Source (Supplier)</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}><SelectTrigger className="h-10 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Source"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+                                                        <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Supplier</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}><SelectTrigger className="h-10 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Source"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
                                                     )}
                                                     <div className="flex items-center gap-2 pb-0.5">
-                                                        {!isDropshipper && <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-10 w-10 text-primary hover:bg-primary/10 rounded-md border border-primary/20 shadow-sm"><PlusCircle className="h-5 w-5" /></Button>}
-                                                        {!isDropshipper && <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20 shadow-sm"><Trash2 className="h-5 w-5" /></Button>}
+                                                        <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-10 w-10 text-primary hover:bg-primary/10 rounded-md border border-primary/20 shadow-sm"><PlusCircle className="h-5 w-5" /></Button>
+                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20 shadow-sm"><Trash2 className="h-5 w-5" /></Button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -584,12 +523,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned', 'Hold', 'In Review'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select></div>
                                             )}
                                         </div>
-                                        {isDropshipper && (
-                                            <div className="space-y-4">
-                                                <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Delivery Area</Label><Select value={currentRowData?.deliveryCost === 70 ? 'inside' : 'outside'} onValueChange={v => handleChange('deliveryCost', v === 'inside' ? 70 : 130)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue placeholder="Select Area" /></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="inside">Inside Chittagong (৳70)</SelectItem><SelectItem value="outside">Outside Chittagong (৳130)</SelectItem></SelectContent></Select></div>
-                                                <div className="p-4 rounded-[5px] bg-primary/5 border border-primary/20 animate-in fade-in zoom-in-95 duration-500"><div className="flex items-center gap-2 mb-2"><AlertCircle className="h-4 w-4 text-primary" /><p className="text-[10px] font-black uppercase text-primary tracking-widest">Payment Protocol</p></div><p className="text-xs font-bold text-foreground leading-relaxed mb-3">২০০ টাকা অগ্রিম পেমেন্ট করে ট্রানজেকশন আইডি নিচে লিখে অর্ডারটি সাবমিট করুন।</p><div className="flex items-center justify-between p-2 bg-white rounded-md border border-primary/10"><div className="flex items-center gap-2"><Smartphone className="h-3 w-3 text-primary" /><span className="text-[10px] font-mono font-bold">01615923340 (bKash)</span></div><Button size="sm" variant="ghost" className="h-6 px-2 text-[8px] font-black uppercase bg-primary/10 text-primary rounded-sm" onClick={() => { navigator.clipboard.writeText("01615923340"); toast({ title: "Copied" }); }}><Copy className="h-3 w-3 mr-1" /> Copy</Button></div></div>
-                                            </div>
-                                        )}
                                         {!isDropshipper && (
                                             <>
                                                 <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div></div>

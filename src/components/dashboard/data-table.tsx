@@ -15,7 +15,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, Settings2, Zap, AlertTriangle
+    ShoppingCart, Palette, Link2, Settings2, Zap, AlertTriangle, Printer, CheckCircle
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -126,7 +126,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
-    // Corrected Memo Initialization Order
     const processedOrdersMemo = useMemo(() => (orders || []).map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     
     const filteredOrdersMemo = useMemo(() => {
@@ -176,6 +175,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         });
         await batch.commit();
         toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated to ${newStatus}.` });
+        setSelectedRows([]);
+    };
+
+    const handleBulkSupplierUpdate = async (supplierName: string) => {
+        if (selectedRows.length === 0) return;
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const order = orders.find(o => o.id === id);
+            if (order && order.items) {
+                const updatedItems = order.items.map(item => ({ ...item, supplierName }));
+                batch.update(doc(db, 'orders', id), { items: updatedItems, updatedAt: new Date().toISOString() });
+            }
+        });
+        await batch.commit();
+        toast({ title: "Bulk Supplier Updated", description: `${selectedRows.length} records updated to ${supplierName}.` });
         setSelectedRows([]);
     };
 
@@ -411,9 +425,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
         const itemsList = (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ');
         const totalAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : Number(order.deliveryCost || 0)) - Number(order.advancePayment || 0);
-        
         const message = `Hello ${order.customerName},\nThank you for your order with ARTRONYX!\nOrder ID: #${order.invoiceId}\nItems: ${itemsList}\nTotal Payable: BDT ${totalAmount.toLocaleString()}\nStatus: ${order.deliveryStatus}\nWe will contact you soon for confirmation.`;
-        
         window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
     };
 
@@ -502,28 +514,64 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
-            {/* Bulk Action Bar */}
+            {/* Bulk Action Protocol Bar (Icon-Based) */}
             {selectedRows.length > 0 && (
-                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-2xl px-4 animate-in slide-in-from-bottom-10">
-                    <Card className="bg-primary text-white border-none shadow-2xl rounded-2xl p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <Badge variant="secondary" className="bg-white/20 text-white border-none font-black">{selectedRows.length} Selected</Badge>
-                            <p className="text-xs font-bold uppercase tracking-widest hidden sm:block">Bulk Action Protocol Active</p>
+                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4 animate-in slide-in-from-bottom-10">
+                    <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-2xl p-3 flex items-center justify-between border-t border-white/10">
+                        <div className="flex items-center gap-3 pl-2">
+                            <Badge variant="secondary" className="bg-primary text-white border-none font-black h-6 w-6 flex items-center justify-center p-0 rounded-full">{selectedRows.length}</Badge>
+                            <p className="text-[10px] font-black uppercase tracking-widest opacity-60 hidden sm:block">Active Selection</p>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <Select onValueChange={handleBulkStatusUpdate}>
-                                <SelectTrigger className="h-9 w-40 bg-white/10 border-none text-[10px] font-black uppercase text-white outline-none focus:ring-0">
-                                    <SelectValue placeholder="Update Status" />
-                                </SelectTrigger>
-                                <SelectContent className="rounded-xl border-none shadow-2xl">
-                                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
-                                        <SelectItem key={s} value={s} className="text-[10px] font-black uppercase">{s}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10 rounded-full transition-colors">
-                                <X className="h-5 w-5" />
-                            </Button>
+                        <div className="flex items-center gap-1.5">
+                            <TooltipProvider>
+                                <UITooltip>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><MessageSquare className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipContent className="text-[10px] font-black">Send Bulk SMS</TooltipContent>
+                                </UITooltip>
+                                <UITooltip>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={() => handleBulkStatusUpdate('Booked')}><Truck className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipContent className="text-[10px] font-black">Courier Dispatch</TooltipContent>
+                                </UITooltip>
+                                <UITooltip>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><Printer className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipContent className="text-[10px] font-black">Bulk Print</TooltipContent>
+                                </UITooltip>
+                                <DropdownMenu>
+                                    <TooltipProvider>
+                                        <UITooltip>
+                                            <DropdownMenuTrigger asChild>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></TooltipTrigger>
+                                            </DropdownMenuTrigger>
+                                            <TooltipContent className="text-[10px] font-black">Update Status</TooltipContent>
+                                        </UITooltip>
+                                    </TooltipProvider>
+                                    <DropdownMenuContent className="rounded-xl border-none shadow-2xl bg-slate-900 text-white p-2">
+                                        <DropdownMenuLabel className="text-[9px] font-black opacity-40 px-3 py-2 uppercase">Lifecycle Status</DropdownMenuLabel>
+                                        {['Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                            <DropdownMenuItem key={s} onSelect={() => handleBulkStatusUpdate(s)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s}</DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <DropdownMenu>
+                                    <TooltipProvider>
+                                        <UITooltip>
+                                            <DropdownMenuTrigger asChild>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><UserPlus className="h-4 w-4" /></Button></TooltipTrigger>
+                                            </DropdownMenuTrigger>
+                                            <TooltipContent className="text-[10px] font-black">Set Supplier</TooltipContent>
+                                        </UITooltip>
+                                    </TooltipProvider>
+                                    <DropdownMenuContent className="rounded-xl border-none shadow-2xl bg-slate-900 text-white p-2">
+                                        <DropdownMenuLabel className="text-[9px] font-black opacity-40 px-3 py-2 uppercase">Source Node</DropdownMenuLabel>
+                                        <DropdownMenuItem onSelect={() => handleBulkSupplierUpdate('Store Stock')} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">Store Stock</DropdownMenuItem>
+                                        {suppliers.map(s => (
+                                            <DropdownMenuItem key={s.id} onSelect={() => handleBulkSupplierUpdate(s.name)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s.name}</DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TooltipProvider>
+                            <Separator orientation="vertical" className="h-6 mx-2 bg-white/10" />
+                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/40 hover:text-white rounded-full transition-colors"><X className="h-5 w-5" /></Button>
                         </div>
                     </Card>
                 </div>
@@ -539,7 +587,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         </AlertDialogTitle>
                         <AlertDialogDescription className="text-xs font-medium leading-relaxed">
                             {deleteStep === 1 
-                                ? "Are you sure you want to remove this order record from the system? This will clear all linked logs." 
+                                ? "Are you sure you want to remove this record from the system? This will clear all linked intelligence." 
                                 : "CRITICAL ACTION: This is the second and final confirmation. This record will be permanently wiped from the cloud. Proceed?"}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -624,7 +672,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     </div>
                                 </div>
                                 <div className="p-8 rounded-3xl bg-slate-900 text-white shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[240px]"><div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div><div className="z-10"><p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-6">Settlement Summary</p><div className="space-y-4"><div className="flex justify-between items-center text-xs opacity-60"><span>Market Sum:</span> <span className="font-bold">৳{currentRowData?.sellPrice?.toLocaleString()}</span></div><div className="flex justify-between items-center text-xs opacity-60"><span>Logistics:</span> <span className="font-bold">৳{currentRowData?.deliveryCost?.toLocaleString()}</span></div><div className="flex justify-between items-center text-xs text-primary"><span>Advance:</span> <span className="font-bold">- ৳{currentRowData?.advancePayment?.toLocaleString()}</span></div><Separator className="bg-white/10" /><div className="flex justify-between items-end pt-4"><div><p className="text-[10px] font-black text-primary uppercase tracking-widest">Final COD Sum</p><p className="text-[8px] text-white/30 italic">Payable on delivery</p></div><span className="text-4xl font-black tracking-tighter">৳{(Number(currentRowData?.sellPrice || 0) + (currentRowData?.deductDeliveryCost ? 0 : Number(currentRowData?.deliveryCost || 0)) - Number(currentRowData?.advancePayment || 0)).toLocaleString()}</span></div></div></div></div>
-                            </section>
+                                </section>
                             <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Memo</Badge></div><Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="rounded-xl min-h-[100px] bg-muted/30 border-none shadow-inner p-6 font-medium text-sm" placeholder="Internal notes..." /></section>
                         </div>
                         <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3"><Button variant="ghost" onClick={handleCancel} className="flex-1 rounded-[5px] uppercase text-[10px] font-black tracking-widest h-14">Abort</Button><Button onClick={handleSave} disabled={isSaving} className="flex-1 rounded-[5px] h-14 shadow-2xl font-black uppercase text-[10px] bg-primary text-white">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record</Button></DialogFooter>
@@ -637,7 +685,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-sm w-[95vw] rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
                         <div className="bg-primary p-6 text-white flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-white/20"><Package className="h-6 w-6 text-white" /></div>
+                                <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
+                                    <Package className="h-6 w-6 text-white" />
+                                </div>
                                 <div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase">Intelligence Report</DialogDescription></div>
                             </div>
                             <Button variant="ghost" size="icon" onClick={() => setIsViewOrderOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>

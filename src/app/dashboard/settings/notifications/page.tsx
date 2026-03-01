@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Bell, Mail, Activity, AlertCircle, Separator } from 'lucide-react';
+import { Loader2, Save, Bell, Mail, Activity, AlertCircle } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 import type { NotificationSettings } from '@/types';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -146,7 +148,7 @@ export default function NotificationSettingsPage() {
                 <CardContent className="p-6 md:p-8 pt-0 space-y-6">
                     <div className="grid grid-cols-1 gap-4">
                         {renderToggles('newOrder', 'Node Receipt (New Order)')}
-                        <div className="py-4"><div className="h-px w-full bg-border/50" /></div>
+                        <Separator className="my-4 opacity-50" />
                         <div className="flex items-center gap-2 mb-2">
                             <AlertCircle className="h-3.5 w-3.5 opacity-40" />
                             <h4 className="text-[10px] font-black uppercase tracking-widest opacity-40">Status Lifecycle Relays</h4>

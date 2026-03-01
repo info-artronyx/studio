@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -166,6 +167,7 @@ export default function MonthlySummary({ orders, expenses, inventory, suppliers,
 export function CashBalanceSummary({ transactions }: { transactions: CashTransaction[] }) {
     const [isBalanceVisible, setIsBalanceVisible] = useState(false);
     
+    // Corrected to show ALL-TIME balance
     const cashBalance = useMemo(() => {
         return (transactions || []).reduce((balance, t) => {
             if (t.type === 'reserve' || t.type === 'inflow') return balance + t.amount;

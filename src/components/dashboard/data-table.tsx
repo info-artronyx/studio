@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -125,6 +126,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
+    // Corrected Memo Initialization Order
     const processedOrdersMemo = useMemo(() => (orders || []).map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
     
     const filteredOrdersMemo = useMemo(() => {

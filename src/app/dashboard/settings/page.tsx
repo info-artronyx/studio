@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import type { User, UserRole, Reseller } from '@/types';
@@ -8,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle, CheckCircle2, XCircle, ShieldCheck, Mail, Key, UserCheck } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -25,9 +24,10 @@ import {
 import { db, auth, storage } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { Label } from '@/components/ui/label';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 type SettingsPageProps = {
   user: User | null;
@@ -249,259 +249,241 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
 
 
     return (
-        <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>My Profile</CardTitle>
-                    <CardDescription>Manage your personal profile information.</CardDescription>
+        <div className="space-y-8">
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                <CardHeader className="p-6 md:p-8">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                            <UserCheck className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight">Identity Profile</CardTitle>
+                            <CardDescription className="text-[10px] font-bold uppercase tracking-widest opacity-50">Manage your personal credential intelligence.</CardDescription>
+                        </div>
+                    </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6 md:p-8 pt-0">
                     {isEditingProfile ? (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-4">
-                                <Avatar className="h-20 w-20">
+                        <div className="space-y-6">
+                            <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-xl bg-muted/20 border border-border/50 shadow-inner">
+                                <Avatar className="h-24 w-24 border-4 border-background shadow-xl">
                                     <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
                                     <AvatarFallback>{profileData.name ? profileData.name.charAt(0) : 'U'}</AvatarFallback>
                                 </Avatar>
-                                <Button size="sm" variant="outline" asChild><label htmlFor="avatar-upload" className="cursor-pointer"><Upload className="mr-2 h-4 w-4" /> Change Photo</label></Button>
-                                <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
+                                <div className="space-y-3 text-center sm:text-left">
+                                    <Button size="sm" variant="outline" asChild className="h-9 rounded-[5px] font-black uppercase text-[10px]"><label htmlFor="avatar-upload" className="cursor-pointer"><Upload className="mr-2 h-4 w-4" /> Transmit Photo</label></Button>
+                                    <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
+                                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">JPG, PNG or GIF. Max 5MB.</p>
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="profile-name">Full Name</Label>
-                                <Input id="profile-name" value={profileData.name || ''} onChange={e => setProfileData({...profileData, name: e.target.value})} />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Account Display Name</Label>
+                                    <Input value={profileData.name || ''} onChange={e => setProfileData({...profileData, name: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs" />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase opacity-40 ml-1">Identity ID (Email)</Label>
+                                    <Input type="email" value={profileData.email || ''} disabled className="h-12 rounded-[5px] bg-muted/10 border-none shadow-inner opacity-50 cursor-not-allowed font-mono text-xs" />
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="profile-email">Email</Label>
-                                <Input id="profile-email" type="email" value={profileData.email || ''} disabled />
-                            </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="profile-password">New Password</Label>
-                                <Input id="profile-password" type="password" placeholder="Enter new password (optional)" />
-                            </div>
-                            <div className="flex gap-2">
-                                <Button onClick={handleProfileUpdate} disabled={isUpdatingProfile}>
-                                   {isUpdatingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null} Save Changes
+                            <div className="flex flex-row gap-3 pt-4">
+                                <Button onClick={handleProfileUpdate} disabled={isUpdatingProfile} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20">
+                                   {isUpdatingProfile ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />} Save Protocol
                                 </Button>
-                                <Button variant="outline" onClick={() => { setIsEditingProfile(false); setProfileData(adminUser || {}); }}>Cancel</Button>
+                                <Button variant="ghost" onClick={() => { setIsEditingProfile(false); setProfileData(adminUser || {}); }} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px]">Cancel</Button>
                             </div>
                         </div>
                     ) : (
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <Avatar className="h-16 w-16">
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 p-6 rounded-xl bg-muted/20 border border-border/50 shadow-inner group">
+                            <div className="flex flex-col sm:flex-row items-center gap-6">
+                                <Avatar className="h-20 w-20 border-2 border-primary/20 shadow-xl group-hover:scale-105 transition-transform duration-500">
                                     <AvatarImage src={profileData.avatarUrl} alt={profileData.name} />
-                                    <AvatarFallback>{profileData.name ? profileData.name.charAt(0) : 'U'}</AvatarFallback>
+                                    <AvatarFallback className="bg-primary/5 text-primary font-black text-xl">{profileData.name ? profileData.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                                 </Avatar>
-                                <div>
-                                    <p className="font-bold text-lg">{profileData.name}</p>
-                                    <p className="text-sm text-muted-foreground">{profileData.email}</p>
+                                <div className="text-center sm:text-left space-y-1">
+                                    <p className="font-black text-xl tracking-tighter uppercase">{profileData.name}</p>
+                                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                                        <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary bg-primary/5 rounded-[2px]">{adminUser?.role}</Badge>
+                                        <p className="text-[10px] font-mono text-muted-foreground opacity-60">{profileData.email}</p>
+                                    </div>
                                 </div>
                             </div>
-                            <Button variant="outline" onClick={() => setIsEditingProfile(true)}>
-                                <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                            <Button variant="outline" onClick={() => setIsEditingProfile(true)} className="h-9 rounded-[5px] font-black uppercase text-[10px] shadow-sm bg-background">
+                                <Edit className="mr-2 h-3.5 w-3.5" /> Modify Profile
                             </Button>
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            
-                <>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Add New User</CardTitle>
-                            <CardDescription>Create a new user with a name, email, password, and role.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <Input
-                                    placeholder="Full Name*"
-                                    value={newUser.name}
-                                    onChange={(e) => setNewUser({...newUser, name: e.target.value})}
-                                />
-                                <Input
-                                    type="email"
-                                    placeholder="user@example.com*"
-                                    value={newUser.email}
-                                    onChange={(e) => setNewUser({...newUser, email: e.target.value})}
-                                />
-                                 <Input
-                                    type="password"
-                                    placeholder="Set a password*"
-                                    value={newUser.password}
-                                    onChange={(e) => setNewUser({...newUser, password: e.target.value})}
-                                />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <Card className="md:col-span-5 border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden h-fit">
+                    <CardHeader className="p-6 md:p-8">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                <UserPlus className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-xl font-black uppercase tracking-tight">Onboard User</CardTitle>
+                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest opacity-50">Authorize new system nodes.</CardDescription>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-6 md:p-8 pt-0 space-y-6">
+                        <div className="space-y-4">
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Assigned Identity</Label><div className="relative"><UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input placeholder="Full Name*" value={newUser.name} onChange={(e) => setNewUser({...newUser, name: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div></div>
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Identity ID (Email)</Label><div className="relative"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input type="email" placeholder="user@artronyx.com*" value={newUser.email} onChange={(e) => setNewUser({...newUser, email: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div></div>
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Access Protocol</Label><div className="relative"><Key className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input type="password" placeholder="Set secure password*" value={newUser.password} onChange={(e) => setNewUser({...newUser, password: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div></div>
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Permission Level</Label>
                                 <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a role" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Admin">Admin</SelectItem>
-                                        <SelectItem value="Staff">Staff</SelectItem>
-                                    </SelectContent>
+                                    <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue placeholder="Select nodes" /></SelectTrigger>
+                                    <SelectContent className="rounded-[5px]"><SelectItem value="Admin">Administrator</SelectItem><SelectItem value="Staff">Operations Staff</SelectItem></SelectContent>
                                 </Select>
-                               
                             </div>
-                             <Button onClick={handleInviteUser} disabled={isInviting}>
-                                    {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                                    Create User
-                                </Button>
-                        </CardContent>
-                    </Card>
+                        </div>
+                        <Button onClick={handleInviteUser} disabled={isInviting} className="w-full h-14 rounded-[5px] font-black uppercase text-[10px] shadow-xl shadow-primary/20">
+                            {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Create System User
+                        </Button>
+                    </CardContent>
+                </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Manage Users</CardTitle>
-                            <CardDescription>Edit roles or remove existing users from the system.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead><div className="flex items-center gap-2"><UserIcon className="h-4 w-4" />User</div></TableHead>
-                                            <TableHead>Email</TableHead>
-                                            <TableHead>Role</TableHead>
-                                            <TableHead>Status</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {combinedUsers.map((u) => (
-                                            <TableRow key={u.id}>
-                                                <TableCell>
-                                                    <div className="flex items-center gap-3">
-                                                        <Avatar>
-                                                            <AvatarImage src={u.avatarUrl} alt={u.name} data-ai-hint="avatar user"/>
-                                                            <AvatarFallback>{u.name ? u.name.charAt(0) : 'U'}</AvatarFallback>
-                                                        </Avatar>
-                                                        <span className="font-medium">{u.name}</span>
+                <Card className="md:col-span-7 border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                    <CardHeader className="p-6 md:p-8">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                <Users className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-xl font-black uppercase tracking-tight">Active Nodes</CardTitle>
+                                <CardDescription className="text-[10px] font-bold uppercase tracking-widest opacity-50">Global system user audit.</CardDescription>
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <div className="overflow-x-auto w-full">
+                            <Table className="min-w-[600px]">
+                                <TableHeader>
+                                    <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
+                                        <TableHead className="text-[9px] font-black uppercase text-white/60 py-4 pl-8">Identity</TableHead>
+                                        <TableHead className="text-[9px] font-black uppercase text-white/60">Node (Role)</TableHead>
+                                        <TableHead className="text-[9px] font-black uppercase text-white/60">Intelligence</TableHead>
+                                        <TableHead className="text-right pr-8 text-[9px] font-black uppercase text-white/60">Control</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {combinedUsers.map((u) => (
+                                        <TableRow key={u.id} className="group border-b border-border/20 hover:bg-muted/30 transition-colors">
+                                            <TableCell className="py-4 pl-8">
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar className="h-9 w-9 border border-border/50 shadow-md">
+                                                        <AvatarImage src={u.avatarUrl} alt={u.name} />
+                                                        <AvatarFallback className="text-[10px] font-black">{u.name ? u.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="flex flex-col">
+                                                        <span className="font-bold text-xs uppercase tracking-tight">{u.name}</span>
+                                                        <span className="text-[9px] font-mono opacity-40">{u.email}</span>
                                                     </div>
-                                                </TableCell>
-                                                <TableCell>{u.email}</TableCell>
-                                                <TableCell>
-                                                    {isEditing?.id === u.id ? (
-                                                        <Select defaultValue={u.role} onValueChange={(role) => handleUpdateRole(u.id, role as UserRole)}>
-                                                            <SelectTrigger className="w-[180px]">
-                                                                <SelectValue />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                <SelectItem value="Admin">Admin</SelectItem>
-                                                                <SelectItem value="Staff">Staff</SelectItem>
-                                                            </SelectContent>
-                                                        </Select>
-                                                    ) : (
-                                                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${u.role === 'Admin' ? 'bg-primary/20 text-primary' : 'bg-muted-foreground/20 text-muted-foreground'}`}>{u.role}</span>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {u.role === 'dropshipper' && (
-                                                         <Badge variant={u.resellerStatus === 'approved' ? 'default' : u.resellerStatus === 'suspended' ? 'destructive' : 'secondary'}>
-                                                            {u.resellerStatus || 'pending'}
-                                                        </Badge>
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                     <AlertDialog>
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                    <span className="sr-only">Open menu</span>
-                                                                    <MoreHorizontal className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end">
-                                                                <DropdownMenuItem onClick={() => setIsEditing(u)}>
-                                                                    <Edit className="mr-2 h-4 w-4" /> Edit Role
-                                                                </DropdownMenuItem>
-
-                                                                {u.role === 'dropshipper' && (
-                                                                     <DropdownMenuSub>
-                                                                        <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
-                                                                        <DropdownMenuPortal>
-                                                                        <DropdownMenuSubContent>
-                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'approved')}>
-                                                                                <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" />Approve
-                                                                            </DropdownMenuItem>
-                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'suspended')}>
-                                                                                <XCircle className="mr-2 h-4 w-4 text-red-500" />Suspend
-                                                                            </DropdownMenuItem>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                {isEditing?.id === u.id ? (
+                                                    <Select defaultValue={u.role} onValueChange={(role) => handleUpdateRole(u.id, role as UserRole)}>
+                                                        <SelectTrigger className="h-8 rounded-[3px] font-bold text-[9px] uppercase border-primary/20 w-32"><SelectValue /></SelectTrigger>
+                                                        <SelectContent className="rounded-[5px]"><SelectItem value="Admin">Admin</SelectItem><SelectItem value="Staff">Staff</SelectItem></SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Badge variant="outline" className={cn("text-[8px] font-black uppercase rounded-[2px] border-none px-2 py-0.5", u.role === 'Admin' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                                                        {u.role}
+                                                    </Badge>
+                                                )}
+                                            </TableCell>
+                                            <TableCell>
+                                                {u.role === 'dropshipper' && (
+                                                     <Badge className={cn("rounded-md border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5 shadow-none", u.resellerStatus === 'approved' ? 'bg-emerald-500/10 text-emerald-600' : u.resellerStatus === 'suspended' ? 'bg-rose-500/10 text-rose-600' : 'bg-amber-500/10 text-amber-600')}>
+                                                        {u.resellerStatus || 'pending'}
+                                                    </Badge>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="text-right pr-8">
+                                                 <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-primary/10"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuPortal>
+                                                        <DropdownMenuContent align="end" className="w-[200px] rounded-xl bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2 z-[100] animate-in fade-in zoom-in-95">
+                                                            <DropdownMenuLabel className="text-[9px] font-black opacity-30 px-3 py-2 uppercase tracking-widest">Actions</DropdownMenuLabel>
+                                                            <DropdownMenuItem onClick={() => setIsEditing(u)} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><Edit className="mr-3 h-4 w-4 opacity-50" /> Modify Node</DropdownMenuItem>
+                                                            {u.role === 'dropshipper' && (
+                                                                 <DropdownMenuSub>
+                                                                    <DropdownMenuSubTrigger className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer"><ShieldCheck className="mr-3 h-4 w-4 opacity-50" /> Security Status</DropdownMenuSubTrigger>
+                                                                    <DropdownMenuPortal>
+                                                                        <DropdownMenuSubContent className="z-[110] bg-card/95 backdrop-blur-2xl border-none shadow-2xl p-2">
+                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'approved')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-emerald-600"><CheckCircle2 className="mr-3 h-4 w-4 opacity-50" /> Authorize</DropdownMenuItem>
+                                                                            <DropdownMenuItem onClick={() => handleUpdateDropshipperStatus(u.id, 'suspended')} className="rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer text-rose-600"><XCircle className="mr-3 h-4 w-4 opacity-50" /> Block Node</DropdownMenuItem>
                                                                         </DropdownMenuSubContent>
-                                                                        </DropdownMenuPortal>
-                                                                    </DropdownMenuSub>
-                                                                )}
-
+                                                                    </DropdownMenuPortal>
+                                                                </DropdownMenuSub>
+                                                            )}
+                                                            <DropdownMenuSeparator className="bg-border/30 my-2" />
+                                                            <AlertDialog>
                                                                 <AlertDialogTrigger asChild>
-                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                                        <Trash2 className="mr-2 h-4 w-4" /> Remove User
-                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem className="text-destructive focus:text-destructive rounded-lg h-10 font-black text-[10px] uppercase cursor-pointer" onSelect={(e) => e.preventDefault()}><Trash2 className="mr-3 h-4 w-4 opacity-50" /> Purge Identity</DropdownMenuItem>
                                                                 </AlertDialogTrigger>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    This action cannot be undone. This will permanently remove the user from the system.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleRemoveUser(u.id)} className="bg-destructive hover:bg-destructive/90">
-                                                                    Yes, remove user
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </CardContent>
-                    </Card>
+                                                                <AlertDialogContent className="rounded-[5px]">
+                                                                    <AlertDialogHeader><AlertDialogTitle className="font-black uppercase tracking-tight text-xl">Purge Node?</AlertDialogTitle><AlertDialogDescription className="text-xs font-medium">Irreversible security protocol. This will remove the user node permanently.</AlertDialogDescription></AlertDialogHeader>
+                                                                    <AlertDialogFooter><AlertDialogCancel className="rounded-[3px] text-[10px] font-black uppercase h-12">Abort</AlertDialogCancel><AlertDialogAction onClick={() => handleRemoveUser(u.id)} className="rounded-[3px] bg-destructive text-[10px] font-black uppercase h-12">Execute Purge</AlertDialogAction></AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenuPortal>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
 
-                     <Card className="border-destructive/50">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-destructive">
-                                <AlertTriangle className="h-5 w-5" />
-                                Danger Zone
-                            </CardTitle>
-                            <CardDescription>
-                                These actions are destructive and cannot be undone.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" disabled={isResetting}>
-                                       {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4" />}
-                                       Reset Calculation History
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            This action will delete all historical data, including completed orders, expenses, and all financial records. Only orders currently in "Processing" status will remain. This cannot be undone.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleResetHistory} className="bg-destructive hover:bg-destructive/90">
-                                            Yes, reset history
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                             <p className="text-xs text-muted-foreground mt-2">
-                                This will delete all orders (except 'Processing'), expenses, cash transactions, and payments.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </>
-            
+            <Card className="border-destructive/20 bg-destructive/[0.02] shadow-xl rounded-[5px] overflow-hidden">
+                <CardHeader className="p-6 md:p-8">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
+                            <AlertTriangle className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight text-destructive">Nuclear Reset Protocol</CardTitle>
+                            <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-destructive/60">Destructive history removal actions.</CardDescription>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-6 md:p-8 pt-0 flex flex-col sm:flex-row items-center justify-between gap-6">
+                    <div className="space-y-1 text-center sm:text-left">
+                        <p className="font-black text-sm uppercase">Reset Calculation History</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-relaxed">Wipes all completed cycles, expenses, and cash logs. Nodes remain.</p>
+                    </div>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" disabled={isResetting} className="h-12 px-8 rounded-[5px] font-black uppercase text-[10px] shadow-xl shadow-destructive/20 w-full sm:w-auto">
+                                {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Trash2 className="mr-2 h-4 w-4" />}
+                                Initiate Wipe
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-[5px]">
+                            <AlertDialogHeader>
+                                <AlertDialogTitle className="text-2xl font-black uppercase tracking-tighter">Confirm wipe protocol?</AlertDialogTitle>
+                                <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+                                    All financial data, orders (except Processing), and customer history will be permanently erased from the cloud. THIS CANNOT BE REVERSED.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="flex flex-row gap-3">
+                                <AlertDialogCancel className="flex-1 h-12 rounded-[3px] font-black uppercase text-[10px]">Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleResetHistory} className="flex-1 h-12 rounded-[3px] bg-destructive text-[10px] font-black uppercase">Confirm Nucleus Reset</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardContent>
+            </Card>
         </div>
     );
 }

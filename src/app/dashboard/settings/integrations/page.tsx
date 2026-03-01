@@ -1,4 +1,3 @@
-
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,12 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { Copy, Info, Save, ShoppingCart, Truck, MessageSquare, Loader2, Settings2, ShieldCheck, Eye, EyeOff, Globe, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getIntegration, saveIntegration } from '@/lib/integrations';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS = ['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'];
 
@@ -62,42 +63,32 @@ export default function IntegrationsPage() {
     });
 
     useEffect(() => {
-        const integrationKeys = Object.keys(integrations) as (keyof typeof integrations)[];
-
         const loadIntegrations = async () => {
-            const initialLoadingState = integrationKeys.reduce((acc, key) => ({...acc, [key]: true }), {});
-            setLoading(initialLoadingState);
+            const keys = Object.keys(integrations) as (keyof typeof integrations)[];
+            setLoading(keys.reduce((acc, key) => ({...acc, [key]: true }), {}));
 
             try {
-                const newIntegrationsState = { ...integrations };
-                for (const key of integrationKeys) {
+                const newState = { ...integrations };
+                for (const key of keys) {
                     const data = await getIntegration(key);
                     if (data) {
-                        newIntegrationsState[key as keyof typeof integrations] = { 
-                            ...newIntegrationsState[key as keyof typeof integrations],
-                            ...data 
-                        };
+                        newState[key] = { ...newState[key], ...data };
                     }
                 }
                 
                 const origin = typeof window !== 'undefined' ? window.location.origin : '';
                 if(origin) {
-                    newIntegrationsState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
-                    newIntegrationsState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
-                    newIntegrationsState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
+                    newState.woocommerce.webhookUrl = `${origin}/api/woocommerce-webhook`;
+                    newState.woocommerce.webhookProductUrl = `${origin}/api/woocommerce-products`;
+                    newState.steadfast.webhookUrl = `${origin}/api/webhooks/steadfast/tracking`;
                 }
-
-                setIntegrations(newIntegrationsState);
-
+                setIntegrations(newState);
             } catch (error) {
-                console.error("Failed to load integration settings", error);
-                toast({ variant: 'destructive', title: 'Error', description: 'Could not load integration settings.' });
+                toast({ variant: 'destructive', title: 'Intelligence Sync Failure' });
             } finally {
-                const finalLoadingState = integrationKeys.reduce((acc, key) => ({...acc, [key]: false }), {});
-                setLoading(finalLoadingState);
+                setLoading(keys.reduce((acc, key) => ({...acc, [key]: false }), {}));
             }
         };
-
         loadIntegrations();
     }, []);
 
@@ -105,10 +96,7 @@ export default function IntegrationsPage() {
     const handleInputChange = (service: keyof typeof integrations, field: string, value: any) => {
         setIntegrations(prev => ({
             ...prev,
-            [service]: {
-                ...prev[service as keyof typeof integrations] as any,
-                [field]: value
-            }
+            [service]: { ...prev[service], [field]: value }
         }));
     };
 
@@ -120,267 +108,186 @@ export default function IntegrationsPage() {
         setLoading(prev => ({ ...prev, [service]: true }));
         try {
             await saveIntegration(service, integrations[service]);
-            toast({
-                title: "Settings Saved",
-                description: `Your ${service.replace('-', ' ')} API settings have been successfully saved.`,
-            });
+            toast({ title: "Settings Finalized", description: `${service.toUpperCase()} parameters committed to cloud.` });
         } catch (error) {
-            console.error(`Error saving ${service} settings:`, error);
-            toast({ variant: 'destructive', title: 'Save Error', description: `Could not save ${service} settings.` });
+            toast({ variant: 'destructive', title: 'Commit Failed' });
         } finally {
             setLoading(prev => ({ ...prev, [service]: false }));
         }
     };
 
     const copyToClipboard = (text: string, label: string) => {
-        if(!text) {
-             toast({ variant: 'destructive', title: 'Nothing to Copy', description: 'The field is empty.' });
-            return;
-        }
+        if(!text) return;
         navigator.clipboard.writeText(text);
-        toast({ title: "Copied!", description: `${label} link copied to clipboard.` });
+        toast({ title: "Signal Link Captured", description: `${label} endpoint copied.` });
     }
 
     return (
-        <div className="p-4 sm:p-8 pt-6 space-y-6">
-            <Card className="rounded-[5px]">
-                <CardHeader>
-                    <CardTitle>Global Integrations</CardTitle>
-                    <CardDescription>Configure external systems for e-commerce, logistics, and communication.</CardDescription>
+        <div className="space-y-8">
+            <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                <CardHeader className="p-6 md:p-8">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                            <Settings2 className="h-5 w-5" />
+                        </div>
+                        <div>
+                            <CardTitle className="text-xl font-black uppercase tracking-tight">API Protocol Center</CardTitle>
+                            <CardDescription className="text-[10px] font-bold uppercase tracking-widest opacity-50">Link external intelligence nodes to the core.</CardDescription>
+                        </div>
+                    </div>
                 </CardHeader>
             </Card>
 
-            <Accordion type="multiple" defaultValue={['ecommerce', 'courier', 'communication']} className="w-full space-y-4">
-                <Card className="rounded-[5px]">
-                    <AccordionItem value="ecommerce" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6 hover:no-underline">
-                            <div className="flex items-center gap-3">
-                                <ShoppingCart className="h-5 w-5" />
-                                <div className="text-left">
-                                    <h3 className="font-semibold">E-commerce</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">Connect WooCommerce webhooks.</p>
+            <Accordion type="multiple" defaultValue={['ecommerce', 'courier', 'communication']} className="w-full space-y-6">
+                {/* WooCommerce Node */}
+                <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                    <AccordionItem value="ecommerce" className="border-none">
+                        <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 rounded-xl bg-purple-500/10 text-purple-600 group-hover:scale-110 transition-transform"><ShoppingCart className="h-6 w-6" /></div>
+                                <div className="text-left space-y-0.5">
+                                    <h3 className="font-black text-lg uppercase tracking-tighter">E-commerce Sync</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">WooCommerce Webhook Integration</p>
                                 </div>
                             </div>
                         </AccordionTrigger>
-                        <AccordionContent className="p-6">
-                            <div className="space-y-6 p-4 border rounded-[5px]">
-                                <div className="flex items-center justify-between">
-                                    <h4 className="text-lg font-bold">WooCommerce API</h4>
-                                    <Switch checked={integrations.woocommerce.enabled} onCheckedChange={(checked) => handleInputChange('woocommerce', 'enabled', checked)} />
+                        <AccordionContent className="p-6 md:p-8 pt-0 space-y-8">
+                            <div className="space-y-6 animate-in fade-in zoom-in-95">
+                                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/20 border border-border/50">
+                                    <div className="space-y-0.5">
+                                        <Label className="font-black uppercase text-[10px] tracking-widest">Protocol Status</Label>
+                                        <p className="text-[9px] font-bold text-muted-foreground uppercase">Enable Woo-Relay</p>
+                                    </div>
+                                    <Switch checked={integrations.woocommerce.enabled} onCheckedChange={(c) => handleInputChange('woocommerce', 'enabled', c)} />
                                 </div>
                                 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>Store URL</Label>
-                                        <Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} className="rounded-[5px]" placeholder="https://example.com" />
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Store Endpoint</Label><div className="relative"><Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" /><Input value={integrations.woocommerce.storeUrl} onChange={e => handleInputChange('woocommerce', 'storeUrl', e.target.value)} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-[10px]" placeholder="https://yourstore.com" /></div></div>
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Consumer Key (CK)</Label><div className="relative"><Input type={showFields['wc_key'] ? 'text' : 'password'} value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs pr-12" /><Button variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10 text-muted-foreground" onClick={() => toggleVisibility('wc_key')}>{showFields['wc_key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div>
+                                    <div className="space-y-2 md:col-span-2"><Label className="text-[10px] font-black uppercase opacity-40">Consumer Secret (CS)</Label><div className="relative"><Input type={showFields['wc_secret'] ? 'text' : 'password'} value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs pr-12" /><Button variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10 text-muted-foreground" onClick={() => toggleVisibility('wc_secret')}>{showFields['wc_secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button></div></div>
+                                </div>
+
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pt-4">
+                                    {/* Order Webhook Box */}
+                                    <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
+                                        <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-primary/20 blur-3xl"></div>
+                                        <div className="flex items-center justify-between relative z-10"><Badge className="bg-primary/20 text-primary border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ORDER.CREATED</Badge><ShoppingCart className="h-4 w-4 opacity-20" /></div>
+                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Delivery Signal URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="h-10 rounded-[5px] bg-white/5 border-white/10 text-[9px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Orders')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button></div></div>
+                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookOrderSecret} onChange={e => handleInputChange('woocommerce', 'webhookOrderSecret', e.target.value)} className="h-10 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label>Consumer Key (API Key)</Label>
-                                        <div className="relative">
-                                            <Input type={showFields['wc_key'] ? 'text' : 'password'} value={integrations.woocommerce.apiKey} onChange={e => handleInputChange('woocommerce', 'apiKey', e.target.value)} className="rounded-[5px] pr-10" />
-                                            <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('wc_key')}>{showFields['wc_key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Consumer Secret (API Secret)</Label>
-                                        <div className="relative">
-                                            <Input type={showFields['wc_secret'] ? 'text' : 'password'} value={integrations.woocommerce.apiSecret} onChange={e => handleInputChange('woocommerce', 'apiSecret', e.target.value)} className="rounded-[5px] pr-10" />
-                                            <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('wc_secret')}>{showFields['wc_secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                        </div>
+                                    {/* Product Webhook Box */}
+                                    <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
+                                        <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-blue-500/20 blur-3xl"></div>
+                                        <div className="flex items-center justify-between relative z-10"><Badge className="bg-blue-500/20 text-blue-400 border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ASSET.SYNC</Badge><Package className="h-4 w-4 opacity-20" /></div>
+                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Asset Signal URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookProductUrl} readOnly className="h-10 rounded-[5px] bg-white/5 border-white/10 text-[9px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'Products')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button></div></div>
+                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookProductSecret} onChange={e => handleInputChange('woocommerce', 'webhookProductSecret', e.target.value)} className="h-10 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                     </div>
                                 </div>
 
-                                <Separator />
-
-                                <div className="space-y-6">
-                                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                                        <div className="space-y-4 p-4 bg-muted/30 rounded-[5px] border border-border/50">
-                                            <div className="space-y-1">
-                                                <Label className="text-primary font-bold">Order Webhook</Label>
-                                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Target: order.created</p>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Webhook Delivery URL</Label>
-                                                <div className="flex gap-2">
-                                                    <Input value={integrations.woocommerce.webhookUrl} readOnly className="bg-background rounded-[5px] text-[10px] font-mono h-10" />
-                                                    <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Order Webhook')} className="rounded-[5px] h-10 w-10 flex-shrink-0"><Copy className="h-4 w-4" /></Button>
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Webhook Secret (Order)</Label>
-                                                <div className="relative">
-                                                    <Input type={showFields['wc_order_sec'] ? 'text' : 'password'} value={integrations.woocommerce.webhookOrderSecret} onChange={e => handleInputChange('woocommerce', 'webhookOrderSecret', e.target.value)} className="rounded-[5px] pr-10 h-10 bg-background" />
-                                                    <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('wc_order_sec')}>{showFields['wc_order_sec'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-4 p-4 bg-muted/30 rounded-[5px] border border-border/50">
-                                            <div className="space-y-1">
-                                                <Label className="text-primary font-bold">Product Webhook</Label>
-                                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Target: product.created/updated</p>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Webhook Delivery URL</Label>
-                                                <div className="flex gap-2">
-                                                    <Input value={integrations.woocommerce.webhookProductUrl} readOnly className="bg-background rounded-[5px] text-[10px] font-mono h-10" />
-                                                    <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'Product Webhook')} className="rounded-[5px] h-10 w-10 flex-shrink-0"><Copy className="h-4 w-4" /></Button>
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Webhook Secret (Product)</Label>
-                                                <div className="relative">
-                                                    <Input type={showFields['wc_prod_sec'] ? 'text' : 'password'} value={integrations.woocommerce.webhookProductSecret} onChange={e => handleInputChange('woocommerce', 'webhookProductSecret', e.target.value)} className="rounded-[5px] pr-10 h-10 bg-background" />
-                                                    <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('wc_prod_sec')}>{showFields['wc_prod_sec'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']} className="rounded-[5px] w-full md:w-auto h-11 font-bold">
-                                    {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    Authorize WooCommerce Integration
+                                <Button onClick={() => handleSave('woocommerce')} disabled={loading['woocommerce']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 shadow-xl shadow-primary/20">
+                                    {loading['woocommerce'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Woo Protocol
                                 </Button>
                             </div>
                         </AccordionContent>
                     </AccordionItem>
                 </Card>
 
-                <Card className="rounded-[5px]">
-                    <AccordionItem value="courier" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6 hover:no-underline">
-                            <div className="flex items-center gap-3">
-                                <Truck className="h-5 w-5" />
-                                <div className="text-left">
-                                    <h3 className="font-semibold">Logistics</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">Steadfast API configurations.</p>
+                {/* Logistics Node */}
+                <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                    <AccordionItem value="courier" className="border-none">
+                        <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 group-hover:scale-110 transition-transform"><Truck className="h-6 w-6" /></div>
+                                <div className="text-left space-y-0.5">
+                                    <h3 className="font-black text-lg uppercase tracking-tighter">Logistics Node</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Steadfast API Intelligence</p>
                                 </div>
                             </div>
                         </AccordionTrigger>
-                        <AccordionContent className="p-6">
-                            <div className="space-y-4 p-4 border rounded-[5px]">
-                                <div className="flex items-center justify-between">
-                                    <h4 className="text-lg font-semibold">Steadfast</h4>
-                                    <Switch checked={integrations.steadfast.enabled} onCheckedChange={(checked) => handleInputChange('steadfast', 'enabled', checked)} />
+                        <AccordionContent className="p-6 md:p-8 pt-0">
+                            <div className="space-y-6 animate-in fade-in zoom-in-95">
+                                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/20 border border-border/50">
+                                    <div className="space-y-0.5"><Label className="font-black uppercase text-[10px]">Courier Relay</Label><p className="text-[9px] font-bold text-muted-foreground uppercase">Enable Automated Booking</p></div>
+                                    <Switch checked={integrations.steadfast.enabled} onCheckedChange={(c) => handleInputChange('steadfast', 'enabled', c)} />
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>API Key</Label>
-                                        <div className="relative">
-                                            <Input type={showFields['sf_key'] ? 'text' : 'password'} value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} className="rounded-[5px] pr-10" />
-                                            <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('sf_key')}>{showFields['sf_key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Secret Key</Label>
-                                        <div className="relative">
-                                            <Input type={showFields['sf_secret'] ? 'text' : 'password'} value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} className="rounded-[5px] pr-10" />
-                                            <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('sf_secret')}>{showFields['sf_secret'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                        </div>
-                                    </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">API Master Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Secret Shield Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label>Tracking Webhook URL</Label>
-                                    <div className="flex gap-2">
-                                        <Input value={integrations.steadfast.webhookUrl} readOnly className="bg-muted rounded-[5px]" />
-                                        <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px] h-10 w-10 flex-shrink-0"><Copy className="h-4 w-4" /></Button>
-                                    </div>
-                                </div>
-                                <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']} className="rounded-[5px] h-11 font-bold">
-                                    {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    Save Steadfast Settings
+                                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Tracking Webhook Callback</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner text-[10px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px] h-12 w-12 flex-shrink-0 bg-background"><Copy className="h-4 w-4" /></Button></div></div>
+                                <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xl shadow-emerald-500/20">
+                                    {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Logistics Protocol
                                 </Button>
                             </div>
                         </AccordionContent>
                     </AccordionItem>
                 </Card>
                 
-                <Card className="rounded-[5px]">
-                    <AccordionItem value="communication" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6 hover:no-underline">
-                            <div className="flex items-center gap-3">
-                                <MessageSquare className="h-5 w-5" />
-                                <div className="text-left">
-                                    <h3 className="font-semibold">SMS Hub</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">BulkSMSBD Messaging system.</p>
+                {/* Communication Node */}
+                <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                    <AccordionItem value="communication" className="border-none">
+                        <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 group-hover:scale-110 transition-transform"><MessageSquare className="h-6 w-6" /></div>
+                                <div className="text-left space-y-0.5">
+                                    <h3 className="font-black text-lg uppercase tracking-tighter">Communication Hub</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">BulkSMSBD Relay System</p>
                                 </div>
                             </div>
                         </AccordionTrigger>
-                        <AccordionContent className="p-6 space-y-6">
-                            <div className="space-y-4 p-4 border rounded-[5px]">
-                                <div className="flex items-center justify-between">
-                                    <h4 className="text-lg font-semibold">SMS (BulkSMSBD)</h4>
-                                    <Switch checked={integrations.sms.enabled} onCheckedChange={(checked) => handleInputChange('sms', 'enabled', checked)} />
+                        <AccordionContent className="p-6 md:p-8 pt-0 space-y-8">
+                            <div className="space-y-6 animate-in fade-in zoom-in-95">
+                                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/20 border border-border/50">
+                                    <div className="space-y-0.5"><Label className="font-black uppercase text-[10px]">Messaging Node</Label><p className="text-[9px] font-bold text-muted-foreground uppercase">Enable Automated SMS Signals</p></div>
+                                    <Switch checked={integrations.sms.enabled} onCheckedChange={(c) => handleInputChange('sms', 'enabled', c)} />
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>API Key</Label>
-                                        <div className="relative">
-                                            <Input type={showFields['sms_key'] ? 'text' : 'password'} value={integrations.sms.apiKey} onChange={(e) => handleInputChange('sms', 'apiKey', e.target.value)} className="rounded-[5px] pr-10" />
-                                            <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('sms_key')}>{showFields['sms_key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Sender ID</Label>
-                                        <Input value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} className="rounded-[5px]" />
-                                    </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">API Command Key</Label><Input type="password" value={integrations.sms.apiKey} onChange={(e) => handleInputChange('sms', 'apiKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
+                                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Authorized Sender ID</Label><Input value={integrations.sms.senderId} onChange={(e) => handleInputChange('sms', 'senderId', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label>Master Template (Fallback)</Label>
-                                    <Textarea value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={3} className="rounded-[5px]" />
-                                </div>
-                                <Separator />
-                                <div className="space-y-4">
-                                    <h5 className="text-sm font-bold flex items-center gap-2"><Settings2 className="h-4 w-4" /> Status Overrides</h5>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Fallback Master Template</Label><Textarea value={integrations.sms.template} onChange={(e) => handleInputChange('sms', 'template', e.target.value)} rows={3} className="rounded-xl bg-muted/30 border-none shadow-inner p-4 font-medium text-sm" /></div>
+                                
+                                <div className="space-y-4 pt-4">
+                                    <div className="flex items-center gap-2"><Settings2 className="h-4 w-4 opacity-40" /><h5 className="text-[10px] font-black uppercase tracking-widest">Status Intelligence Overrides</h5></div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         {STATUS_OPTIONS.map(status => (
-                                            <div key={status} className="space-y-1.5">
-                                                <Label className="text-[10px] font-black uppercase opacity-60">{status}</Label>
-                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleInputChange('sms', 'statusTemplates', { ...integrations.sms.statusTemplates, [status]: e.target.value })} rows={3} className="text-xs rounded-[5px]" />
+                                            <div key={status} className="space-y-1.5 p-4 rounded-xl bg-muted/10 border border-border/50">
+                                                <Label className="text-[9px] font-black uppercase tracking-widest text-primary/60">{status} Signal</Label>
+                                                <Textarea value={integrations.sms.statusTemplates?.[status] || ''} onChange={e => handleInputChange('sms', 'statusTemplates', { ...integrations.sms.statusTemplates, [status]: e.target.value })} rows={3} className="text-xs rounded-lg bg-background border-none shadow-sm p-3 font-medium leading-relaxed" />
                                             </div>
                                         ))}
                                     </div>
                                 </div>
-                                <Alert className="bg-primary/5 border-primary/20 rounded-[5px]">
-                                    <Info className="h-4 w-4" />
-                                    <AlertTitle>Dynamic Placeholders</AlertTitle>
-                                    <AlertDescription className="text-[10px] font-mono opacity-70">
-                                        {"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_code}}, {{product_list}}, {{tracking_link}}"}
-                                    </AlertDescription>
+                                <Alert className="bg-blue-500/5 border-blue-500/20 rounded-[5px] py-4">
+                                    <Info className="h-4 w-4 text-blue-500" />
+                                    <AlertTitle className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-2">Dynamic Variables</AlertTitle>
+                                    <AlertDescription className="text-[9px] font-mono text-blue-600/70 overflow-x-auto whitespace-nowrap">{"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_link}}"}</AlertDescription>
                                 </Alert>
-                                <Button onClick={() => handleSave('sms')} disabled={loading['sms']} className="rounded-[5px] h-11 font-bold">
-                                    {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    Save SMS Settings
+                                <Button onClick={() => handleSave('sms')} disabled={loading['sms']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 bg-blue-600 text-white shadow-xl shadow-blue-500/20">
+                                    {loading['sms'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Comm Protocol
                                 </Button>
                             </div>
                         </AccordionContent>
                     </AccordionItem>
                 </Card>
 
-                <Card className="rounded-[5px]">
-                    <AccordionItem value="security" className="border-b-0">
-                        <AccordionTrigger className="w-full p-6 hover:no-underline">
-                            <div className="flex items-center gap-3">
-                                <ShieldCheck className="h-5 w-5" />
-                                <div className="text-left">
-                                    <h3 className="font-semibold">Fraud Detection</h3>
-                                    <p className="text-sm text-muted-foreground font-normal">Check customer logistics history.</p>
+                {/* Security Node */}
+                <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
+                    <AccordionItem value="security" className="border-none">
+                        <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
+                            <div className="flex items-center gap-4">
+                                <div className="p-3 rounded-xl bg-rose-500/10 text-rose-600 group-hover:scale-110 transition-transform"><ShieldCheck className="h-6 w-6" /></div>
+                                <div className="text-left space-y-0.5">
+                                    <h3 className="font-black text-lg uppercase tracking-tighter">Security Protocol</h3>
+                                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Fraudchecker Intelligence</p>
                                 </div>
                             </div>
                         </AccordionTrigger>
-                        <AccordionContent className="p-6">
-                            <div className="space-y-4 p-4 border rounded-[5px]">
-                                <div className="space-y-2">
-                                    <Label>Fraudchecker.link API Key</Label>
-                                    <div className="relative">
-                                        <Input type={showFields['fraud_key'] ? 'text' : 'password'} value={integrations.fraudchecker.apiKey} onChange={e => handleInputChange('fraudchecker', 'apiKey', e.target.value)} className="rounded-[5px] pr-10" />
-                                        <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-10 w-10" onClick={() => toggleVisibility('fraud_key')}>{showFields['fraud_key'] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</Button>
-                                    </div>
-                                </div>
-                                <Button onClick={() => handleSave('fraudchecker')} disabled={loading['fraudchecker']} className="rounded-[5px] h-11 font-bold">
-                                    {loading['fraudchecker'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                    Save Security Settings
+                        <AccordionContent className="p-6 md:p-8 pt-0">
+                            <div className="space-y-6 animate-in fade-in zoom-in-95">
+                                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Fraudchecker.link Master Key</Label><Input type="password" value={integrations.fraudchecker.apiKey} onChange={e => handleInputChange('fraudchecker', 'apiKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
+                                <Button onClick={() => handleSave('fraudchecker')} disabled={loading['fraudchecker']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 bg-rose-600 text-white shadow-xl shadow-rose-500/20">
+                                    {loading['fraudchecker'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Security Node
                                 </Button>
                             </div>
                         </AccordionContent>

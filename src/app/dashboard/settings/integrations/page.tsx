@@ -173,14 +173,32 @@ export default function IntegrationsPage() {
                                     <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
                                         <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-primary/20 blur-3xl"></div>
                                         <div className="flex items-center justify-between relative z-10"><Badge className="bg-primary/20 text-primary border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ORDER.CREATED</Badge><ShoppingCart className="h-4 w-4 opacity-20" /></div>
-                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Delivery Signal URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookUrl} readOnly className="h-10 rounded-[5px] bg-white/5 border-white/10 text-[9px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Orders')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button></div></div>
+                                        <div className="space-y-2 relative z-10">
+                                            <Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Delivery Signal URL</Label>
+                                            <div className="flex gap-2">
+                                                <ScrollArea className="flex-1 rounded-[5px] bg-white/5 border border-white/10 h-10">
+                                                    <div className="p-2.5 font-mono text-[9px] whitespace-nowrap">{integrations.woocommerce.webhookUrl}</div>
+                                                    <ScrollBar orientation="horizontal" />
+                                                </ScrollArea>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookUrl, 'Orders')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button>
+                                            </div>
+                                        </div>
                                         <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookOrderSecret} onChange={e => handleInputChange('woocommerce', 'webhookOrderSecret', e.target.value)} className="h-10 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                     </div>
                                     {/* Product Webhook Box */}
                                     <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
                                         <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-blue-500/20 blur-3xl"></div>
                                         <div className="flex items-center justify-between relative z-10"><Badge className="bg-blue-500/20 text-blue-400 border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ASSET.SYNC</Badge><Package className="h-4 w-4 opacity-20" /></div>
-                                        <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Asset Signal URL</Label><div className="flex gap-2"><Input value={integrations.woocommerce.webhookProductUrl} readOnly className="h-10 rounded-[5px] bg-white/5 border-white/10 text-[9px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'Products')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button></div></div>
+                                        <div className="space-y-2 relative z-10">
+                                            <Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Asset Signal URL</Label>
+                                            <div className="flex gap-2">
+                                                <ScrollArea className="flex-1 rounded-[5px] bg-white/5 border border-white/10 h-10">
+                                                    <div className="p-2.5 font-mono text-[9px] whitespace-nowrap">{integrations.woocommerce.webhookProductUrl}</div>
+                                                    <ScrollBar orientation="horizontal" />
+                                                </ScrollArea>
+                                                <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.woocommerce.webhookProductUrl, 'Products')} className="rounded-[5px] h-10 w-10 bg-white/10 border-none hover:bg-white/20"><Copy className="h-4 w-4" /></Button>
+                                            </div>
+                                        </div>
                                         <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookProductSecret} onChange={e => handleInputChange('woocommerce', 'webhookProductSecret', e.target.value)} className="h-10 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                     </div>
                                 </div>
@@ -215,7 +233,16 @@ export default function IntegrationsPage() {
                                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">API Master Key</Label><Input type="password" value={integrations.steadfast.apiKey} onChange={(e) => handleInputChange('steadfast', 'apiKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
                                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Secret Shield Key</Label><Input type="password" value={integrations.steadfast.secretKey} onChange={(e) => handleInputChange('steadfast', 'secretKey', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div>
                                 </div>
-                                <div className="space-y-2"><Label className="text-[10px] font-black uppercase opacity-40">Tracking Webhook Callback</Label><div className="flex gap-2"><Input value={integrations.steadfast.webhookUrl} readOnly className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner text-[10px] font-mono" /><Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px] h-12 w-12 flex-shrink-0 bg-background"><Copy className="h-4 w-4" /></Button></div></div>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase opacity-40">Tracking Webhook Callback</Label>
+                                    <div className="flex gap-2">
+                                        <ScrollArea className="flex-1 h-12 rounded-[5px] bg-muted/30 border-none shadow-inner">
+                                            <div className="p-3.5 font-mono text-[10px] whitespace-nowrap">{integrations.steadfast.webhookUrl}</div>
+                                            <ScrollBar orientation="horizontal" />
+                                        </ScrollArea>
+                                        <Button variant="outline" size="icon" onClick={() => copyToClipboard(integrations.steadfast.webhookUrl, 'Steadfast Webhook')} className="rounded-[5px] h-12 w-12 flex-shrink-0 bg-background"><Copy className="h-4 w-4" /></Button>
+                                    </div>
+                                </div>
                                 <Button onClick={() => handleSave('steadfast')} disabled={loading['steadfast']} className="w-full md:w-auto h-12 rounded-[5px] font-black uppercase text-[10px] px-8 bg-emerald-600 text-white hover:bg-emerald-700 shadow-xl shadow-emerald-500/20">
                                     {loading['steadfast'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save Logistics Protocol
                                 </Button>
@@ -262,8 +289,8 @@ export default function IntegrationsPage() {
                                 <Alert className="bg-blue-500/5 border-blue-500/20 rounded-[5px] py-4">
                                     <Info className="h-4 w-4 text-blue-500" />
                                     <AlertTitle className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-2">Dynamic Variables</AlertTitle>
-                                    <ScrollArea className="w-full whitespace-nowrap">
-                                        <AlertDescription className="text-[9px] font-mono text-blue-600/70 pb-2">{"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_link}}"}</AlertDescription>
+                                    <ScrollArea className="w-full h-8">
+                                        <AlertDescription className="text-[9px] font-mono text-blue-600/70 whitespace-nowrap">{"{{name}}, {{order_id}}, {{status}}, {{brand}}, {{cod_amount}}, {{tracking_link}}"}</AlertDescription>
                                         <ScrollBar orientation="horizontal" />
                                     </ScrollArea>
                                 </Alert>

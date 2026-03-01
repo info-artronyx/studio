@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -672,12 +671,25 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                         )}
                                                     </div>
                                                 </div>
-                                                <div className="grid grid-cols-1 md:grid-cols-4 items-end gap-3 pt-2">
-                                                    <div className="md:col-span-2 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-9 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
+                                                {/* Updated Line: Variation and Source side-by-side */}
+                                                <div className="grid grid-cols-12 items-end gap-3 pt-2">
+                                                    <div className="col-span-12 md:col-span-6 space-y-1.5">
+                                                        <Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label>
+                                                        <Input placeholder="e.g., Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-9 rounded-[5px] bg-white font-bold text-[10px] uppercase" />
+                                                    </div>
                                                     {!isDropshipper && (
-                                                        <div className="md:col-span-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Source</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}><SelectTrigger className="h-9 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Source"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
+                                                        <div className="col-span-10 md:col-span-4 space-y-1.5">
+                                                            <Label className="text-[9px] uppercase font-black opacity-40">Source (Supplier)</Label>
+                                                            <Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}>
+                                                                <SelectTrigger className="h-9 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Source"/></SelectTrigger>
+                                                                <SelectContent className="rounded-[5px]">
+                                                                    <SelectItem value="Store Stock">Store Stock</SelectItem>
+                                                                    {suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                                                                </SelectContent>
+                                                            </Select>
+                                                        </div>
                                                     )}
-                                                    <div className="md:col-span-1 flex items-center justify-end gap-2 pb-0.5">
+                                                    <div className={cn("col-span-2 flex items-center justify-end pb-0.5", isDropshipper && "col-span-12 md:col-span-6")}>
                                                         {!isDropshipper && <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-9 w-9 text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20"><X className="h-4 w-4" /></Button>}
                                                     </div>
                                                 </div>
@@ -691,6 +703,21 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-6">
                                     <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 03</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Logistics & Settlement</h3></div>
                                     <div className="space-y-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {/* New Date Selector */}
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] uppercase font-black opacity-60">Order Date*</Label>
+                                                <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label>
+                                                <Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}>
+                                                    <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue /></SelectTrigger>
+                                                    <SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+
                                         {isDropshipper && (
                                             <div className="space-y-4">
                                                 <div className="space-y-2">
@@ -721,9 +748,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                     <div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="cod-c" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} className="h-4 w-4" /><label htmlFor="cod-c" className="text-[9px] font-black uppercase cursor-pointer">1% COD</label></div>
                                                     <div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="ded-d" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} className="h-4 w-4" /><label htmlFor="ded-d" className="text-[9px] font-black uppercase cursor-pointer">Deduct Del</label></div>
                                                 </div>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label><Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
-                                                    <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned', 'Hold', 'In Review'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select></div>
+                                                <div className="space-y-2">
+                                                    <Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label>
+                                                    <Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}>
+                                                        <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger>
+                                                        <SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned', 'Hold', 'In Review'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent>
+                                                    </Select>
                                                 </div>
                                             </>
                                         )}

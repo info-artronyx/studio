@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle, CheckCircle2, XCircle, ShieldCheck, Mail, Key, UserCheck, UserPlus, Users } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuPortal, DropdownMenuSubContent, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -56,28 +56,9 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
     }, [adminUser]);
 
      useEffect(() => {
-        const loadData = async () => {
-            setLoading(true);
-            const usersQuery = query(collection(db, 'users'));
-            const dropshippersQuery = query(collection(db, 'dropshippers'));
-
-            const [usersSnapshot, dropshippersSnapshot] = await Promise.all([
-                getDocs(usersQuery),
-                getDocs(dropshippersQuery),
-            ]);
-
-            const fetchedUsers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-            const fetchedDropshippers = dropshippersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Reseller));
-
-            setUsers(fetchedUsers);
-            setDropshippers(fetchedDropshippers);
-            setLoading(false);
-        };
-
-        loadData();
-
         const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
             setUsers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User)));
+            setLoading(false);
         });
 
         const unsubDropshippers = onSnapshot(collection(db, 'dropshippers'), (snapshot) => {
@@ -91,7 +72,6 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
     }, []);
     
     const combinedUsers = useMemo(() => {
-        if (loading) return [];
         return users.map(user => {
             if (user.role === 'dropshipper') {
                 const resellerData = dropshippers.find(ds => ds.userId === user.id);
@@ -99,7 +79,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             }
             return user;
         });
-    }, [users, dropshippers, loading]);
+    }, [users, dropshippers]);
 
 
     const handleInviteUser = async () => {

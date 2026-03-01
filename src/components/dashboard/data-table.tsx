@@ -139,6 +139,49 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return { purchasePrice: purchaseTotal, sellPrice: sellTotal, profit: orderProfit, resellerProfit, profitRatio, codCharge };
     };
 
+    const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
+    
+    const filteredOrdersMemo = useMemo(() => {
+        let filtered = processedOrdersMemo;
+        if (isDropshipper) filtered = filtered.filter(order => order.resellerId === user?.id);
+        else if (orderTypeFilter) { 
+            if (orderTypeFilter === 'retail') filtered = filtered.filter(order => !order.type || order.type === 'retail'); 
+            else filtered = filtered.filter(order => order.type === orderTypeFilter); 
+        }
+        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
+        if (dateRangeFilter?.from) {
+             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
+             toDate.setHours(23, 59, 59, 999);
+             filtered = filtered.filter(order => { const orderDate = new Date(order.date); return orderDate >= dateRangeFilter.from! && orderDate <= toDate; });
+        }
+        if (searchQuery) { 
+            const q = searchQuery.toLowerCase(); 
+            filtered = filtered.filter(order => {
+                const invoiceMatch = String(order.invoiceId).toLowerCase().includes(q);
+                const nameMatch = order.customerName?.toLowerCase().includes(q);
+                const phoneMatch = order.customerContact?.includes(q);
+                const itemMatch = order.items?.some(item => 
+                    item.name.toLowerCase().includes(q) || 
+                    item.supplierName?.toLowerCase().includes(q)
+                );
+                return invoiceMatch || nameMatch || phoneMatch || itemMatch;
+            });
+        }
+        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
+    }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
+
+    const isAllSelected = useMemo(() => filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length, [filteredOrdersMemo, selectedRows]);
+
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id));
+        else setSelectedRows([]);
+    };
+
+    const handleRowSelect = (id: string, checked: boolean) => {
+        if (checked) setSelectedRows(prev => [...prev, id]);
+        else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
+    };
+
     const handleAddItem = () => {
         if (!currentRowData || !currentRowData.items) return;
         const newItem: OrderItem = { id: `item-${Date.now()}`, name: '', quantity: 1, price: 0, purchasePrice: 0, discount: 0, supplierName: 'Store Stock', color: '' };
@@ -376,38 +419,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         XLSX.writeFile(workbook, `Orders_Export_${format(new Date(), 'yyyyMMdd_HHmm')}.xlsx`);
         toast({ title: 'Export Successful', description: 'Filtered orders saved to Excel.' });
     };
-
-    const processedOrdersMemo = useMemo(() => orders.map(o => ({ ...o, ...calculateDerivedFields(o) })), [orders]);
-    
-    const filteredOrdersMemo = useMemo(() => {
-        let filtered = processedOrdersMemo;
-        if (isDropshipper) filtered = filtered.filter(order => order.resellerId === user?.id);
-        else if (orderTypeFilter) { 
-            if (orderTypeFilter === 'retail') filtered = filtered.filter(order => !order.type || order.type === 'retail'); 
-            else filtered = filtered.filter(order => order.type === orderTypeFilter); 
-        }
-        if (statusFilter !== 'all') filtered = filtered.filter(order => order.deliveryStatus === statusFilter);
-        if (dateRangeFilter?.from) {
-             const toDate = dateRangeFilter.to ? new Date(dateRangeFilter.to) : new Date(dateRangeFilter.from);
-             toDate.setHours(23, 59, 59, 999);
-             filtered = filtered.filter(order => { const orderDate = new Date(order.date); return orderDate >= dateRangeFilter.from! && orderDate <= toDate; });
-        }
-        if (searchQuery) { 
-            const q = searchQuery.toLowerCase(); 
-            filtered = filtered.filter(order => {
-                const invoiceMatch = String(order.invoiceId).toLowerCase().includes(q);
-                const nameMatch = order.customerName?.toLowerCase().includes(q);
-                const phoneMatch = order.customerContact?.includes(q);
-                const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q) || item.supplierName?.toLowerCase().includes(q));
-                return invoiceMatch || nameMatch || phoneMatch || itemMatch;
-            });
-        }
-        return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
-    }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
-
-    const isAllSelected = useMemo(() => filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length, [filteredOrdersMemo, selectedRows]);
-
-    const handleRowSelect = (id: string, checked: boolean) => { if (checked) setSelectedRows(prev => [...prev, id]); else setSelectedRows(prev => prev.filter(rowId => rowId !== id)); };
 
     const getStatusInfo = (status: DeliveryStatus | 'all') => {
         switch (status) {

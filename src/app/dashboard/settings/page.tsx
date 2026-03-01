@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import type { User, UserRole, Reseller } from '@/types';
@@ -199,7 +200,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             ordersSnapshot.forEach(doc => batch.delete(doc.ref));
             const collectionsToDelete = ['expenses', 'cashTransactions', 'supplierPayments', 'partnerWithdrawals'];
             for (const collectionName of collectionsToDelete) {
-                const snapshot = await getDocs(collection(db, collectionName));
+                const snapshot = await getDocs(collection(collectionName));
                 snapshot.forEach(doc => batch.delete(doc.ref));
             }
             const customersSnapshot = await getDocs(collection(db, 'customers'));
@@ -300,7 +301,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
                         <div className="space-y-4">
                             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Assigned Identity</Label><div className="relative"><UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input placeholder="Full Name*" value={newUser.name} onChange={(e) => setNewUser({...newUser, name: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs uppercase" /></div></div>
                             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Identity ID (Email)</Label><div className="relative"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input type="email" placeholder="user@artronyx.com*" value={newUser.email} onChange={(e) => setNewUser({...newUser, email: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div></div>
-                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Access Protocol</Label><div className="relative"><Key className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input type="password" placeholder="Set secure password*" value={newUser.password} onChange={(e) => setNewUser({...newUser, password: e.target.value})} className="h-12 pl-11 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div></div>
+                            <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Access Protocol</Label><div className="relative"><Key className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40"/><Input type="password" placeholder="Set secure password*" value={newUser.password} onChange={(e) => setNewUser({...newUser, password: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono text-xs" /></div></div>
                             <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase opacity-40 ml-1">Permission Level</Label>
                                 <Select value={newUser.role} onValueChange={(role) => setNewUser({...newUser, role: role as UserRole})}>
                                     <SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue placeholder="Select nodes" /></SelectTrigger>

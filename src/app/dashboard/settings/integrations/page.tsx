@@ -1,3 +1,4 @@
+
 'use client'
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -140,7 +141,6 @@ export default function IntegrationsPage() {
             </Card>
 
             <Accordion type="multiple" defaultValue={['ecommerce', 'courier', 'communication']} className="w-full space-y-6">
-                {/* WooCommerce Node */}
                 <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <AccordionItem value="ecommerce" className="border-none">
                         <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
@@ -169,7 +169,6 @@ export default function IntegrationsPage() {
                                 </div>
 
                                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pt-4">
-                                    {/* Order Webhook Box */}
                                     <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
                                         <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-primary/20 blur-3xl"></div>
                                         <div className="flex items-center justify-between relative z-10"><Badge className="bg-primary/20 text-primary border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ORDER.CREATED</Badge><ShoppingCart className="h-4 w-4 opacity-20" /></div>
@@ -185,7 +184,6 @@ export default function IntegrationsPage() {
                                         </div>
                                         <div className="space-y-2 relative z-10"><Label className="text-[10px] font-black uppercase text-white/40 tracking-[0.2em]">Webhook Secret</Label><Input type="password" value={integrations.woocommerce.webhookOrderSecret} onChange={e => handleInputChange('woocommerce', 'webhookOrderSecret', e.target.value)} className="h-10 rounded-[5px] bg-white/5 border-white/10 font-mono text-[10px]" /></div>
                                     </div>
-                                    {/* Product Webhook Box */}
                                     <div className="space-y-4 p-6 bg-slate-900 text-white rounded-2xl shadow-2xl relative overflow-hidden">
                                         <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-blue-500/20 blur-3xl"></div>
                                         <div className="flex items-center justify-between relative z-10"><Badge className="bg-blue-500/20 text-blue-400 border-none font-black text-[8px] uppercase tracking-widest px-2 py-0.5">TARGET: ASSET.SYNC</Badge><Package className="h-4 w-4 opacity-20" /></div>
@@ -211,7 +209,6 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
 
-                {/* Logistics Node */}
                 <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <AccordionItem value="courier" className="border-none">
                         <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
@@ -251,7 +248,6 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
                 
-                {/* Communication Node */}
                 <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <AccordionItem value="communication" className="border-none">
                         <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">
@@ -302,7 +298,6 @@ export default function IntegrationsPage() {
                     </AccordionItem>
                 </Card>
 
-                {/* Security Node */}
                 <Card className="border-none shadow-xl bg-card/50 backdrop-blur-xl rounded-[5px] overflow-hidden">
                     <AccordionItem value="security" className="border-none">
                         <AccordionTrigger className="w-full p-6 md:p-8 hover:no-underline hover:bg-muted/30 transition-colors group">

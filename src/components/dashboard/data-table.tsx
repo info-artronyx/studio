@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -169,12 +168,38 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const handleBulkStatusUpdate = async (newStatus: string) => {
         if (selectedRows.length === 0) return;
         const batch = writeBatch(db);
+        const isCompleted = newStatus === 'Delivered' || newStatus === 'Walk-in Customer';
+
         selectedRows.forEach(id => {
-            const ref = doc(db, 'orders', id);
-            batch.update(ref, { deliveryStatus: newStatus, updatedAt: new Date().toISOString() });
+            const orderRef = doc(db, 'orders', id);
+            batch.update(orderRef, { deliveryStatus: newStatus, updatedAt: new Date().toISOString() });
+
+            // Cash Flow Sync Logic
+            const cashRef = doc(db, 'cashTransactions', `reserve_${id}`);
+            if (isCompleted) {
+                const order = orders.find(o => o.id === id);
+                if (order) {
+                    const fields = calculateDerivedFields(order);
+                    let finalAmountToAdd = fields.sellPrice - fields.codCharge;
+                    if (order.deductDeliveryCost) finalAmountToAdd -= (Number(order.deliveryCost) || 0);
+                    
+                    if (finalAmountToAdd > 0) {
+                        batch.set(cashRef, {
+                            date: new Date().toISOString().split('T')[0],
+                            amount: finalAmountToAdd,
+                            type: 'reserve',
+                            memo: `Revenue from Order: #${order.invoiceId}`,
+                            orderId: id,
+                        });
+                    }
+                }
+            } else {
+                batch.delete(cashRef);
+            }
         });
+
         await batch.commit();
-        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated to ${newStatus}.` });
+        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated to ${newStatus}. Cash balance adjusted.` });
         setSelectedRows([]);
     };
 

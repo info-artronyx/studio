@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -15,7 +14,7 @@ import {
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
-    ShoppingCart, Palette, Link2, ChevronDown, Check, Smartphone, Copy, Settings2
+    ShoppingCart, Palette, Link2, Settings2
 } from 'lucide-react';
 import { 
     DropdownMenu, 
@@ -91,7 +90,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [checkingFraudId, setCheckingFraudId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-    const [smsConfig, setSmsConfig] = useState<any>(null);
 
     const isAdmin = user?.role === 'Admin' || user?.role === 'Staff';
     const isDropshipper = user?.role === 'dropshipper';
@@ -165,7 +163,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
         });
-        getIntegration('sms').then(setSmsConfig);
         return () => unsubSuppliers();
     }, []);
 
@@ -284,21 +281,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         setCheckingFraudId(order.id);
         try {
             const response = await fetch('/api/check-fraud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.id, phone: order.customerContact }) });
-            if (response.ok) { 
-                const data = await response.json(); 
-                await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); 
-                toast({ title: "Intelligence Captured" });
-            }
+            if (response.ok) { const data = await response.json(); await updateDoc(doc(db, 'orders', order.id), { fraudCheck: data }); toast({ title: "Intelligence Captured" }); }
         } catch (e) { console.error(e); } finally { setCheckingFraudId(null); }
-    };
-
-    const openSmsPreview = (targetOrders: Order[]) => {
-        let template = "Hi {{name}}, thanks for your order #{{order_id}}! - ARTRONYX";
-        if (smsConfig) {
-            const firstStatus = targetOrders[0]?.deliveryStatus;
-            template = (smsConfig.statusTemplates && smsConfig.statusTemplates[firstStatus]) ? smsConfig.statusTemplates[firstStatus] : (smsConfig.template || template);
-        }
-        toast({ title: "SMS Protocol Ready", description: "This feature is being linked." });
     };
 
     const handleExportToExcel = () => {
@@ -519,7 +503,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             )}
 
             {invoiceOrder && <InvoiceDialog isOpen={!!invoiceOrder} onOpenChange={() => setInvoiceOrder(null)} order={invoiceOrder} resellers={resellers} />}
-            {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={(b) => { setIsScannerOpen(false); handleAddNew(); }} />}
+            {isScannerOpen && <BarcodeScannerDialog isOpen={isScannerOpen} onOpenChange={setIsScannerOpen} onScan={(b) => { 
+                const q = b.toLowerCase();
+                setSearchQuery(q);
+                setIsScannerOpen(false);
+                toast({ title: "Sensor Linked", description: `Searching SKU: ${b}` });
+            }} />}
         </TooltipProvider>
     );
 }

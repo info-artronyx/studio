@@ -114,7 +114,7 @@ export default function IntegrationsPage() {
         } catch (error) {
             toast({ variant: 'destructive', title: 'Commit Failed' });
         } finally {
-            setLoading(prev => ({ ...prev, [service]: false }));
+            setLoading(prev => ({ ...acc, [service]: false }));
         }
     };
 

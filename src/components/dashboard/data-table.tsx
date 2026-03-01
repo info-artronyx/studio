@@ -167,6 +167,18 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         else setSelectedRows(prev => prev.filter(rowId => rowId !== id));
     };
 
+    const handleBulkStatusUpdate = async (newStatus: string) => {
+        if (selectedRows.length === 0) return;
+        const batch = writeBatch(db);
+        selectedRows.forEach(id => {
+            const ref = doc(db, 'orders', id);
+            batch.update(ref, { deliveryStatus: newStatus, updatedAt: new Date().toISOString() });
+        });
+        await batch.commit();
+        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated to ${newStatus}.` });
+        setSelectedRows([]);
+    };
+
     useEffect(() => {
         const unsubSuppliers = onSnapshot(collection(db, 'suppliers'), (snapshot) => {
             setSuppliers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Supplier)));
@@ -490,6 +502,33 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
+            {/* Bulk Action Bar */}
+            {selectedRows.length > 0 && (
+                <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-2xl px-4 animate-in slide-in-from-bottom-10">
+                    <Card className="bg-primary text-white border-none shadow-2xl rounded-2xl p-4 flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <Badge variant="secondary" className="bg-white/20 text-white border-none font-black">{selectedRows.length} Selected</Badge>
+                            <p className="text-xs font-bold uppercase tracking-widest hidden sm:block">Bulk Action Protocol Active</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Select onValueChange={handleBulkStatusUpdate}>
+                                <SelectTrigger className="h-9 w-40 bg-white/10 border-none text-[10px] font-black uppercase text-white outline-none focus:ring-0">
+                                    <SelectValue placeholder="Update Status" />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl border-none shadow-2xl">
+                                    {['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Delivered', 'Cancelled', 'Returned'].map(s => (
+                                        <SelectItem key={s} value={s} className="text-[10px] font-black uppercase">{s}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button variant="ghost" size="icon" onClick={() => setSelectedRows([])} className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10 rounded-full transition-colors">
+                                <X className="h-5 w-5" />
+                            </Button>
+                        </div>
+                    </Card>
+                </div>
+            )}
+
             {/* Double Confirmation Dialog */}
             <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
                 <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
@@ -528,6 +567,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
                         <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Settings2 className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
                         <div className="p-4 md:p-8 space-y-8 md:space-y-10">
+                            {/* Date Selector on Top */}
                             <section className="bg-muted/20 p-4 rounded-xl border border-border/50">
                                 <div className="max-w-xs space-y-2">
                                     <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
@@ -559,6 +599,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 {currentRowData.type === 'dropship' && <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label><Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" /></div>}
                                                 <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" /></div>
                                             </div>
+                                            {/* Variation, Supplier and Add button in one line side by side */}
                                             <div className="flex items-end gap-3 pt-2">
                                                 <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
                                                 {!isDropshipper && (
@@ -578,7 +619,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                 <div className="space-y-6">
                                     <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 03</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Logistics & Settlement</h3></div>
                                     <div className="space-y-6">
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label><Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>{user?.role !== 'dropshipper' && (<div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select></div>)}</div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Order Channel</Label><Select value={currentRowData?.orderSource} onValueChange={v => handleChange('orderSource', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black text-[10px] uppercase shadow-inner"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Direct', 'WooCommerce', 'WhatsApp', 'Facebook', 'Instagram', 'Website', 'Store'].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>{user?.role !== 'dropshipper' && (<div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Lifecycle</Label><Select value={currentRowData?.deliveryStatus} onValueChange={v => handleChange('deliveryStatus', v)}><SelectTrigger className="h-12 rounded-[5px] bg-muted/30 border-none font-black uppercase text-[10px] shadow-inner"><SelectValue /></SelectTrigger><SelectContent className="rounded-[5px]">{['Unapproved', 'Processing', 'Booked', 'Sent to Courier', 'Assigned to Delivery Man', 'Delivered', 'Walk-in Customer', 'Cancelled', 'Returned'].map(s => (<SelectItem key={s} value={s}>{s}</SelectItem>))}</SelectContent></Select></div>)}</div>
                                         {!isDropshipper && (<><div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Logistics Fee</Label><Input type="number" value={currentRowData?.deliveryCost || 0} onChange={e => handleChange('deliveryCost', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black" /></div><div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Advance Credit</Label><Input type="number" value={currentRowData?.advancePayment || 0} onChange={e => handleChange('advancePayment', Number(e.target.value))} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div></div><div className="grid grid-cols-3 gap-2"><div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="is-ex" checked={currentRowData?.isExchange} onCheckedChange={c => handleChange('isExchange', !!c)} className="h-4 w-4" /><label htmlFor="is-ex" className="text-[9px] font-black uppercase cursor-pointer">Exchange</label></div><div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="cod-c" checked={currentRowData?.applyCodCharge} onCheckedChange={c => handleChange('applyCodCharge', !!c)} className="h-4 w-4" /><label htmlFor="cod-c" className="text-[9px] font-black uppercase cursor-pointer">1% COD</label></div><div className="flex items-center space-x-2 p-3 rounded-md bg-muted/20 border border-border/50 hover:border-primary/30 transition-all"><Checkbox id="ded-d" checked={currentRowData?.deductDeliveryCost} onCheckedChange={c => handleChange('deductDeliveryCost', !!c)} className="h-4 w-4" /><label htmlFor="ded-d" className="text-[9px] font-black uppercase cursor-pointer">Deduct Del</label></div></div></>)}
                                     </div>
                                 </div>

@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -516,7 +517,7 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                             {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />} Update Asset
                         </Button>
                     </DialogFooter>
-                </Dialog>
+                </DialogContent>
             </Dialog>
         )}
 

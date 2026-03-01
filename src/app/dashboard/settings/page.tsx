@@ -8,8 +8,23 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, Loader2, AlertTriangle, CheckCircle2, XCircle, ShieldCheck, Mail, Key, UserCheck, UserPlus, Users } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuLabel } from '@/components/ui/dropdown-menu';
+import { 
+    MoreHorizontal, Trash2, Edit, Send, User as UserIcon, Upload, 
+    Loader2, AlertTriangle, CheckCircle2, XCircle, ShieldCheck, Mail, 
+    Key, UserCheck, UserPlus, Users, Save, X 
+} from 'lucide-react';
+import { 
+    DropdownMenu, 
+    DropdownMenuContent, 
+    DropdownMenuItem, 
+    DropdownMenuTrigger, 
+    DropdownMenuSeparator, 
+    DropdownMenuPortal, 
+    DropdownMenuSub, 
+    DropdownMenuSubTrigger, 
+    DropdownMenuSubContent, 
+    DropdownMenuLabel 
+} from '@/components/ui/dropdown-menu';
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,

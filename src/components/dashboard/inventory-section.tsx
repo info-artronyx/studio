@@ -61,6 +61,11 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
     }
   }, [searchParams, router]);
 
+  const handleCancel = () => {
+      setEditingRowId(null);
+      setCurrentRowData(null);
+  };
+
   const stats = useMemo(() => {
       const totalItems = inventory.length;
       const totalValuation = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.quantity), 0);
@@ -105,11 +110,6 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
       } catch (e: any) {
           toast({ variant: 'destructive', title: "Update Failed", description: e.message });
       }
-  };
-
-  const handleCancel = () => {
-      setEditingRowId(null);
-      setCurrentRowData(null);
   };
 
   const handleAddProduct = async () => {
@@ -395,8 +395,6 @@ export default function InventorySection({ inventory, setInventory }: InventoryS
                                 <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Retail Rate (BDT)*</Label><Input type="number" value={newProduct.sellPrice} onChange={e => setNewProduct({...newProduct, sellPrice: e.target.value})} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-black text-emerald-600" /></div>
                             </div>
                         </section>
-
-                        <Separator className="opacity-50" />
 
                         <section className="p-6 rounded-xl bg-slate-900 text-white shadow-2xl relative overflow-hidden space-y-6">
                             <div className="absolute -right-4 -top-4 h-32 w-32 rounded-full bg-primary/20 blur-3xl"></div>

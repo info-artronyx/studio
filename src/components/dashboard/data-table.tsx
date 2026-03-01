@@ -170,7 +170,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
     }, [processedOrdersMemo, searchQuery, statusFilter, dateRangeFilter, orderTypeFilter, user, isDropshipper]);
 
-    const isAllSelected = useMemo(() => filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length, [filteredOrdersMemo, selectedRows]);
+    const isAllSelected = filteredOrdersMemo.length > 0 && selectedRows.length === filteredOrdersMemo.length;
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) setSelectedRows(filteredOrdersMemo.map(o => o.id));

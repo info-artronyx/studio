@@ -165,7 +165,7 @@ export default function CashFlowSection({ transactions }: CashFlowSectionProps) 
       <CardHeader className="flex flex-row items-center justify-between">
         <div><CardTitle>Cash Ledger</CardTitle><CardDescription>Reserve and liquidity tracking.</CardDescription></div>
         <div className="flex flex-col items-end">
-            <p className="text-[10px] font-black uppercase opacity-40">Cash Balance</p>
+            <p className="text-[10px] font-black uppercase opacity-40">All-Time Balance</p>
             <p className={cn("text-2xl font-black tracking-tighter", cashBalance >= 0 ? "text-emerald-600" : "text-destructive")}>৳{cashBalance.toLocaleString()}</p>
             <Button size="sm" onClick={() => setIsAddDialogOpen(true)} className="mt-2 rounded-[5px]"><PlusCircle className="h-4 w-4 mr-1.5" /> Transaction</Button>
         </div>

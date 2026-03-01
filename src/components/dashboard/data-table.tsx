@@ -146,7 +146,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const invoiceMatch = String(order.invoiceId).toLowerCase().includes(q);
                 const nameMatch = order.customerName?.toLowerCase().includes(q);
                 const phoneMatch = order.customerContact?.includes(q);
-                const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q) || item.supplierName?.toLowerCase().includes(q));
+                const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q));
                 return invoiceMatch || nameMatch || phoneMatch || itemMatch;
             });
         }

@@ -463,7 +463,7 @@ export default function SupplierPaymentsPage() {
                                 </Select>
                                 <Input type="number" placeholder="Sum (BDT)*" value={newPayment.amount || ''} onChange={e => setNewPayment({...newPayment, amount: parseFloat(e.target.value) || undefined })} />
                                 <Select value={newPayment.method} onValueChange={(val: any) => setNewPayment({...newPayment, method: val})}>
-                                    <SelectTrigger className="h-12 rounded-[5px] font-bold text-[10px] uppercase border-none bg-muted/30"><SelectValue/></SelectTrigger>
+                                    <SelectTrigger className="h-12 rounded-[5px] font-black text-[10px] uppercase border-none bg-muted/30"><SelectValue/></SelectTrigger>
                                     <SelectContent className="rounded-[5px]"><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Protocol</SelectItem><SelectItem value="bKash">Digital (bKash)</SelectItem></SelectContent>
                                 </Select>
                                 <Input placeholder="TXID / Ref" value={newPayment.transactionId || ''} onChange={e => setNewPayment({...newPayment, transactionId: e.target.value})} className="h-12 rounded-[5px] font-mono text-xs bg-muted/30 border-none" />

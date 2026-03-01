@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -179,7 +178,7 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
         <div className={cn("p-4 h-[85px] text-white flex items-center justify-between transition-all relative overflow-hidden rounded-[5px] shadow-lg bg-gradient-to-br from-teal-600 to-emerald-800")}>
             <div className="absolute -right-4 -bottom-4 opacity-10 scale-[2.5] rotate-12"><Wallet className="h-12 w-12" /></div>
             <div className="z-10 flex flex-col justify-center">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">Liquid Reserve</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.15em] opacity-80 mb-0.5">All-Time Reserve</p>
                 <div className="flex items-center gap-3">
                     <div className="relative h-8 flex items-center min-w-[120px]">
                         <div className={cn("absolute inset-0 flex items-center transition-all duration-500 ease-out", isBalanceVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4")}>
@@ -195,13 +194,13 @@ export function CashBalanceSummary({ transactions }: { transactions: CashTransac
                 </div>
             </div>
             <div className="z-10 text-right flex flex-col justify-center border-l border-white/20 pl-4 h-full min-w-[100px]">
-                <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Live Status</p>
+                <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">System Health</p>
                 <div className="flex items-center justify-end gap-1.5">
                     <div className="relative flex h-2 w-2">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </div>
-                    <span className="text-[11px] font-bold leading-tight uppercase">Active</span>
+                    <span className="text-[11px] font-bold leading-tight uppercase">Live</span>
                 </div>
             </div>
         </div>

@@ -53,7 +53,6 @@ import { doc, collection, writeBatch, getDocs, query, orderBy, limit, setDoc, ge
 import { ProductSearchCombobox } from '@/components/dashboard/product-search-combobox';
 import InvoiceDialog from '@/components/dashboard/invoice-dialog';
 import { cn } from "@/lib/utils";
-import { getIntegration } from '@/lib/integrations';
 import dynamic from 'next/dynamic';
 import * as XLSX from 'xlsx';
 
@@ -442,14 +441,19 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
                         <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Settings2 className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
                         <div className="p-4 md:p-8 space-y-8 md:space-y-10">
-                            <section className="space-y-4">
-                                <div className="flex items-center justify-between mb-2">
-                                    <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Recipient Identity</h3></div>
-                                    <div className="w-48 space-y-1.5">
-                                        <Label className="text-[9px] font-black uppercase opacity-40">Order Date*</Label>
-                                        <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-9 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold text-xs" />
+                            {/* NEW: Date Selector on Top */}
+                            <section className="bg-muted/20 p-4 rounded-xl border border-border/50">
+                                <div className="max-w-xs space-y-2">
+                                    <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
+                                    <div className="relative">
+                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
+                                        <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-11 pl-10 rounded-[5px] bg-background border-none shadow-inner font-bold text-sm" />
                                     </div>
                                 </div>
+                            </section>
+
+                            <section className="space-y-4">
+                                <div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Section 01</Badge><h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">Recipient Identity</h3></div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Recipient Name*</Label><Input value={currentRowData?.customerName || ''} onChange={(e) => handleChange('customerName', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-bold" /></div>
                                     <div className="space-y-2"><Label className="text-[10px] uppercase font-black opacity-60">Contact Dial*</Label><Input value={currentRowData?.customerContact || ''} onChange={(e) => handleChange('customerContact', e.target.value)} className="h-12 rounded-[5px] bg-muted/30 border-none shadow-inner font-mono font-bold" /></div>
@@ -469,12 +473,17 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 {currentRowData.type === 'dropship' && <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label><Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" /></div>}
                                                 <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" /></div>
                                             </div>
-                                            <div className="flex flex-col sm:flex-row items-end gap-4 pt-2">
+                                            
+                                            {/* FIXED: Variation, Supplier and Add Button in SAME LINE */}
+                                            <div className="flex items-end gap-3 pt-2">
                                                 <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
-                                                {user?.role !== 'dropshipper' && (
+                                                {!isDropshipper && (
                                                     <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40">Supplier</Label><Select value={item.supplierName} onValueChange={v => handleItemChange(item.id, 'supplierName', v)}><SelectTrigger className="h-10 rounded-[5px] bg-white text-[10px] uppercase font-bold"><SelectValue placeholder="Supplier"/></SelectTrigger><SelectContent className="rounded-[5px]"><SelectItem value="Store Stock">Store Stock</SelectItem>{suppliers.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
                                                 )}
-                                                <div className="flex items-center gap-2 pb-0.5"><Button variant="ghost" size="icon" onClick={handleAddItem} className="h-10 w-10 text-primary hover:bg-primary/10 rounded-md border border-primary/20 shadow-sm"><PlusCircle className="h-5 w-5" /></Button><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20 shadow-sm"><Trash2 className="h-5 w-5" /></Button></div>
+                                                <div className="flex items-center gap-2 pb-0.5">
+                                                    <Button variant="ghost" size="icon" onClick={handleAddItem} className="h-10 w-10 text-primary hover:bg-primary/10 rounded-md border border-primary/20 shadow-sm transition-all"><PlusCircle className="h-5 w-5" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)} disabled={(currentRowData?.items?.length || 0) <= 1} className="h-10 w-10 text-destructive hover:bg-destructive/10 rounded-md border border-destructive/20 shadow-sm transition-all"><X className="h-5 w-5" /></Button>
+                                                </div>
                                             </div>
                                         </div>
                                     ))}

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -10,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     MoreHorizontal, PlusCircle, Trash2, Save, FileText, Edit, Search, 
-    Barcode as BarcodeIcon, Truck, Calendar, Hash, TrendingUp, 
+    Barcode as BarcodeIcon, Truck, Calendar as CalendarIcon, Hash, TrendingUp, 
     TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, 
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, ShieldAlert, 
@@ -439,8 +438,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     };
 
     const currentHeaders = isDropshipper 
-        ? [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
-        : [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
+        ? [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
+        : [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') { const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0); return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span> }
@@ -511,7 +510,7 @@ ${itemsList}
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                         <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
                         <div className="flex gap-2 w-full sm:w-auto">
-                            <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><Calendar className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
+                            <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
                             <Button variant="outline" onClick={handleExportToExcel} className="h-9 rounded-[5px] bg-emerald-500/10 text-emerald-600 border-none font-black text-[10px] uppercase shadow-sm"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
                         </div>
                     </div>
@@ -712,7 +711,7 @@ ${itemsList}
                                 <div className="max-w-xs space-y-2">
                                     <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
                                     <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
+                                        <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
                                         <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-11 pl-10 rounded-[5px] bg-background border-none shadow-inner font-bold text-sm" />
                                     </div>
                                 </div>
@@ -766,7 +765,7 @@ ${itemsList}
                                 </section>
                             <section className="space-y-4"><div className="flex items-center gap-2"><Badge className="bg-primary/10 text-primary border-none uppercase text-[9px] font-black">Memo</Badge></div><Textarea value={currentRowData?.notes || ''} onChange={e => handleChange('notes', e.target.value)} className="rounded-xl min-h-[100px] bg-muted/30 border-none shadow-inner p-6 font-medium text-sm" placeholder="Internal notes..." /></section>
                         </div>
-                        <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3"><Button variant="ghost" onClick={handleCancel} className="flex-1 rounded-[5px] uppercase text-[10px] font-black tracking-widest h-14">Abort</Button><Button onClick={handleSave} disabled={isSaving} className="flex-1 rounded-[5px] h-14 shadow-2xl font-black uppercase text-[10px] bg-primary text-white">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record</Button></DialogFooter>
+                        <DialogFooter className="p-6 bg-muted/30 border-t sticky bottom-0 z-20 backdrop-blur-md flex flex-row gap-3"><Button variant="ghost" onClick={handleCancel} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-14">Abort</Button><Button onClick={handleSave} disabled={isSaving} className="flex-1 rounded-[5px] h-14 shadow-2xl font-black uppercase text-[10px] bg-primary text-white">{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Commit Record</Button></DialogFooter>
                     </DialogContent>
                 </Dialog>
             )}
@@ -777,7 +776,7 @@ ${itemsList}
                         <div className="bg-primary p-6 text-white flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="p-2.5 rounded-xl bg-white/20 backdrop-blur-md">
-                                    <Package className="h-6 w-6 text-white" />
+                                    <PackageCheck className="h-6 w-6 text-white" />
                                 </div>
                                 <div><DialogTitle className="text-xl font-black uppercase">Order #{viewOrderData.invoiceId}</DialogTitle><DialogDescription className="text-white/60 text-[10px] font-bold uppercase">Intelligence Report</DialogDescription></div>
                             </div>

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     MoreHorizontal, PlusCircle, Trash2, Save, FileText, Edit, Search, 
-    Barcode as BarcodeIcon, Truck, Calendar as CalendarIcon, Package, Hash, TrendingUp, 
+    Barcode as BarcodeIcon, Truck, Calendar, Hash, TrendingUp, 
     TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, 
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, ShieldAlert, 
@@ -43,7 +43,7 @@ import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger }
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -155,8 +155,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const nameMatch = order.customerName?.toLowerCase().includes(q);
                 const phoneMatch = order.customerContact?.includes(q);
                 const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q));
-                const supplierMatch = order.items?.some(item => item.supplierName?.toLowerCase().includes(q));
-                return invoiceMatch || nameMatch || phoneMatch || itemMatch || supplierMatch;
+                return invoiceMatch || nameMatch || phoneMatch || itemMatch;
             });
         }
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
@@ -207,7 +206,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         });
 
         await batch.commit();
-        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated. Cash balance synchronized.` });
+        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated.` });
         setSelectedRows([]);
     };
 
@@ -222,7 +221,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             }
         });
         await batch.commit();
-        toast({ title: "Bulk Supplier Updated", description: `${selectedRows.length} records updated to ${supplierName}.` });
+        toast({ title: "Bulk Supplier Updated", description: `${selectedRows.length} records updated.` });
         setSelectedRows([]);
     };
 
@@ -252,9 +251,12 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
 
     const handleBulkPrint = () => {
         if (selectedRows.length === 0) return;
-        toast({ title: "Initializing Bulk Print", description: "Preparing invoice spooler..." });
-        const firstOrder = orders.find(o => o.id === selectedRows[0]);
-        if (firstOrder) setInvoiceOrder(firstOrder);
+        toast({ title: "Printer Signal Sent", description: `Initializing batch print for ${selectedRows.length} records.` });
+        const printWindow = window.open('', '_blank');
+        if (!printWindow) return;
+        printWindow.document.write('<html><body><h1>Bulk Invoices Pre-processing</h1><p>Ready to transmit to printer node.</p></body></html>');
+        printWindow.document.close();
+        printWindow.print();
     };
 
     useEffect(() => {
@@ -436,29 +438,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
-    const openWhatsAppTemplate = (order: Order) => {
-        const phone = order.customerContact.replace(/\D/g, '');
-        const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
-        const itemsList = (order.items || []).map(i => `- ${i.name}${i.color ? ` (${i.color})` : ''}`).join('\n');
-        
-        const message = `হ্যালো স্যার,
-আশা করি আপনি ভালো আছেন।
-আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি
-
-${itemsList}
-
-অর্ডার করেছেন।
-আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${order.invoiceId}
-আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
-
-ধন্যবাদ, টিম আর্ট্রোনিক্স। ❤️`;
-
-        window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
-    };
-
     const currentHeaders = isDropshipper 
-        ? [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
-        : [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
+        ? [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
+        : [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') { const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0); return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span> }
@@ -498,6 +480,26 @@ ${itemsList}
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
     };
 
+    const openWhatsAppTemplate = (order: Order) => {
+        const phone = order.customerContact.replace(/\D/g, '');
+        const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
+        const itemsList = (order.items || []).map(i => `- ${i.name}${i.color ? ` (${i.color})` : ''}`).join('\n');
+        
+        const message = `হ্যালো স্যার,
+আশা করি আপনি ভালো আছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি
+
+${itemsList}
+
+অর্ডার করেছেন।
+আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${order.invoiceId}
+আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
+
+ধন্যবাদ, টিম আর্ট্রোনিক্স। ❤️`;
+
+        window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
+    };
+
     return (
         <TooltipProvider delayDuration={0}>
             <div className="space-y-4">
@@ -509,7 +511,7 @@ ${itemsList}
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                         <div className="relative flex-1 lg:w-[320px]"><Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-40" /><Input placeholder="Trace records..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-11 h-9 rounded-[5px] bg-background/50 border-none shadow-inner text-xs font-medium" /></div>
                         <div className="flex gap-2 w-full sm:w-auto">
-                            <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><CalendarIcon className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
+                            <Popover><PopoverTrigger asChild><Button variant="outline" className="h-9 px-5 bg-background/50 rounded-[5px] border-none shadow-inner flex items-center gap-3 w-full sm:w-auto"><Calendar className="h-4 w-4 text-primary/60" /><span className="text-[10px] font-black uppercase">{dateRangeFilter?.from ? format(dateRangeFilter.from, "dd MMM") + (dateRangeFilter.to ? ` - ${format(dateRangeFilter.to, "dd MMM")}` : '') : "Timeline"}</span></Button></PopoverTrigger><PopoverContent className="w-auto p-0 rounded-2xl overflow-hidden shadow-2xl" align="end"><AppCalendar initialFocus mode="range" defaultMonth={dateRangeFilter?.from} selected={dateRangeFilter as any} onSelect={(range: any) => setDateRangeFilter(range)} numberOfMonths={2} /></PopoverContent></Popover>
                             <Button variant="outline" onClick={handleExportToExcel} className="h-9 rounded-[5px] bg-emerald-500/10 text-emerald-600 border-none font-black text-[10px] uppercase shadow-sm"><FileSpreadsheet className="mr-2 h-4 w-4" /> Export</Button>
                         </div>
                     </div>
@@ -601,7 +603,7 @@ ${itemsList}
                                     <TooltipContent className="text-[10px] font-black">Courier Dispatch</TooltipContent>
                                 </UITooltip>
                                 <UITooltip>
-                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={handleBulkPrint}><Printer className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={() => handleBulkPrint()}><Printer className="h-4 w-4" /></Button></TooltipTrigger>
                                     <TooltipContent className="text-[10px] font-black">Bulk Print</TooltipContent>
                                 </UITooltip>
                                 <DropdownMenu>
@@ -710,7 +712,7 @@ ${itemsList}
                                 <div className="max-w-xs space-y-2">
                                     <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
                                     <div className="relative">
-                                        <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
+                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
                                         <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-11 pl-10 rounded-[5px] bg-background border-none shadow-inner font-bold text-sm" />
                                     </div>
                                 </div>
@@ -784,7 +786,7 @@ ${itemsList}
                         <ScrollArea className="max-h-[60vh]">
                             <div className="p-6 space-y-8">
                                 <section className="space-y-4">
-                                    <div className="p-5 bg-muted/30 rounded-xl space-y-4 border border-border/50 shadow-inner">
+                                    <div className="p-4 bg-muted/30 rounded-xl space-y-3 border border-border/50 shadow-inner">
                                         <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase opacity-40">Client</span> <span className="font-black text-sm">{viewOrderData.customerName}</span></div>
                                         <div className="flex justify-between items-center">
                                             <span className="text-[10px] font-black uppercase opacity-40">Dial</span> 

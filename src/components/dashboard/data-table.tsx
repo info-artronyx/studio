@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -435,6 +436,26 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         }
     };
 
+    const openWhatsAppTemplate = (order: Order) => {
+        const phone = order.customerContact.replace(/\D/g, '');
+        const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
+        const itemsList = (order.items || []).map(i => `- ${i.name}${i.color ? ` (${i.color})` : ''}`).join('\n');
+        
+        const message = `হ্যালো স্যার,
+আশা করি আপনি ভালো আছেন।
+আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি
+
+${itemsList}
+
+অর্ডার করেছেন।
+আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${order.invoiceId}
+আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
+
+ধন্যবাদ, টিম আর্ট্রোনিক্স। ❤️`;
+
+        window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
+    };
+
     const currentHeaders = isDropshipper 
         ? [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
         : [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
@@ -475,15 +496,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         if (field === 'profitRatio') return <span className="font-black text-muted-foreground text-[9px] tracking-widest">{Number(order.profitRatio || 0).toFixed(1)}%</span>;
         if (field === 'date') return <span className="text-muted-foreground font-black text-[9px] uppercase tracking-widest">{format(new Date(order.date), 'dd MMM')}</span>;
         return <span className="text-[11px] font-medium uppercase tracking-tight">{String((order as any)[field] || '')}</span>;
-    };
-
-    const openWhatsAppTemplate = (order: Order) => {
-        const phone = order.customerContact.replace(/\D/g, '');
-        const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
-        const itemsList = (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ');
-        const totalAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : Number(order.deliveryCost || 0)) - Number(order.advancePayment || 0);
-        const message = `Hello ${order.customerName},\nThank you for your order with ARTRONYX!\nOrder ID: #${order.invoiceId}\nItems: ${itemsList}\nTotal Payable: BDT ${totalAmount.toLocaleString()}\nStatus: ${order.deliveryStatus}\nWe will contact you soon for confirmation.`;
-        window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
     };
 
     return (
@@ -596,7 +608,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <TooltipProvider>
                                         <UITooltip>
                                             <DropdownMenuTrigger asChild>
-                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></TooltipTrigger>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                             </DropdownMenuTrigger>
                                             <TooltipContent className="text-[10px] font-black">Update Status</TooltipContent>
                                         </UITooltip>

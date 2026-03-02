@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import type { User, UserRole, Reseller } from '@/types';
@@ -44,6 +45,7 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 type SettingsPageProps = {
   user: User | null;
@@ -199,7 +201,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
             ordersSnapshot.forEach(doc => batch.delete(doc.ref));
             const collectionsToDelete = ['expenses', 'cashTransactions', 'supplierPayments', 'partnerWithdrawals'];
             for (const collectionName of collectionsToDelete) {
-                const snapshot = await getDocs(collection(db, collectionName));
+                const snapshot = await getDocs(collection(collectionName));
                 snapshot.forEach(doc => batch.delete(doc.ref));
             }
             const customersSnapshot = await getDocs(collection(db, 'customers'));

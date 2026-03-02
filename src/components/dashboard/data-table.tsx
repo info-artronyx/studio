@@ -596,7 +596,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <TooltipProvider>
                                         <UITooltip>
                                             <DropdownMenuTrigger asChild>
-                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                             </DropdownMenuTrigger>
                                             <TooltipContent className="text-[10px] font-black">Update Status</TooltipContent>
                                         </UITooltip>
@@ -621,7 +621,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <DropdownMenuLabel className="text-[9px] font-black opacity-40 px-3 py-2 uppercase">Source Node</DropdownMenuLabel>
                                         <DropdownMenuItem onSelect={() => handleBulkSupplierUpdate('Store Stock')} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">Store Stock</DropdownMenuItem>
                                         {suppliers.map(s => (
-                                            <DropdownMenuItem key={s.id} onSelect={() => handleBulkSupplierUpdate(s.name)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s.name}</SelectItem>)}
+                                            <DropdownMenuItem key={s.id} onSelect={() => handleBulkSupplierUpdate(s.name)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s.name}</DropdownMenuItem>
+                                        ))}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </TooltipProvider>

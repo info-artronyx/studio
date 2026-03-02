@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -13,6 +12,7 @@ import type { AppNotification } from '@/types';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 import NotificationModal from '@/components/dashboard/notification-modal';
 import { useToast } from '@/hooks/use-toast';
 

@@ -260,7 +260,7 @@ export default function SupplierPaymentsPage() {
                 memo: `Stock intake: ${finalReceiptId} (Paid)`,
                 supplierId: receiptData.supplierId,
                 purchaseReceiptId: receiptRef.id,
-            });
+            }, { merge: true });
 
             batch.set(receiptRef, { ...receiptData, receiptId: finalReceiptId, status: 'confirmed', createdAt: new Date().toISOString(), createdBy: 'Admin' }, { merge: true });
             await batch.commit();

@@ -367,7 +367,7 @@ export default function UserSettingsPage({ user: adminUser, setUser: setAdminUse
                                                 </TableCell>
                                                 <TableCell>
                                                     {u.role === 'dropshipper' && (
-                                                         <Badge className={cn("rounded-md border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5 shadow-none", u.resellerStatus === 'approved' ? 'bg-emerald-500/10 text-emerald-600' : u.resellerStatus === 'suspended' ? 'bg-rose-500/10 text-rose-600' : 'bg-amber-500/10 text-amber-600')}>
+                                                         <Badge className={cn("rounded-md border-none text-[8px] font-black uppercase tracking-widest px-2 py-0.5 shadow-none", u.resellerStatus === 'approved' ? 'bg-emerald-500/10 text-emerald-600' : u.resellerStatus === 'suspended' ? 'bg-rose-500/10 text-rose-600' : u.resellerStatus === 'approved' ? 'bg-amber-500/10 text-amber-600' : 'bg-amber-500/10 text-amber-600')}>
                                                             {u.resellerStatus || 'pending'}
                                                         </Badge>
                                                     )}

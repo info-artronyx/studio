@@ -9,10 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     MoreHorizontal, PlusCircle, Trash2, Save, FileText, Edit, Search, 
-    Barcode as BarcodeIcon, Truck, Calendar, Package, Hash, TrendingUp, 
+    Barcode as BarcodeIcon, Truck, Calendar as CalendarIcon, Package, Hash, TrendingUp, 
     TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, 
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
-    MessageSquare, AlertCircle, Loader2, View, CalendarIcon, ShieldAlert, 
+    MessageSquare, AlertCircle, Loader2, View, ShieldAlert, 
     Globe, Facebook, Instagram, MessageCircle, Store, UserPlus, FileSpreadsheet, 
     ShoppingCart, Palette, Link2, Settings2, Zap, AlertTriangle, Printer, CheckCircle
 } from 'lucide-react';
@@ -23,7 +23,10 @@ import {
     DropdownMenuLabel, 
     DropdownMenuTrigger, 
     DropdownMenuSeparator, 
-    DropdownMenuPortal
+    DropdownMenuPortal,
+    DropdownMenuSub,
+    DropdownMenuSubTrigger,
+    DropdownMenuSubContent
 } from '@/components/ui/dropdown-menu';
 import { 
     AlertDialog, 
@@ -33,8 +36,7 @@ import {
     AlertDialogDescription, 
     AlertDialogFooter, 
     AlertDialogHeader, 
-    AlertDialogTitle, 
-    AlertDialogTrigger 
+    AlertDialogTitle
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -93,6 +95,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     
+    // Bulk Action States
+    const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
+    const [bulkSmsMessage, setBulkSmsMessage] = useState('Hi {{name}}, We’ve received your order ({{order_id}}). Thank you! — ARTRONYX');
+    const [isSendingBulkSms, setIsSendingBulkSms] = useState(false);
+
     // Double Confirmation States
     const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
     const [orderToPurgeId, setOrderToPurgeId] = useState<string | null>(null);
@@ -147,7 +154,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 const nameMatch = order.customerName?.toLowerCase().includes(q);
                 const phoneMatch = order.customerContact?.includes(q);
                 const itemMatch = order.items?.some(item => item.name.toLowerCase().includes(q));
-                return invoiceMatch || nameMatch || phoneMatch || itemMatch;
+                const supplierMatch = order.items?.some(item => item.supplierName?.toLowerCase().includes(q));
+                return invoiceMatch || nameMatch || phoneMatch || itemMatch || supplierMatch;
             });
         }
         return filtered.sort((a, b) => Number(b.invoiceId) - Number(a.invoiceId));
@@ -174,7 +182,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const orderRef = doc(db, 'orders', id);
             batch.update(orderRef, { deliveryStatus: newStatus, updatedAt: new Date().toISOString() });
 
-            // Cash Flow Sync Logic
             const cashRef = doc(db, 'cashTransactions', `reserve_${id}`);
             if (isCompleted) {
                 const order = orders.find(o => o.id === id);
@@ -190,7 +197,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                             type: 'reserve',
                             memo: `Revenue from Order: #${order.invoiceId}`,
                             orderId: id,
-                        });
+                        }, { merge: true });
                     }
                 }
             } else {
@@ -199,7 +206,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         });
 
         await batch.commit();
-        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated to ${newStatus}. Cash balance adjusted.` });
+        toast({ title: "Bulk Update Complete", description: `${selectedRows.length} records updated. Cash balance synchronized.` });
         setSelectedRows([]);
     };
 
@@ -216,6 +223,37 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         await batch.commit();
         toast({ title: "Bulk Supplier Updated", description: `${selectedRows.length} records updated to ${supplierName}.` });
         setSelectedRows([]);
+    };
+
+    const handleSendBulkSms = async () => {
+        if (selectedRows.length === 0 || !bulkSmsMessage.trim()) return;
+        setIsSendingBulkSms(true);
+        try {
+            const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
+            const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact, order_id: o.invoiceId }));
+            
+            const response = await fetch('/api/bulk-sms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phones, message: bulkSmsMessage }),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Failed to send bulk SMS.');
+            toast({ title: 'Bulk SMS Sent', description: `${result.successCount} messages transmitted successfully.` });
+            setIsBulkSmsOpen(false);
+            setSelectedRows([]);
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Bulk SMS Error', description: error.message });
+        } finally {
+            setIsSendingBulkSms(false);
+        }
+    };
+
+    const handleBulkPrint = () => {
+        if (selectedRows.length === 0) return;
+        toast({ title: "Initializing Bulk Print", description: "Preparing invoice spooler..." });
+        const firstOrder = orders.find(o => o.id === selectedRows[0]);
+        if (firstOrder) setInvoiceOrder(firstOrder);
     };
 
     useEffect(() => {
@@ -315,7 +353,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 let finalAmountToAdd = fields.sellPrice - fields.codCharge;
                 if (finalData.deductDeliveryCost) finalAmountToAdd -= (Number(finalData.deliveryCost) || 0);
                 if (finalAmountToAdd > 0) {
-                    batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId });
+                    batch.set(cashRef, { date: new Date().toISOString().split('T')[0], amount: finalAmountToAdd, type: 'reserve', memo: `Revenue from Order: #${finalData.invoiceId}`, orderId: orderId }, { merge: true });
                 }
             } else { batch.delete(cashRef); }
 
@@ -354,15 +392,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
             const response = await fetch('/api/send-to-courier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderIds: [order.id] }) });
             const data = await response.json();
             if (response.ok) {
-                toast({ title: "Booking Successful", description: "Consignment created in Steadfast portal." });
-            } else {
-                throw new Error(data.error || "Booking Failed");
-            }
-        } catch (e: any) {
-            toast({ variant: 'destructive', title: "Courier Error", description: e.message });
-        } finally {
-            setBookingCourierId(null);
-        }
+                toast({ title: "Booking Successful", description: "Consignment created." });
+            } else { throw new Error(data.error || "Booking Failed"); }
+        } catch (e: any) { toast({ variant: 'destructive', title: "Courier Error", description: e.message }); } finally { setBookingCourierId(null); }
     };
 
     const handleExportToExcel = () => {
@@ -404,8 +436,8 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     };
 
     const currentHeaders = isDropshipper 
-        ? [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
-        : [{ key: 'date', label: 'Date', icon: Calendar }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
+        ? [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, { key: 'priceToReseller', label: 'Drop Cost', icon: DollarSign }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'deliveryStatus', label: 'Status', icon: Activity }, { key: 'courierInfo', label: 'Network', icon: Truck }]
+        : [{ key: 'date', label: 'Date', icon: CalendarIcon }, { key: 'invoiceId', label: 'ID', icon: Hash }, { key: 'customerName', label: 'Recipient', icon: User }, { key: 'items', label: 'Payload', icon: Package }, ...(orderTypeFilter === 'retail' ? [] : [{ key: 'resellerName', label: 'Reseller', icon: UserPlus }]), { key: 'orderSource', label: '', icon: Globe }, { key: 'courierInfo', label: 'Trace ID', icon: Truck }, { key: 'purchasePrice', label: 'Buy Sum', icon: TrendingDown }, { key: 'sellPrice', label: 'Retail Sum', icon: TrendingUp }, { key: 'deliveryCost', label: 'Logistics', icon: Truck }, { key: 'profit', label: 'Net Gain', icon: DollarSign }, { key: 'profitRatio', label: '%', icon: BadgePercent }, { key: 'fraudCheck', label: 'Intel', icon: ShieldAlert }, { key: 'smsStatus', label: '', icon: MessageSquare }];
 
     const renderCell = (order: Order, field: string) => {
         if (field === 'priceToReseller') { const totalResellerPrice = (order.items || []).reduce((sum, item) => sum + ((Number(item.priceToReseller) || 0) * item.quantity), 0); return <span className="font-semibold text-[13px] tracking-tighter">৳{totalResellerPrice.toLocaleString()}</span> }
@@ -539,7 +571,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             </div>
 
-            {/* Bulk Action Protocol Bar (Icon-Based) */}
             {selectedRows.length > 0 && (
                 <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4 animate-in slide-in-from-bottom-10">
                     <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-2xl p-3 flex items-center justify-between border-t border-white/10">
@@ -550,7 +581,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                         <div className="flex items-center gap-1.5">
                             <TooltipProvider>
                                 <UITooltip>
-                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><MessageSquare className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={() => setIsBulkSmsOpen(true)}><MessageSquare className="h-4 w-4" /></Button></TooltipTrigger>
                                     <TooltipContent className="text-[10px] font-black">Send Bulk SMS</TooltipContent>
                                 </UITooltip>
                                 <UITooltip>
@@ -558,14 +589,14 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                     <TooltipContent className="text-[10px] font-black">Courier Dispatch</TooltipContent>
                                 </UITooltip>
                                 <UITooltip>
-                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><Printer className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={handleBulkPrint}><Printer className="h-4 w-4" /></Button></TooltipTrigger>
                                     <TooltipContent className="text-[10px] font-black">Bulk Print</TooltipContent>
                                 </UITooltip>
                                 <DropdownMenu>
                                     <TooltipProvider>
                                         <UITooltip>
                                             <DropdownMenuTrigger asChild>
-                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></TooltipTrigger>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                             </DropdownMenuTrigger>
                                             <TooltipContent className="text-[10px] font-black">Update Status</TooltipContent>
                                         </UITooltip>
@@ -590,8 +621,7 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                         <DropdownMenuLabel className="text-[9px] font-black opacity-40 px-3 py-2 uppercase">Source Node</DropdownMenuLabel>
                                         <DropdownMenuItem onSelect={() => handleBulkSupplierUpdate('Store Stock')} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">Store Stock</DropdownMenuItem>
                                         {suppliers.map(s => (
-                                            <DropdownMenuItem key={s.id} onSelect={() => handleBulkSupplierUpdate(s.name)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s.name}</DropdownMenuItem>
-                                        ))}
+                                            <DropdownMenuItem key={s.id} onSelect={() => handleBulkSupplierUpdate(s.name)} className="rounded-lg h-9 font-black text-[10px] uppercase text-white hover:bg-white/10">{s.name}</SelectItem>)}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </TooltipProvider>
@@ -602,7 +632,30 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                 </div>
             )}
 
-            {/* Double Confirmation Dialog */}
+            <Dialog open={isBulkSmsOpen} onOpenChange={setIsBulkSmsOpen}>
+                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
+                    <div className="bg-primary p-6 text-white flex items-center justify-between">
+                        <div><DialogTitle className="text-xl font-black tracking-tight uppercase">Bulk SMS Relay</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Ready signal for {selectedRows.length} recipient(s)</DialogDescription></div>
+                        <Button variant="ghost" size="icon" onClick={() => setIsBulkSmsOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
+                    </div>
+                    <div className="p-6 space-y-4">
+                        <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase opacity-40">Message Intelligence</Label>
+                            <Textarea value={bulkSmsMessage} onChange={(e) => setBulkSmsMessage(e.target.value)} className="min-h-[150px] rounded-[5px] bg-muted/30 border-none shadow-inner p-4 font-medium text-sm leading-relaxed" />
+                        </div>
+                        <div className="p-4 bg-primary/5 border border-primary/20 rounded-[5px]">
+                            <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest flex items-center gap-2"><Zap className="h-3.5 w-3.5" /> Pro Tip: Use {"{{name}}"} or {"{{order_id}}"}</p>
+                        </div>
+                    </div>
+                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
+                        <Button variant="ghost" onClick={() => setIsBulkSmsOpen(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button>
+                        <Button onClick={handleSendBulkSms} disabled={isSendingBulkSms} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
+                            {isSendingBulkSms ? <Loader2 className="animate-spin h-4 w-4" /> : <><Send className="mr-2 h-4 w-4" /> Transmit Bulk</>}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
                 <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
                     <AlertDialogHeader>
@@ -640,12 +693,11 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                     <DialogContent className="max-w-4xl max-h-[95vh] w-[95vw] overflow-y-auto rounded-[5px] p-0 border-none shadow-2xl">
                         <div className="bg-primary p-6 text-white sticky top-0 z-20"><DialogHeader><div className="flex items-center gap-3"><div className="p-3 bg-white/20 rounded-xl backdrop-blur-md border border-white/30"><Settings2 className="h-6 w-6 text-white" /></div><div><DialogTitle className="text-xl md:text-2xl font-black tracking-tighter uppercase">{currentRowData?.id && currentRowData.id !== 'new_order' ? 'Refine Record' : 'Initialize Cycle'}</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest">ID: {currentRowData?.invoiceId}</DialogDescription></div></div></DialogHeader></div>
                         <div className="p-4 md:p-8 space-y-8 md:space-y-10">
-                            {/* Date Selector on Top */}
                             <section className="bg-muted/20 p-4 rounded-xl border border-border/50">
                                 <div className="max-w-xs space-y-2">
                                     <Label className="text-[10px] uppercase font-black text-primary tracking-widest">Order Cycle Date*</Label>
                                     <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
+                                        <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
                                         <Input type="date" value={currentRowData?.date || ''} onChange={(e) => handleChange('date', e.target.value)} className="h-11 pl-10 rounded-[5px] bg-background border-none shadow-inner font-bold text-sm" />
                                     </div>
                                 </div>
@@ -672,7 +724,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
                                                 {currentRowData.type === 'dropship' && <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-primary">Drop</Label><Input type="number" value={item.priceToReseller} onChange={e => handleItemChange(item.id, 'priceToReseller', e.target.value)} className="h-10 rounded-[5px] bg-white border-primary/20 font-black text-primary text-center" /></div>}
                                                 <div className="space-y-1.5 flex-1 min-w-[80px]"><Label className="text-[9px] uppercase font-black opacity-40 text-emerald-600">Sell</Label><Input type="number" value={item.price} onChange={e => handleItemChange(item.id, 'price', e.target.value)} className="h-10 rounded-[5px] bg-white border-emerald-200 font-black text-emerald-600 text-center" /></div>
                                             </div>
-                                            {/* Variation, Supplier and Add button in one line side by side */}
                                             <div className="flex items-end gap-3 pt-2">
                                                 <div className="flex-1 space-y-1.5"><Label className="text-[9px] uppercase font-black opacity-40 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Variation</Label><Input placeholder="Red / L" value={item.color || ''} onChange={e => handleItemChange(item.id, 'color', e.target.value)} className="h-10 rounded-[5px] bg-white font-bold text-[10px] uppercase" /></div>
                                                 {!isDropshipper && (

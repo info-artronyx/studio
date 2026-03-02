@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
     MoreHorizontal, PlusCircle, Trash2, Save, FileText, Edit, Search, 
-    Barcode as BarcodeIcon, Truck, Calendar as CalendarIcon, Hash, TrendingUp, 
+    Barcode as BarcodeIcon, Truck, Calendar as CalendarIcon, Package, Hash, TrendingUp, 
     TrendingDown, Activity, DollarSign, BadgePercent, User, List, PackageCheck, 
     Hourglass, PackageX, RotateCcw, X, ShieldQuestion, UserCheck, Send, 
     MessageSquare, AlertCircle, Loader2, View, ShieldAlert, 
@@ -23,10 +23,7 @@ import {
     DropdownMenuLabel, 
     DropdownMenuTrigger, 
     DropdownMenuSeparator, 
-    DropdownMenuPortal,
-    DropdownMenuSub,
-    DropdownMenuSubTrigger,
-    DropdownMenuSubContent
+    DropdownMenuPortal
 } from '@/components/ui/dropdown-menu';
 import { 
     AlertDialog, 
@@ -36,7 +33,8 @@ import {
     AlertDialogDescription, 
     AlertDialogFooter, 
     AlertDialogHeader, 
-    AlertDialogTitle
+    AlertDialogTitle, 
+    AlertDialogTrigger 
 } from '@/components/ui/alert-dialog';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -95,11 +93,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const [isSaving, setIsSaving] = useState(false);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     
-    // Bulk Action States
-    const [isBulkSmsOpen, setIsBulkSmsOpen] = useState(false);
-    const [bulkSmsMessage, setBulkSmsMessage] = useState('Hi {{name}}, We’ve received your order ({{order_id}}). Thank you! — ARTRONYX');
-    const [isSendingBulkSms, setIsSendingBulkSms] = useState(false);
-
     // Double Confirmation States
     const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
     const [orderToPurgeId, setOrderToPurgeId] = useState<string | null>(null);
@@ -222,40 +215,6 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
         await batch.commit();
         toast({ title: "Bulk Supplier Updated", description: `${selectedRows.length} records updated.` });
         setSelectedRows([]);
-    };
-
-    const handleSendBulkSms = async () => {
-        if (selectedRows.length === 0 || !bulkSmsMessage.trim()) return;
-        setIsSendingBulkSms(true);
-        try {
-            const selectedOrders = orders.filter(o => selectedRows.includes(o.id));
-            const phones = selectedOrders.map(o => ({ name: o.customerName, phone: o.customerContact, order_id: o.invoiceId }));
-            
-            const response = await fetch('/api/bulk-sms', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phones, message: bulkSmsMessage }),
-            });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Failed to send bulk SMS.');
-            toast({ title: 'Bulk SMS Sent', description: `${result.successCount} messages transmitted successfully.` });
-            setIsBulkSmsOpen(false);
-            setSelectedRows([]);
-        } catch (error: any) {
-            toast({ variant: 'destructive', title: 'Bulk SMS Error', description: error.message });
-        } finally {
-            setIsSendingBulkSms(false);
-        }
-    };
-
-    const handleBulkPrint = () => {
-        if (selectedRows.length === 0) return;
-        toast({ title: "Printer Signal Sent", description: `Initializing batch print for ${selectedRows.length} records.` });
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) return;
-        printWindow.document.write('<html><body><h1>Bulk Invoices Pre-processing</h1><p>Ready to transmit to printer node.</p></body></html>');
-        printWindow.document.close();
-        printWindow.print();
     };
 
     useEffect(() => {
@@ -482,20 +441,9 @@ export function DataTable({ orders, selectedRows, setSelectedRows, inventory, re
     const openWhatsAppTemplate = (order: Order) => {
         const phone = order.customerContact.replace(/\D/g, '');
         const formattedPhone = phone.startsWith('88') ? phone : `88${phone}`;
-        const itemsList = (order.items || []).map(i => `- ${i.name}${i.color ? ` (${i.color})` : ''}`).join('\n');
-        
-        const message = `হ্যালো স্যার,
-আশা করি আপনি ভালো আছেন।
-আমাদের অফিসিয়াল ওয়েবসাইট www.artronyx.com–এর মাধ্যমে আপনি
-
-${itemsList}
-
-অর্ডার করেছেন।
-আপনার অর্ডার নম্বর (ইনভয়েস আইডি): ${order.invoiceId}
-আপনি কি অর্ডারটি কনফার্ম করতে আগ্রহী?
-
-ধন্যবাদ, টিম আর্ট্রোনিক্স। ❤️`;
-
+        const itemsList = (order.items || []).map(i => `${i.name} (x${i.quantity})`).join(', ');
+        const totalAmount = order.sellPrice + (order.deductDeliveryCost ? 0 : Number(order.deliveryCost || 0)) - Number(order.advancePayment || 0);
+        const message = `Hello ${order.customerName},\nThank you for your order with ARTRONYX!\nOrder ID: #${order.invoiceId}\nItems: ${itemsList}\nTotal Payable: BDT ${totalAmount.toLocaleString()}\nStatus: ${order.deliveryStatus}\nWe will contact you soon for confirmation.`;
         window.open(`https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`, '_blank');
     };
 
@@ -594,7 +542,7 @@ ${itemsList}
                         <div className="flex items-center gap-1.5">
                             <TooltipProvider>
                                 <UITooltip>
-                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={() => setIsBulkSmsOpen(true)}><MessageSquare className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><MessageSquare className="h-4 w-4" /></Button></TooltipTrigger>
                                     <TooltipContent className="text-[10px] font-black">Send Bulk SMS</TooltipContent>
                                 </UITooltip>
                                 <UITooltip>
@@ -602,14 +550,14 @@ ${itemsList}
                                     <TooltipContent className="text-[10px] font-black">Courier Dispatch</TooltipContent>
                                 </UITooltip>
                                 <UITooltip>
-                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10" onClick={() => handleBulkPrint()}><Printer className="h-4 w-4" /></Button></TooltipTrigger>
+                                    <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><Printer className="h-4 w-4" /></Button></TooltipTrigger>
                                     <TooltipContent className="text-[10px] font-black">Bulk Print</TooltipContent>
                                 </UITooltip>
                                 <DropdownMenu>
                                     <TooltipProvider>
                                         <UITooltip>
                                             <DropdownMenuTrigger asChild>
-                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <TooltipTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10"><CheckCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                             </DropdownMenuTrigger>
                                             <TooltipContent className="text-[10px] font-black">Update Status</TooltipContent>
                                         </UITooltip>
@@ -645,30 +593,6 @@ ${itemsList}
                     </Card>
                 </div>
             )}
-
-            <Dialog open={isBulkSmsOpen} onOpenChange={setIsBulkSmsOpen}>
-                <DialogContent className="max-w-md rounded-[5px] border-none shadow-2xl p-0 overflow-hidden bg-card/95 backdrop-blur-2xl">
-                    <div className="bg-primary p-6 text-white flex items-center justify-between">
-                        <div><DialogTitle className="text-xl font-black tracking-tight uppercase">Bulk SMS Relay</DialogTitle><DialogDescription className="text-white/70 text-[10px] font-bold uppercase tracking-widest mt-1">Ready signal for {selectedRows.length} recipient(s)</DialogDescription></div>
-                        <Button variant="ghost" size="icon" onClick={() => setIsBulkSmsOpen(false)} className="text-white/60 hover:text-white rounded-full"><X className="h-5 w-5"/></Button>
-                    </div>
-                    <div className="p-6 space-y-4">
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase opacity-40">Message Intelligence</Label>
-                            <Textarea value={bulkSmsMessage} onChange={(e) => setBulkSmsMessage(e.target.value)} className="min-h-[150px] rounded-[5px] bg-muted/30 border-none shadow-inner p-4 font-medium text-sm leading-relaxed" />
-                        </div>
-                        <div className="p-4 bg-primary/5 border border-primary/20 rounded-[5px]">
-                            <p className="text-[10px] font-black uppercase text-primary/60 tracking-widest flex items-center gap-2"><Zap className="h-3.5 w-3.5" /> Pro Tip: Use {"{{name}}"} or {"{{order_id}}"}</p>
-                        </div>
-                    </div>
-                    <DialogFooter className="p-6 bg-muted/30 border-t flex flex-row gap-3">
-                        <Button variant="ghost" onClick={() => setIsBulkSmsOpen(false)} className="flex-1 rounded-[5px] uppercase text-[10px] font-black h-12">Cancel</Button>
-                        <Button onClick={handleSendBulkSms} disabled={isSendingBulkSms} className="flex-1 rounded-[5px] h-12 font-black uppercase text-[10px] shadow-xl shadow-primary/20 bg-primary text-white">
-                            {isSendingBulkSms ? <Loader2 className="animate-spin h-4 w-4" /> : <><Send className="mr-2 h-4 w-4" /> Transmit Bulk</>}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
 
             <AlertDialog open={deleteStep > 0} onOpenChange={(open) => !open && setDeleteStep(0)}>
                 <AlertDialogContent className="rounded-[5px] border-none shadow-2xl bg-card/95 backdrop-blur-2xl">
